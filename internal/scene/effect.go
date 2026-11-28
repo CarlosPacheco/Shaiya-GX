@@ -147,8 +147,7 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 		}
 		textures := make([]*render.Texture, 0, len(e.Textures))
 		for _, id := range e.Textures {
-			// Some original map emitters retain stale indices alongside
-			// valid frames for the same animation (the map 67 portals).
+			// Libraries read directly may still contain stale texture indices.
 			if id < 0 || int(id) >= len(l.Textures) {
 				continue
 			}

@@ -170,14 +170,12 @@ heights. Mesh, height queries and shadow receivers share this surface. See
 
 ### Standalone dungeon environments
 
-Map 67 uses an original EFT portal sequence whose emitters include stale
-texture indices alongside valid frames. The client skips indices outside the
-library's texture table and plays the remaining frames in their authored order.
-The WLD portal contact volumes and traversal rules are independent of the EFT.
-
-Map 33's EFT contains `Gwall00.3DE` in slot 0. GX repairs two stale mesh
-references to slot 1 when it loads that library. Matching emitters in other
-original libraries identify the mesh through their names and textures.
+Map effect libraries use library-local indices for their meshes and textures.
+In corrected data packs, map 33's wall emitters point to the authored
+`Gwall00.3DE` mesh. The portal library shared by maps 65–67 stores its valid
+texture frames in authored order. These corrections belong to the resource
+files. The WLD portal contact volumes and traversal rules are independent of
+the EFT.
 
 
 DUN keeps the black background when no valid sky layers are defined. Its native
