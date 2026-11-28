@@ -172,7 +172,10 @@ func TestPersonalMarketBetweenClients(t *testing.T) {
 			sst.Inventory[[2]uint8{1, 0}].Count == 2 && bst.Inventory[[2]uint8{1, 0}].Count == 2 &&
 			sst.Details.Money == beforeS+320 && bst.Details.Money == beforeB-320
 	})
-	click(seller, mx+35, my+368)
+	if !seller.personalMarketUI.OpenDisabled() {
+		t.Fatal("Open Market stayed enabled while selling")
+	}
+	click(seller, mx+148, my+368) // Cancel stops the sale (0x59bee0)
 	pump("stop closes buyer and removes advert", func() bool {
 		return sst.MyShop.Phase == proto.MyShopSetup && !bst.ShopView.Open && bst.ShopSigns[sst.SelfID] == ""
 	})

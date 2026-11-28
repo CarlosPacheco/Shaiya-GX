@@ -17,22 +17,32 @@ const (
 	PersonalMarketRemove
 )
 
-// Native layout (Game.exe 0x4ebae0): Open Market at (23,353) and the
-// Cancel half of stats_on_button at (116,353), both 64x32.
+// Native layout (Game.exe 0x4ebae0): Open Market at (23,353) on the
+// four-row p_market_button.png and Cancel at (116,353) on the lower half of
+// stats_on_button.png, both 64x32. 0x4ec470 enables Open while setting up and
+// Cancel while selling; Cancel stops the sale (0x2304) and the close button
+// ends the market.
 type PersonalMarket struct {
-	Position            WindowPosition
-	frame, open, cancel *render.Texture
-	close               Button
-	held                int
+	Position     WindowPosition
+	frame        *render.Texture
+	open, cancel Button
+	close        Button
+	held         int
 }
 
 func NewPersonalMarket(t Textures) (*PersonalMarket, error) {
 	ld := &loader{t: t}
 	p := &PersonalMarket{held: PersonalMarketNone, close: nativeClose(ld.get("talk1_close_button.png"), 163, 5)}
+	p.open = Button{OffX: 23, OffY: 353, DrawW: 64, DrawH: 32, HitW: 64, HitH: 32, UV: FourRowUV}
+	p.cancel = Button{OffX: 116, OffY: 353, DrawW: 64, DrawH: 32, HitW: 64, HitH: 32, Disabled: true}
+	for i, column := range []int{0, 1, 2, 2, 3} {
+		u := float32(column) / 4
+		p.cancel.UV[i] = UV{u, .5, u + .25, 1}
+	}
 	if optional, ok := t.(interface{ OptionalInterface(string) *render.Texture }); ok {
 		p.frame = optional.OptionalInterface("p_market.png")
-		p.open = optional.OptionalInterface("p_market_button.png")
-		p.cancel = optional.OptionalInterface("stats_on_button.png")
+		p.open.Tex = optional.OptionalInterface("p_market_button.png")
+		p.cancel.Tex = optional.OptionalInterface("stats_on_button.png")
 	}
 	return p, ld.err
 }
@@ -58,27 +68,41 @@ func PersonalMarketCellAt(x, y int) int {
 func (p *PersonalMarket) CancelHeld() {
 	p.held = PersonalMarketNone
 	p.close.held = false
+	p.open.held = false
+	p.cancel.held = false
 }
 
-// Update returns the control released this frame. A right click on a filled
-// cell returns PersonalMarketRemove with the cell in Cell.
-func (p *PersonalMarket) Update(in *platform.Input, w, h int, buyer bool) int {
+// OpenDisabled reports whether Open Market was last shown disabled.
+func (p *PersonalMarket) OpenDisabled() bool { return p.open.Disabled }
+
+func (p *PersonalMarket) place(w, h int, selling, busy bool) {
 	x, y := p.Origin(w, h)
-	p.close.OriginX, p.close.OriginY = x, y
+	for _, b := range []*Button{&p.open, &p.cancel, &p.close} {
+		b.OriginX, b.OriginY = x, y
+	}
+	p.open.Disabled = selling || busy
+	p.cancel.Disabled = !selling || busy
+}
+
+// Update returns the control released this frame: Toggle opens the market,
+// Cancel stops the sale, Close ends the market, Message starts editing the
+// message and a cell index selects that listing.
+func (p *PersonalMarket) Update(in *platform.Input, w, h int, selling bool) int {
+	p.place(w, h, selling, false)
 	if p.close.Update(in) || in.CloseOnEscape() {
 		return PersonalMarketClose
 	}
-	hit := PersonalMarketNone
+	if p.open.Update(in) {
+		return PersonalMarketToggle
+	}
+	if p.cancel.Update(in) {
+		return PersonalMarketCancel
+	}
+	x, y := p.Origin(w, h)
 	mx, my := in.MouseX-x, in.MouseY-y
-	switch {
-	case mx >= 16 && mx < 174 && my >= 62 && my < 119 && !buyer:
+	hit := PersonalMarketCellAt(mx, my)
+	if !selling && mx >= 16 && mx < 174 && my >= 62 && my < 119 {
 		hit = PersonalMarketMessage
-	case my >= 353 && my < 385 && !buyer && mx >= 23 && mx < 87:
-		hit = PersonalMarketToggle
-	case my >= 353 && my < 385 && mx >= 116 && mx < 180:
-		hit = PersonalMarketCancel
-	default:
-		hit = PersonalMarketCellAt(mx, my)
 	}
 	if in.Pressed {
 		p.held = hit
@@ -94,7 +118,7 @@ func (p *PersonalMarket) Update(in *platform.Input, w, h int, buyer bool) int {
 }
 
 // Draw the native frame, buttons and the message. Item icons come from the app.
-func (p *PersonalMarket) Draw(s *render.Sprites, f *Font, w, h int, title string, buyer, selling, busy bool) {
+func (p *PersonalMarket) Draw(s *render.Sprites, f *Font, w, h int, title string, selling, busy bool) {
 	x, y := p.Origin(w, h)
 	if p.frame != nil {
 		s.Draw(p.frame, float32(x), float32(y), PersonalMarketWidth, PersonalMarketHeight, 0, 0, float32(PersonalMarketWidth)/256, float32(PersonalMarketHeight)/512, white)
@@ -103,29 +127,8 @@ func (p *PersonalMarket) Draw(s *render.Sprites, f *Font, w, h int, title string
 	for i, line := range lines[:min(len(lines), max(1, 50/f.Height))] {
 		f.Draw(s, line, x+20, y+65+i*f.Height, white, 151)
 	}
-	row := func(held bool) float32 {
-		switch {
-		case busy:
-			return .75
-		case held:
-			return .5
-		}
-		return 0
-	}
-	if p.open != nil && !buyer && !selling {
-		r := row(p.held == PersonalMarketToggle)
-		s.Draw(p.open, float32(x+23), float32(y+353), 64, 32, 0, r, 1, r+.25, white)
-	}
-	if p.cancel != nil {
-		u := float32(0)
-		switch {
-		case busy:
-			u = .75
-		case p.held == PersonalMarketCancel:
-			u = .25
-		}
-		s.Draw(p.cancel, float32(x+116), float32(y+353), 64, 32, u, .5, u+.25, 1, white)
-	}
-	p.close.OriginX, p.close.OriginY = x, y
+	p.place(w, h, selling, busy)
+	p.open.Draw(s)
+	p.cancel.Draw(s)
 	p.close.Draw(s)
 }

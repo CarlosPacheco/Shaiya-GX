@@ -43,7 +43,7 @@ func (a *App) drawPersonalMarket(w, h int) {
 	}
 	x, y := p.Origin(w, h)
 	a.clearTooltipUnderPanel(x, y, ui.PersonalMarketWidth, ui.PersonalMarketHeight)
-	p.Draw(a.sprites, a.font, w, h, title, b.Open, s.Phase == proto.MyShopSelling, v.pending != 0)
+	p.Draw(a.sprites, a.font, w, h, title, s.Phase == proto.MyShopSelling, v.pending != 0)
 	hover := ui.PersonalMarketCellAt(a.lastMouseX-x, a.lastMouseY-y)
 	for i, it := range items {
 		if it.Type == 0 {
@@ -60,7 +60,7 @@ func (a *App) drawPersonalMarket(w, h int) {
 			a.font.Draw(a.sprites, text, x+cx+31-a.font.Width(text), y+cy+18, white, 32)
 		}
 		if hover == i && !v.modal() && !a.inventory.dragging {
-			a.drawItemDetails(def, &it, it.Count, x+ui.PersonalMarketWidth+5, y+cy, w, h, fmt.Sprintf("%d gold per unit", prices[i]))
+			a.drawItemDetails(def, &it, it.Count, x+ui.PersonalMarketWidth+5, y+cy, w, h, fmt.Sprintf("Sell:%d", prices[i]))
 		}
 	}
 }
@@ -138,7 +138,7 @@ func (a *App) drawPersonalMarketBuyer(w, h int) {
 			a.font.Draw(a.sprites, text, x+cx+31-a.font.Width(text), y+cy+18, white, 32)
 		}
 		if hovered && hover == i && !a.personalMarket.modal() {
-			a.drawItemDetails(def, &it, it.Count, min(x+ui.MarketWidth+8, max(0, w-296)), min(y+112, max(0, h-106)), w, h, fmt.Sprintf("%d gold per unit", b.Items[i].Price))
+			a.drawItemDetails(def, &it, it.Count, min(x+ui.MarketWidth+8, max(0, w-296)), min(y+112, max(0, h-106)), w, h, fmt.Sprintf("Buy:%d", b.Items[i].Price))
 		}
 	}
 }

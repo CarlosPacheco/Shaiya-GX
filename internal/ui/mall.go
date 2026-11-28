@@ -44,13 +44,13 @@ type Mall struct {
 	scrolling, turning                           bool
 	turnX                                        int
 	// PreviewYaw turns the previewed character or mount (drag to rotate).
-	PreviewYaw float32
-	Category, Scroll, Selected, GiftPage         int
-	GiftOpen                                     bool
-	heldProduct, heldGift, heldTab               int
-	selectedGift                                 int
-	lastGift                                     int
-	lastGiftClick                                float64
+	PreviewYaw                           float32
+	Category, Scroll, Selected, GiftPage int
+	GiftOpen                             bool
+	heldProduct, heldGift, heldTab       int
+	selectedGift                         int
+	lastGift                             int
+	lastGiftClick                        float64
 }
 
 func NewMall(t Textures, blank *render.Texture) (*Mall, error) {
@@ -121,10 +121,14 @@ const (
 	MallBuyX     = MallWidth - 91 - mallButtonStep
 )
 
-func MallProductRect(index int) (int, int) { return 19 + (index%2)*mallColumn, mallListTop + (index/2)*65 }
+func MallProductRect(index int) (int, int) {
+	return 19 + (index%2)*mallColumn, mallListTop + (index/2)*65
+}
 
 // MallPreviewRect is the character viewport, relative to the window.
-func MallPreviewRect() (x, y, w, h int) { return mallListRight + 14, 47, 566 + mallExtra - mallListRight - 14, 282 }
+func MallPreviewRect() (x, y, w, h int) {
+	return mallListRight + 14, 47, 566 + mallExtra - mallListRight - 14, 282
+}
 
 func (m *Mall) listCell(x, y, mouseX, mouseY, count int) int {
 	if mouseX < x+mallListLeft || mouseX >= x+mallListLeft+2*mallColumn || mouseY < y+mallListTop || mouseY >= y+mallListBottom {
@@ -137,7 +141,7 @@ func (m *Mall) listCell(x, y, mouseX, mouseY, count int) int {
 	}
 	return index
 }
-func MallGiftCell(slot int) (int, int)     { return 10 + (slot%40)%8*39, 78 + (slot%40)/8*39 }
+func MallGiftCell(slot int) (int, int) { return 10 + (slot%40)%8*39, 78 + (slot%40)/8*39 }
 
 func (m *Mall) ProductAt(w, h, mouseX, mouseY, count int) int {
 	x, y := m.Origin(w, h)

@@ -78,3 +78,28 @@ func TestMarketPageLimitsPendingAndClose(t *testing.T) {
 		t.Fatal("pending request blocked window close")
 	}
 }
+
+func TestPersonalMarketButtonsFollowPhase(t *testing.T) {
+	p := &PersonalMarket{held: PersonalMarketNone}
+	p.open = Button{OffX: 23, OffY: 353, DrawW: 64, DrawH: 32, HitW: 64, HitH: 32}
+	p.cancel = Button{OffX: 116, OffY: 353, DrawW: 64, DrawH: 32, HitW: 64, HitH: 32}
+	p.close = Button{OffX: 163, OffY: 5, HitW: 22, HitH: 22}
+	const w, h = 1280, 768
+	x, y := p.Origin(w, h)
+	click := func(cx, cy int, selling bool) int {
+		p.Update(&platform.Input{MouseX: x + cx, MouseY: y + cy, Pressed: true, MouseDown: true}, w, h, selling)
+		return p.Update(&platform.Input{MouseX: x + cx, MouseY: y + cy, Clicked: true}, w, h, selling)
+	}
+	if got := click(30, 360, false); got != PersonalMarketToggle {
+		t.Fatalf("setup Open = %d", got)
+	}
+	if got := click(130, 360, false); got != PersonalMarketNone {
+		t.Fatalf("setup Cancel = %d, want disabled", got)
+	}
+	if got := click(30, 360, true); got != PersonalMarketNone {
+		t.Fatalf("selling Open = %d, want disabled", got)
+	}
+	if got := click(130, 360, true); got != PersonalMarketCancel {
+		t.Fatalf("selling Cancel = %d", got)
+	}
+}

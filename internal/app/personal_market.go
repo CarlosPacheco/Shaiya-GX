@@ -190,8 +190,7 @@ func (a *App) updatePersonalMarket(in *platform.Input, w, h int) bool {
 		return false
 	}
 	v := &a.personalMarket
-	buyer := a.state.ShopView.Open
-	if buyer {
+	if a.state.ShopView.Open {
 		return a.updatePersonalMarketBuyer(in, w, h)
 	}
 	x, y := a.personalMarketUI.Origin(w, h)
@@ -199,31 +198,31 @@ func (a *App) updatePersonalMarket(in *platform.Input, w, h int) bool {
 	if v.pending != 0 {
 		return capture
 	}
-	if in.RightPressed && !buyer && a.state.MyShop.Phase == proto.MyShopSetup {
+	if in.RightPressed && a.state.MyShop.Phase == proto.MyShopSetup {
 		if i := ui.PersonalMarketCellAt(in.MouseX-x, in.MouseY-y); i >= 0 && a.state.MyShop.Slots[i].Used {
 			a.sendPersonalMarket(proto.MyShopRemovePacket(uint8(i)))
 			return true
 		}
 	}
-	action := a.personalMarketUI.Update(in, w, h, buyer)
-	if action == ui.PersonalMarketClose {
-		op := proto.MyShopCancel
-		if buyer {
-			op = proto.MyShopLeave
-		}
-		a.sendPersonalMarket(proto.NewWriter(op).Bytes())
-		return true
-	}
-	if action == ui.PersonalMarketCancel {
+	selling := a.state.MyShop.Phase == proto.MyShopSelling
+	switch action := a.personalMarketUI.Update(in, w, h, selling); {
+	case action == ui.PersonalMarketClose:
+		// 0x4ec6a1: the close button stops the sale and ends the market.
 		a.sendPersonalMarket(proto.NewWriter(proto.MyShopCancel).Bytes())
 		return true
-	}
-	if a.state.MyShop.Phase == proto.MyShopSelling {
-		if action == ui.PersonalMarketToggle {
-			a.sendPersonalMarket(proto.NewWriter(proto.MyShopStop).Bytes())
-		}
+	case action == ui.PersonalMarketCancel:
+		// 0x59bee0: Cancel stops selling and returns to setup.
+		a.sendPersonalMarket(proto.NewWriter(proto.MyShopStop).Bytes())
+		return true
+	case selling:
 		return capture
+	default:
+		return a.personalMarketSetupAction(action, w, h) || capture
 	}
+}
+
+func (a *App) personalMarketSetupAction(action, w, h int) bool {
+	v := &a.personalMarket
 	switch action {
 	case ui.PersonalMarketMessage:
 		v.caret.End(v.title.Text)
@@ -241,14 +240,15 @@ func (a *App) updatePersonalMarket(in *platform.Input, w, h int) bool {
 		}
 		a.personalMarketNotice(10002, nil)
 	default:
-		if action >= 0 && action < proto.MyShopSlots && a.state.MyShop.Slots[action].Used {
-			entry := a.state.MyShop.Slots[action]
-			v.selected = action
-			v.dialog = marketDialog{op: proto.MyShopPrice, index: uint8(action), item: entry.Item}
-			a.exchangeMoney.Open(w, h, entry.Price)
+		if action < 0 || action >= proto.MyShopSlots || !a.state.MyShop.Slots[action].Used {
+			return false
 		}
+		entry := a.state.MyShop.Slots[action]
+		v.selected = action
+		v.dialog = marketDialog{op: proto.MyShopPrice, index: uint8(action), item: entry.Item}
+		a.exchangeMoney.Open(w, h, entry.Price)
 	}
-	return capture
+	return true
 }
 
 func (a *App) dropPersonalMarketItem(in *platform.Input, w, h int) bool {
