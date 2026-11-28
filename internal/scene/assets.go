@@ -8,6 +8,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"weak"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
@@ -52,6 +53,7 @@ type Assets struct {
 	weaponQuad           *render.Mesh
 	itemGlowLibraries    [4]*effect.Library
 	itemGlowTried        [4]bool
+	liveActors           []weak.Pointer[Character]
 }
 
 func NewAssets(a *archive.Archive) *Assets {
@@ -247,4 +249,11 @@ func LoadMap(a *Assets, id uint16) (*World, error) {
 		return nil, fmt.Errorf("map %d collision data: %w", id, err)
 	}
 	return loaded, nil
+}
+
+// CacheSizes reports the entries held by the shared asset caches.
+func (s *Assets) CacheSizes() map[string]int {
+	return map[string]int{"textures": len(s.textures), "models": len(s.models), "parts": len(s.parts), "clips": len(s.clips),
+		"itemParts": len(s.itemParts), "cloaks": len(s.cloaks), "effectTemplates": len(s.effectTemplates), "effectMeshes": len(s.effectMeshes),
+		"actors": len(s.liveActors)}
 }

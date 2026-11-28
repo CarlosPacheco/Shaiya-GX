@@ -282,6 +282,7 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 	folder := raceFolders[a.Race%4]
 	prefix := a.Prefix()
 	c := &Character{folder: folder, prefix: prefix, assets: s}
+	s.trackActor(c)
 	add := func(part string, index int) {
 		m, err := s.mlt(folder, prefix, part)
 		// A hair or face index the body's MLT does not define (or whose mesh

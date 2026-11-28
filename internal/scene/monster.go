@@ -92,6 +92,7 @@ func (s *Assets) BuildNPC(def sdata.NPC) (*CreatureActor, error) {
 
 func (s *Assets) buildCreature(folder string, visual model.Creature, name string) (*CreatureActor, error) {
 	c := &Character{assets: s}
+	s.trackActor(c)
 	for _, part := range visual.Parts {
 		p, err := s.skinFile(folder + "/3DC/" + path.Base(part[0]))
 		if err != nil {

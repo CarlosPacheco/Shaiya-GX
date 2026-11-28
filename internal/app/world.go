@@ -175,6 +175,7 @@ const (
 
 func (a *App) enterWorld() {
 	a.releaseWorld()
+	a.sweepActorAssets(true) // the previous map's actors are released
 	st := a.state
 	v := &worldView{mapID: st.MapID, pos: render.V3{st.Self.X, st.Self.Y, st.Self.Z}}
 	w, err := scene.LoadMap(a.assets, st.MapID)

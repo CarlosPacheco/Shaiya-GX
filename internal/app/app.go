@@ -263,6 +263,7 @@ type App struct {
 	npcQuest          npcQuestView
 	shop              shopView
 	personalMarket    personalMarketView
+	actorSweep        actorSweep
 	blacksmith        blacksmithView
 	gate              gatekeeperView
 	vehicle           vehicleView
@@ -624,6 +625,7 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 	loading := a.updateMapLoading()
 	a.updatePendingNumbers()
 	a.updateAudio()
+	a.updateActorSweep()
 	if loading {
 		a.clock += dt
 		return
