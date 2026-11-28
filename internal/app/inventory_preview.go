@@ -51,7 +51,6 @@ func (a *App) drawTurnedActor(actor *scene.Character, ap scene.Appearance, x, y,
 		s.CharacterAmbient = 1
 		s.Begin()
 		scale := ap.ScaleMatrix()
-		actor.UIActor = true
 		actor.World = scale.Mul(render.Basis(render.V3{}, render.V3{float32(math.Sin(float64(yaw))), 0, -float32(math.Cos(float64(yaw)))}, render.V3{0, 1, 0}))
 		actor.Update(float32(a.frameDT))
 		actor.Draw(a.skinner, &s)
