@@ -69,7 +69,6 @@ type clothEnvironment struct {
 	floor    float32
 	hasFloor bool
 	wind     render.V3
-	back     render.V3 // unit -Z of the wind bone (02209408+620)
 }
 
 // environment samples the per-frame inputs from the pose.
@@ -92,63 +91,48 @@ func (c *cloakInstance) environment(world render.M4, finals []render.M4, collide
 		m := finals[clothWindBone].Mul(world)
 		axis := render.V3{m[8], m[9], m[10]}
 		if l := axis.Len(); l > 0 {
-			e.back = axis.Scale(-1 / l)
-			e.wind = e.back.Scale(rand.Float32() * clothWindMax)
+			e.wind = axis.Scale(-rand.Float32() * clothWindMax / l)
 		}
 	}
 	return e
 }
 
-const (
-	clothContactInside = -.0001 // 0x6cd294: distance-radius below this penetrates
-	clothContactNear   = .01    // 0x6bb600: closer than this touches
-	clothNearFriction  = .5     // 0x581890: tangential velocity kept
-	clothNearBounce    = -.35   // 0x6cd290: normal velocity reflected
-)
-
-// collide is 0x583370 followed by 5847c0's contact handling. A node under
-// the floor is lifted without touching its velocity. Any sphere penetration
-// moves each penetrating node backwards (the wind bone's -Z) by its depth,
-// leaving velocity alone; otherwise nodes skimming a sphere lose half their
-// tangential velocity and bounce 0.35 of the normal one (0x581890).
+// collide keeps free vertices above the floor and outside the body spheres.
 func (p *clothPhysics) collide(e *clothEnvironment) {
 	if e.count == 0 && !e.hasFloor {
 		return
 	}
-	type contact struct {
-		node  int
-		depth float32
-		n     render.V3
-	}
-	var inside, near []contact
 	for i := range p.positions {
 		if p.pins[i] {
 			continue
 		}
-		if e.hasFloor && p.positions[i][1] < e.floor {
-			p.positions[i][1] = e.floor + clothFloorLift
-		}
 		pos := p.positions[i]
+		if e.hasFloor && pos[1] < e.floor {
+			pos[1] = e.floor + clothFloorLift
+			if p.velocity[i][1] < 0 {
+				p.velocity[i][1] = 0
+			}
+		}
 		for s := range e.count {
 			d := pos.Sub(e.spheres[s])
 			l := d.Len()
-			gap := l - e.radii[s]
-			if gap < clothContactInside {
-				inside = append(inside, contact{node: i, depth: -gap})
-			} else if gap < clothContactNear && len(inside) == 0 && l > 0 {
-				near = append(near, contact{node: i, n: d.Scale(1 / l)})
+			r := e.radii[s]
+			if l >= r {
+				continue
+			}
+			var normal render.V3
+			if l > 1e-6 {
+				normal = d.Scale(1 / l)
+			} else if w := e.wind.Len(); w > 0 {
+				normal = e.wind.Scale(1 / w) // native deep contact: pushed backwards
+			} else {
+				continue
+			}
+			pos = e.spheres[s].Add(normal.Scale(r))
+			if v := p.velocity[i].Dot(normal); v < 0 {
+				p.velocity[i] = p.velocity[i].Sub(normal.Scale(v))
 			}
 		}
-	}
-	if len(inside) > 0 {
-		for _, c := range inside {
-			p.positions[c.node] = p.positions[c.node].Add(e.back.Scale(c.depth))
-		}
-		return
-	}
-	for _, c := range near {
-		v := p.velocity[c.node]
-		normal := c.n.Scale(v.Dot(c.n))
-		p.velocity[c.node] = v.Sub(normal).Scale(clothNearFriction).Add(normal.Scale(clothNearBounce))
+		p.positions[i] = pos
 	}
 }

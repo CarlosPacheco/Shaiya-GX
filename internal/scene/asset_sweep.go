@@ -128,6 +128,7 @@ func sweptTexture(key string) bool {
 	return false
 }
 
+
 // LiveActorResourcesIntact reports whether every mesh and texture used by a
 // living character still exists on the GPU (a sweep must never free one).
 func (s *Assets) LiveActorResourcesIntact() bool {

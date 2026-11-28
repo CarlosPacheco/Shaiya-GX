@@ -172,12 +172,8 @@ func (c *Character) attachCloak(a Appearance) {
 	c.cloak.emblem = c.assets.newCloakEmblem(a.CloakEmblem, *g)
 	c.cloak.assets = c.assets
 }
-
-// clothFullBudget bounds the sub-steps of a close cloak to one second.
-const clothFullBudget = 200
-
 func (c *cloakInstance) update(world render.M4, finals []render.M4) {
-	c.updateGrid(world, finals, clothFullBudget, false)
+	c.updateGrid(world, finals, 50, false)
 }
 
 func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget int, reduced bool) {
@@ -220,8 +216,7 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 			p.velocity[pin.Vertex] = render.V3{}
 		}
 	}
-	// 0x584ba0: ceil(frameSeconds*200) steps of 0.0005 seconds. The native
-	// loop has no cap; GX bounds a stall at clothFullBudget.
+	// 0x584ba0: ceil(frameSeconds*200) steps of 0.0005 seconds.
 	steps := min(budget, int(math.Ceil(float64(c.elapsed)*200)))
 	c.elapsed = 0
 	if c.geometry.record.Mode == 1 {
