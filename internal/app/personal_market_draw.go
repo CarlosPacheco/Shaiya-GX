@@ -77,7 +77,7 @@ func (a *App) drawPersonalMarketModal(w int) {
 		q.Draw(a.sprites, a.font)
 	case proto.MyShopAdd, proto.MyShopPrice:
 		a.tooltip = nil
-		m := a.exchangeMoney
+		m := a.marketPrice
 		m.Draw(a.sprites, a.font)
 	}
 }

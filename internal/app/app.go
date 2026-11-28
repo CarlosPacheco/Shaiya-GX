@@ -255,6 +255,7 @@ type App struct {
 	questLog          questLogView
 	exchangeUI        *ui.ExchangePanel
 	exchangeMoney     *ui.ExchangeMoney
+	marketPrice       *ui.ExchangeMoney
 	exchangeInvite    *ui.Message
 	exchange          exchangeView
 	npcQuestUI        *ui.NPCQuest
@@ -459,6 +460,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		return nil, err
 	}
 	if a.exchangeMoney, err = ui.NewExchangeMoney(a); err != nil {
+		return nil, err
+	}
+	if a.marketPrice, err = ui.NewMarketPrice(a); err != nil {
 		return nil, err
 	}
 	if a.exchangeInvite, err = ui.NewMessage(a); err != nil {

@@ -9,6 +9,10 @@ import (
 const PersonalMarketWidth, PersonalMarketHeight = 192, 391
 
 const PersonalMarketNone = -1
+
+// PersonalMarketMessageRect is the message box (x, y, width, height).
+var PersonalMarketMessageRect = [4]int{16, 62, 158, 57}
+
 const (
 	PersonalMarketClose = proto.MyShopSlots + iota
 	PersonalMarketMessage
@@ -101,7 +105,7 @@ func (p *PersonalMarket) Update(in *platform.Input, w, h int, selling bool) int 
 	x, y := p.Origin(w, h)
 	mx, my := in.MouseX-x, in.MouseY-y
 	hit := PersonalMarketCellAt(mx, my)
-	if !selling && mx >= 16 && mx < 174 && my >= 62 && my < 119 {
+	if r := PersonalMarketMessageRect; !selling && mx >= r[0] && mx < r[0]+r[2] && my >= r[1] && my < r[1]+r[3] {
 		hit = PersonalMarketMessage
 	}
 	if in.Pressed {

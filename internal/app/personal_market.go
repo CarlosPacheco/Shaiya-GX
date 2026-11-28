@@ -246,7 +246,7 @@ func (a *App) personalMarketSetupAction(action, w, h int) bool {
 		entry := a.state.MyShop.Slots[action]
 		v.selected = action
 		v.dialog = marketDialog{op: proto.MyShopPrice, index: uint8(action), item: entry.Item}
-		a.exchangeMoney.Open(w, h, entry.Price)
+		a.marketPrice.Open(w, h, entry.Price)
 	}
 	return true
 }
@@ -282,7 +282,7 @@ func (a *App) dropPersonalMarketItem(in *platform.Input, w, h int) bool {
 		}
 		item.Bag, item.Slot = key[0], key[1]
 		v.dialog = marketDialog{op: proto.MyShopAdd, index: uint8(index), item: item}
-		a.exchangeMoney.Open(w, h, 1)
+		a.marketPrice.OpenEmpty(w, h)
 	}
 	return true
 }
@@ -332,11 +332,15 @@ func (a *App) updatePersonalMarketModal(in *platform.Input, w, h int) bool {
 			a.sendPersonalMarket(proto.MyShopBuyPacket(d.index, uint8(count)))
 		}
 	case proto.MyShopAdd, proto.MyShopPrice:
-		price, done, cancel := a.exchangeMoney.Update(in)
+		price, done, cancel := a.marketPrice.Update(in)
 		if !done {
 			return true
 		}
-		if !cancel && (price == 0 || price > proto.MyShopPriceMax) {
+		if !cancel && price > proto.MyShopPriceMax {
+			a.personalMarketNotice(468, nil) // 0x51224a
+			return true
+		}
+		if !cancel && price == 0 {
 			a.personalMarketNotice(12167, nil)
 			return true
 		}

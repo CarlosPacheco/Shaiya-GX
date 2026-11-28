@@ -118,7 +118,7 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 	}
 	if a.personalMarketOpen() {
 		x, y := a.personalMarketUI.Origin(w, h)
-		if startFrame(&a.personalMarketUI.Position, x, y, ui.PersonalMarketWidth, ui.PersonalMarketHeight, frameFree(a.personalMarketUI, x, y, func(rx, ry int) bool { return ui.PersonalMarketCellAt(rx, ry) != ui.PersonalMarketNone })) {
+		if startFrame(&a.personalMarketUI.Position, x, y, ui.PersonalMarketWidth, ui.PersonalMarketHeight, frameFree(a.personalMarketUI, x, y, func(rx, ry int) bool { return ui.PersonalMarketCellAt(rx, ry) != ui.PersonalMarketNone }, ui.PersonalMarketMessageRect)) {
 			return true
 		}
 		if pointInside(in, x, y, ui.PersonalMarketWidth, ui.PersonalMarketHeight) {
