@@ -109,3 +109,31 @@ func TestInventoryPressOnlyLiftsIconAfterPointerMoves(t *testing.T) {
 		}
 	}
 }
+
+func TestEquipTargetSlotReplacesTheOtherAccessory(t *testing.T) {
+	slots := []uint8{9, 10}
+	ring := func(slot, id uint8) proto.InventoryItem {
+		return proto.InventoryItem{Bag: 0, Slot: slot, Type: 22, TypeID: id, Count: 1}
+	}
+	inv := map[[2]uint8]proto.InventoryItem{}
+	newRing := proto.InventoryItem{Bag: 1, Type: 22, TypeID: 3, Count: 1}
+	if got := equipTargetSlot(slots, newRing, inv); got != 9 {
+		t.Fatal("empty slots", got)
+	}
+	inv[[2]uint8{0, 9}] = ring(9, 1)
+	if got := equipTargetSlot(slots, newRing, inv); got != 10 {
+		t.Fatal("free second slot", got)
+	}
+	inv[[2]uint8{0, 10}] = ring(10, 2)
+	if got := equipTargetSlot(slots, newRing, inv); got != 9 {
+		t.Fatal("both worn: first slot", got)
+	}
+	inv[[2]uint8{0, 9}] = ring(9, 3)
+	if got := equipTargetSlot(slots, newRing, inv); got != 10 {
+		t.Fatal("same item in the first slot: replace the second", got)
+	}
+	inv[[2]uint8{0, 10}] = ring(10, 3)
+	if got := equipTargetSlot(slots, newRing, inv); got != 9 {
+		t.Fatal("both identical: first slot", got)
+	}
+}

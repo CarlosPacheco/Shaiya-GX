@@ -299,13 +299,7 @@ func (a *App) equipInventoryItem(key [2]uint8) {
 	if len(slots) == 0 {
 		return
 	}
-	slot := slots[0]
-	for _, candidate := range slots {
-		if a.state.Inventory[[2]uint8{0, candidate}].Type == 0 {
-			slot = candidate
-			break
-		}
-	}
+	slot := equipTargetSlot(slots, it, a.state.Inventory)
 	if err := a.world.Send(proto.ItemMovePacket(key[0], key[1], 0, slot)); err != nil {
 		a.backToLoginID(12130)
 		return
@@ -313,6 +307,24 @@ func (a *App) equipInventoryItem(key [2]uint8) {
 	a.inventory.selected, a.inventory.dragging = false, false
 	a.inventory.pending, a.inventory.deadline = true, a.clock+10
 }
+
+// equipTargetSlot picks a free slot first. With rings and bracelets both
+// worn, it skips a slot holding the same item: swapping identical items
+// would change nothing, so a second right click replaces the other slot.
+func equipTargetSlot(slots []uint8, it proto.InventoryItem, inventory map[[2]uint8]proto.InventoryItem) uint8 {
+	for _, candidate := range slots {
+		if inventory[[2]uint8{0, candidate}].Type == 0 {
+			return candidate
+		}
+	}
+	for _, candidate := range slots {
+		if worn := inventory[[2]uint8{0, candidate}]; worn.Type != it.Type || worn.TypeID != it.TypeID {
+			return candidate
+		}
+	}
+	return slots[0]
+}
+
 func inventoryEquipSlots(typ uint8) []uint8 {
 	if effect.WeaponFamily(typ) != 0 {
 		return []uint8{5}
