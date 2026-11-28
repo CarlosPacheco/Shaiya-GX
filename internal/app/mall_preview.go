@@ -123,7 +123,6 @@ func (a *App) drawMallVehicle(v *scene.Vehicle, x, y, width, height, w, h int) {
 		s.Begin()
 		yaw := float32(-35*math.Pi/180) + a.mallUI.PreviewYaw
 		facing := render.V3{float32(math.Sin(float64(yaw))), 0, -float32(math.Cos(float64(yaw)))}
-		v.UIActor = true
 		v.World = render.Basis(render.V3{-center[0], 0, -center[2]}, facing, render.V3{0, 1, 0})
 		v.Update(float32(a.frameDT))
 		v.Draw(a.skinner, &s)
