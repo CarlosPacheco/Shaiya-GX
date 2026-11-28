@@ -485,7 +485,7 @@ func (a *App) drawCharacters(w, h int) {
 		if a.shop.quantity != nil {
 			a.quantityUI.Draw(a.sprites, a.font)
 		}
-		a.drawPersonalMarketModal(w)
+		a.drawPersonalMarketModal(w, h)
 		a.drawRecreationDetails(w, h)
 		a.drawScreenNotices(w, h)
 		a.drawSharedTooltip(w, h)

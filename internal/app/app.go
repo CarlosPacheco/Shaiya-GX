@@ -149,6 +149,7 @@ type App struct {
 	auctionUI                           auctionWidgets
 	auctionHover                        *proto.AuctionRow
 	auctionConfirm                      *ui.Message
+	marketConfirm                       *ui.Message
 	pvpRewardUI                         *ui.PvPRewardPanel
 	pvpRewardMessage                    *ui.Message
 	pvpReward                           pvpRewardView
@@ -413,6 +414,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		return nil, err
 	}
 	if a.auctionConfirm, err = ui.NewMessage(a); err != nil {
+		return nil, err
+	}
+	if a.marketConfirm, err = ui.NewMessage(a); err != nil {
 		return nil, err
 	}
 	if a.learnConfirm, err = ui.NewMessage(a); err != nil {
@@ -899,7 +903,7 @@ func (a *App) backToLogin(msg string) {
 		a.statusUI.Clear()
 	}
 	a.shop = shopView{}
-	a.personalMarket = personalMarketView{selected: -1}
+	a.personalMarket = personalMarketView{selected: -1, held: -1}
 	a.auction = auctionView{}
 	a.blacksmith = blacksmithView{}
 	a.gate = gatekeeperView{}

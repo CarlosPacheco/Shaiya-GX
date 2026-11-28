@@ -17,6 +17,7 @@ type Message struct {
 	ok, cancel       Button
 	Text             string
 	Visible, Confirm bool
+	markup           bool // {cN} colour runs, as in SysMsg 839
 	// Movable lets the header drag the dialog. The position lasts for the
 	// session and survives reopening; the native dialog is centred.
 	Movable      bool
@@ -77,6 +78,7 @@ func (m *Message) Open(text string, confirm bool) {
 	m.Text, m.Confirm, m.Visible = text, confirm, true
 	m.dragging = false
 	m.extra = 0
+	m.markup = false
 	m.detail = ""
 	for _, b := range []*Button{&m.ok, &m.cancel} {
 		b.held, b.state = false, StateNormal
@@ -125,10 +127,21 @@ func (m *Message) Draw(s *render.Sprites, f *Font, w, h int) {
 		s.Draw(m.frame, float32(x), float32(y+53), 256, float32(58+m.extra), 0, 53.0/256, 1, 111.0/256, white)
 		s.Draw(m.frame, float32(x), float32(y+111+m.extra), 256, 145, 0, 111.0/256, 1, 1, white)
 	}
-	lines := wrapLines(f, m.Text, 216)
-	lines = lines[:min(4+m.extra/14, len(lines))]
-	for i, line := range lines {
-		f.Draw(s, line, x+25, y+53+i*14, white, 216)
+	var lines []string
+	if m.markup {
+		rows, _ := wrapMarkupWidth(f, m.Text, white, true, 216)
+		rows = rows[:min(4+m.extra/14, len(rows))]
+		for i, row := range rows {
+			for _, run := range row {
+				f.Draw(s, run.text, x+25+run.x, y+53+i*14, run.color, 216-run.x)
+			}
+		}
+	} else {
+		lines = wrapLines(f, m.Text, 216)
+		lines = lines[:min(4+m.extra/14, len(lines))]
+		for i, line := range lines {
+			f.Draw(s, line, x+25, y+53+i*14, white, 216)
+		}
 	}
 	if m.detail != "" {
 		for i, line := range wrapLines(f, m.detail, 216) {
@@ -146,6 +159,16 @@ func (m *Message) OpenFull(text string, confirm bool, f *Font) {
 	m.Open(text, confirm)
 	if f != nil {
 		m.extra = max(0, len(wrapLines(f, text, 216))-4) * 14
+	}
+}
+
+// OpenMarkup shows a SysMsg with {cN} colour runs and line breaks.
+func (m *Message) OpenMarkup(text string, confirm bool, f *Font) {
+	m.Open(text, confirm)
+	m.markup = true
+	if f != nil {
+		rows, _ := wrapMarkupWidth(f, text, white, true, 216)
+		m.extra = max(0, len(rows)-4) * 14
 	}
 }
 

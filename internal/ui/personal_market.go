@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"unicode/utf8"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -79,24 +81,25 @@ func (p *PersonalMarket) CancelHeld() {
 // OpenDisabled reports whether Open Market was last shown disabled.
 func (p *PersonalMarket) OpenDisabled() bool { return p.open.Disabled }
 
-func (p *PersonalMarket) place(w, h int, selling, busy bool) {
+func (p *PersonalMarket) place(w, h int, selling, buyer, busy bool) {
 	x, y := p.Origin(w, h)
 	for _, b := range []*Button{&p.open, &p.cancel, &p.close} {
 		b.OriginX, b.OriginY = x, y
 	}
-	p.open.Disabled = selling || busy
-	p.cancel.Disabled = !selling || busy
+	p.open.Disabled = selling || buyer || busy
+	p.cancel.Disabled = !selling && !buyer || busy
 }
 
 // Update returns the control released this frame: Toggle opens the market,
 // Cancel stops the sale, Close ends the market, Message starts editing the
 // message and a cell index selects that listing.
-func (p *PersonalMarket) Update(in *platform.Input, w, h int, selling bool) int {
-	p.place(w, h, selling, false)
+// A buyer's window (0x4ec0d0) has only Cancel and close.
+func (p *PersonalMarket) Update(in *platform.Input, w, h int, selling, buyer bool) int {
+	p.place(w, h, selling, buyer, false)
 	if p.close.Update(in) || in.CloseOnEscape() {
 		return PersonalMarketClose
 	}
-	if p.open.Update(in) {
+	if !buyer && p.open.Update(in) {
 		return PersonalMarketToggle
 	}
 	if p.cancel.Update(in) {
@@ -121,18 +124,41 @@ func (p *PersonalMarket) Update(in *platform.Input, w, h int, selling bool) int 
 	return PersonalMarketNone
 }
 
+// PersonalMarketLines splits the message by character at 146 px (0x4eb950).
+func PersonalMarketLines(f *Font, text string) []string {
+	var lines []string
+	start := 0
+	for i, r := range text {
+		if i > start && f.Width(text[start:i+utf8.RuneLen(r)]) > 146 {
+			lines = append(lines, text[start:i])
+			start = i
+		}
+	}
+	if start < len(text) {
+		lines = append(lines, text[start:])
+	}
+	return lines
+}
+
 // Draw the native frame, buttons and the message. Item icons come from the app.
-func (p *PersonalMarket) Draw(s *render.Sprites, f *Font, w, h int, title string, selling, busy bool) {
+func (p *PersonalMarket) Draw(s *render.Sprites, f *Font, w, h int, title string, selling, buyer, busy bool) {
 	x, y := p.Origin(w, h)
 	if p.frame != nil {
 		s.Draw(p.frame, float32(x), float32(y), PersonalMarketWidth, PersonalMarketHeight, 0, 0, float32(PersonalMarketWidth)/256, float32(PersonalMarketHeight)/512, white)
 	}
-	_, lines := wrapMarkupWidth(f, title, white, false, 151)
-	for i, line := range lines[:min(len(lines), max(1, 50/f.Height))] {
-		f.Draw(s, line, x+20, y+65+i*f.Height, white, 151)
+	// 0x4ebdc7 -> 0x4eb950: the message breaks by character at 146 px with
+	// three pixels between lines, green (ffccff66) while the market sells.
+	color := white
+	if selling || buyer {
+		color = RGBColor(0xccff66)
 	}
-	p.place(w, h, selling, busy)
-	p.open.Draw(s)
+	for i, line := range PersonalMarketLines(f, title) {
+		f.Draw(s, line, x+20, y+67+i*(f.Height+3), color, 146)
+	}
+	p.place(w, h, selling, buyer, busy)
+	if !buyer {
+		p.open.Draw(s)
+	}
 	p.cancel.Draw(s)
 	p.close.Draw(s)
 }

@@ -83,7 +83,7 @@ func TestPersonalMarketBetweenClients(t *testing.T) {
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 		a.sprites.Begin(w, h)
 		a.drawPersonalMarket(w, h)
-		a.drawPersonalMarketModal(w)
+		a.drawPersonalMarketModal(w, h)
 		a.sprites.End()
 		if err := render.SavePNG(filepath.Join(out, name+".png"), w, h); err != nil {
 			t.Fatal(err)
@@ -153,18 +153,20 @@ func TestPersonalMarketBetweenClients(t *testing.T) {
 	purchase := func() {
 		t.Helper()
 		x, y := buyer.personalMarketUI.Origin(w, h)
-		click(buyer, x+firstX+5, y+firstY+5)
-		click(buyer, x+90, y+370)
+		ix, iy := buyer.inventoryUI.Origin(w, h)
+		// 0x4ecf70: pick the listing up and drop it on the inventory.
+		buyer.worldControls(&platform.Input{MouseX: x + firstX + 5, MouseY: y + firstY + 5, MouseDown: true, Pressed: true}, w, h)
+		buyer.worldControls(&platform.Input{MouseX: ix + 120, MouseY: iy + 200, Clicked: true}, w, h)
 		q := buyer.quantityUI
 		if buyer.personalMarket.dialog.op != proto.MyShopBuy || q.Value() != 1 {
-			t.Fatal("buy did not start a one-unit quantity dialog")
+			t.Fatal("dropping on the inventory did not start a one-unit quantity dialog")
 		}
 		buyer.worldControls(&platform.Input{MouseX: q.X + 36, MouseY: q.Y + 41, Pressed: true, Chars: []rune{'2'}, Keys: []platform.Key{platform.KeyEnter}}, w, h)
-		if q.Value() != 2 {
-			t.Fatal("buyer could not choose two units")
+		if !buyer.personalMarket.confirming || !buyer.marketConfirm.Visible {
+			t.Fatal("the purchase did not ask for confirmation (SysMsg 839)")
 		}
 		draw(buyer, "market-purchase")
-		click(buyer, q.X+37, q.Y+77)
+		buyer.worldControls(&platform.Input{Keys: []platform.Key{platform.KeyEnter}}, w, h)
 	}
 	purchase()
 	pump("partial purchase updates both bags and gold", func() bool {

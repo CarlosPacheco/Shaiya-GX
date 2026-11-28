@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/attackspeed"
@@ -9,6 +10,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/text"
 	"github.com/Spelunkern/Shaiya-GX/internal/itemtype"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
 type craftValues struct {
@@ -254,7 +256,23 @@ func itemDetailLinesWithBonuses(def *sdata.Item, instance *proto.InventoryItem, 
 		add(fmt.Sprintf("%s %d", label(5211), def.MinLevel), white)
 	}
 
-	if rest, ok := strings.CutPrefix(price, "HouseBuy:"); ok {
+	if rest, ok := strings.CutPrefix(price, "Market:"); ok {
+		// 0x4a3950 modes 3 (seller) and 4 (buyer): the standard price in grey,
+		// then the selling or purchasing price of the stack in the gold tier
+		// colour (0x4cb530), red when the buyer cannot afford it.
+		parts := strings.Split(rest, "|")
+		if len(parts) == 4 {
+			base, _ := strconv.ParseUint(parts[1], 10, 32)
+			total, _ := strconv.ParseUint(parts[2], 10, 32)
+			id, _ := strconv.Atoi(parts[0])
+			add(label(5218)+" : "+ui.GoldText(uint32(base)), [4]float32{128.0 / 255, 128.0 / 255, 128.0 / 255, 1})
+			color := auctionRGB(ui.GoldRGB(uint32(total)))
+			if parts[3] == "short" {
+				color = [4]float32{1, 0, 0, 1}
+			}
+			add(label(id)+" : "+ui.GoldText(uint32(total)), color)
+		}
+	} else if rest, ok := strings.CutPrefix(price, "HouseBuy:"); ok {
 		// 0x4a3950: inside a guild house a merchant tooltip shows the reduced
 		// price under SysMsg 8025 (red when unaffordable), then the normal price in grey.
 		parts := strings.Split(rest, "|")

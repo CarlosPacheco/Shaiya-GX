@@ -28,6 +28,10 @@ type personalMarketView struct {
 	pending  proto.Opcode
 	deadline float64
 	purchase marketDialog
+	// held is the buyer's listing picked up from the window (0x4ed35f),
+	// confirming the purchase dialog after the quantity (0x4ed1ba).
+	held       int
+	confirming bool
 }
 
 func (v *personalMarketView) modal() bool { return v.editing || v.dialog.op != 0 }
@@ -97,7 +101,7 @@ func (a *App) confirmedPersonalMarket(op proto.Opcode) {
 	case proto.MyShopBegin:
 		switch s.BeginResult {
 		case proto.MyShopBeginOK:
-			*v = personalMarketView{selected: -1, title: ui.TextField{Max: proto.MyShopTitleBytes}}
+			*v = personalMarketView{selected: -1, held: -1, title: ui.TextField{Max: proto.MyShopTitleBytes}}
 			a.inventory.open = true
 			if a.personalMarketUI != nil {
 				a.personalMarketUI.CancelHeld()
@@ -117,11 +121,12 @@ func (a *App) confirmedPersonalMarket(op proto.Opcode) {
 	case proto.MyShopStop:
 		a.personalMarketNotice(410, nil)
 	case proto.MyShopCancel:
-		*v = personalMarketView{selected: -1}
+		*v = personalMarketView{selected: -1, held: -1}
 		a.personalMarketNotice(410, nil)
 	case proto.MyShopEnter:
 		if buyer.EnterResult == proto.MyShopEnterOK {
-			*v = personalMarketView{selected: -1}
+			*v = personalMarketView{selected: -1, held: -1}
+			a.inventory.open = true
 			if a.personalMarketUI != nil {
 				a.personalMarketUI.CancelHeld()
 			}
@@ -152,10 +157,10 @@ func (a *App) confirmedPersonalMarket(op proto.Opcode) {
 			a.personalMarketNotice(413, nil)
 		}
 	case proto.MyShopClosed:
-		*v = personalMarketView{selected: -1}
+		*v = personalMarketView{selected: -1, held: -1}
 		a.personalMarketNotice(447, nil)
 	case proto.MyShopLeave:
-		*v = personalMarketView{selected: -1}
+		*v = personalMarketView{selected: -1, held: -1}
 	}
 	if v.selected >= 0 && (op == proto.MyShopRemove && !s.Slots[v.selected].Used || op == proto.MyShopStock && !buyer.Present[v.selected]) {
 		v.selected = -1
@@ -205,7 +210,7 @@ func (a *App) updatePersonalMarket(in *platform.Input, w, h int) bool {
 		}
 	}
 	selling := a.state.MyShop.Phase == proto.MyShopSelling
-	switch action := a.personalMarketUI.Update(in, w, h, selling); {
+	switch action := a.personalMarketUI.Update(in, w, h, selling, false); {
 	case action == ui.PersonalMarketClose:
 		// 0x4ec6a1: the close button stops the sale and ends the market.
 		a.sendPersonalMarket(proto.NewWriter(proto.MyShopCancel).Bytes())
@@ -316,21 +321,34 @@ func (a *App) updatePersonalMarketModal(in *platform.Input, w, h int) bool {
 	case proto.MyShopBuy:
 		b := &a.state.ShopView
 		entry := b.Items[d.index]
-		if !b.Open || b.Seller != d.seller || !b.Present[d.index] || entry.Price != d.price || entry.Item != d.item {
-			v.dialog = marketDialog{}
+		if !b.Open || b.Seller != d.seller || !b.Present[d.index] || entry.Price != d.price || entry.Item.Type != d.item.Type || entry.Item.TypeID != d.item.TypeID {
+			v.dialog, v.confirming = marketDialog{}, false
+			a.marketConfirm.Visible = false
 			a.personalMarketNotice(413, nil)
+			return true
+		}
+		if v.confirming {
+			result := a.marketConfirm.Update(in, w, h)
+			if result == ui.MessageNone {
+				return true
+			}
+			v.dialog, v.confirming = marketDialog{}, false
+			if result == ui.MessageOK {
+				v.purchase = d
+				a.sendPersonalMarket(proto.MyShopBuyPacket(d.index, uint8(d.item.Count)))
+			}
 			return true
 		}
 		count := a.quantityUI.Update(in)
 		if count == 0 {
 			return true
 		}
-		v.dialog = marketDialog{}
-		if count > 0 {
-			d.item.Count = uint16(count)
-			v.purchase = d
-			a.sendPersonalMarket(proto.MyShopBuyPacket(d.index, uint8(count)))
+		if count < 0 {
+			v.dialog = marketDialog{}
+			return true
 		}
+		v.dialog.item.Count = uint16(count)
+		a.confirmPersonalMarketPurchase()
 	case proto.MyShopAdd, proto.MyShopPrice:
 		price, done, cancel := a.marketPrice.Update(in)
 		if !done {
@@ -360,24 +378,57 @@ func (a *App) updatePersonalMarketModal(in *platform.Input, w, h int) bool {
 	return d.op != 0
 }
 
-// Buyers use the common merchant window (market.png) with the seller's list.
+// Buyers use the market window without Open Market (0x4ec0d0, 0x4ecf70):
+// an item is picked up from its cell and dropped on the inventory; stacks
+// ask for a quantity (0x426b30) and every purchase asks for confirmation
+// with SysMsg 839 before 0x230d.
 func (a *App) updatePersonalMarketBuyer(in *platform.Input, w, h int) bool {
 	v := &a.personalMarket
-	x, y := a.marketUI.Origin(w, h)
-	capture := panelPointer(in, x, y, ui.MarketWidth, ui.MarketHeight)
+	x, y := a.personalMarketUI.Origin(w, h)
+	capture := panelPointer(in, x, y, ui.PersonalMarketWidth, ui.PersonalMarketHeight)
 	if v.pending != 0 {
 		return capture
 	}
-	_, closed := a.marketUI.Update(in, w, h, 0, proto.MyShopSlots, false)
-	if closed || in.CloseOnEscape() {
+	switch a.personalMarketUI.Update(in, w, h, true, true) {
+	case ui.PersonalMarketClose, ui.PersonalMarketCancel:
+		v.held = -1
 		a.sendPersonalMarket(proto.NewWriter(proto.MyShopLeave).Bytes())
 		return true
 	}
-	if cell, ok := ui.MarketHit(in.MouseX-x, in.MouseY-y); ok && in.Clicked && cell < proto.MyShopSlots && a.state.ShopView.Present[cell] {
-		entry := a.state.ShopView.Items[cell]
-		v.selected = cell
-		v.dialog = marketDialog{op: proto.MyShopBuy, index: entry.Index, price: entry.Price, item: entry.Item, seller: a.state.ShopView.Seller}
-		a.quantityUI.OpenWithValue(in.MouseX, in.MouseY, w, h, int(entry.Item.Count), 1)
+	b := &a.state.ShopView
+	if in.Pressed && v.held < 0 {
+		if cell := ui.PersonalMarketCellAt(in.MouseX-x, in.MouseY-y); cell >= 0 && b.Present[cell] {
+			v.held = cell
+			return true
+		}
 	}
-	return capture
+	if v.held >= 0 && in.Clicked {
+		cell := v.held
+		v.held = -1
+		ix, iy := a.inventoryUI.Origin(w, h)
+		if a.inventory.open && pointInside(in, ix, iy, ui.InventoryWidth, ui.InventoryHeight) && b.Present[cell] {
+			entry := b.Items[cell]
+			v.selected = cell
+			v.dialog = marketDialog{op: proto.MyShopBuy, index: entry.Index, price: entry.Price, item: entry.Item, seller: b.Seller}
+			if entry.Item.Count > 1 {
+				a.quantityUI.OpenWithValue(in.MouseX, in.MouseY, w, h, int(entry.Item.Count), 1)
+			} else {
+				a.confirmPersonalMarketPurchase()
+			}
+		}
+		return true
+	}
+	return capture || v.held >= 0
+}
+
+// confirmPersonalMarketPurchase opens SysMsg 839 for the chosen units.
+func (a *App) confirmPersonalMarketPurchase() {
+	v := &a.personalMarket
+	d := v.dialog
+	name := a.personalMarketItemName(d.item)
+	total := uint64(d.price) * uint64(d.item.Count)
+	text := strings.ReplaceAll(a.msg.Get(839), `\n`, "\n")
+	text = strings.NewReplacer("<i>", name, "<b>", ui.GoldText(uint32(min(total, uint64(^uint32(0)))))).Replace(text)
+	v.confirming = true
+	a.marketConfirm.OpenMarkup(text, true, a.font)
 }

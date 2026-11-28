@@ -87,8 +87,8 @@ func TestPersonalMarketButtonsFollowPhase(t *testing.T) {
 	const w, h = 1280, 768
 	x, y := p.Origin(w, h)
 	click := func(cx, cy int, selling bool) int {
-		p.Update(&platform.Input{MouseX: x + cx, MouseY: y + cy, Pressed: true, MouseDown: true}, w, h, selling)
-		return p.Update(&platform.Input{MouseX: x + cx, MouseY: y + cy, Clicked: true}, w, h, selling)
+		p.Update(&platform.Input{MouseX: x + cx, MouseY: y + cy, Pressed: true, MouseDown: true}, w, h, selling, false)
+		return p.Update(&platform.Input{MouseX: x + cx, MouseY: y + cy, Clicked: true}, w, h, selling, false)
 	}
 	if got := click(30, 360, false); got != PersonalMarketToggle {
 		t.Fatalf("setup Open = %d", got)

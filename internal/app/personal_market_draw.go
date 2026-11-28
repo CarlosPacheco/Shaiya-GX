@@ -43,7 +43,7 @@ func (a *App) drawPersonalMarket(w, h int) {
 	}
 	x, y := p.Origin(w, h)
 	a.clearTooltipUnderPanel(x, y, ui.PersonalMarketWidth, ui.PersonalMarketHeight)
-	p.Draw(a.sprites, a.font, w, h, title, s.Phase == proto.MyShopSelling, v.pending != 0)
+	p.Draw(a.sprites, a.font, w, h, title, s.Phase == proto.MyShopSelling, false, v.pending != 0)
 	hover := ui.PersonalMarketCellAt(a.lastMouseX-x, a.lastMouseY-y)
 	for i, it := range items {
 		if it.Type == 0 {
@@ -60,12 +60,13 @@ func (a *App) drawPersonalMarket(w, h int) {
 			a.font.Draw(a.sprites, text, x+cx+31-a.font.Width(text), y+cy+18, white, 32)
 		}
 		if hover == i && !v.modal() && !a.inventory.dragging {
-			a.drawItemDetails(def, &it, it.Count, x+ui.PersonalMarketWidth+5, y+cy, w, h, fmt.Sprintf("Sell:%d", prices[i]))
+			price := fmt.Sprintf("Market:5219|%d|%d|", def.BuyPrice, uint64(prices[i])*uint64(it.Count))
+			a.drawItemDetails(def, &it, it.Count, x+ui.PersonalMarketWidth+5, y+cy, w, h, price)
 		}
 	}
 }
 
-func (a *App) drawPersonalMarketModal(w int) {
+func (a *App) drawPersonalMarketModal(w, h int) {
 	if !a.personalMarketOpen() {
 		return
 	}
@@ -73,6 +74,10 @@ func (a *App) drawPersonalMarketModal(w int) {
 	switch d.op {
 	case proto.MyShopBuy:
 		a.tooltip = nil
+		if a.personalMarket.confirming {
+			a.marketConfirm.Draw(a.sprites, a.font, w, h)
+			return
+		}
 		q := a.quantityUI
 		q.Draw(a.sprites, a.font)
 	case proto.MyShopAdd, proto.MyShopPrice:
@@ -89,39 +94,57 @@ func (a *App) drawPersonalMarketSigns(w, h int) {
 	f := a.chatFont()
 	vp := a.scene3d.View.Mul(a.scene3d.Proj)
 	for id, title := range a.state.ShopSigns {
-		pos, ok := a.effectPosition(id)
+		pos, offset, ok := a.personalMarketSignAnchor(id)
 		if !ok || pos.Sub(a.wv.pos).Len() > 50 {
 			continue
-		}
-		pos = pos.Add(render.V3{0, 1.5, 0})
-		if actor := a.playerActor(id); actor != nil {
-			if anchor, ok := actor.NameAnchor(); ok {
-				pos = anchor
-			}
 		}
 		x, y, _, ok := projectLabel(pos, vp, w, h)
 		if !ok {
 			continue
 		}
-		// 0x44c12a: the common bubble routine 0x41c5c0 with its own colours.
+		// 0x44c16e -> 0x41c5c0: the text starts 40 px above the name anchor,
+		// inside a box 10 px larger on each side and 30 px tall.
 		textWidth := min(292, f.Width(title))
-		width, height := textWidth+20, 30
-		left, top := x-width/2, y-height-40
+		textX, textY := x-textWidth/2, y-offset-40
+		left, top, width, height := textX-10, textY-10, textWidth+20, 30
 		if a.scene3d.OccludedLabel(pos, left, top, width, height, w, h) {
 			continue
 		}
 		a.sprites.Draw(a.white, float32(left), float32(top), float32(width), float32(height), 0, 0, 1, 1, [4]float32{29.0 / 255, 31.0 / 255, 36.0 / 255, 154.0 / 255}) // 0x44c186: 9a1d1f24
-		f.Draw(a.sprites, title, left+10, top+(height-f.Height)/2, ui.RGBColor(0xccff66), textWidth)                                                                   // 0x44c181: ffccff66
+		f.Draw(a.sprites, title, textX, textY, ui.RGBColor(0xccff66), textWidth)                                                                                       // 0x44c181: ffccff66
 	}
 }
 
+// personalMarketSignAnchor is the seller's name anchor (0x44c16e uses the
+// projected name position).
+func (a *App) personalMarketSignAnchor(id uint32) (render.V3, int, bool) {
+	if id == a.state.SelfID {
+		slot, ok := a.selfSlot()
+		if !ok || a.wv.self == nil {
+			return render.V3{}, 0, false
+		}
+		pos, offset := a.playerNameplateAnchor(id, a.wv.self, slot.Race, a.state.Self.Dead || a.state.Self.Sitting, a.state.Self.Vehicle)
+		return pos, offset, true
+	}
+	actor, e := a.wv.actors[id], a.state.Entities[id]
+	if actor == nil || actor.character == nil || e == nil {
+		return render.V3{}, 0, false
+	}
+	pos, offset := a.playerNameplateAnchor(id, actor.character, actor.shape.Race, e.Dead || e.Sitting, e.Vehicle)
+	return pos, offset, true
+}
+
 func (a *App) drawPersonalMarketBuyer(w, h int) {
-	b := &a.state.ShopView
-	x, y := a.marketUI.Origin(w, h)
-	a.clearTooltipUnderPanel(x, y, ui.MarketWidth, ui.MarketHeight)
-	name := a.chatEntityName(b.Seller)
-	a.marketUI.Draw(a.sprites, a.font, w, h, 0, proto.MyShopSlots, a.personalMarket.pending != 0, name, nil)
-	hover, hovered := ui.MarketHit(a.lastMouseX-x, a.lastMouseY-y)
+	b, v, p := &a.state.ShopView, &a.personalMarket, a.personalMarketUI
+	x, y := p.Origin(w, h)
+	a.clearTooltipUnderPanel(x, y, ui.PersonalMarketWidth, ui.PersonalMarketHeight)
+	title := ""
+	if e := a.state.Entities[b.Seller]; e != nil {
+		title = e.ShopTitle
+	}
+	// 0x4ec210: the seller's message in green, Cancel and close.
+	p.Draw(a.sprites, a.font, w, h, title, true, true, v.pending != 0)
+	hover := ui.PersonalMarketCellAt(a.lastMouseX-x, a.lastMouseY-y)
 	for i := range proto.MyShopSlots {
 		if !b.Present[i] {
 			continue
@@ -131,14 +154,27 @@ func (a *App) drawPersonalMarketBuyer(w, h int) {
 		if def == nil {
 			continue
 		}
-		cx, cy, _ := ui.MarketCell(i)
+		cx, cy := ui.PersonalMarketCell(i)
 		a.drawItemIcon(def, x+cx, y+cy, 32, white, &it)
 		if count := a.itemCount(it.Type, it.TypeID, it.Count); count > 1 {
 			text := strconv.Itoa(int(count))
 			a.font.Draw(a.sprites, text, x+cx+31-a.font.Width(text), y+cy+18, white, 32)
 		}
-		if hovered && hover == i && !a.personalMarket.modal() {
-			a.drawItemDetails(def, &it, it.Count, min(x+ui.MarketWidth+8, max(0, w-296)), min(y+112, max(0, h-106)), w, h, fmt.Sprintf("Buy:%d", b.Items[i].Price))
+		if hover == i && v.held < 0 && !v.modal() {
+			total := uint64(b.Items[i].Price) * uint64(it.Count)
+			short := ""
+			if uint64(a.state.Details.Money) < total {
+				short = "short"
+			}
+			price := fmt.Sprintf("Market:5220|%d|%d|%s", def.BuyPrice, total, short)
+			a.drawItemDetails(def, &it, it.Count, x+ui.PersonalMarketWidth+5, y+cy, w, h, price)
+		}
+	}
+	// 0x4ec36e: the picked-up item follows the cursor.
+	if v.held >= 0 && b.Present[v.held] {
+		it := b.Items[v.held].Item
+		if def := a.itemsItem(it.Type, it.TypeID); def != nil {
+			a.drawItemIcon(def, a.lastMouseX-16, a.lastMouseY-16, 32, white, &it)
 		}
 	}
 }
