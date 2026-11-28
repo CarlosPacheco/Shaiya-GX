@@ -92,15 +92,24 @@ func TestClothCollisionSpheresFloorAndBodyType(t *testing.T) {
 	p.pins[0] = true
 	e := clothEnvironment{count: 1, floor: -1, hasFloor: true}
 	e.spheres[0], e.radii[0] = render.V3{0, 0, 0}, .25
+	// Penetration: pushed backwards by its depth, velocity untouched.
+	e.back = render.V3{0, 0, -1}
 	p.positions[1], p.velocity[1] = render.V3{.1, 0, 0}, render.V3{-1, 0, 0}
 	p.collide(&e)
-	if d := p.positions[1].Len(); math.Abs(float64(d)-.25) > 1e-5 || p.velocity[1][0] < 0 {
-		t.Fatalf("sphere contact left %v moving %v", p.positions[1], p.velocity[1])
+	if want := (render.V3{.1, 0, -.15}); p.positions[1].Sub(want).Len() > 1e-5 || p.velocity[1] != (render.V3{-1, 0, 0}) {
+		t.Fatalf("penetration left %v moving %v", p.positions[1], p.velocity[1])
 	}
+	// Skimming: half the tangential velocity, -0.35 of the normal one.
+	p.positions[1], p.velocity[1] = render.V3{.255, 0, 0}, render.V3{-1, 2, 0}
+	p.collide(&e)
+	if want := (render.V3{.35, 1, 0}); p.velocity[1].Sub(want).Len() > 1e-5 {
+		t.Fatalf("near contact velocity %v, want %v", p.velocity[1], want)
+	}
+	// Floor: lifted, velocity untouched.
 	p.positions[1], p.velocity[1] = render.V3{2, -3, 0}, render.V3{0, -1, 0}
 	p.collide(&e)
-	if p.positions[1][1] != -1+clothFloorLift || p.velocity[1][1] != 0 {
-		t.Fatalf("floor left %v", p.positions[1])
+	if p.positions[1][1] != -1+clothFloorLift || p.velocity[1][1] != -1 {
+		t.Fatalf("floor left %v moving %v", p.positions[1], p.velocity[1])
 	}
 	if got := clothBodyType(Appearance{Race: 1, Gender: 1, Job: 4}); got != 7 {
 		t.Fatalf("elf woman mage body type %d", got)

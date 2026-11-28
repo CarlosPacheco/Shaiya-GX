@@ -2,6 +2,8 @@ package scene
 
 import "github.com/Spelunkern/Shaiya-GX/internal/render"
 
+const clothExplodeDistance = 20 // 0x6bc8b0
+
 type clothLink struct {
 	a, b  int
 	rest  float32
@@ -167,6 +169,11 @@ func (c *clothPhysics) stepWithWind(dt float32, wind render.V3) bool {
 			c.velocity[i] = c.velocity[i].Add(c.forces[i].Scale(dt / c.mass[i]))
 			c.positions[i] = c.positions[i].Add(c.velocity[i].Scale(dt))
 		}
+	}
+	// 0x5849a0: a cloth whose first two rows drift more than 20 apart
+	// has exploded and is reset.
+	if c.columns > 0 && len(c.positions) > c.columns && c.positions[0].Sub(c.positions[c.columns]).Len() > clothExplodeDistance {
+		return false
 	}
 	if c.mode == 0 {
 		// Native 0x5849a0: each segment has an independent 1.5x vertical limit.

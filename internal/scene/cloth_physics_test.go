@@ -59,3 +59,15 @@ func TestClothIntegrationMatchesBothNativeModes(t *testing.T) {
 		}
 	}
 }
+
+func TestClothResetsWhenTheFirstRowsExplode(t *testing.T) {
+	p := newClothPhysics([]render.V3{{0, 1, 0}, {0, 0, 0}}, 1, 2, 0)
+	p.pins[0] = true
+	if !p.step(.0005) {
+		t.Fatal("a resting cloth asked for a reset")
+	}
+	p.positions[1] = render.V3{0, -25, 0}
+	if p.step(.0005) {
+		t.Fatal("rows 21 units apart did not ask for the native reset")
+	}
+}

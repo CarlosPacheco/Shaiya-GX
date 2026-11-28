@@ -87,7 +87,7 @@ func (c *Character) prepareCrowdCloak(s *render.Scene3D) {
 	reduced := cloak.geometry.grid != nil && (height < 38 || cloak.usingGrid && height < 44)
 	if height >= 72 || !cloak.initialized || origin.Sub(render.V3{cloak.world[12], cloak.world[13], cloak.world[14]}).Len() > .8 {
 		cloak.lodInterval = 0
-		cloak.updateGrid(c.World, c.finals(), 50, reduced)
+		cloak.updateGrid(c.World, c.finals(), clothFullBudget, reduced)
 		return
 	}
 	interval := 1.0 / 30
