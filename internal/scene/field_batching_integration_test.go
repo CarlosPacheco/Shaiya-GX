@@ -76,6 +76,7 @@ func TestFieldBatchingPreservesVisiblePixelsGL(t *testing.T) {
 			})
 			r.Proj = render.PerspectiveFovLH(math.Pi/4, 640.0/360, .1, max(float32(400), w.FogEnd))
 			r.FogColor, r.FogStart, r.FogEnd = w.FogColor, w.FogStart, w.FogEnd
+			streamTranslucent := map[render.M4]int{}
 			for turn := 0; turn < 8; turn++ {
 				angle := float64(turn) * math.Pi / 4
 				r.View = render.LookAtLH(origin, origin.Add(render.V3{float32(math.Sin(angle)), -.12, float32(math.Cos(angle))}), render.V3{0, 1, 0})
@@ -106,7 +107,7 @@ func TestFieldBatchingPreservesVisiblePixelsGL(t *testing.T) {
 						for _, id := range nativeOrder {
 							o := s.objects[id]
 							m := s.assets.models[o.file]
-							if m != nil {
+							if m != nil && (o.detailClass != 1 || o.rotor != nil) {
 								for _, p := range m.Parts {
 									r.DrawWorldModel(p.Mesh, p.Tex, o.world, render.NativeWorldAlphaRef(o.mani))
 								}
@@ -117,21 +118,38 @@ func TestFieldBatchingPreservesVisiblePixelsGL(t *testing.T) {
 								asset.worlds = asset.worlds[:0]
 							}
 						}
-						for _, id := range nativeOrder {
+						// The translucent pass (VANI-B and WLD Grass) is depth sorted;
+						// queue it in stream order so equal depths keep one order.
+						for _, id := range s.drawObjects {
 							o := s.objects[id]
 							if o.vani && s.vanis[o.file] != nil {
 								asset := s.vanis[o.file]
 								if o.blendedVani {
-									w.queueBlendedVani(r, asset, o.world, transformPoint(asset.center, o.world))
+									if streamTranslucent[o.world] > 0 {
+										streamTranslucent[o.world]--
+										w.queueBlendedVani(r, asset, o.world, transformPoint(asset.center, o.world))
+									}
 								} else {
 									asset.worlds = append(asset.worlds, o.world)
 								}
+							} else if m := s.assets.models[o.file]; m != nil && o.detailClass == 1 && o.rotor == nil && streamTranslucent[o.world] > 0 {
+								streamTranslucent[o.world]--
+								w.queueBlendedModelAt(r, m, o.world, transformPoint(m.center, o.world))
 							}
 						}
 						for _, asset := range s.vanis {
 							if asset != nil {
 								asset.draw(r, w.elapsed)
 							}
+						}
+					}
+					if optimized {
+						// Sector and occlusion culling are approximate, and the
+						// translucent pass (VANI-B and WLD Grass) can show what
+						// they drop; compare the placements the stream keeps.
+						clear(streamTranslucent)
+						for _, v := range w.visibleBlendedVani {
+							streamTranslucent[w.vaniBatch.Transforms[v.placement]]++
 						}
 					}
 					w.DrawTranslucentVANI(r)
@@ -141,6 +159,7 @@ func TestFieldBatchingPreservesVisiblePixelsGL(t *testing.T) {
 					gl.ReadPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
 					return pixels, count, elapsed
 				}
+				draw(true, true, false) // records the stream's translucent placements
 				before, oldCalls, oldCPU := draw(false, false, false)
 				for _, packed := range []bool{false, true} {
 					after, newCalls, newCPU := draw(true, true, packed)

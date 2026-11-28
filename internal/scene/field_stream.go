@@ -62,6 +62,7 @@ type modelBatchKey struct {
 
 type fieldDrawEntry struct {
 	placement uint32
+	blended   uint32 // vaniBatch placement of a WLD Grass model
 	sector    int
 	object    *cellObject
 	batch     *fieldModelBatch

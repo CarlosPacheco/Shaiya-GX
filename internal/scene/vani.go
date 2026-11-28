@@ -165,8 +165,12 @@ func (w *World) addVanis(a *Assets) {
 	}
 }
 
+// visibleVANI is one placement of the sorted translucent pass: a VANI-B asset
+// or a WLD Grass model (Game.exe 0x44a6xx draws both lists together).
 type visibleVANI struct {
 	asset     *vaniAsset
+	model     *Model
+	lod       int
 	placement uint32
 	depth     float32
 }
@@ -181,7 +185,22 @@ func (w *World) queueBlendedVani(s *render.Scene3D, asset *vaniAsset, matrix ren
 
 func (w *World) queueIndexedVANI(s *render.Scene3D, asset *vaniAsset, placement uint32, center render.V3) {
 	depth := center[0]*s.View[2] + center[1]*s.View[6] + center[2]*s.View[10]
-	w.visibleBlendedVani = append(w.visibleBlendedVani, visibleVANI{asset, placement, depth})
+	w.visibleBlendedVani = append(w.visibleBlendedVani, visibleVANI{asset: asset, placement: placement, depth: depth})
+}
+
+// queueBlendedModelAt places a WLD Grass model outside the resident batch.
+func (w *World) queueBlendedModelAt(s *render.Scene3D, model *Model, matrix render.M4, center render.V3) {
+	batch := &w.vaniBatch
+	placement := uint32(len(batch.Transforms))
+	batch.Transforms = append(batch.Transforms, matrix)
+	batch.ResetTransforms()
+	w.queueBlendedModel(s, model, 0, placement, center)
+}
+
+// queueBlendedModel adds a WLD Grass placement to the translucent pass.
+func (w *World) queueBlendedModel(s *render.Scene3D, model *Model, lod int, placement uint32, center render.V3) {
+	depth := center[0]*s.View[2] + center[1]*s.View[6] + center[2]*s.View[10]
+	w.visibleBlendedVani = append(w.visibleBlendedVani, visibleVANI{model: model, lod: lod, placement: placement, depth: depth})
 }
 
 func (w *World) clearBlendedVANI() {
@@ -246,7 +265,24 @@ func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
 	}
 	firstPlacement := batch.Placements(w.vaniBlendIDs)
 	for i := 0; i < len(order); {
-		asset := visible[uint32(order[i])].asset
+		first := visible[uint32(order[i])]
+		if model := first.model; model != nil {
+			runLen := 1
+			for i+runLen < len(order) {
+				next := visible[uint32(order[i+runLen])]
+				if next.model != model || next.lod != first.lod {
+					break
+				}
+				runLen++
+			}
+			for p := range model.Parts {
+				part := &model.Parts[p]
+				batch.AddTranslucent(part.meshAtLOD(first.lod), part.Tex, true, firstPlacement+i, runLen)
+			}
+			i += runLen
+			continue
+		}
+		asset := first.asset
 		asset.updatePose(w.elapsed)
 		runLen := 1
 		if len(asset.parts) == 1 {

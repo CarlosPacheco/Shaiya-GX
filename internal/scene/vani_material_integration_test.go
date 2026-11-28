@@ -349,6 +349,8 @@ func TestStreamedWaterReflectionKeepsVANIOrderGL(t *testing.T) {
 	for _, e := range w.stream.drawEntries {
 		if e.vani != nil && e.object.blendedVani {
 			expected[e.placement] = e.object.world
+		} else if e.vani == nil && e.object.detailClass == 1 && e.object.rotor == nil {
+			expected[e.blended] = e.object.world
 		}
 	}
 	clearFrame := func() {
@@ -373,6 +375,13 @@ func TestStreamedWaterReflectionKeepsVANIOrderGL(t *testing.T) {
 			matrix, ok := expected[placed.placement]
 			if !ok || matrix != w.vaniBatch.Transforms[placed.placement] {
 				t.Fatalf("reflected VANI %d lost its authored transform", placed.placement)
+			}
+			if placed.model != nil {
+				for i := range placed.model.Parts {
+					part := &placed.model.Parts[i]
+					scene.DrawTranslucentWorldModel(part.meshAtLOD(placed.lod), part.Tex, []render.M4{matrix}, true)
+				}
+				continue
 			}
 			placed.asset.updatePose(w.elapsed)
 			for _, part := range placed.asset.parts {

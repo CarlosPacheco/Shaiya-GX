@@ -227,6 +227,11 @@ func (s *fieldStream) prepareDrawEntries() {
 				o.drawBoundsValid = true
 			}
 			entry.center, entry.radius = o.drawCenter, o.drawRadius
+			if o.detailClass == 1 && o.rotor == nil {
+				// WLD Grass is drawn with VANI-B, blended and sorted (0x44a6xx).
+				entry.blended = uint32(len(vaniBatch.Transforms))
+				vaniBatch.Transforms = append(vaniBatch.Transforms, o.world)
+			}
 			if batch.prepared != s.batchPreparation {
 				batch.prepared = s.batchPreparation
 				s.modelBatches = append(s.modelBatches, batch)
@@ -361,6 +366,12 @@ func (s *fieldStream) drawWithClipCulling(r *render.Scene3D, clipCulling bool) {
 		level := int(v.lod)
 		if saveLOD {
 			e.object.drawLOD = level
+		}
+		if e.object.detailClass == 1 && e.object.rotor == nil {
+			if !r.Shadow {
+				s.world.queueBlendedModel(r, e.batch.model, level, e.blended, e.center)
+			}
+			continue
 		}
 		if level != 0 {
 			s.lodInstances++
