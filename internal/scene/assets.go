@@ -44,6 +44,8 @@ type Assets struct {
 	effectTemplates      map[string]*effectTemplate
 	effectMeshes         map[string]*effectGeometry
 	effectOrder          []string
+	mapEffectFile        string
+	mapEffectLibrary     *effect.Library
 	gpuEffects           render.EffectGeometryCache
 	effectQuad           *render.Mesh
 	effectMirrorQuad     *render.Mesh

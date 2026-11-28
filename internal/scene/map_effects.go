@@ -62,16 +62,20 @@ func (w *World) loadMapEffects(parent *Assets) {
 	}
 	name := path.Base(strings.ReplaceAll(w.WLD.EffectFile, `\`, "/"))
 	file := "Effect/" + name
-	data, err := parent.Arc.ReadFile(file)
-	if err != nil {
-		return
-	}
-	lib, err := effect.ParseEFT(data)
-	if err != nil || lib.Format != "EFT" {
-		return
+	lib := parent.mapEffectLibrary
+	if lib == nil || !strings.EqualFold(parent.mapEffectFile, file) {
+		data, err := parent.Arc.ReadFile(file)
+		if err != nil {
+			return
+		}
+		lib, err = effect.ParseEFT(data)
+		if err != nil || lib.Format != "EFT" {
+			return
+		}
+		parent.mapEffectFile, parent.mapEffectLibrary = file, lib
 	}
 	f := &mapEffects{assets: NewAssets(parent.Arc), file: file, library: lib, failed: make(map[int]bool)}
-	bounds := effectSequenceBounds(parent, lib)
+	bounds := effectSequenceBounds(parent, lib, w.WLD.Effects)
 	for _, placement := range w.WLD.Effects {
 		if placement.Effect < 0 || int(placement.Effect) >= len(lib.Sequences) {
 			continue

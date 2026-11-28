@@ -106,13 +106,15 @@ func TestMapEffectsLoadAndReleaseGL(t *testing.T) {
 		if active {
 			w.RenderMapEffects(s)
 		} else {
-			frustum := render.ViewFrustum(s.View, s.Proj)
+			frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
+			var visible []*Effect
 			for i := range w.mapFX.instances {
 				placed := &w.mapFX.instances[i]
-				if placed.instance != nil && render.ClipSphereVisible(s.ClipPlane, placed.position, placed.radius) && frustum.SphereVisible(placed.position, placed.radius) {
-					placed.instance.Draw(s)
+				if placed.instance != nil && render.ClipSphereVisible(s.ClipPlane, placed.position, placed.radius) && frustum.SphereVisible(placed.position, placed.radius) && !s.OccludedSphere(placed.position, placed.radius) {
+					visible = append(visible, placed.instance)
 				}
 			}
+			DrawEffects(s, visible)
 		}
 		pixels := make([]byte, 64*64*4)
 		gl.ReadPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
@@ -173,14 +175,14 @@ func TestMapEffectsLoadAndReleaseGL(t *testing.T) {
 }
 
 func TestMap67PortalEffectsGL(t *testing.T) {
-	testDungeonMapEffectsGL(t, "67", 8, 6, 5)
+	testDungeonMapEffectsGL(t, "67", "\xc6\xf7\xc5\xbb", 6, 5) // 포탈
 }
 
 func TestMap33WallEffectsGL(t *testing.T) {
-	testDungeonMapEffectsGL(t, "33", 1, 8, 3)
+	testDungeonMapEffectsGL(t, "33", "\xb4\xf8\xc0\xfc\xc3\xca\xb7\xcf\xb1\xe2\xb5\xd500", 8, 3) // 던전초록기둥00
 }
 
-func testDungeonMapEffectsGL(t *testing.T, mapID string, sequence, placements, emitters int) {
+func testDungeonMapEffectsGL(t *testing.T, mapID, sequenceName string, placements, emitters int) {
 	t.Helper()
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires GL and original assets")
@@ -225,7 +227,7 @@ func testDungeonMapEffectsGL(t *testing.T, mapID string, sequence, placements, e
 	matched := 0
 	for i := range w.mapFX.instances {
 		placed := &w.mapFX.instances[i]
-		if placed.sequence != sequence {
+		if w.mapFX.library.Sequences[placed.sequence].Name != sequenceName {
 			continue
 		}
 		matched++

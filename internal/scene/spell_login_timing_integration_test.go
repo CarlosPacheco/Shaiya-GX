@@ -118,10 +118,19 @@ func TestOriginalSpellReleaseAndLoginWaterGL(t *testing.T) {
 	login.World.Draw(r)
 	login.World.RenderMapEffects(r)
 	r.End()
+	const fountain = "\xc1\xdf\xb0\xa3\xb8\xb6\xc0\xbb\xba\xd0\xbc\xf601" // 중간마을분수01
+	foundFountain := false
 	for _, placed := range login.World.mapFX.instances {
-		if placed.sequence == 16 && (placed.instance == nil || placed.instance.Skipped != 0) {
+		if login.World.mapFX.library.Sequences[placed.sequence].Name != fountain {
+			continue
+		}
+		foundFountain = true
+		if placed.instance == nil || placed.instance.Skipped != 0 {
 			t.Fatal("fountain skipped original water emitters")
 		}
+	}
+	if !foundFountain {
+		t.Fatal("login map has no fountain placement")
 	}
 	if err = render.SavePNG(filepath.Join(dir, "login-fountain-native.png"), 1024, 768); err != nil {
 		t.Fatal(err)

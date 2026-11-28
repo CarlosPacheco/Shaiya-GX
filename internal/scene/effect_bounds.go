@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -111,13 +112,21 @@ func emitterReach(d *effect.Emitter, meshRadius float64) float32 {
 	return float32(reach)
 }
 
-func effectSequenceBounds(a *Assets, lib *effect.Library) []float32 {
+func effectSequenceBounds(a *Assets, lib *effect.Library, placements []world.EffectInstance) map[int32]float32 {
 	geometry := make(map[int32]float64)
-	out := make([]float32, len(lib.Sequences))
-	for i, sequence := range lib.Sequences {
-		for _, record := range sequence.Records {
+	out := make(map[int32]float32)
+	for _, placement := range placements {
+		i := placement.Effect
+		if i < 0 || int(i) >= len(lib.Sequences) {
+			continue
+		}
+		if _, ok := out[i]; ok {
+			continue
+		}
+		var reach float32
+		for _, record := range lib.Sequences[i].Records {
 			if record.Effect < 0 || int(record.Effect) >= len(lib.Effects) {
-				out[i] = float32(math.Inf(1))
+				reach = float32(math.Inf(1))
 				break
 			}
 			d := &lib.Effects[record.Effect]
@@ -151,8 +160,9 @@ func effectSequenceBounds(a *Assets, lib *effect.Library) []float32 {
 					geometry[d.Mesh] = radius
 				}
 			}
-			out[i] = max(out[i], emitterReach(d, radius))
+			reach = max(reach, emitterReach(d, radius))
 		}
+		out[i] = reach
 	}
 	return out
 }

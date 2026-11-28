@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"errors"
 	"math"
 	"os"
 	"path"
@@ -22,7 +23,8 @@ func TestRealWorldEffectParticleBounds(t *testing.T) {
 	}
 	defer arc.Close()
 	checkedFiles := 0
-	for _, file := range []string{"Effect/world_a1.eft", "Effect/world_b1.eft", "Effect/DA_target_recover.EFT"} {
+	files := []string{"Effect/world.eft", "Effect/world_a1.eft", "Effect/world_b1.eft", "Effect/DA_target_recover.EFT"}
+	for _, file := range files {
 		raw, err := arc.ReadFile(file)
 		if err != nil {
 			t.Logf("%s unavailable", file)
@@ -75,7 +77,10 @@ func TestRealWorldEffectMeshBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer arc.Close()
-	raw, err := arc.ReadFile("Effect/world_a1.eft")
+	raw, err := arc.ReadFile("Effect/world.eft")
+	if errors.Is(err, archive.ErrNotFound) {
+		raw, err = arc.ReadFile("Effect/world_a1.eft")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +253,10 @@ func TestRealMovingZeroLifeEffects(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	raw, err := a.ReadFile("Effect/ev_worldcup.eft")
+	raw, err := a.ReadFile("Effect/world.eft")
+	if errors.Is(err, archive.ErrNotFound) {
+		raw, err = a.ReadFile("Effect/ev_worldcup.eft")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,8 +264,14 @@ func TestRealMovingZeroLifeEffects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, index := range []int{72, 73, 74} {
+	// 풍선 (balloon) emitters keep their original names when the library is merged.
+	remaining := map[string]bool{"\xc7\xb3\xbc\xb1_Blue": true, "\xc7\xb3\xbc\xb1_Red": true, "\xc7\xb3\xbc\xb1_Yellow": true}
+	for index := range lib.Effects {
 		d := &lib.Effects[index]
+		if !remaining[d.Name] {
+			continue
+		}
+		delete(remaining, d.Name)
 		if !d.LinearSupported() || !d.UsesMesh() || !math.IsInf(float64(emitterReach(d, 1)), 1) {
 			t.Fatalf("emitter %d not safely supported", index)
 		}
@@ -277,5 +291,8 @@ func TestRealMovingZeroLifeEffects(t *testing.T) {
 		if !x.Done() {
 			t.Fatalf("emitter %d did not stop", index)
 		}
+	}
+	if len(remaining) != 0 {
+		t.Fatal("missing world cup balloon emitters")
 	}
 }

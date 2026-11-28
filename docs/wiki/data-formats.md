@@ -166,6 +166,18 @@ heights. Mesh, height queries and shadow receivers share this surface. See
 [terrain reverse engineering](terrain.md) for original addresses and validation.
 
 
+### Map effect libraries
+
+In the consolidated data pack, every WLD that declares an effect library names
+`world.eft`, which the client loads from `Effect/`. Placement IDs are zero-based
+sequence indices in that library. Sequences reference its emitters, which reference its mesh and
+texture tables. The WLD stores the original position and orientation for each
+placement. Append sequences to preserve existing IDs when extending the pack.
+
+The client follows the library named in each WLD. Maps sharing a library reuse
+the latest parsed library and compute culling bounds only for sequences placed
+on that map. Combat, creature and item effect libraries keep their own files.
+
 ### Standalone dungeon environments
 
 Map effect libraries use library-local indices for their meshes and textures.
