@@ -67,7 +67,9 @@ func LoadDungeon(a *Assets, wldFile string) (*World, error) {
 		return nil, fmt.Errorf("%s is a field", wldFile)
 	}
 	out := &World{WLD: w}
+	out.shareAssets(a)
 	if err := out.loadDG(a, w.Layout); err != nil {
+		out.releaseShared()
 		return nil, err
 	}
 	out.addObjects(a)

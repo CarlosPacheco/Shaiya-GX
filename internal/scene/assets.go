@@ -54,6 +54,7 @@ type Assets struct {
 	itemGlowLibraries    [4]*effect.Library
 	itemGlowTried        [4]bool
 	liveActors           []weak.Pointer[Character]
+	openWorlds           map[*World]bool
 }
 
 func NewAssets(a *archive.Archive) *Assets {

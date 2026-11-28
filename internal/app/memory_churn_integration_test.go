@@ -146,5 +146,9 @@ func TestClientMemoryChurn(t *testing.T) {
 		a.enterWorld()
 		ready()
 		sample(fmt.Sprintf("map%d #%d", mapID, i))
+		// A streamed field keeps its own caches: no dungeon model may remain.
+		if !a.wv.world.WLD.Dungeon && a.assets.CacheSizes()["models"] != 0 {
+			t.Fatalf("map %d kept %d models of the previous dungeon", mapID, a.assets.CacheSizes()["models"])
+		}
 	}
 }

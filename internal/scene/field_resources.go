@@ -436,6 +436,7 @@ func (w *World) Close() {
 	if w == nil {
 		return
 	}
+	w.releaseShared()
 	w.collision = nil
 	w.physics = nil
 	w.movingColliders = nil

@@ -155,3 +155,74 @@ func (s *Assets) LiveActorResourcesIntact() bool {
 	}
 	return true
 }
+
+// Dungeons and eager fields load their models and textures into the shared
+// caches. They are registered while open; closing one releases what no
+// other open world (the login backdrop, the creation room) still uses.
+func (w *World) shareAssets(a *Assets) {
+	w.shared = a
+	if a.openWorlds == nil {
+		a.openWorlds = map[*World]bool{}
+	}
+	a.openWorlds[w] = true
+}
+
+type worldResources struct {
+	models   map[*Model]bool
+	textures map[*render.Texture]bool
+}
+
+func (w *World) markResources(r *worldResources) {
+	model := func(m *Model) {
+		if m == nil {
+			return
+		}
+		r.models[m] = true
+		for _, p := range m.Parts {
+			r.textures[p.Tex] = true
+		}
+	}
+	for _, o := range w.Objects {
+		model(o.Model)
+	}
+	for _, rotor := range w.rotors {
+		model(rotor.model)
+	}
+	for _, p := range w.dg {
+		r.textures[p.tex] = true
+		r.textures[p.lightmap] = true
+	}
+	for _, v := range w.vanis {
+		for _, p := range v.parts {
+			r.textures[p.texture] = true
+		}
+	}
+}
+
+// releaseShared runs before Close drops the world's own references.
+func (w *World) releaseShared() {
+	a := w.shared
+	if a == nil {
+		return
+	}
+	w.shared = nil
+	delete(a.openWorlds, w)
+	mine := &worldResources{models: map[*Model]bool{}, textures: map[*render.Texture]bool{}}
+	w.markResources(mine)
+	others := &worldResources{models: map[*Model]bool{}, textures: map[*render.Texture]bool{}}
+	for other := range a.openWorlds {
+		other.markResources(others)
+	}
+	for key, m := range a.models {
+		if m != nil && mine.models[m] && !others.models[m] {
+			m.delete()
+			delete(a.models, key)
+		}
+	}
+	for key, t := range a.textures {
+		if t != nil && mine.textures[t] && !others.textures[t] {
+			t.Delete()
+			delete(a.textures, key)
+		}
+	}
+}

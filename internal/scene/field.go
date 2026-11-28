@@ -21,6 +21,7 @@ type Instance struct {
 
 // World is a drawable map.
 type World struct {
+	shared              *Assets // eager worlds: caches released on Close
 	collision           *collision.Index
 	physics             *mapgeometry.Geometry
 	movingColliders     []mapgeometry.Dynamic
@@ -95,6 +96,7 @@ func LoadField(a *Assets, stem string) (*World, error) {
 	}
 	out := &World{WLD: w, FogColor: render.V3{w.FogColor[0] / 255, w.FogColor[1] / 255, w.FogColor[2] / 255},
 		FogStart: w.FogStart, FogEnd: w.FogEnd}
+	out.shareAssets(a)
 	out.buildTerrain()
 	out.loadTerrainLayerBlocks()
 	n := out.sectionsPerSide()
