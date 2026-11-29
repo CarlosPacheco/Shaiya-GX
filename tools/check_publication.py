@@ -19,6 +19,9 @@ GAME_SUFFIXES = {'.sah', '.saf', '.sdata', '.exe', '.dll', '.dds', '.tga', '.bmp
                  '.sqlite', '.db', '.pem', '.key', '.pcap', '.packetlog', '.zip', '.7z'}
 LOCAL_DIRS = {'work', 'build', 'logs', 'runtime', 'data'}
 GALLERY_IMAGES = {
+    'gallery/2026-11-29-in-game.png',
+    'gallery/2026-11-29-character-selection.png',
+    'gallery/2026-11-29-login.png',
     'gallery/2026-11-13-login.png',
     'gallery/2026-11-13-character-selection.png',
     'gallery/2026-11-13-in-game.png',

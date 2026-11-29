@@ -1,17 +1,17 @@
-# Gallery
+# Shaiya GX screenshot gallery
 
-Latest three screenshots taken by the project author on November 13, 2026. Images are preserved at their original resolution. Click an image to view the full-size capture.
+Click a screenshot to open the original capture at full resolution.
 
-## Login screen
+## November 29, 2026
 
-[![Login screen](2026-11-13-login.png)](2026-11-13-login.png)
+| Login | Character selection |
+| --- | --- |
+| [![Login screen above a floating island](2026-11-29-login.png)](2026-11-29-login.png) | [![Character selection with an armored warrior](2026-11-29-character-selection.png)](2026-11-29-character-selection.png) |
 
-## Character selection
+[![A player exploring a village](2026-11-29-in-game.png)](2026-11-29-in-game.png)
 
-[![Character selection](2026-11-13-character-selection.png)](2026-11-13-character-selection.png)
+## November 13, 2026
 
-## In-game exploration and inventory
-
-[![In-game exploration and inventory](2026-11-13-in-game.png)](2026-11-13-in-game.png)
-
-These screenshots document a development build; they do not establish complete gameplay or visual parity. Original game artwork and trademarks retain their respective ownership.
+[Login](2026-11-13-login.png) ·
+[Character selection](2026-11-13-character-selection.png) ·
+[Exploration and inventory](2026-11-13-in-game.png)

@@ -84,6 +84,28 @@ SHAIYA_DATA=/path/to/ShaiyaGX/data \
 
 Sign in, select the server, choose/create your character and enter the world. GX Server decides outcomes and saves progress. The client folder contains `Shaiya GX` (Linux) or `Shaiya GX.exe` (Windows) alongside `data/`. The executable discovers that adjacent folder automatically. Keep the packaged fonts in `data/fonts/`. Start GX Server separately and run the Shaiya GX executable directly. Public GX server downloads do not include those client assets.
 
+## Common controls
+
+| Input | Action |
+|---|---|
+| W/S, A/D, Q/E | Move forward/back relative to camera, turn, side step |
+| Right mouse / both buttons | Steer / move forward |
+| Wheel / F9 / F10 | Zoom / reset camera / first person |
+| L | Toggle the local character light |
+| Space / C / Tab / NumLock | Jump / sit / walk or run / automatic movement |
+| F1–F7 | Select a party member. F1–F6 select within your raid group |
+| F / X / H | Assist the selected group member / stop attack / toggle catalog IDs |
+| F11 / F12 or Print Screen | Toggle HUD / save a PNG in `screenshot` |
+| I / T / K / B | Inventory / Status / skills / actions |
+| U / G / M / V / O | Quests / guild / map / minimap / options |
+| Enter / Up / Down | Chat / sent-message history while typing |
+| 1–9, 0 / numeric keypad | First / second action bar |
+| Grave accent / Backspace | Cycle hostile mobs and players / previous target |
+
+Click a target once to select it. Click the selected target again to interact or attack. Choose **Keys** or **Extra Hotkey** in Options to change gameplay bindings.
+
+Inventory: left-click uses an item, right-click equips/replaces it, drag moves it. Supported window headers and action bars are draggable. Escape closes the active panel first. Chat uses `!name message` for whisper, `@message` for party, `#message` for guild and `$message` for trade. Settings are kept in the user's configuration directory; passwords are not saved by the graphical client.
+
 ## If startup fails
 
 - No login/world ON: read the end of the server logs. Check that `build/` and `data/` are still together and the folder is writable.
