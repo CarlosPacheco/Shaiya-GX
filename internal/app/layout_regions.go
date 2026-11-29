@@ -62,6 +62,11 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 		if a.editorPortalBox != nil {
 			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
 		}
+	case 7, 8:
+		a.visitLayoutActorRegions(visit)
+		if a.editorPortalBox != nil {
+			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
+		}
 	}
 }
 

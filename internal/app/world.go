@@ -864,20 +864,22 @@ func (a *App) drawWorldView(w, h int) {
 	if v.personalLight && v.self != nil && v.world.HasTerrain() && !a.state.Self.Concealed {
 		s.SetTerrainHalo(a.assets.Texture("interface/cl.png"), v.visualPosition())
 	}
-	a.prepareRemotePlayers()
-	a.attachVehiclePassengers()
-	// Player clocks advanced since Update. Resolve their contacts before
-	// sampling the monster pose and spawning the impact effects.
-	a.updatePendingNumbers()
-	a.prepareMonsters()
-	a.prepareTransforms()
-	a.prepareNPCs()
-	a.updateRunEffects()
-	a.updateCastEffects()
-	a.updateTravelEffect(float32(a.frameDT))
-	a.updateResolvedEffects()
-	if v.effect != nil {
-		v.effect.Update(float32(a.frameDT))
+	if !a.editorPreview {
+		a.prepareRemotePlayers()
+		a.attachVehiclePassengers()
+		// Player clocks advanced since Update. Resolve their contacts before
+		// sampling the monster pose and spawning the impact effects.
+		a.updatePendingNumbers()
+		a.prepareMonsters()
+		a.prepareTransforms()
+		a.prepareNPCs()
+		a.updateRunEffects()
+		a.updateCastEffects()
+		a.updateTravelEffect(float32(a.frameDT))
+		a.updateResolvedEffects()
+		if v.effect != nil {
+			v.effect.Update(float32(a.frameDT))
+		}
 	}
 	s.WaterReflection = nil
 	// The original draws actors again in its water pass whenever the option is
@@ -1011,6 +1013,10 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	v.world.DrawOpaque(s)
 	if s.ClipPlane == [4]float32{} {
 		v.draws.WorldGeometry = render.DrawCalls() - beforeMap
+	}
+	if a.editorPreview {
+		a.drawLayoutActors()
+		return
 	}
 	a.drawGroundItems()
 	a.drawSelf()

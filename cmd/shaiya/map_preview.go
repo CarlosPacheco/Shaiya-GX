@@ -103,6 +103,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var nextReload, nextToolsCheck, nextDraftCheck, lastStroke time.Time
 	var portalLo, portalHi render.V3
 	var portalMode, portalToken int
+	var actorProfile os.FileInfo
 	var brushing bool
 	brushRadius := float32(32)
 	toolKind := 0
@@ -173,13 +174,28 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					&lo[0], &lo[1], &lo[2], &hi[0], &hi[1], &hi[2])
 				if n >= 5 {
 					view.SetWorldLayoutTools(sound == 1, music == 1, kind, index)
+					if kind != toolKind {
+						actorProfile = nil
+					}
 					toolKind, brushRadius = kind, max(2, min(radius, 256))
 					portalMode = 0
-					if kind == 6 && n == 13 && (mode == 1 || mode == 2) &&
+					if kind >= 6 && kind <= 8 && n == 13 && (mode == 1 || mode == 2 || mode == 3 && kind == 7) &&
 						lo[0] < hi[0] && lo[1] < hi[1] && lo[2] < hi[2] {
 						portalMode, portalToken, portalLo, portalHi = mode, token, lo, hi
 					}
 					toolsProfile = string(raw)
+				}
+			}
+			if toolKind == 7 || toolKind == 8 {
+				path := filepath.Join(filepath.Dir(draft), "actors")
+				if info, err := os.Stat(path); err == nil && (actorProfile == nil || !os.SameFile(info, actorProfile) ||
+					!info.ModTime().Equal(actorProfile.ModTime()) || info.Size() != actorProfile.Size()) {
+					if raw, err := os.ReadFile(path); err == nil {
+						if err := view.LoadLayoutActors(raw); err != nil {
+							log.Printf("preview actors: %v", err)
+						}
+						actorProfile = info
+					}
 				}
 			}
 		}
@@ -193,7 +209,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 				log.Printf("reload WLD: %v", err)
 			}
 		}
-		if portalMode != 2 {
+		if portalMode < 2 {
 			view.SetPortalPreview(portalLo, portalHi, portalMode == 1)
 		}
 		input := cameraInput()
@@ -231,7 +247,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			ww, wh := window.GetSize()
 			if ww > 0 && wh > 0 {
 				nx, ny := 2*input.x/float64(ww)-1, 1-2*input.y/float64(wh)
-				if portalMode == 2 {
+				if portalMode >= 2 {
 					var point render.V3
 					var hit bool
 					if input.inside && !input.look {
@@ -239,9 +255,20 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					}
 					if hit {
 						shift := point.Sub(render.V3{(portalLo[0] + portalHi[0]) / 2, portalLo[1], (portalLo[2] + portalHi[2]) / 2})
-						view.SetPortalPreview(portalLo.Add(shift), portalHi.Add(shift), true)
+						lo, hi := portalLo.Add(shift), portalHi.Add(shift)
+						if portalMode == 3 {
+							for axis := range 3 {
+								lo[axis], hi[axis] = min(portalLo[axis], point[axis]), max(portalLo[axis], point[axis])
+							}
+							hi[1] = max(lo[1]+2, hi[1])
+						}
+						view.SetPortalPreview(lo, hi, true)
 						if input.pick && !picking {
-							fmt.Printf("GX_STUDIO_PORTAL_POINT %d %.4f %.4f %.4f\n", portalToken, point[0], point[1], point[2])
+							if toolKind == 6 {
+								fmt.Printf("GX_STUDIO_PORTAL_POINT %d %.4f %.4f %.4f\n", portalToken, point[0], point[1], point[2])
+							} else {
+								fmt.Printf("GX_STUDIO_SURFACE_POINT %d %d %.4f %.4f %.4f\n", toolKind, portalToken, point[0], point[1], point[2])
+							}
 						}
 					} else {
 						view.SetPortalPreview(portalLo, portalHi, false)

@@ -101,6 +101,9 @@ func (a *App) MoveWorldLayoutCamera(eye, delta render.V3) render.V3 {
 }
 
 func (a *App) SetWorldLayoutTools(sound, music bool, kind, index int) {
+	if kind != a.editorRegionKind {
+		a.editorActors = layoutActors{}
+	}
 	a.editorRegionKind, a.editorRegionIndex = kind, index
 	if a.sound != nil {
 		a.sound.SetMix(float64(boolInt(music)), 0, float64(boolInt(sound))*.55)

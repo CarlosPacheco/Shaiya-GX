@@ -58,6 +58,7 @@ type App struct {
 	editorBrushHit                      bool
 	editorRegionKind, editorRegionIndex int
 	editorPortalBox                     *world.Box
+	editorActors                        layoutActors
 	editorLabelText                     text.SysMsg
 	editorFPSStart                      time.Time
 	editorFPSFrames, editorFPS          int
