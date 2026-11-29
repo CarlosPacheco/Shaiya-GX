@@ -18,7 +18,7 @@ modify, and maintain. The client renders with **OpenGL 4.5**.
 
 ## Download and play
 
-The [complete portable build](https://drive.google.com/file/d/1KBX2HQCjUV8GTM46xoWTuYhKKjKIlvzN/view?usp=sharing)
+The [gx-v0.1.23 complete portable build](https://drive.google.com/file/d/1KBX2HQCjUV8GTM46xoWTuYhKKjKIlvzN/view?usp=sharing)
 bundles the Windows and Linux client, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source

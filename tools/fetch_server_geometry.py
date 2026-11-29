@@ -14,16 +14,13 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = ('https://github.com/Spelunkern/Shaiya-GX/releases/download/'
-       'gx-geometry-rules3-20261123/gx-server-geometry-rules3.tar.gz')
-SHA256 = '4feb61ac11b1ed52979f5414fcdb58acee4ee94cc5858857afe92f86fa501f95'
-ARCHIVE_MANIFESTS_SHA256 = '1bc09817cdaf5c3106712ebbd724845f31dd77019a29cfa1a3dfde004f523e84'
-MANIFESTS_SHA256 = 'b1750b8a0bd4188291b4bacd54ef284b90aa3f821478ff9d6121f7c581d71ac8'
+       'gx-geometry-rules3-20261129/gx-server-geometry-rules3.tar.gz')
+SHA256 = '02c6435d6444546e498053d527cb199f8c19916a49f4706d081ba43aeebcf102'
+MANIFESTS_SHA256 = 'bf246be32e05ff9377b35532f3603812ccf23d9e42202a7abe185132ceed834e'
 MOB_DUNGEON_URL = ('https://github.com/Spelunkern/Shaiya-GX/releases/download/'
-                   'gx-mob-dungeons-20261126/gx-mob-dungeons.tar.gz')
-MOB_DUNGEON_SHA256 = '581ad50b27f8f33d1388f0183558eddaa2e3619c5b9e69d7571b81ceff9ddbf5'
-MOB_DUNGEON_MANIFESTS_SHA256 = '29284e76862106ff07973b7cc2bd971de2b3b9333a5787d68884ade20a0cb315'
-RETIRED_MAPS = frozenset(range(59, 64))
-PORTAL_EDITS = (19, 20, 28, 29)
+                   'gx-geometry-rules3-20261129/gx-mob-dungeons.tar.gz')
+MOB_DUNGEON_SHA256 = 'b08c2ea38740443c418295ad4b8892e35b5a37a5aaf28b7487164e22f5681d30'
+MOB_DUNGEON_MANIFESTS_SHA256 = 'dbdc076a6ee1a697e60a86dfad30c2711bc5c8cb66282c4f78d67482cafdcc87'
 COLLISION_RULES_VERSION = 3  # internal/mapnav.CollisionRulesVersion
 
 
@@ -77,28 +74,6 @@ def validate_dungeon_mobs(directory, *, require_pin=True):
     return catalog, manifests
 
 
-def project_archive(directory):
-    # These portal-only SVMAP edits leave the walk masks used by the bake intact.
-    catalog, manifests = validate(directory, require_pin=False)
-    if manifest_digest(catalog, manifests) != ARCHIVE_MANIFESTS_SHA256:
-        raise ValueError('Unexpected source catalog for the geometry projection')
-    retained = {map_id: manifest for map_id, manifest in zip(catalog['maps'], manifests)
-                if map_id not in RETIRED_MAPS}
-    catalog['maps'] = list(retained)
-    for map_id in PORTAL_EDITS:
-        name = f'{map_id}.svmap'
-        retained[map_id]['sources'][f'server/maps/{name}'] = digest(ROOT / 'server/data/maps' / name)
-    if manifest_digest(catalog, list(retained.values())) != MANIFESTS_SHA256:
-        raise ValueError('Projected catalog differs from the pinned generation')
-    for map_id in PORTAL_EDITS:
-        path = directory / f'{map_id}.manifest.json'
-        path.write_text(json.dumps(retained[map_id], indent=2) + '\n')
-    (directory / 'catalog.json').write_text(json.dumps(catalog, indent=2) + '\n')
-    for map_id in RETIRED_MAPS:
-        for ext in ('manifest.json', 'gxnav', 'gxcol', 'gxphysics'):
-            (directory / f'{map_id}.{ext}').unlink()
-
-
 def unpack(archive, temporary, url, checksum):
     if archive is None:
         archive = temporary / 'download.tar.gz'
@@ -132,18 +107,13 @@ def unpack(archive, temporary, url, checksum):
 
 def install(destination, archive=None):
     if destination.exists():
-        catalog, manifests = read_manifests(destination)
-        if manifest_digest(catalog, manifests) == ARCHIVE_MANIFESTS_SHA256:
-            project_archive(destination)
-            print('Updated the existing server physics catalog.', flush=True)
-            return
         validate(destination)
         print('Existing server physics verified; no files replaced.', flush=True)
         return
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.gx-geometry-', dir=destination.parent) as temporary:
         staged = unpack(archive, Path(temporary), URL, SHA256)
-        project_archive(staged)
+        validate(staged)
         staged.rename(destination)
     print('Installed the pinned server physics catalog.', flush=True)
 
