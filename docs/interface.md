@@ -51,7 +51,7 @@ Click an NPC to approach its displayed position and talk within two units. NPC c
 
 Press **H** to toggle white catalog IDs. Monster IDs appear on nameplates already shown by the current selection and name settings. Every visible NPC displays its type and ID, for example `6 1`. Item tooltips use the same two-number format, for example `100 120`. The toggle starts off each time the client launches.
 
-Inventory (I), Status (T), Skills (K) and Actions (B) open independently through either hotkeys or the bottom bar. Opening one keeps the others visible. New frames use free horizontal space when possible; manually positioned frames keep their layout. Overlapping personal panels route clicks, title dragging and Escape in their drawing order: Status, Actions, Skills, Inventory. Escape closes one panel at a time.
+Inventory (I), Status (T), Skills (K) and Actions (B) open independently through either hotkeys or the bottom bar. Opening one keeps the others visible. New frames use free horizontal space when possible; manually positioned frames keep their layout. Overlapping personal panels route clicks, title dragging and Escape in their drawing order: Status, Actions, Skills, Inventory. Escape closes one panel at a time. A visible message box, such as the guild house Etin confirmation, takes presses on its area before any window behind it can start a drag.
 
 Options remains nonmodal: opening it preserves keyboard movement and automatic travel. Pointer gestures belong to the window where they started. Logout confirmations remain modal and await the server response.
 

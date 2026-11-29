@@ -46,6 +46,10 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 	if !in.Pressed || a.wv == nil || a.inventory.dragging || a.shop.dragging || a.bank.dragging {
 		return false
 	}
+	// A message box is drawn above every window; its buttons own the press.
+	if a.messageBoxAt(in.MouseX, in.MouseY, w, h) {
+		return false
+	}
 	start := func(position *ui.WindowPosition, x, y, width, height, handleX, handleWidth int) bool {
 		if in.MouseX < x+handleX || in.MouseX >= x+handleX+handleWidth || in.MouseY < y+5 || in.MouseY >= y+30 {
 			return false
@@ -682,4 +686,18 @@ func (a *App) saveUILayout() {
 // unionConfigCovers: the raid window sits over the side list when they overlap.
 func (a *App) unionConfigCovers(in *platform.Input, w, h int) bool {
 	return a.unionConfigOpen() && a.partyUI.RaidInside(w, h, in.MouseX, in.MouseY)
+}
+
+// messageBoxAt reports a visible message box under the point.
+func (a *App) messageBoxAt(x, y, w, h int) bool {
+	for _, m := range [...]*ui.Message{a.socialInviteUI, a.menuConfirm, a.guildConfirm, a.unionConfirm,
+		a.guildVoteMessage, a.learnConfirm, a.guildDuelMessage, a.duelMessage, a.gateConfirm, a.summonMessage,
+		a.gemConfirm, a.appearanceConfirm, a.partyMessage, a.vehicleMessage, a.auctionConfirm, a.marketConfirm,
+		a.pvpRewardMessage, a.mallConfirm, a.accountMessage, a.questConfirm, a.exchangeInvite,
+		a.emblem.box, a.house.confirmBox, a.drop.confirm} {
+		if m != nil && m.Contains(x, y, w, h) {
+			return true
+		}
+	}
+	return false
 }
