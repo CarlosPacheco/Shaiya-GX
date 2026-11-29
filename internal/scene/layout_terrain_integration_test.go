@@ -104,6 +104,9 @@ func TestPreviewTerrainKeepsResidentSceneGL(t *testing.T) {
 	if len(w.WLD.Buildings.Instances) == 0 {
 		t.Fatal("map 19 has no building placement")
 	}
+	w.prepareMapBatch()
+	placement := len(w.Objects) + 1
+	originalTransform := w.mapBatch.Transforms[placement]
 	objects := bytes.Clone(height)
 	x := w.WLD.Buildings.Instances[0].Pos[0] + 3
 	binary.LittleEndian.PutUint32(objects[offset+8:], math.Float32bits(x))
@@ -115,6 +118,9 @@ func TestPreviewTerrainKeepsResidentSceneGL(t *testing.T) {
 	t.Logf("building edit and residency update took %s", time.Since(started))
 	if w.stream != s || w.WLD.Buildings.Instances[0].Pos[0] != x || len(s.objects) == 0 || s.objects[0].world[12] != x {
 		t.Fatal("building transform did not reach the resident scene")
+	}
+	if w.mapBatch.Transforms[placement][12] != x || w.mapBatch.Transforms[placement] == originalTransform {
+		t.Fatal("packed model transform kept the old position")
 	}
 	for k, v := range before {
 		if s.terrainBatches[k] != v {

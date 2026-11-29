@@ -75,9 +75,9 @@ type dungeonDrawPlan struct {
 	dgVisible     []bool
 }
 
-func (w *World) prepareMapBatch() {
+func (w *World) prepareMapTransforms() {
 	b := &w.mapBatch
-	b.Transforms = append(b.Transforms, render.Identity())
+	b.Transforms = append(b.Transforms[:0], render.Identity())
 	for _, obj := range w.Objects {
 		b.Transforms = append(b.Transforms, obj.World)
 	}
@@ -87,6 +87,11 @@ func (w *World) prepareMapBatch() {
 		}
 	}
 
+	b.ResetTransforms()
+}
+
+func (w *World) prepareMapBatch() {
+	w.prepareMapTransforms()
 	p := &w.dungeonPlan
 	byCell := make(map[[3]int]int)
 	for _, mani := range []bool{true, false} {

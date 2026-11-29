@@ -247,6 +247,9 @@ func (s *fieldStream) updateLayoutObjects() {
 	s.indexObjects()
 	s.indexResources()
 	s.indexAvailableCells()
+	if len(s.world.mapBatch.Transforms) != 0 {
+		s.world.prepareMapTransforms()
+	}
 	s.loadCellObjects(s.global)
 	for key, cell := range s.cells {
 		cell.objects = s.index[key]
