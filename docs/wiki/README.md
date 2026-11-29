@@ -1,8 +1,8 @@
 # Shaiya GX Wiki
 
-## [Download Shaiya GX — Client + Server + Data](https://drive.google.com/file/d/1ju67PBPpMO6W68-bQ15QXVBdRO9qF6_U/view?usp=sharing)
+## [Download Shaiya GX — Client + Server + Data](https://drive.google.com/file/d/1uAOxNS38L2V4eg7AlERIJ4n_dzPi8F9B/view?usp=sharing)
 
-**The complete gx-v0.1.22 portable for Windows and Linux includes the client, GX Server,
+**The complete gx-v0.1.24 portable for Windows and Linux includes the client, GX Server,
 game data, fonts and the development database.** Extract the package, start
 `Server/build/gx_console` (or `.exe`) in a terminal, enter `start server`, then open the executable in `Client/`.
 [Setup, requirements and updates](client-portable.md).
@@ -27,7 +27,7 @@ These pages follow the current development branch. See the [binary update instru
 - [Combat stats and damage](combat-stats.md) covers the live damage, critical,
   accuracy, evasion and higher-level monster rules.
 - [Combat, world and interface changes in v0.1.17](../releases/gx-v0.1.17.md).
-- [gx-v0.1.22 patch notes](../releases/gx-v0.1.22.md) and [upgrade guide](../releases/gx-v0.1.22-upgrade.md).
+- [gx-v0.1.24 patch notes](../releases/gx-v0.1.24.md) and [upgrade guide](../releases/gx-v0.1.24-upgrade.md).
 
 
 - [Map rules, weather and progression](map-rules.md): map access and respawn,
