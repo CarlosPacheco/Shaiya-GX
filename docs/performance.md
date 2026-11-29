@@ -672,6 +672,30 @@ fell from 9.89 to 5.74 seconds of CPU samples and total CPU samples went from
 whole loop. An exact animation-phase diagnostic found a potential duplicate
 for about 6% of visible actors, so this change adds no pose cache.
 
+## Mode-0 cape contact
+
+Mode-0 capes use one bounded fold correction and an animated rear contact
+pass after the original spring steps. The rear contour uses the skinned
+upper, lower and foot bounds, with lateral coverage to keep the cloth clear
+of the flanks. It corrects position and absorbs inward velocity near the
+contour. The full and reduced grids share the same contact response and
+build their fold links at their own grid spacing. Mode-1 capes retain their
+existing integration for stability.
+
+Five interleaved 60-frame runs at 60 updates per second measured the existing
+crowd cloak preparation step on a Ryzen 7 5700G. All actors played the same
+spin. Timings include the normal pose and worker scheduling costs of that step.
+
+| Capes in scene | Near | Previous median / p95 | Contact median / p95 |
+| ---: | ---: | ---: | ---: |
+| 32 | 32 | 1.994 / 2.060 ms | 2.299 / 2.460 ms |
+| 128 | 128 | 1.724 / 2.004 ms | 2.017 / 2.272 ms |
+| 600 | 600 | 5.262 / 5.565 ms | 6.015 / 6.434 ms |
+| 600 | 150 | 2.967 / 3.342 ms | 3.398 / 3.911 ms |
+
+These are wall-clock preparation times per frame, with rendering and GPU
+submission outside the measured interval.
+
 ## PvP effects with ordered parallel preparation
 
 Crowd character geometry stays batched with skill effects enabled. Weapon

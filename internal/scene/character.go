@@ -77,6 +77,8 @@ type skinPart struct {
 	twoSided bool        // draw thin shells and cloak shoulders from either side
 	shoulder bool        // the cloak's skinned shoulder; hidden with the cloak
 	pose     []render.M4
+
+	bodyForCloth bool // upper, lower or foot geometry for cloak contact
 }
 
 // Character is a posed, animated actor.
@@ -309,6 +311,7 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 			return
 		}
 		cp := *p
+		cp.bodyForCloth = part == "upper" || part == "lower" || part == "foot"
 		if r.Texture >= 0 && int(r.Texture) < len(m.Textures) {
 			cp.tex = s.modelTexture(fmt.Sprintf("Character/%s/DDS/%s", folder, DDSName(path.Base(m.Textures[r.Texture]))))
 		}

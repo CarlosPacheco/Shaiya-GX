@@ -23,7 +23,9 @@ type cloakInstance struct {
 	id, version uint64
 	geometry    *cloakGeometry
 	physics     *clothPhysics
+	contact     *cloakContact
 	coarse      *clothPhysics
+	coarseFolds []cloakFoldLink
 	coarseLocal []render.V3
 	usingGrid   bool
 	emblem      *cloakEmblem
@@ -165,7 +167,11 @@ func (c *Character) attachCloak(a Appearance) {
 	for _, pin := range g.record.Pins {
 		p.pins[pin.Vertex] = true
 	}
-	c.cloak = &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...)}
+	c.cloak = &cloakInstance{
+		id: cloakIDs.Add(1), geometry: g, physics: p,
+		contact:  newCloakContact(p, g.record.Pins, c.parts),
+		vertices: append([]render.Vertex(nil), g.vertices...),
+	}
 	c.cloak.emblem = c.assets.newCloakEmblem(a.CloakEmblem, *g)
 	c.cloak.assets = c.assets
 }
@@ -183,6 +189,9 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 	if reduced {
 		if c.coarse == nil {
 			c.coarse = grid.simulation()
+			if c.contact != nil {
+				c.coarseFolds = newCloakFoldLinks(c.coarse)
+			}
 			c.coarseLocal = make([]render.V3, len(grid.nodes))
 		}
 		p, pins = c.coarse, grid.pins
@@ -221,6 +230,13 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 	}
 	for range steps {
 		p.step(.0005)
+	}
+	if c.contact != nil && steps > 0 {
+		folds := c.contact.folds
+		if reduced {
+			folds = c.coarseFolds
+		}
+		c.contact.apply(p, world, finals, folds)
 	}
 	// Cloth is unlit in every pass. Keep authored normals and update the
 	// positions and bounds used for depth, clipping and the silhouette.
