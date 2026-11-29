@@ -61,6 +61,7 @@ type App struct {
 	editorActors                        layoutActors
 	editorEffect                        *scene.Effect
 	editorEffectVisible                 bool
+	editorObjectPoints                  []render.V3
 	editorLabelText                     text.SysMsg
 	editorFPSStart                      time.Time
 	editorFPSFrames, editorFPS          int

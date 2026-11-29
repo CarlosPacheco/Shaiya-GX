@@ -5,6 +5,7 @@ package scene
 import (
 	"bytes"
 	"encoding/binary"
+	"math"
 	"os"
 	"runtime"
 	"testing"
@@ -96,4 +97,29 @@ func TestPreviewTerrainKeepsResidentSceneGL(t *testing.T) {
 			t.Fatal("paint edit rebuilt mesh")
 		}
 	}
+
+	// The first building group follows the FLD grid, material table and layout name.
+	offset := 8 + w.side*w.side*3 + 4 + len(w.WLD.Layers)*516 + 256
+	offset += 4 + len(w.WLD.Buildings.Assets)*256
+	if len(w.WLD.Buildings.Instances) == 0 {
+		t.Fatal("map 19 has no building placement")
+	}
+	objects := bytes.Clone(height)
+	x := w.WLD.Buildings.Instances[0].Pos[0] + 3
+	binary.LittleEndian.PutUint32(objects[offset+8:], math.Float32bits(x))
+	started = time.Now()
+	if applied, err := w.UpdateLayoutEnvironment(assets, objects, w.previewMasks); !applied || err != nil {
+		t.Fatalf("building edit: %t, %v", applied, err)
+	}
+	w.UpdateVisible(eye, 440)
+	t.Logf("building edit and residency update took %s", time.Since(started))
+	if w.stream != s || w.WLD.Buildings.Instances[0].Pos[0] != x || len(s.objects) == 0 || s.objects[0].world[12] != x {
+		t.Fatal("building transform did not reach the resident scene")
+	}
+	for k, v := range before {
+		if s.terrainBatches[k] != v {
+			t.Fatal("building edit rebuilt a terrain mesh")
+		}
+	}
+
 }

@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -103,6 +104,11 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var nextReload, nextToolsCheck, nextDraftCheck, lastStroke time.Time
 	var portalLo, portalHi render.V3
 	var portalMode, portalToken int
+	var objectAnchor render.V3
+	var objectPoints []render.V3
+	var objectCount int
+	var objectSpacing float64
+	objectPointsReady := false
 	var effectForward, effectUp render.V3
 	effectReady := false
 	var actorProfile os.FileInfo
@@ -184,9 +190,16 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					}
 					toolKind, brushRadius = kind, max(2, min(radius, 256))
 					portalMode = 0
-					if kind >= 6 && kind <= 10 && n >= 13 && (mode == 1 || mode == 2 || mode == 3 && kind == 7 || mode == 4 && kind == 8) &&
+					objectPointsReady = false
+					if kind >= 6 && kind <= 14 && n >= 13 && (mode == 1 || mode == 2 || mode == 3 && kind == 7 || mode == 4 && kind == 8) &&
 						lo[0] < hi[0] && lo[1] < hi[1] && lo[2] < hi[2] {
 						portalMode, portalToken, portalLo, portalHi = mode, token, lo, hi
+					}
+					if kind >= 11 && kind <= 14 && mode == 5 && n == 15 && sequence >= 1 && sequence <= 128 {
+						if spacing, err := strconv.ParseFloat(library, 64); err == nil && spacing >= .5 && spacing <= 100 {
+							portalMode, portalToken = mode, token
+							objectCount, objectSpacing = sequence, spacing
+						}
 					}
 					effectReady = false
 					if kind == 10 && portalMode == 2 && n == 21 && sequence >= 0 {
@@ -228,6 +241,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			view.SetPortalPreview(portalLo, portalHi, portalMode == 1)
 		}
 		view.PlaceLayoutEffectPreview(render.V3{}, effectForward, effectUp, false)
+		view.SetLayoutObjectPoints(nil)
 		input := cameraInput()
 		w, h := window.GetFramebufferSize()
 		if input.look && looking && w == lastWidth && h == lastHeight {
@@ -269,7 +283,28 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					if input.inside && !input.look {
 						point, hit = view.PortalPlacementPoint(eye, direction, nx, ny, w, h)
 					}
-					if hit {
+					if portalMode == 5 {
+						view.SetPortalPreview(portalLo, portalHi, false)
+						if hit {
+							if !objectPointsReady || objectAnchor != point {
+								objectAnchor, objectPointsReady = point, true
+								objectPoints = view.LayoutObjectPoints(objectPoints, point, objectCount, objectSpacing)
+							}
+							view.SetLayoutObjectPoints(objectPoints)
+							if input.pick && !picking {
+								if len(objectPoints) == objectCount {
+									var line strings.Builder
+									fmt.Fprintf(&line, "GX_STUDIO_OBJECT_POINTS %d %d", toolKind, portalToken)
+									for _, p := range objectPoints {
+										fmt.Fprintf(&line, " %.4f %.4f %.4f", p[0], p[1], p[2])
+									}
+									fmt.Println(line.String())
+								} else {
+									fmt.Printf("GX_STUDIO_OBJECT_EDGE %d %d\n", toolKind, portalToken)
+								}
+							}
+						}
+					} else if hit {
 						anchorY := portalLo[1]
 						if toolKind == 9 {
 							anchorY = (portalLo[1] + portalHi[1]) / 2

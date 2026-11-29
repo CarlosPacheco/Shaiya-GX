@@ -154,6 +154,14 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 		return false, err
 	}
 	before, after := *w.WLD, *layout
+	updateObjects := false
+	if w.stream != nil && w.stream.loader == nil {
+		updateObjects = !reflect.DeepEqual(before.Shapes, after.Shapes) ||
+			!reflect.DeepEqual(before.Buildings, after.Buildings) ||
+			!reflect.DeepEqual(before.Trees, after.Trees) ||
+			!reflect.DeepEqual(before.Grass, after.Grass)
+		after.Shapes, after.Buildings, after.Trees, after.Grass = before.Shapes, before.Buildings, before.Trees, before.Grass
+	}
 	after.Sky, after.CloudA, after.CloudB = before.Sky, before.CloudA, before.CloudB
 	after.FogColor, after.FogStart, after.FogEnd = before.FogColor, before.FogStart, before.FogEnd
 	if !layout.Dungeon {
@@ -188,6 +196,9 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 		w.FogStart, w.FogEnd = layout.FogStart, layout.FogEnd
 	}
 	w.WLD = layout
+	if updateObjects {
+		w.stream.updateLayoutObjects()
+	}
 	if layout.EffectFile != before.EffectFile || !slices.Equal(layout.Effects, before.Effects) {
 		w.updateMapEffects(assets)
 	}
@@ -227,4 +238,21 @@ func (w *World) LayoutAudioListener(eye render.V3) render.V3 {
 		}
 	}
 	return eye
+}
+
+func (s *fieldStream) updateLayoutObjects() {
+	clear(s.index)
+	clear(s.objects)
+	s.objects, s.global = s.objects[:0], s.global[:0]
+	s.indexObjects()
+	s.indexResources()
+	s.indexAvailableCells()
+	s.loadCellObjects(s.global)
+	for key, cell := range s.cells {
+		cell.objects = s.index[key]
+		s.loadCellObjects(cell.objects)
+	}
+	// Refresh draw entries and visibility on the next UpdateVisible. Terrain
+	// cells and mesh batches can stay resident because their geometry is unchanged.
+	s.planned = false
 }

@@ -148,8 +148,14 @@ func buildStreamedField(parent *Assets, stem string, data *world.WLD) (*World, e
 	s.indexObjects()
 	s.indexResources()
 	w.loadMapEffects(parent)
+	s.indexAvailableCells()
+	w.Sky = LoadSky(s.assets, data)
+	w.water = loadWater(parent, w)
+	return w, nil
+}
+func (s *fieldStream) indexAvailableCells() {
 	available := map[cellKey]bool{}
-	side := (w.side-2)/terrainCellSamples + 1
+	side := (s.world.side-2)/terrainCellSamples + 1
 	for z := 0; z < side; z++ {
 		for x := 0; x < side; x++ {
 			available[cellKey{x, z}] = true
@@ -158,13 +164,12 @@ func buildStreamedField(parent *Assets, stem string, data *world.WLD) (*World, e
 	for key := range s.index {
 		available[key] = true
 	}
+	s.available = s.available[:0]
 	for key := range available {
 		s.available = append(s.available, key)
 	}
-	w.Sky = LoadSky(s.assets, data)
-	w.water = loadWater(parent, w)
-	return w, nil
 }
+
 func (s *fieldStream) size() float32 { return s.world.step * terrainCellSamples }
 
 // desiredCells includes a full-cell margin so motion within the camera cell
@@ -314,7 +319,13 @@ func (s *fieldStream) loadCell(key cellKey) *fieldCell {
 			}
 		}
 	}
-	for _, id := range append(append([]int(nil), c.objects...), s.global...) {
+	s.loadCellObjects(c.objects)
+	s.loadCellObjects(s.global)
+	return c
+}
+
+func (s *fieldStream) loadCellObjects(objects []int) {
+	for _, id := range objects {
 		object := s.objects[id]
 		file := object.file
 		if object.vani {
@@ -335,7 +346,6 @@ func (s *fieldStream) loadCell(key cellKey) *fieldCell {
 			s.assets.models[file] = nil
 		}
 	}
-	return c
 }
 
 func (w *World) refreshTerrainPartBounds(part *cellPart) {
