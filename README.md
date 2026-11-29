@@ -18,16 +18,27 @@ modify, and maintain. The client renders with **OpenGL 4.5**.
 
 ## Download and play
 
-[Download the complete Windows and Linux portable package](https://drive.google.com/file/d/1KBX2HQCjUV8GTM46xoWTuYhKKjKIlvzN/view?usp=sharing).
-It includes the client, server, game data, and a development database for
-local testing.
+The [complete portable build](https://drive.google.com/file/d/1KBX2HQCjUV8GTM46xoWTuYhKKjKIlvzN/view?usp=sharing)
+bundles the Windows and Linux client, GX Server, game data, a development
+database for local play, and tools including GX Studio. Everything is ready
+to use after extraction. You can get started without building from source
+or setting up a separate database.
 
-Extract the package, run the GX Server console, and enter `start server`.
-Then launch **Shaiya GX** from the Client folder. See the
-[portable setup guide](docs/client-portable.md) for paths and requirements.
+1. Extract the entire package to a writable folder. Keep `Client/` and
+   `Server/` intact.
+2. Open the GX Server console in a terminal. Run `Server/build/gx_console`
+   on Linux or `Server/build/gx_console.exe` on Windows. At the console
+   prompt, enter `start server`.
+3. Launch **Shaiya GX** from the `Client/` folder. When you're done, enter
+   `shutdown server` in the server console to stop it cleanly.
 
-[First-run guide](docs/quickstart.md) ·
-[Binary updates on GitHub](https://github.com/Spelunkern/Shaiya-GX/releases/latest)
+GX changes frequently, so we recommend keeping your build up to date.
+[GitHub Releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest)
+provides binary updates for an existing installation. Follow the
+[portable setup and upgrade guide](docs/client-portable.md) to apply
+updates while preserving your game data and server database.
+
+[First-run guide](docs/quickstart.md)
 
 ## Community
 
