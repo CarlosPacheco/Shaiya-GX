@@ -24,11 +24,13 @@ type layoutActorArea struct {
 }
 
 type layoutActors struct {
-	Kind   int
-	Areas  []layoutActorArea
-	Actors []layoutActor
-	cells  map[[2]int][]layoutActor
-	models map[sdata.NPCKey]*scene.CreatureActor
+	Kind    int
+	Areas   []layoutActorArea
+	Route   []render.V3
+	Drawing bool
+	Actors  []layoutActor
+	cells   map[[2]int][]layoutActor
+	models  map[sdata.NPCKey]*scene.CreatureActor
 }
 
 func (a *App) LoadLayoutActors(raw []byte) error {
@@ -42,7 +44,12 @@ func (a *App) LoadLayoutActors(raw []byte) error {
 		data.cells[cell] = append(data.cells[cell], entry)
 	}
 	data.Actors = nil
-	data.models = map[sdata.NPCKey]*scene.CreatureActor{}
+	if data.Kind == a.editorActors.Kind {
+		data.models = a.editorActors.models
+	}
+	if data.models == nil {
+		data.models = map[sdata.NPCKey]*scene.CreatureActor{}
+	}
 	a.editorActors = data
 	return nil
 }
@@ -138,10 +145,42 @@ func (a *App) visitLayoutActorRegions(visit func(int, layoutRegion)) {
 		b := area.Box
 		lo := layoutActorCell(min(b[0], b[3]), min(b[2], b[5]))
 		hi := layoutActorCell(max(b[0], b[3]), max(b[2], b[5]))
-		if lo[0] <= cell[0]+2 && hi[0] >= cell[0]-2 && lo[1] <= cell[1]+2 && hi[1] >= cell[1]-2 {
+		if a.editorRegionKind == 9 || lo[0] <= cell[0]+2 && hi[0] >= cell[0]-2 && lo[1] <= cell[1]+2 && hi[1] >= cell[1]-2 {
 			visit(area.Index, layoutRegion{box: world.Box{
 				Min: world.Vec3{b[0], b[1], b[2]}, Max: world.Vec3{b[3], b[4], b[5]}},
-				label: fmt.Sprintf("Area %d", area.Index)})
+				label: layoutAreaLabel(a.editorRegionKind, area.Index)})
 		}
 	}
+}
+
+func layoutAreaLabel(kind, index int) string {
+	if kind == 9 {
+		return fmt.Sprintf("Respawn %d", index)
+	}
+	return fmt.Sprintf("Area %d", index)
+}
+
+func (a *App) appendLayoutPatrol(vertices []render.DebugLineVertex) []render.DebugLineVertex {
+	if a.editorRegionKind != 8 || a.editorActors.Kind != 8 {
+		return vertices
+	}
+	color := [4]float32{.36, 1, .73, 1}
+	offset := render.V3{0, .25, 0}
+	line := func(start, end render.V3) {
+		vertices = append(vertices, render.DebugLineVertex{Position: start.Add(offset), Color: color},
+			render.DebugLineVertex{Position: end.Add(offset), Color: color})
+	}
+	for i, point := range a.editorActors.Route {
+		line(point.Sub(render.V3{.2, 0, 0}), point.Add(render.V3{.2, 0, 0}))
+		line(point.Sub(render.V3{0, 0, .2}), point.Add(render.V3{0, 0, .2}))
+		if i > 0 {
+			line(a.editorActors.Route[i-1], point)
+		}
+	}
+	if box := a.editorPortalBox; a.editorActors.Drawing && box != nil && len(a.editorActors.Route) > 0 {
+		cursor := render.V3{(box.Min[0] + box.Max[0]) / 2, box.Min[1], (box.Min[2] + box.Max[2]) / 2}
+		color = [4]float32{.36, 1, .73, .6}
+		line(a.editorActors.Route[len(a.editorActors.Route)-1], cursor)
+	}
+	return vertices
 }

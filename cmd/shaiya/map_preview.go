@@ -179,14 +179,14 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					}
 					toolKind, brushRadius = kind, max(2, min(radius, 256))
 					portalMode = 0
-					if kind >= 6 && kind <= 8 && n == 13 && (mode == 1 || mode == 2 || mode == 3 && kind == 7) &&
+					if kind >= 6 && kind <= 9 && n == 13 && (mode == 1 || mode == 2 || mode == 3 && kind == 7 || mode == 4 && kind == 8) &&
 						lo[0] < hi[0] && lo[1] < hi[1] && lo[2] < hi[2] {
 						portalMode, portalToken, portalLo, portalHi = mode, token, lo, hi
 					}
 					toolsProfile = string(raw)
 				}
 			}
-			if toolKind == 7 || toolKind == 8 {
+			if toolKind >= 7 && toolKind <= 9 {
 				path := filepath.Join(filepath.Dir(draft), "actors")
 				if info, err := os.Stat(path); err == nil && (actorProfile == nil || !os.SameFile(info, actorProfile) ||
 					!info.ModTime().Equal(actorProfile.ModTime()) || info.Size() != actorProfile.Size()) {
@@ -254,7 +254,11 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 						point, hit = view.PortalPlacementPoint(eye, direction, nx, ny, w, h)
 					}
 					if hit {
-						shift := point.Sub(render.V3{(portalLo[0] + portalHi[0]) / 2, portalLo[1], (portalLo[2] + portalHi[2]) / 2})
+						anchorY := portalLo[1]
+						if toolKind == 9 {
+							anchorY = (portalLo[1] + portalHi[1]) / 2
+						}
+						shift := point.Sub(render.V3{(portalLo[0] + portalHi[0]) / 2, anchorY, (portalLo[2] + portalHi[2]) / 2})
 						lo, hi := portalLo.Add(shift), portalHi.Add(shift)
 						if portalMode == 3 {
 							for axis := range 3 {

@@ -62,7 +62,7 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 		if a.editorPortalBox != nil {
 			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
 		}
-	case 7, 8:
+	case 7, 8, 9:
 		a.visitLayoutActorRegions(visit)
 		if a.editorPortalBox != nil {
 			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
@@ -163,6 +163,7 @@ func (a *App) drawLayoutRegions() {
 			}
 		}
 	})
+	vertices = a.appendLayoutPatrol(vertices)
 	a.collisionVertices = vertices
 	a.collisionLines.Draw(a.scene3d, vertices)
 }

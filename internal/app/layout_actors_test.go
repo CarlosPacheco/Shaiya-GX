@@ -21,3 +21,17 @@ func TestLayoutActorsOnlyVisitActiveNearbyCells(t *testing.T) {
 	a.SetWorldLayoutTools(false, false, 0, -1)
 	a.visitNearbyLayoutActors(func(entry layoutActor) { t.Errorf("inactive actor %d", entry.ID) })
 }
+
+func TestLayoutPatrolMarksWaypointsAndCursor(t *testing.T) {
+	a := &App{editorRegionKind: 8}
+	if err := a.LoadLayoutActors([]byte(`{"kind":8,"drawing":true,"route":[[1,2,3],[4,2,6]]}`)); err != nil {
+		t.Fatal(err)
+	}
+	a.SetPortalPreview(render.V3{6, 2, 8}, render.V3{8, 4, 10}, true)
+	lines := a.appendLayoutPatrol(nil)
+	if len(lines) != 12 || lines[8].Position != (render.V3{1, 2.25, 3}) ||
+		lines[9].Position != (render.V3{4, 2.25, 6}) ||
+		lines[11].Position != (render.V3{7, 2.25, 9}) {
+		t.Fatalf("unexpected patrol vertices: %v", lines)
+	}
+}
