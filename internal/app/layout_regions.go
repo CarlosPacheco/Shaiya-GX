@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"log"
 	"math"
 	"path"
@@ -51,6 +52,10 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 				name = layoutBaseName(name)
 			}
 			visit(i, layoutRegion{box: label.Box, label: name})
+		}
+	case 6:
+		for i, box := range w.Portals {
+			visit(i, layoutRegion{box: box, label: fmt.Sprintf("Portal %d", i)})
 		}
 	}
 }

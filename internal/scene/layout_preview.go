@@ -163,7 +163,7 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 	}
 	after.SoundAssets, after.Sounds, after.SoundZones = before.SoundAssets, before.Sounds, before.SoundZones
 	after.MusicAssets, after.MusicZones = before.MusicAssets, before.MusicZones
-	after.NamedAreas = before.NamedAreas
+	after.NamedAreas, after.Portals = before.NamedAreas, before.Portals
 	if !reflect.DeepEqual(before, after) {
 		return false, nil
 	}
