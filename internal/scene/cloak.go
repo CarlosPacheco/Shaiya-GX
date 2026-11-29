@@ -12,16 +12,14 @@ import (
 )
 
 type cloakGeometry struct {
-	contactFaces [][3]int
-	record       model.CloakRecord
-	vertices     []render.Vertex
-	mesh         *render.Mesh
-	shoulder     *skinPart
-	texture      *render.Texture
-	grid         *clothGrid
+	record   model.CloakRecord
+	vertices []render.Vertex
+	mesh     *render.Mesh
+	shoulder *skinPart
+	texture  *render.Texture
+	grid     *clothGrid
 }
 type cloakInstance struct {
-	projection  *cloakProjection
 	id, version uint64
 	geometry    *cloakGeometry
 	physics     *clothPhysics
@@ -124,11 +122,6 @@ func (s *Assets) cloakGeometry(a Appearance) (*cloakGeometry, error) {
 	indices := make([]uint32, 0, len(mesh.Faces)*3)
 	for _, f := range mesh.Faces {
 		indices = append(indices, uint32(f[0]), uint32(f[1]), uint32(f[2]))
-		a, b, c := int(f[0]), int(f[1]), int(f[2])
-		x, y, z := g.vertices[a].Pos, g.vertices[b].Pos, g.vertices[c].Pos
-		if y.Sub(x).Cross(z.Sub(x)).Len()*.5 > 1e-7 {
-			g.contactFaces = append(g.contactFaces, [3]int{a, b, c})
-		}
 	}
 	g.shoulder, err = s.skinFile(fmt.Sprintf("cloak/Character/%s/3DC/Static/%s", folder, path.Base(table.Shoulders[record.Shoulder])))
 	if err != nil {
@@ -173,7 +166,6 @@ func (c *Character) attachCloak(a Appearance) {
 		p.pins[pin.Vertex] = true
 	}
 	c.cloak = &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...)}
-	c.cloak.projection = newCloakProjection(c, a)
 	c.cloak.emblem = c.assets.newCloakEmblem(a.CloakEmblem, *g)
 	c.cloak.assets = c.assets
 }
@@ -196,11 +188,7 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 		p, pins = c.coarse, grid.pins
 		if !reset && !c.usingGrid {
 			for i, node := range grid.nodes {
-				point := c.physics.positions[node]
-				if c.projection != nil {
-					point = transformPoint(c.vertices[node].Pos, c.world)
-				}
-				p.positions[i], p.velocity[i] = point, c.physics.velocity[node]
+				p.positions[i], p.velocity[i] = c.physics.positions[node], c.physics.velocity[node]
 			}
 		}
 	} else if !reset && c.usingGrid {
@@ -210,7 +198,6 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 			p.velocity[i] = sample.blend(c.coarse.velocity)
 		}
 	}
-	restartProjection := reset || c.usingGrid
 	c.usingGrid = reduced
 	if reset {
 		for i, v := range p.rest {
@@ -226,31 +213,14 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 			p.velocity[pin.Vertex] = render.V3{}
 		}
 	}
-	// Native reduced cloth uses ceil(frameSeconds*200) steps of 0.0005
-	// seconds (0x584ba0). Full-detail cloth uses the frame time directly.
-	elapsed := c.elapsed
-	steps := min(budget, int(math.Ceil(float64(elapsed)*200)))
+	// 0x584ba0: ceil(frameSeconds*200) steps of 0.0005 seconds.
+	steps := min(budget, int(math.Ceil(float64(c.elapsed)*200)))
 	c.elapsed = 0
 	if c.geometry.record.Mode == 1 {
 		steps *= 3
 	}
-	visible := p.positions
-	if projection := c.projection; projection != nil && !reduced && steps > 0 {
-		projection.beginFrame(world, finals)
-		projection.projectFrame(p, min(elapsed, float32(budget)/200), restartProjection)
-		visible = projection.displayed
-	} else if projection != nil && !reduced && projection.initialized && !restartProjection {
-		visible = projection.displayed
-		for _, pin := range pins {
-			visible[pin.Vertex] = p.positions[pin.Vertex]
-		}
-	} else {
-		if projection != nil {
-			projection.initialized = false
-		}
-		for range steps {
-			p.step(.0005)
-		}
+	for range steps {
+		p.step(.0005)
 	}
 	// Cloth is unlit in every pass. Keep authored normals and update the
 	// positions and bounds used for depth, clipping and the silhouette.
@@ -263,7 +233,7 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 			c.setClothPosition(i, sample.blend(c.coarseLocal).Add(sample.restOffset))
 		}
 	} else {
-		for i, v := range visible {
+		for i, v := range p.positions {
 			c.setClothPosition(i, transformPoint(v, inverse))
 		}
 	}

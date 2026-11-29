@@ -70,23 +70,6 @@ func TestReducedClothPreservesPinsAndResumesFullGrid(t *testing.T) {
 			}
 		}
 		actor := &Character{World: world, clip: poseTestClip(1), cloak: moving}
-		moving.projection = newCloakProjection(actor, Appearance{})
-		moving.elapsed = 1.0 / 60
-		moving.update(world, finals)
-		before = slices.Clone(moving.vertices)
-		moving.updateGrid(world, finals, 5, true)
-		for i, node := range g.grid.nodes {
-			if moving.coarse.positions[i] != before[node].Pos {
-				t.Fatalf("mode %d reduced node %d did not start at the visible cape", mode, node)
-			}
-		}
-		before = slices.Clone(moving.vertices)
-		moving.update(world, finals)
-		for i, v := range moving.vertices {
-			if v.Pos != before[i].Pos {
-				t.Fatalf("mode %d projection jumped at vertex %d when restoring full detail", mode, i)
-			}
-		}
 		actor.World[14] = 60
 		scene := &render.Scene3D{View: world, Proj: render.PerspectiveFovLH(.8, 1, .1, 120), ViewportH: 720}
 		actor.prepareCrowdCloak(scene)

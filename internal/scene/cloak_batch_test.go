@@ -27,9 +27,7 @@ func TestCharacterClothBatchMatchesSerial(t *testing.T) {
 		world[12] = float32(i)
 		cloak := &cloakInstance{geometry: geometry, physics: newClothPhysics(rest, 2, 2, i%2), vertices: slices.Clone(geometry.vertices)}
 		cloak.physics.pins[0] = true
-		actor := &Character{clip: clip, World: world, Time: float32(i) / 60, cloak: cloak}
-		cloak.projection = newCloakProjection(actor, Appearance{})
-		return actor
+		return &Character{clip: clip, World: world, Time: float32(i) / 60, cloak: cloak}
 	}
 	batch := make([]*Character, 48)
 	serial := make([]*Character, len(batch))
