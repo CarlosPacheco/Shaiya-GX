@@ -26,6 +26,8 @@ func main() {
 	serverMaps := flag.String("server-maps", "server/data/maps", "server svmap directory for authoritative walk masks")
 	physicsOnly := flag.Bool("physics-only", false, "add player collision resources to an unchanged existing navigation generation")
 	mobDungeons := flag.Bool("mob-dungeons-only", false, "generate structure-only dungeon navigation under output/mob-dungeons")
+	wldOverride := flag.String("wld", "", "alternate WLD input for one selected map")
+	svmapOverride := flag.String("svmap", "", "alternate SVMAP input for one selected map")
 	selected := flag.String("maps", "3", "comma-separated map IDs or all")
 	flag.Parse()
 	if *mobDungeons {
@@ -58,12 +60,20 @@ func main() {
 			ids = append(ids, int(id))
 		}
 	}
+	if (*wldOverride != "" || *svmapOverride != "") && (*selected == "all" || len(ids) != 1) {
+		log.Fatal("-wld and -svmap require one explicit map ID")
+	}
 	sort.Ints(ids)
 	var built []uint16
 	for _, id := range ids {
 		started := time.Now()
 		file := fmt.Sprintf("world/%d.wld", id)
-		raw, err := arc.ReadFile(file)
+		var raw []byte
+		if *wldOverride != "" {
+			raw, err = os.ReadFile(*wldOverride)
+		} else {
+			raw, err = arc.ReadFile(file)
+		}
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -85,6 +95,9 @@ func main() {
 		geometry.Sources[file] = fmt.Sprintf("%x", sha256.Sum256(raw))
 		var masks []mapnav.WalkMask
 		maskPath := filepath.Join(*serverMaps, fmt.Sprintf("%d.svmap", id))
+		if *svmapOverride != "" {
+			maskPath = *svmapOverride
+		}
 		if raw, e := os.ReadFile(maskPath); !*mobDungeons && e == nil {
 			if len(raw) < 4 {
 				log.Fatal("short svmap")
@@ -96,7 +109,7 @@ func main() {
 			}
 			masks = append(masks, mapnav.WalkMask{Size: size, Bits: raw[4 : 4+length]})
 			geometry.Sources[fmt.Sprintf("server/maps/%d.svmap", id)] = fmt.Sprintf("%x", sha256.Sum256(raw))
-		} else if !*mobDungeons && !os.IsNotExist(e) {
+		} else if !*mobDungeons && (*svmapOverride != "" || !os.IsNotExist(e)) {
 			log.Fatal(e)
 		}
 		if *physicsOnly {
