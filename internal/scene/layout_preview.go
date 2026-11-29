@@ -2,6 +2,7 @@ package scene
 
 import (
 	"math"
+	"reflect"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
@@ -98,4 +99,39 @@ func (w *World) PickTerrainSample(eye, ray render.V3) (x, z int, ok bool) {
 		return int(cornerX), int(cornerZ), true
 	}
 	return 0, 0, false
+}
+
+// UpdateLayoutEnvironment applies sky and fog edits without replacing geometry,
+// resetting map animation, or restarting the stream. Other edits need a reload.
+func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte) (bool, error) {
+	layout, err := world.ParseWLD(raw)
+	if err != nil {
+		return false, err
+	}
+	before, after := *w.WLD, *layout
+	after.Sky, after.CloudA, after.CloudB = before.Sky, before.CloudA, before.CloudB
+	after.FogColor, after.FogStart, after.FogEnd = before.FogColor, before.FogStart, before.FogEnd
+	if !reflect.DeepEqual(before, after) {
+		return false, nil
+	}
+	if layout.Sky != before.Sky || layout.CloudA != before.CloudA || layout.CloudB != before.CloudB {
+		if w.Sky != nil {
+			w.Sky.Dome.Delete()
+			w.Sky.quad.Delete()
+			w.Sky = nil
+		}
+		if !layout.Dungeon || layout.Sky != "" || layout.CloudA != "" || layout.CloudB != "" {
+			if w.stream != nil {
+				assets = w.stream.assets
+			}
+			w.Sky = LoadSky(assets, layout)
+		}
+	}
+	w.FogColor, w.FogStart, w.FogEnd = render.V3{}, 0, 0
+	if !layout.Dungeon || layout.HasDungeonFog() {
+		w.FogColor = render.V3{layout.FogColor[0] / 255, layout.FogColor[1] / 255, layout.FogColor[2] / 255}
+		w.FogStart, w.FogEnd = layout.FogStart, layout.FogEnd
+	}
+	w.WLD = layout
+	return true, nil
 }

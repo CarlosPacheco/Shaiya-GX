@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
 
-func runMapPreview(data, draft, stem string, width, height int, options render.InitOptions) error {
+func runMapPreview(data, draft, stem string, width, height int, options render.InitOptions, embedded bool) error {
 	if stem == "" {
 		stem = strings.TrimSuffix(filepath.Base(draft), filepath.Ext(draft))
 	}
@@ -29,6 +30,9 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		return err
 	}
 	defer arc.Close()
+	if embedded {
+		prepareMapEmbedding()
+	}
 	window, err := platform.Open(platform.Config{
 		Title: "GX Studio — " + stem + " · WASD / Q E · Right-drag to look",
 		Width: width, Height: height, VSync: true, Debug: options.Debug,
@@ -37,6 +41,13 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		return err
 	}
 	defer window.Close()
+	if embedded {
+		id := mapWindowID(window)
+		if id == 0 {
+			return fmt.Errorf("native map embedding is unavailable")
+		}
+		fmt.Printf("GX_STUDIO_WINDOW %d\n", id)
+	}
 	if err := render.InitWithOptions(options); err != nil {
 		return err
 	}
@@ -76,15 +87,40 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	}
 	yaw, pitch := 0.0, -0.3
 	var mouseX, mouseY float64
-	var looking, picking bool
+	var looking, picking, undo, redo, escape bool
 	var nextReload time.Time
 	last := time.Now()
-	for window.Poll() && window.GetKey(glfw.KeyEscape) != glfw.Press {
+	for window.Poll() {
+		down := window.GetKey(glfw.KeyEscape) == glfw.Press
+		if down && !escape {
+			if !embedded {
+				break
+			}
+			fmt.Println("GX_STUDIO_FINISH")
+		}
+		escape = down
+		ctrl := window.GetKey(glfw.KeyLeftControl) == glfw.Press || window.GetKey(glfw.KeyRightControl) == glfw.Press
+		shift := window.GetKey(glfw.KeyLeftShift) == glfw.Press || window.GetKey(glfw.KeyRightShift) == glfw.Press
+		z := ctrl && window.GetKey(glfw.KeyZ) == glfw.Press
+		redoDown := ctrl && window.GetKey(glfw.KeyY) == glfw.Press
+		if (z && !undo) || (redoDown && !redo) {
+			if redoDown || shift {
+				fmt.Println("GX_STUDIO_REDO")
+			} else {
+				fmt.Println("GX_STUDIO_UNDO")
+			}
+		}
+		undo, redo = z, redoDown
 		now := time.Now()
 		dt := min(now.Sub(last).Seconds(), .1)
 		last = now
 		if now.After(nextReload) {
-			nextReload = now.Add(200 * time.Millisecond)
+			nextReload = now.Add(80 * time.Millisecond)
+			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "distance")); err == nil {
+				if distance, err := strconv.Atoi(strings.TrimSpace(string(raw))); err == nil {
+					view.SetWorldLayoutDistance(distance)
+				}
+			}
 			if err := reload(); err != nil {
 				log.Printf("reload WLD: %v", err)
 			}
@@ -105,7 +141,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			speed *= 4
 		}
 		for i, key := range [...]glfw.Key{glfw.KeyW, glfw.KeyS, glfw.KeyD, glfw.KeyA, glfw.KeyE, glfw.KeyQ} {
-			if window.GetKey(key) == glfw.Press {
+			if !ctrl && window.GetKey(key) == glfw.Press {
 				axis := [...]render.V3{direction, direction.Scale(-1), right, right.Scale(-1), {0, 1, 0}, {0, -1, 0}}[i]
 				eye = eye.Add(axis.Scale(speed))
 			}

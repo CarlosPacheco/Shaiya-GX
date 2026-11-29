@@ -1,0 +1,9 @@
+//go:build !windows && (!(linux || freebsd || netbsd || openbsd) || (wayland && !x11))
+
+package main
+
+import "github.com/Spelunkern/Shaiya-GX/internal/platform"
+
+func prepareMapEmbedding() {}
+
+func mapWindowID(*platform.Window) uintptr { return 0 }
