@@ -133,6 +133,10 @@ func loadStreamedField(parent *Assets, stem string) (*World, error) {
 	if err != nil {
 		return nil, err
 	}
+	return buildStreamedField(parent, stem, data)
+}
+
+func buildStreamedField(parent *Assets, stem string, data *world.WLD) (*World, error) {
 	w := &World{WLD: data, FogColor: render.V3{data.FogColor[0] / 255, data.FogColor[1] / 255, data.FogColor[2] / 255}, FogStart: data.FogStart, FogEnd: data.FogEnd}
 	if !w.heightsOnly() {
 		return nil, fmt.Errorf("field %s: invalid height grid", stem)

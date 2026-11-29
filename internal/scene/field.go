@@ -60,6 +60,7 @@ type World struct {
 	FogEnd              float32
 	heights             []float32
 	terrainLayerBlocks  *render.Texture
+	previewTerrain      *render.Texture
 	terrainFan          bool
 	side                int
 	step                float32

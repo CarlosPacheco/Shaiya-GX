@@ -32,6 +32,9 @@ func (w *World) loadTerrainMaterial(a *Assets, stem string, sx, sz int) Section 
 		}
 		sec.Layers = append(sec.Layers, TerrainLayer{Tile: tile, TileSize: l.TileSize, Mask: a.optionalTexture(fmt.Sprintf("%s_A%d.dds", field, i))})
 	}
+	if w.previewTerrain != nil {
+		sec.Layers = append(sec.Layers, TerrainLayer{Tile: w.previewTerrain, Mask: w.previewTerrain, TileSize: 8})
+	}
 	sec.Lightmap = a.optionalTexture(field + "_L.dds")
 	return sec
 }
@@ -436,6 +439,8 @@ func (w *World) Close() {
 	if w == nil {
 		return
 	}
+	w.previewTerrain.Delete()
+	w.previewTerrain = nil
 	w.releaseShared()
 	w.collision = nil
 	w.physics = nil

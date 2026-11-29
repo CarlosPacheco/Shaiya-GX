@@ -1,0 +1,101 @@
+package scene
+
+import (
+	"math"
+
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+)
+
+// LoadWorldLayout loads an editor draft using the asset stem of its target map.
+func LoadWorldLayout(a *Assets, stem string, raw []byte) (*World, error) {
+	data, err := world.ParseWLD(raw)
+	if err != nil {
+		return nil, err
+	}
+	if data.Dungeon {
+		if data.Layout == "" {
+			return &World{WLD: data}, nil
+		}
+		return buildDungeon(a, data)
+	}
+	w, err := buildStreamedField(a, stem, data)
+	if err == nil && len(data.Layers) == 0 {
+		w.previewTerrain = render.Upload(img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
+			108, 116, 125, 255, 132, 140, 149, 255, 132, 140, 149, 255, 108, 116, 125, 255,
+		}}})
+		w.previewTerrain.SetWrap(true)
+	}
+	return w, err
+}
+
+// DungeonPreviewEye starts inside the first drawable dungeon partition.
+func (w *World) DungeonPreviewEye() render.V3 {
+	if len(w.dg) == 0 {
+		return render.V3{0, 4, 0}
+	}
+	// Prefer the largest horizontal partition over small trim meshes.
+	part := w.dg[0]
+	area := func(p dgPart) float32 {
+		d := p.maximum.Sub(p.minimum)
+		return d[0] * d[2]
+	}
+	for _, candidate := range w.dg[1:] {
+		if area(candidate) > area(part) {
+			part = candidate
+		}
+	}
+	eye := part.minimum.Add(part.maximum).Scale(.5)
+	eye[1] = part.minimum[1] + 4
+	return eye
+}
+
+// PickTerrainSample finds the first terrain crossing in front of the editor camera.
+func (w *World) PickTerrainSample(eye, ray render.V3) (x, z int, ok bool) {
+	if w.side < 2 {
+		return 0, 0, false
+	}
+	size := float32(w.WLD.MapSize)
+	// Sample at a fraction of the native spacing, then refine the crossing.
+	previous := float32(0)
+	above := false
+	for distance := float32(0); distance <= 2000; distance += w.step / 4 {
+		p := eye.Add(ray.Scale(distance))
+		if p[0] < 0 || p[2] < 0 || p[0] > size || p[2] > size {
+			above = false
+			continue
+		}
+		if p[1] > w.Height(p[0], p[2]) {
+			previous, above = distance, true
+			continue
+		}
+		if !above {
+			continue
+		}
+		for range 10 {
+			mid := (previous + distance) / 2
+			p = eye.Add(ray.Scale(mid))
+			if p[1] > w.Height(p[0], p[2]) {
+				previous = mid
+			} else {
+				distance = mid
+			}
+		}
+		p = eye.Add(ray.Scale(distance))
+		x, z := p[0]/w.step, p[2]/w.step
+		if !w.terrainFan {
+			return int(math.Round(float64(x))), int(math.Round(float64(z))), true
+		}
+		// Fan vertices occupy two lattices. Choose the nearest authored vertex.
+		cornerX := math.Round(float64(x)/4) * 4
+		cornerZ := math.Round(float64(z)/4) * 4
+		centerX := max(2, min(float64(w.side-3), math.Floor(float64(x)/4)*4+2))
+		centerZ := max(2, min(float64(w.side-3), math.Floor(float64(z)/4)*4+2))
+		if math.Hypot(float64(x)-centerX, float64(z)-centerZ) < math.Hypot(float64(x)-cornerX, float64(z)-cornerZ) {
+			return int(centerX), int(centerZ), true
+		}
+		return int(cornerX), int(cornerZ), true
+	}
+	return 0, 0, false
+}

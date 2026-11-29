@@ -53,6 +53,8 @@ func clientMain() (code int) {
 	autoSelect := flag.Int("autoplay-select", -1, "with -autoplay: stop at character select on this slot")
 	autoCast := flag.Int("autoplay-cast-slot", 0, "with -autoplay: activate slot 1..10 and wait for cast start")
 	autoplay := flag.String("autoplay", "", "account to log in with (SHAIYA_PASSWORD) offscreen until in world, then save -screenshot")
+	mapPreview := flag.String("map-preview", "", "display a WLD draft using the GX world renderer")
+	mapStem := flag.String("map-stem", "", "asset stem for the WLD draft (defaults to its filename without extension)")
 	flag.Parse()
 	clientlog.SetVerbose(*verbose || *glCheck)
 	graphics := render.InitOptions{Debug: *debug, DisableBindless: *noBindless, DisableDrawParameters: *noDrawParameters}
@@ -82,6 +84,14 @@ func clientMain() (code int) {
 		return 1
 	}
 	diagnostics.data(*dataDir)
+	if *mapPreview != "" {
+		interactive = false
+		if err := runMapPreview(*dataDir, *mapPreview, *mapStem, *width, *height, graphics); err != nil {
+			diagnostics.fail(err, false, nil)
+			return 1
+		}
+		return 0
+	}
 	if err := run(*dataDir, app.Config{LoginAddr: *login, WorldPort: *worldPort, Version: proto.ClientVersion, Volume: *volume}, *width, *height, graphics, *shot, *shotScreen, *autoplay, *autoSelect, *autoCast); err != nil {
 		diagnostics.fail(err, interactive, nil)
 		return 1

@@ -51,6 +51,7 @@ const (
 )
 
 type App struct {
+	editorPreview bool
 	tooltipContent
 
 	showCatalogIDs                      bool
@@ -747,6 +748,13 @@ func (a *App) drawFrame(w, h int) {
 				a.sceneGlowFailed = true
 			}
 		}
+	}
+	if a.editorPreview {
+		render.SetUIScale(1)
+		a.sprites.Begin(w, h)
+		a.drawSunFlare(w, h)
+		a.sprites.End()
+		return
 	}
 	uiBefore := render.DrawCalls()
 	a.physW, a.physH = w, h

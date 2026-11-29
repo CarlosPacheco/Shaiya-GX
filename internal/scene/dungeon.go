@@ -63,8 +63,12 @@ func LoadDungeon(a *Assets, wldFile string) (*World, error) {
 	if err != nil {
 		return nil, err
 	}
+	return buildDungeon(a, w)
+}
+
+func buildDungeon(a *Assets, w *world.WLD) (*World, error) {
 	if !w.Dungeon {
-		return nil, fmt.Errorf("%s is a field", wldFile)
+		return nil, fmt.Errorf("world layout is a field")
 	}
 	out := &World{WLD: w}
 	out.shareAssets(a)
