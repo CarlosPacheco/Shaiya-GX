@@ -1,14 +1,12 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"log"
 	"math"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/app"
@@ -88,23 +86,13 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	}
 	yaw, pitch := 0.0, -0.3
 	var mouseX, mouseY float64
+	var lastWidth, lastHeight int
 	var looking, picking, undo, redo, escape bool
 	var nextReload time.Time
 	var viewProfile string
-	var editorKeys atomic.Uint32
+	cameraInput := glfwCameraInput(window)
 	if embedded {
-		// Qt can retain keyboard focus when its native container hosts GLFW.
-		// Full key masks make auto-repeat harmless and clear input on blur.
-		go func() {
-			input := bufio.NewScanner(os.Stdin)
-			for input.Scan() {
-				var keys uint32
-				if n, _ := fmt.Sscan(input.Text(), &keys); n == 1 {
-					editorKeys.Store(keys)
-				}
-			}
-			editorKeys.Store(0)
-		}()
+		cameraInput = embeddedCameraInput(window)
 	}
 	last := time.Now()
 	for window.Poll() {
@@ -144,15 +132,19 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 				log.Printf("reload WLD: %v", err)
 			}
 		}
-		x, y := window.GetCursorPos()
-		look := window.GetMouseButton(glfw.MouseButtonRight) == glfw.Press
-		if look && looking {
-			yaw += (x - mouseX) * .004
-			pitch = max(-1.54, min(1.54, pitch-(y-mouseY)*.004))
+		input := cameraInput()
+		w, h := window.GetFramebufferSize()
+		if input.look && looking && w == lastWidth && h == lastHeight {
+			dx, dy := input.x-mouseX, input.y-mouseY
+			// Ignore jumps when the OS or window compositor relocates the pointer.
+			if math.Abs(dx) <= 160 && math.Abs(dy) <= 160 {
+				yaw += dx * .004
+				pitch = max(-1.54, min(1.54, pitch-dy*.004))
+			}
 		}
-		mouseX, mouseY, looking = x, y, look
-		keys := editorKeys.Load()
-		if keys&(1<<6) != 0 || window.GetKey(glfw.KeyHome) == glfw.Press {
+		mouseX, mouseY, looking = input.x, input.y, input.look
+		lastWidth, lastHeight = w, h
+		if input.keys&(1<<6) != 0 {
 			eye, yaw, pitch = home, 0, -.3
 		}
 		forward := render.V3{float32(math.Sin(yaw)), 0, float32(math.Cos(yaw))}
@@ -160,20 +152,18 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		direction := forward.Scale(float32(math.Cos(pitch)))
 		direction[1] = float32(math.Sin(pitch))
 		var motion render.V3
-		for i, key := range [...]glfw.Key{glfw.KeyW, glfw.KeyS, glfw.KeyD, glfw.KeyA, glfw.KeyE, glfw.KeyQ} {
-			if !ctrl && (keys&(1<<i) != 0 || window.GetKey(key) == glfw.Press) {
+		for i := range 6 {
+			if input.keys&(1<<i) != 0 {
 				axis := [...]render.V3{direction, direction.Scale(-1), right, right.Scale(-1), {0, 1, 0}, {0, -1, 0}}[i]
 				motion = motion.Add(axis)
 			}
 		}
 		eye = view.MoveWorldLayoutCamera(eye, motion.Norm().Scale(float32(168*dt)))
-		pick := window.GetMouseButton(glfw.MouseButtonLeft) == glfw.Press
-		w, h := window.GetFramebufferSize()
 		if w > 0 && h > 0 {
-			if pick && !picking && !look {
+			if input.pick && !picking && !input.look {
 				ww, wh := window.GetSize()
 				if ww > 0 && wh > 0 {
-					if sx, sz, ok := view.PickWorldLayoutTerrain(eye, direction, 2*x/float64(ww)-1, 1-2*y/float64(wh), w, h); ok {
+					if sx, sz, ok := view.PickWorldLayoutTerrain(eye, direction, 2*input.x/float64(ww)-1, 1-2*input.y/float64(wh), w, h); ok {
 						fmt.Printf("GX_STUDIO_TERRAIN %d %d\n", sx, sz)
 					}
 				}
@@ -185,7 +175,37 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		} else {
 			glfw.WaitEventsTimeout(.05)
 		}
-		picking = pick
+		picking = input.pick
 	}
 	return nil
+}
+
+var cameraKeys = [...]glfw.Key{glfw.KeyW, glfw.KeyS, glfw.KeyD, glfw.KeyA, glfw.KeyE, glfw.KeyQ, glfw.KeyHome}
+
+type cameraState struct {
+	keys       uint32
+	x, y       float64
+	look, pick bool
+}
+
+func glfwCameraInput(window *platform.Window) func() cameraState {
+	return func() cameraState {
+		if window.GetAttrib(glfw.Focused) != glfw.True || window.GetAttrib(glfw.Hovered) != glfw.True {
+			return cameraState{}
+		}
+		x, y := window.GetCursorPos()
+		state := cameraState{
+			x: x, y: y,
+			look: window.GetMouseButton(glfw.MouseButtonRight) == glfw.Press,
+			pick: window.GetMouseButton(glfw.MouseButtonLeft) == glfw.Press,
+		}
+		if window.GetKey(glfw.KeyLeftControl) != glfw.Press && window.GetKey(glfw.KeyRightControl) != glfw.Press {
+			for i, key := range cameraKeys {
+				if window.GetKey(key) == glfw.Press {
+					state.keys |= 1 << i
+				}
+			}
+		}
+		return state
+	}
 }

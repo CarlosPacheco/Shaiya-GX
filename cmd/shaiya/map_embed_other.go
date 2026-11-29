@@ -7,3 +7,5 @@ import "github.com/Spelunkern/Shaiya-GX/internal/platform"
 func prepareMapEmbedding() {}
 
 func mapWindowID(*platform.Window) uintptr { return 0 }
+
+func embeddedCameraInput(w *platform.Window) func() cameraState { return glfwCameraInput(w) }
