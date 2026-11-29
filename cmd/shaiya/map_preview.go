@@ -78,11 +78,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		if !first && os.SameFile(loaded, info) && loaded.ModTime().Equal(info.ModTime()) && loaded.Size() == info.Size() {
 			return nil
 		}
-		raw, err := os.ReadFile(draft)
-		if err != nil {
-			return err
-		}
-		masks, err := readMapDraftMasks(filepath.Join(filepath.Dir(draft), "masks.zip"))
+		raw, masks, err := readMapDraft(draft)
 		if err != nil {
 			return err
 		}
@@ -277,39 +273,53 @@ func glfwCameraInput(window *platform.Window) func() cameraState {
 	}
 }
 
-func readMapDraftMasks(file string) (map[string][]byte, error) {
-	r, err := zip.OpenReader(file)
-	if os.IsNotExist(err) {
-		return nil, nil
+// A draft bundle publishes the WLD and its mask overrides in one rename.
+func readMapDraft(file string) ([]byte, map[string][]byte, error) {
+	if !strings.EqualFold(filepath.Ext(file), ".zip") {
+		raw, err := os.ReadFile(file)
+		return raw, nil, err
 	}
+	r, err := zip.OpenReader(file)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer r.Close()
-	if len(r.File) > 32 {
-		return nil, fmt.Errorf("too many terrain masks")
+	if len(r.File) > 33 {
+		return nil, nil, fmt.Errorf("too many files in map draft")
 	}
-	out := make(map[string][]byte, len(r.File))
+	var layout []byte
+	masks := make(map[string][]byte, len(r.File))
 	for _, member := range r.File {
-		if filepath.Base(member.Name) != member.Name || member.UncompressedSize64 > 16<<20 {
-			return nil, fmt.Errorf("invalid terrain mask in draft: %s", member.Name)
+		name := strings.ToLower(member.Name)
+		limit := int64(16 << 20)
+		if name == "map.wld" {
+			limit = 128 << 20
+		} else if filepath.Base(name) != name || filepath.Ext(name) != ".dds" {
+			return nil, nil, fmt.Errorf("invalid map draft entry: %s", member.Name)
 		}
-		f, err := member.Open()
+		if member.UncompressedSize64 > uint64(limit) {
+			return nil, nil, fmt.Errorf("oversize map draft entry: %s", member.Name)
+		}
+		entry, err := member.Open()
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		raw, err := io.ReadAll(io.LimitReader(f, 16<<20+1))
-		f.Close()
+		raw, err := io.ReadAll(io.LimitReader(entry, limit+1))
+		entry.Close()
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		if len(raw) > 16<<20 || !strings.EqualFold(filepath.Ext(member.Name), ".dds") {
-			return nil, fmt.Errorf("invalid terrain mask payload: %s", member.Name)
+		if int64(len(raw)) > limit {
+			return nil, nil, fmt.Errorf("oversize map draft entry: %s", member.Name)
 		}
-		out[strings.ToLower(member.Name)] = raw
+		if name == "map.wld" {
+			layout = raw
+		} else {
+			masks[name] = raw
+		}
 	}
-	if len(out) == 0 {
-		return nil, nil
+	if layout == nil {
+		return nil, nil, fmt.Errorf("map draft has no WLD")
 	}
-	return out, nil
+	return layout, masks, nil
 }

@@ -33,13 +33,18 @@ func LoadWorldLayout(a *Assets, stem string, raw []byte, masks map[string][]byte
 		return nil, err
 	}
 	w.previewMasks = masks
-	if len(data.Layers) == 0 {
-		w.previewTerrain = render.Upload(img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
-			108, 116, 125, 255, 132, 140, 149, 255, 132, 140, 149, 255, 108, 116, 125, 255,
-		}}})
-		w.previewTerrain.SetWrap(true)
-	}
+	w.ensurePreviewTerrain()
 	return w, err
+}
+
+func (w *World) ensurePreviewTerrain() {
+	if len(w.WLD.Layers) != 0 || w.previewTerrain != nil {
+		return
+	}
+	w.previewTerrain = render.Upload(img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
+		108, 116, 125, 255, 132, 140, 149, 255, 132, 140, 149, 255, 108, 116, 125, 255,
+	}}})
+	w.previewTerrain.SetWrap(true)
 }
 
 // DungeonPreviewEye places the camera above a floor triangle. Render batch
@@ -143,9 +148,6 @@ func (w *World) PickTerrainSample(eye, ray render.V3) (int, int, bool) {
 // UpdateLayoutEnvironment applies environment and metadata edits without replacing geometry,
 // resetting map animation, or restarting the stream. Other edits need a reload.
 func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[string][]byte) (bool, error) {
-	if !reflect.DeepEqual(w.previewMasks, masks) {
-		return false, nil
-	}
 	layout, err := world.ParseWLD(raw)
 	if err != nil {
 		return false, err
@@ -155,6 +157,9 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 	after.FogColor, after.FogStart, after.FogEnd = before.FogColor, before.FogStart, before.FogEnd
 	if !layout.Dungeon {
 		after.Layout = before.Layout
+		if w.stream != nil && w.stream.loader == nil {
+			after.Heights, after.TextureMap, after.Layers = before.Heights, before.TextureMap, before.Layers
+		}
 	}
 	after.SoundAssets, after.Sounds, after.SoundZones = before.SoundAssets, before.Sounds, before.SoundZones
 	after.MusicAssets, after.MusicZones = before.MusicAssets, before.MusicZones
@@ -181,6 +186,9 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 		w.FogStart, w.FogEnd = layout.FogStart, layout.FogEnd
 	}
 	w.WLD = layout
+	if w.stream != nil && w.stream.loader == nil {
+		w.updatePreviewTerrain(&before, masks)
+	}
 	if !layout.Dungeon && layout.Layout != before.Layout {
 		if w.water != nil {
 			w.water.Delete()

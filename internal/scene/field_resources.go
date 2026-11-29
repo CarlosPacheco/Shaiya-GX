@@ -47,7 +47,7 @@ func (w *World) loadTerrainMaterial(a *Assets, stem string, sx, sz int) Section 
 		}
 		sec.Layers = append(sec.Layers, TerrainLayer{Tile: tile, TileSize: l.TileSize, Mask: mask})
 	}
-	if w.previewTerrain != nil {
+	if w.previewTerrain != nil && len(w.WLD.Layers) == 0 {
 		sec.Layers = append(sec.Layers, TerrainLayer{Tile: w.previewTerrain, Mask: w.previewTerrain, TileSize: 8})
 	}
 	sec.Lightmap = a.optionalTexture(field + "_L.dds")

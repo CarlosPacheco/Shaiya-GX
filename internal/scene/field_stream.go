@@ -308,15 +308,9 @@ func (s *fieldStream) loadCell(key cellKey) *fieldCell {
 					mat = s.loadMaterial(sx, sz)
 					s.materials[id] = mat
 				}
-				lo := render.V3{float32(ax) * w.step, w.heights[az*w.side+ax], float32(az) * w.step}
-				hi := render.V3{float32(bx) * w.step, lo[1], float32(bz) * w.step}
-				for z := az; z <= bz; z++ {
-					for x := ax; x <= bx; x++ {
-						height := w.heights[z*w.side+x]
-						lo[1], hi[1] = min(lo[1], height), max(hi[1], height)
-					}
-				}
-				c.parts = append(c.parts, cellPart{section: id, terrain: mat, minimum: lo, maximum: hi, center: lo.Add(hi).Scale(.5), radius: hi.Sub(lo).Len() * .5, x: ax, z: az, nx: bx - ax, nz: bz - az, sx: sx, sz: sz, batch: terrainBatchKey{key.x / terrainBatchCells, key.z / terrainBatchCells, id}})
+				part := cellPart{section: id, terrain: mat, x: ax, z: az, nx: bx - ax, nz: bz - az, sx: sx, sz: sz, batch: terrainBatchKey{key.x / terrainBatchCells, key.z / terrainBatchCells, id}}
+				w.refreshTerrainPartBounds(&part)
+				c.parts = append(c.parts, part)
 			}
 		}
 	}
@@ -342,4 +336,18 @@ func (s *fieldStream) loadCell(key cellKey) *fieldCell {
 		}
 	}
 	return c
+}
+
+func (w *World) refreshTerrainPartBounds(part *cellPart) {
+	ax, az, bx, bz := part.x, part.z, part.x+part.nx, part.z+part.nz
+	lo := render.V3{float32(ax) * w.step, w.heights[az*w.side+ax], float32(az) * w.step}
+	hi := render.V3{float32(bx) * w.step, lo[1], float32(bz) * w.step}
+	for z := az; z <= bz; z++ {
+		for x := ax; x <= bx; x++ {
+			height := w.heights[z*w.side+x]
+			lo[1], hi[1] = min(lo[1], height), max(hi[1], height)
+		}
+	}
+	part.minimum, part.maximum = lo, hi
+	part.center, part.radius = lo.Add(hi).Scale(.5), hi.Sub(lo).Len()*.5
 }
