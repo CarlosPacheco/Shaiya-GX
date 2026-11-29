@@ -31,6 +31,7 @@ func TestQuestItemOfferAgainstGX(t *testing.T) {
 	a := inputApp()
 	a.state, a.world, a.arc = st, w, arc
 	a.questUI, _ = ui.NewQuestLog(inputTextures{})
+	a.npcQuestUI, _ = ui.NewNPCQuest(inputTextures{})
 	a.questConfirm, _ = ui.NewMessage(inputTextures{})
 	const id = 845
 	var pos [2]uint8
