@@ -64,6 +64,7 @@ type App struct {
 	editorObjectPoints                  []render.V3
 	editorObjectModel                   *scene.Model
 	editorObjectVani                    *scene.LayoutVaniPreview
+	editorObjectDungeon                 *scene.LayoutDungeonPreview
 	editorObjectMani                    world.Mani
 	editorObjectTransforms              []render.M4
 	editorLabelText                     text.SysMsg

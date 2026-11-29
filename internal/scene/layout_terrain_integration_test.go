@@ -128,4 +128,30 @@ func TestPreviewTerrainKeepsResidentSceneGL(t *testing.T) {
 		}
 	}
 
+	oldLightmap := s.materials[3].Lightmap
+	lightmap, err := arc.ReadFile("world/Field/19/19_00_L.dds")
+	if err != nil || oldLightmap == nil {
+		t.Fatalf("map 19 lightmap fixture: %v", err)
+	}
+	if applied, err := w.UpdateLayoutEnvironment(assets, objects,
+		map[string][]byte{"19_11_l.dds": lightmap}); !applied || err != nil {
+		t.Fatalf("lightmap edit: %t, %v", applied, err)
+	}
+	if replacement := s.materials[3].Lightmap; replacement == oldLightmap || replacement == nil {
+		t.Fatal("resident material did not switch to the lightmap override")
+	}
+	if applied, err := w.UpdateLayoutEnvironment(assets, objects, nil); !applied || err != nil ||
+		s.materials[3].Lightmap != oldLightmap {
+		t.Fatalf("lightmap undo: %t, %v", applied, err)
+	}
+
+	dungeon, err := assets.BuildLayoutDungeonPreview("L_L1_Church00_All.dg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dungeon.Close()
+	if len(dungeon.world.dg) == 0 || len(dungeon.world.dgColliders) == 0 {
+		t.Fatal("native DG preview did not load geometry and collision")
+	}
+
 }

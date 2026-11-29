@@ -32,26 +32,32 @@ func (w *World) loadTerrainMaterial(a *Assets, stem string, sx, sz int) Section 
 			}
 		}
 		file := fmt.Sprintf("%s_A%d.dds", field, i)
-		var mask *render.Texture
-		if raw := w.previewMasks[strings.ToLower(path.Base(file))]; raw != nil {
-			key := "editor-mask:" + file
-			mask = a.textures[key]
-			if mask == nil {
-				if decoded, err := img.Decode(raw); err == nil {
-					mask = render.UploadWorld(decoded)
-					a.textures[key] = mask
-				}
-			}
-		} else {
-			mask = a.optionalTexture(file)
-		}
+		mask := w.fieldTexture(a, file)
 		sec.Layers = append(sec.Layers, TerrainLayer{Tile: tile, TileSize: l.TileSize, Mask: mask})
 	}
 	if w.previewTerrain != nil && len(w.WLD.Layers) == 0 {
 		sec.Layers = append(sec.Layers, TerrainLayer{Tile: w.previewTerrain, Mask: w.previewTerrain, TileSize: 8})
 	}
-	sec.Lightmap = a.optionalTexture(field + "_L.dds")
+	sec.Lightmap = w.fieldTexture(a, field+"_L.dds")
 	return sec
+}
+
+func (w *World) fieldTexture(a *Assets, file string) *render.Texture {
+	raw := w.previewMasks[strings.ToLower(path.Base(file))]
+	if raw == nil {
+		return a.optionalTexture(file)
+	}
+	key := "editor-mask:" + file
+	if existing := a.textures[key]; existing != nil {
+		return existing
+	}
+	decoded, err := img.Decode(raw)
+	if err != nil {
+		return nil
+	}
+	texture := render.UploadWorld(decoded)
+	a.textures[key] = texture
+	return texture
 }
 
 // trim keeps only resources reachable from resident cells (plus the sky).

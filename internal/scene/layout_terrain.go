@@ -73,6 +73,14 @@ func (w *World) updatePreviewTerrain(before *world.WLD, masks map[string][]byte)
 				delete(s.assets.textures, key)
 				dirtyMaterials[section] = true
 			}
+			lightmap := fmt.Sprintf("world/Field/%s/%s_%d%d_L.dds", s.stem, s.stem, z, x)
+			name := strings.ToLower(path.Base(lightmap))
+			if !bytes.Equal(w.previewMasks[name], masks[name]) {
+				key := "editor-mask:" + lightmap
+				retiredMasks = append(retiredMasks, s.assets.textures[key])
+				delete(s.assets.textures, key)
+				dirtyMaterials[section] = true
+			}
 			if layersChanged || controlsChanged {
 				dirtyMaterials[section] = true
 			}

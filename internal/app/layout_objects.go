@@ -31,7 +31,7 @@ func (a *App) visitLayoutObjects(visit func(int, layoutRegion)) {
 			show(i, layoutFileName(w.Buildings.Assets, entry.Building), render.V3(entry.Pos))
 		}
 	} else {
-		group := [...]world.Group{w.Shapes, w.Buildings, w.Trees, w.Grass, w.VaniA, w.VaniB}[a.editorRegionKind-11]
+		group := [...]world.Group{w.Shapes, w.Buildings, w.Trees, w.Grass, w.VaniA, w.VaniB, w.Dungeons}[a.editorRegionKind-11]
 		for i, entry := range group.Instances {
 			show(i, layoutFileName(group.Assets, entry.Asset), render.V3(entry.Pos))
 		}
@@ -87,11 +87,21 @@ func (a *App) SetLayoutObjectPoints(points []render.V3) {
 
 func (a *App) LoadLayoutObjectPreview(kind int, name, animation string) error {
 	a.editorObjectVani.Close()
+	a.editorObjectDungeon.Close()
+	a.editorObjectDungeon = nil
 	a.editorObjectVani, a.editorObjectModel, a.editorObjectMani = nil, nil, world.Mani{}
-	if kind < 11 || kind > 17 || name == "" {
+	if kind < 11 || kind > 18 || name == "" {
 		return nil
 	}
 	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
+	if kind == 18 {
+		if !strings.EqualFold(path.Ext(name), ".dg") {
+			return fmt.Errorf("invalid DG filename")
+		}
+		preview, err := a.assets.BuildLayoutDungeonPreview(name)
+		a.editorObjectDungeon = preview
+		return err
+	}
 	if kind == 15 || kind == 16 {
 		if !strings.EqualFold(path.Ext(name), ".vani") {
 			return fmt.Errorf("invalid VANI filename")
@@ -124,7 +134,7 @@ func (a *App) LoadLayoutObjectPreview(kind int, name, animation string) error {
 
 func (a *App) SetLayoutObjectTransforms(points []render.V3, forward, up render.V3, yaw float64, stagger bool) {
 	a.editorObjectTransforms = a.editorObjectTransforms[:0]
-	if a.editorObjectModel == nil && a.editorObjectVani == nil {
+	if a.editorObjectModel == nil && a.editorObjectVani == nil && a.editorObjectDungeon == nil {
 		return
 	}
 	for i, p := range points {
@@ -149,6 +159,10 @@ func RotateLayoutYaw(vector render.V3, degrees float64) render.V3 {
 
 func (a *App) drawLayoutObjectPreview() {
 	if a.scene3d.ClipPlane != [4]float32{} {
+		return
+	}
+	if a.editorObjectDungeon != nil {
+		a.editorObjectDungeon.Draw(a.scene3d, a.editorObjectTransforms)
 		return
 	}
 	if a.editorObjectVani != nil {

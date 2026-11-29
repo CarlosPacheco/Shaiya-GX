@@ -74,3 +74,37 @@ func (w *World) appendDGShadow(other *dungeonShadowIndex) {
 		index.global = append(index.global, id+offset)
 	}
 }
+
+// LayoutDungeonPreview owns the DG geometry used under the editor cursor.
+type LayoutDungeonPreview struct {
+	world World
+}
+
+func (a *Assets) BuildLayoutDungeonPreview(name string) (*LayoutDungeonPreview, error) {
+	preview := &LayoutDungeonPreview{}
+	if err := preview.world.loadDG(a, name); err != nil {
+		preview.Close()
+		return nil, err
+	}
+	return preview, nil
+}
+
+func (p *LayoutDungeonPreview) Draw(s *render.Scene3D, transforms []render.M4) {
+	if len(transforms) == 0 {
+		return
+	}
+	batch := &p.world.mapBatch
+	batch.Transforms = transforms
+	batch.ResetTransforms()
+	first := batch.Placements([]uint32{0})
+	for _, part := range p.world.dg {
+		batch.Add(part.mesh, part.tex, part.lightmap, render.NativeWorldAlphaRef(true), first, 1)
+	}
+	batch.Draw(s)
+}
+
+func (p *LayoutDungeonPreview) Close() {
+	if p != nil {
+		p.world.Close()
+	}
+}
