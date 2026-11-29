@@ -4,8 +4,10 @@ import (
 	"math"
 	"reflect"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/collision"
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -19,7 +21,12 @@ func LoadWorldLayout(a *Assets, stem string, raw []byte) (*World, error) {
 		if data.Layout == "" {
 			return &World{WLD: data}, nil
 		}
-		return buildDungeon(a, data)
+		w, err := buildDungeon(a, data)
+		if err == nil && len(w.dgColliders) > 0 {
+			w.collision = collision.NewIndex()
+			mapgeometry.Visit(w.dgColliders, mapgeometry.Identity(), w.collision.Add)
+		}
+		return w, err
 	}
 	w, err := buildStreamedField(a, stem, data)
 	if err == nil && len(data.Layers) == 0 {
@@ -31,24 +38,45 @@ func LoadWorldLayout(a *Assets, stem string, raw []byte) (*World, error) {
 	return w, err
 }
 
-// DungeonPreviewEye starts inside the first drawable dungeon partition.
+// DungeonPreviewEye places the camera above a floor triangle. Render batch
+// bounds can enclose multiple rooms or empty space between them.
 func (w *World) DungeonPreviewEye() render.V3 {
 	if len(w.dg) == 0 {
 		return render.V3{0, 4, 0}
 	}
-	// Prefer the largest horizontal partition over small trim meshes.
-	part := w.dg[0]
-	area := func(p dgPart) float32 {
-		d := p.maximum.Sub(p.minimum)
-		return d[0] * d[2]
-	}
-	for _, candidate := range w.dg[1:] {
-		if area(candidate) > area(part) {
-			part = candidate
+	lo, hi := w.dg[0].minimum, w.dg[0].maximum
+	for _, part := range w.dg[1:] {
+		for axis := range 3 {
+			lo[axis] = min(lo[axis], part.minimum[axis])
+			hi[axis] = max(hi[axis], part.maximum[axis])
 		}
 	}
-	eye := part.minimum.Add(part.maximum).Scale(.5)
-	eye[1] = part.minimum[1] + 4
+	center := lo.Add(hi).Scale(.5)
+	anchor := center
+	if len(w.WLD.NPCs) != 0 {
+		anchor = render.V3(w.WLD.NPCs[0].Position)
+	}
+	best := float32(math.Inf(1))
+	eye := center
+	for _, mesh := range w.dgColliders {
+		for _, face := range mesh.Faces {
+			if int(face[0]) >= len(mesh.Vertices) || int(face[1]) >= len(mesh.Vertices) || int(face[2]) >= len(mesh.Vertices) {
+				continue
+			}
+			a, b, c := render.V3(mesh.Vertices[face[0]]), render.V3(mesh.Vertices[face[1]]), render.V3(mesh.Vertices[face[2]])
+			normal := b.Sub(a).Cross(c.Sub(a))
+			if normal[1] <= 0 || normal[1] < normal.Len()*.5 {
+				continue
+			}
+			feet := a.Add(b).Add(c).Scale(1.0 / 3)
+			delta := feet.Sub(anchor)
+			score := delta.Dot(delta)
+			if score < best {
+				best, eye = score, feet
+			}
+		}
+	}
+	eye[1] += 1.65
 	return eye
 }
 
@@ -111,6 +139,9 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte) (bool, error
 	before, after := *w.WLD, *layout
 	after.Sky, after.CloudA, after.CloudB = before.Sky, before.CloudA, before.CloudB
 	after.FogColor, after.FogStart, after.FogEnd = before.FogColor, before.FogStart, before.FogEnd
+	if !layout.Dungeon {
+		after.Layout = before.Layout
+	}
 	if !reflect.DeepEqual(before, after) {
 		return false, nil
 	}
@@ -133,5 +164,20 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte) (bool, error
 		w.FogStart, w.FogEnd = layout.FogStart, layout.FogEnd
 	}
 	w.WLD = layout
+	if !layout.Dungeon && layout.Layout != before.Layout {
+		if w.water != nil {
+			w.water.Delete()
+		}
+		w.water = loadWater(assets, w)
+	}
 	return true, nil
+}
+
+// MoveLayoutCamera keeps the preview camera inside dungeon walls and floors.
+func (w *World) MoveLayoutCamera(eye, delta render.V3) render.V3 {
+	if w.collision == nil || delta == (render.V3{}) {
+		return eye.Add(delta)
+	}
+	pose, _ := collision.Move(collisionVec(eye), collisionVec(delta), w.collision.Visit)
+	return renderVec(pose)
 }

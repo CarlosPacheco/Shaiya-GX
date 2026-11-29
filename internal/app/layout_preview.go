@@ -56,9 +56,19 @@ func (a *App) PickWorldLayoutTerrain(eye, direction render.V3, nx, ny float64, w
 	return a.wv.world.PickTerrainSample(eye, ray.Norm())
 }
 
-// SetWorldLayoutDistance selects the same three distance settings as the game.
-func (a *App) SetWorldLayoutDistance(distance int) {
-	if a.editorPreview && a.gameMenu != nil && distance >= 0 && distance <= 2 {
-		a.gameMenu.Settings.VisualDistance = distance
+// SetWorldLayoutView applies the canonical game settings only to the preview.
+func (a *App) SetWorldLayoutView(distance, glow, brightness int, reflections bool) {
+	if !a.editorPreview || a.gameMenu == nil {
+		return
 	}
+	settings := a.gameMenu.Settings
+	settings.VisualDistance, settings.Glow, settings.Brightness = distance, glow, brightness
+	settings.Water = reflections
+	if settings.Valid() {
+		a.gameMenu.Settings = settings
+	}
+}
+
+func (a *App) MoveWorldLayoutCamera(eye, delta render.V3) render.V3 {
+	return a.wv.world.MoveLayoutCamera(eye, delta)
 }

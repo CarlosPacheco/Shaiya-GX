@@ -1,13 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"log"
 	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/app"
@@ -34,7 +35,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		prepareMapEmbedding()
 	}
 	window, err := platform.Open(platform.Config{
-		Title: "GX Studio — " + stem + " · WASD / Q E · Right-drag to look",
+		Title: "GX Studio — " + stem + " · WASD / Q E · Right-drag · Home to reset",
 		Width: width, Height: height, VSync: true, Debug: options.Debug,
 	})
 	if err != nil {
@@ -56,7 +57,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		return err
 	}
 	defer view.Close()
-	var eye render.V3
+	var eye, home render.V3
 	var loaded os.FileInfo
 	reload := func() error {
 		info, err := os.Stat(draft)
@@ -78,7 +79,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		}
 		log.Printf("map preview loaded %s (%d bytes)", stem, len(raw))
 		if first {
-			eye = start
+			eye, home = start, start
 		}
 		return nil
 	}
@@ -89,6 +90,22 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var mouseX, mouseY float64
 	var looking, picking, undo, redo, escape bool
 	var nextReload time.Time
+	var viewProfile string
+	var editorKeys atomic.Uint32
+	if embedded {
+		// Qt can retain keyboard focus when its native container hosts GLFW.
+		// Full key masks make auto-repeat harmless and clear input on blur.
+		go func() {
+			input := bufio.NewScanner(os.Stdin)
+			for input.Scan() {
+				var keys uint32
+				if n, _ := fmt.Sscan(input.Text(), &keys); n == 1 {
+					editorKeys.Store(keys)
+				}
+			}
+			editorKeys.Store(0)
+		}()
+	}
 	last := time.Now()
 	for window.Poll() {
 		down := window.GetKey(glfw.KeyEscape) == glfw.Press
@@ -116,9 +133,11 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		last = now
 		if now.After(nextReload) {
 			nextReload = now.Add(80 * time.Millisecond)
-			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "distance")); err == nil {
-				if distance, err := strconv.Atoi(strings.TrimSpace(string(raw))); err == nil {
-					view.SetWorldLayoutDistance(distance)
+			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "view")); err == nil && string(raw) != viewProfile {
+				var distance, glow, brightness, reflections int
+				if n, _ := fmt.Sscan(string(raw), &distance, &glow, &brightness, &reflections); n == 4 {
+					view.SetWorldLayoutView(distance, glow, brightness, reflections == 1)
+					viewProfile = string(raw)
 				}
 			}
 			if err := reload(); err != nil {
@@ -132,20 +151,22 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			pitch = max(-1.54, min(1.54, pitch-(y-mouseY)*.004))
 		}
 		mouseX, mouseY, looking = x, y, look
+		keys := editorKeys.Load()
+		if keys&(1<<6) != 0 || window.GetKey(glfw.KeyHome) == glfw.Press {
+			eye, yaw, pitch = home, 0, -.3
+		}
 		forward := render.V3{float32(math.Sin(yaw)), 0, float32(math.Cos(yaw))}
 		right := render.V3{forward[2], 0, -forward[0]}
 		direction := forward.Scale(float32(math.Cos(pitch)))
 		direction[1] = float32(math.Sin(pitch))
-		speed := float32(42 * dt)
-		if window.GetKey(glfw.KeyLeftShift) == glfw.Press {
-			speed *= 4
-		}
+		var motion render.V3
 		for i, key := range [...]glfw.Key{glfw.KeyW, glfw.KeyS, glfw.KeyD, glfw.KeyA, glfw.KeyE, glfw.KeyQ} {
-			if !ctrl && window.GetKey(key) == glfw.Press {
+			if !ctrl && (keys&(1<<i) != 0 || window.GetKey(key) == glfw.Press) {
 				axis := [...]render.V3{direction, direction.Scale(-1), right, right.Scale(-1), {0, 1, 0}, {0, -1, 0}}[i]
-				eye = eye.Add(axis.Scale(speed))
+				motion = motion.Add(axis)
 			}
 		}
+		eye = view.MoveWorldLayoutCamera(eye, motion.Norm().Scale(float32(168*dt)))
 		pick := window.GetMouseButton(glfw.MouseButtonLeft) == glfw.Press
 		w, h := window.GetFramebufferSize()
 		if w > 0 && h > 0 {
