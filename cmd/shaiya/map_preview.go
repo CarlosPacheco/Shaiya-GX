@@ -100,7 +100,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var mouseX, mouseY float64
 	var lastWidth, lastHeight int
 	var looking, picking, undo, redo, escape bool
-	var nextReload, nextStroke time.Time
+	var nextReload, nextDraftCheck, lastStroke time.Time
 	var brushing bool
 	brushRadius := float32(32)
 	toolKind := 0
@@ -154,9 +154,6 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					toolsProfile = string(raw)
 				}
 			}
-			if err := reload(); err != nil {
-				log.Printf("reload WLD: %v", err)
-			}
 			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "jump")); err == nil && string(raw) != jumpProfile {
 				var id int
 				var target render.V3
@@ -170,6 +167,16 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			if pos != lastReported {
 				fmt.Printf("GX_STUDIO_LISTENER %.3f %.3f %.3f\n", pos[0], pos[1], pos[2])
 				lastReported = pos
+			}
+		}
+		if now.After(nextDraftCheck) {
+			interval := 80 * time.Millisecond
+			if toolKind == 5 {
+				interval = 16 * time.Millisecond
+			}
+			nextDraftCheck = now.Add(interval)
+			if err := reload(); err != nil {
+				log.Printf("reload WLD: %v", err)
 			}
 		}
 		input := cameraInput()
@@ -199,7 +206,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			}
 		}
 		eye = view.MoveWorldLayoutCamera(eye, motion.Norm().Scale(float32(168*dt)))
-		if brushing && (toolKind != 5 || !input.pick || input.look) {
+		if brushing && (toolKind != 5 || !input.inside || input.look) {
 			fmt.Println("GX_STUDIO_BRUSH_END")
 			brushing = false
 		}
@@ -214,12 +221,19 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 						point, hit = view.TerrainBrushPoint(eye, direction, nx, ny, w, h)
 					}
 					view.SetTerrainBrush(point, brushRadius, hit && input.inside && !input.look)
-					if hit && input.inside && input.pick && !input.look && (!brushing || now.After(nextStroke)) {
+					now := time.Now()
+					if hit && (input.pick || brushing) && (!brushing || !input.pick || now.Sub(lastStroke) >= 32*time.Millisecond) {
+						elapsed := min(now.Sub(lastStroke).Seconds(), .1)
 						if !brushing {
 							fmt.Println("GX_STUDIO_BRUSH_START")
+							elapsed = .1
 						}
-						fmt.Printf("GX_STUDIO_BRUSH %.3f %.3f\n", point[0], point[2])
-						brushing, nextStroke = true, now.Add(100*time.Millisecond)
+						fmt.Printf("GX_STUDIO_BRUSH %.3f %.3f %.5f\n", point[0], point[2], elapsed)
+						brushing, lastStroke = true, now
+					}
+					if brushing && (!input.pick || !hit) {
+						fmt.Println("GX_STUDIO_BRUSH_END")
+						brushing = false
 					}
 				} else if input.pick && !picking && !input.look {
 					if index, active := view.PickWorldLayoutRegion(eye, direction, nx, ny, w, h); active {
