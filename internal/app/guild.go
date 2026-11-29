@@ -312,9 +312,16 @@ func (a *App) updateGuild(in *platform.Input, w, h int) bool {
 		return false
 	}
 	gx, gy := a.guildUI.Origin(w, h)
+	previousPage := a.guildUI.Page
 	if a.guildUI.UpdateNavigation(in, gx, gy) {
 		a.social.offset = 0
 		a.social.selected = 0
+		a.social.searchName = ""
+		if a.socialUI != nil && a.guildUI.Page != previousPage {
+			a.socialUI.Focus = false
+			a.socialUI.EditingMemo = 0
+			a.socialUI.Name = ui.TextField{Max: 20}
+		}
 		return true
 	}
 	if a.guildUI.Page != 0 {

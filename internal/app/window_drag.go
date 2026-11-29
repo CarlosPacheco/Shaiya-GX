@@ -127,7 +127,14 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 	}
 	if a.guild.open && a.guildUI != nil {
 		x, y := a.guildUI.Origin(w, h)
-		if startFrame(&a.guildUI.Position, x, y, ui.GuildWidth, ui.GuildHeight, frameFree(a.guildUI, x, y, nil, [4]int{37, 112, 266, ui.GuildRows * 23}, [4]int{0, 61, 30, 242})) {
+		tabs := [4]int{0, 61, 30, 242}
+		var free func() bool
+		if page := a.guildUI.Page; page != 0 && a.socialUI != nil {
+			free = frameFree(nil, x, y, func(rx, ry int) bool { return a.socialUI.ControlAt(page, rx, ry) }, tabs)
+		} else {
+			free = frameFree(a.guildUI, x, y, nil, [4]int{37, 112, 266, ui.GuildRows * 23}, tabs)
+		}
+		if startFrame(&a.guildUI.Position, x, y, ui.GuildWidth, ui.GuildHeight, free) {
 			return true
 		}
 		if pointInside(in, x, y, ui.GuildWidth, ui.GuildHeight) {

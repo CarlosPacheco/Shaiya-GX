@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -76,18 +77,48 @@ func (p *SocialPanel) buttons(page int) []*Button {
 	return []*Button{&p.search, &p.whisper, &p.invite}
 }
 
-// action: 0 add/register, 1 whisper/unblock, 2 delete, 3 edit memo.
-func (p *SocialPanel) Update(in *platform.Input, x, y, page, count, offset int, selected bool) (row, scroll, action int, closed bool) {
-	if in.Pressed {
-		p.sortHeld = -1
-	}
-	header := -1
-	for i, left := range []int{36, 62, 184, 247, 276} {
-		width := []int{25, 121, 61, 27, 37}[i]
-		if p.headers[page-1][i] != nil && in.MouseX >= x+left && in.MouseX < x+left+width && in.MouseY >= y+70 && in.MouseY < y+99 {
-			header = i
+func socialNameHit(page, x, y int) bool {
+	return page != 3 && x >= 60 && x < 230 && y >= 43 && y < 69
+}
+
+func (p *SocialPanel) headerAt(page, x, y int) int {
+	if y >= 70 && y < 99 {
+		for i, left := range [...]int{36, 62, 184, 247, 276} {
+			width := [...]int{25, 121, 61, 27, 37}[i]
+			if p.headers[page-1][i] != nil && x >= left && x < left+width {
+				return i
+			}
 		}
 	}
+	return -1
+}
+
+func socialRowAt(x, y int) int {
+	if x >= 36 && x < 303 && y >= 99 && y < 453 {
+		return (y - 99) / 23
+	}
+	return -1
+}
+
+// ControlAt uses coordinates relative to the active sheet.
+func (p *SocialPanel) ControlAt(page, x, y int) bool {
+	if socialNameHit(page, x, y) || p.headerAt(page, x, y) >= 0 || socialRowAt(x, y) >= 0 ||
+		x >= p.scroll.x && x < p.scroll.x+scrollbarHitW && y >= p.scroll.y && y < p.scroll.y+p.scroll.height {
+		return true
+	}
+	buttons := append(p.buttons(page), &p.close)
+	for _, b := range buttons {
+		if x >= b.OffX && x < b.OffX+b.HitW && y >= b.OffY && y < b.OffY+b.HitH {
+			return true
+		}
+	}
+	return false
+}
+
+// action: 0 add/register, 1 whisper/unblock, 2 delete, 3 edit memo.
+func (p *SocialPanel) Update(in *platform.Input, x, y, page, count, offset int, selected bool) (row, scroll, action int, closed bool) {
+	rx, ry := in.MouseX-x, in.MouseY-y
+	header := p.headerAt(page, rx, ry)
 	if in.Pressed {
 		p.sortHeld = header
 	}
@@ -101,7 +132,7 @@ func (p *SocialPanel) Update(in *platform.Input, x, y, page, count, offset int, 
 	p.close.OriginX, p.close.OriginY = x, y
 	closed = p.close.Update(in) || in.CloseOnEscape()
 	if in.Pressed {
-		p.Focus = page != 3 && in.MouseX >= x+60 && in.MouseX < x+230 && in.MouseY >= y+43 && in.MouseY < y+69
+		p.Focus = socialNameHit(page, rx, ry)
 	}
 	if p.Focus {
 		p.Name.Edit(in)
@@ -119,15 +150,12 @@ func (p *SocialPanel) Update(in *platform.Input, x, y, page, count, offset int, 
 			action = i
 		}
 	}
+	hit := socialRowAt(rx, ry)
 	if in.Pressed {
-		p.held = -1
-		if in.MouseX >= x+36 && in.MouseX < x+303 && in.MouseY >= y+99 && in.MouseY < y+453 {
-			p.held = (in.MouseY - y - 99) / 23
-		}
+		p.held = hit
 	}
 	if in.Clicked && p.held >= 0 {
-		hit := (in.MouseY - y - 99) / 23
-		if in.MouseX >= x+36 && in.MouseX < x+303 && hit == p.held && offset+hit < count {
+		if hit == p.held && offset+hit < count {
 			row = offset + hit
 		}
 		p.held = -1
