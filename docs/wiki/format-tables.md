@@ -6,7 +6,13 @@
 
 *An equipment record and its resolved model. The table supplies identity and presentation fields. The linked mesh and texture supply the geometry and pixels.*
 
-## SData binary tables
+[SData](#sdata) · [INI](#ini) · [CFG](#cfg) · [TXT](#txt) · [JSON](#json)
+
+## SData
+
+![SDATA: One record decoded from Character/Skill.SData](media/samples/sdata.png)
+
+*One record decoded from Character/Skill.SData.*
 
 `.SData` is a family of schemas. The selected reader determines group
 boundaries, record widths, string encoding and IDs. Use the parser for that
@@ -25,56 +31,7 @@ table and episode when editing or importing. [SData readers](../../internal/data
 
 *Player skill SData in Studio. Fields belong to one skill rank in its group.*
 
-## INI, CFG and text
-
-| File | Structure and use |
-|---|---|
-| `WorldMap.INI` | One section per region with `Country`, `Map`, `Click` and `Image`. Click bounds are in the original 512×512 content space. Migrated from the legacy WorldMap CFG. [Reader](../../internal/data/world/worldmap.go) |
-| `DungeonMiniMaps.INI` | Map-specific X/Z information used to project coordinates onto dungeon minimaps. [Reader](../../internal/data/world/dungeon_minimap.go) |
-| `MapScreens.INI` | Map ID to interface image assignments for loading screens. |
-| `Tip.INI` | UTF-8 `[Tips]` key-value entries selected at random during loading. |
-| `Filter.INI`, `Vehicle/bones.ini` | Chat filter and vehicle bone configuration, each with its own schema. |
-| `sysmsg-uni.txt` | UTF-16 resource strings keyed by numeric message ID. Map names use `11001 + MapID` for IDs 0–199. |
-| `world/<id>.txt` | UTF-16 area captions keyed by the original WLD named-area record position. Leave gaps for records using bitmap captions. |
-
-[Runtime data guide](../../docs/data-formats.md) · [World formats](format-world.md)
-
-## JSON and local state
-
-`interface/MiniMap/map-sizes.json` provides optional minimap scale metadata.
-`fonts/fonts.json` maps fallback faces to coverage ranges. Local settings
-such as video and sound, UI layout, revolver assignments, quick potions and
-local actions use separate JSON files in GX's writable config directory.
-They travel independently from the loose asset pack. [Minimap projection](../../internal/app/minimap_projection.go) · [User options](user-options.md) · [Native typography](native-typography.md)
-
-## Isolated examples
-
-<details><summary>SDATA — One record decoded from Character/Skill.SData</summary>
-
-![SDATA: One record decoded from Character/Skill.SData](media/samples/sdata.png)
-
-</details>
-
-<details><summary>INI — Map 1 entry from WorldMap.INI</summary>
-
-![INI: Map 1 entry from WorldMap.INI](media/samples/ini.png)
-
-</details>
-
-<details><summary>TXT — UTF-16LE SysMsg rows for map names</summary>
-
-![IDs and names read from sysmsg-uni.txt](media/samples/txt.png)
-
-</details>
-
-`[section]` headers and `key=value` assignments describe game INI files.
-For `WorldMap.INI`, `Click` is four comma-separated integers in
-left/top/right/bottom order and `Image` is two integers in X/Y order.
-A SysMsg row is a decimal ID, whitespace, then the text, optionally
-surrounded by quotes. The optional UTF-16LE BOM is skipped. The literal
-sequence `\n` becomes an embedded line break. [SysMsg reader](../../internal/data/text/sysmsg.go)
-
-## SData binary layouts
+### SData binary layouts
 
 All lengths and counts in the decoded payload are little-endian signed
 32-bit integers. `str` is a byte length followed by that many bytes.
@@ -140,3 +97,53 @@ result = u16 needMobID, u8 needMobCount, u8 needItemID, u8 needItemCount,
          u32 needTime, u16 needHG, i16 needVG, u8 needOG,
          u32 experience, u32 money, u8 itemType, u8 itemID, u16 nextQuest
 ```
+
+## INI
+
+![INI: Map 1 entry from WorldMap.INI](media/samples/ini.png)
+
+*Map 1 entry from WorldMap.INI.*
+
+INI files use `[section]` headers and `key=value` assignments.
+
+- `WorldMap.INI` One section per region with `Country`, `Map`, `Click` and `Image`. Click bounds are in the original 512×512 content space. Migrated from the legacy WorldMap CFG. [Reader](../../internal/data/world/worldmap.go)
+- `DungeonMiniMaps.INI` Map-specific X/Z information used to project coordinates onto dungeon minimaps. [Reader](../../internal/data/world/dungeon_minimap.go)
+- `MapScreens.INI` Map ID to interface image assignments for loading screens.
+- `Tip.INI` UTF-8 `[Tips]` key-value entries selected at random during loading.
+- `Filter.INI`, `Vehicle/bones.ini` Chat filter and vehicle bone configuration, each with its own schema.
+
+## CFG
+
+![The original WorldMap.cfg showing a single region record](media/samples/cfg.png)
+
+*Region 0 from the legacy WorldMap.cfg.*
+
+The original WorldMap CFG has a `[WorldMap]` count, then numbered
+sections with `Country`, `MapNum`, four `Click_` bounds and the two
+`ImgPos_` coordinates in the 512×512 world-map image space. The runtime
+uses the converted [INI](#ini). [Runtime data guide](../../docs/data-formats.md)
+
+## TXT
+
+![IDs and names read from sysmsg-uni.txt](media/samples/txt.png)
+
+*UTF-16LE SysMsg rows for map names.*
+
+- `sysmsg-uni.txt` UTF-16 resource strings keyed by numeric message ID. Map names use `11001 + MapID` for IDs 0–199.
+- `world/<id>.txt` UTF-16 area captions keyed by the original WLD named-area record position. Leave gaps for records using bitmap captions.
+
+A SysMsg row contains a decimal ID, whitespace and text, optionally surrounded by quotes. GX skips the optional UTF-16LE BOM and decodes the literal `\n` as a line break. [SysMsg reader](../../internal/data/text/sysmsg.go)
+
+## JSON
+
+![Map ID keys and minimap extents in the client JSON file](media/samples/client-json.png)
+
+*Excerpt from the client minimap scale table.*
+
+`interface/MiniMap/map-sizes.json` provides optional minimap scale metadata.
+`fonts/fonts.json` maps fallback faces to coverage ranges. Local settings
+such as video and sound, UI layout, revolver assignments, quick potions and
+local actions use separate JSON files in GX's writable config directory.
+They travel independently from the loose asset pack. [Minimap projection](../../internal/app/minimap_projection.go) · [User options](user-options.md) · [Native typography](native-typography.md)
+
+[Example of GX-generated JSON](format-server.md#json).
