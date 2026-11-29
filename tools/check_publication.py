@@ -18,7 +18,10 @@ GAME_SUFFIXES = {'.sah', '.saf', '.sdata', '.exe', '.dll', '.dds', '.tga', '.bmp
                  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.eft', '.3de', '.mlt',
                  '.sqlite', '.db', '.pem', '.key', '.pcap', '.packetlog', '.zip', '.7z'}
 LOCAL_DIRS = {'work', 'build', 'logs', 'runtime', 'data'}
-GALLERY_IMAGES = {
+DOCUMENTATION_IMAGES = {
+    'docs/wiki/media/dungeon-render.png',
+    'docs/wiki/media/login-world-effects.png',
+    'docs/wiki/media/svmap-map-1.png',
     'gallery/2026-11-29-in-game.png',
     'gallery/2026-11-29-character-selection.png',
     'gallery/2026-11-29-login.png',
@@ -48,7 +51,7 @@ def forbidden(path, historical=False):
     # not permit personal runtime copies, client archives or build artifacts.
     if historical and path == 'server/cmd/gx_server/icon.png':
         return False  # Former authored icon is allowed only in existing history.
-    if path in GALLERY_IMAGES or path == 'internal/audio/testdata/tone.ogg':
+    if path in DOCUMENTATION_IMAGES or path == 'internal/audio/testdata/tone.ogg':
         return False
     if p.parts[:2] == ('server', 'data'):
         return (p.suffix.lower() in {'.sah', '.saf', '.exe', '.dll', '.pem', '.key', '.env'}
@@ -118,7 +121,7 @@ def main():
                 expected = font_files.get(staged_fonts[oid], {})
                 if size != expected.get('bytes') or hashlib.sha256(content).hexdigest() != expected.get('sha256'):
                     errors.append(f'font resource checksum mismatch: {path}')
-            if size > (33_554_432 if path.startswith('resources/fonts/') and PurePosixPath(path).suffix.lower() in {'.ttf', '.otf'} else 67_108_864 if path.startswith('server/data/') else 8_388_608 if path in GALLERY_IMAGES else 1_048_576):
+            if size > (33_554_432 if path.startswith('resources/fonts/') and PurePosixPath(path).suffix.lower() in {'.ttf', '.otf'} else 67_108_864 if path.startswith('server/data/') else 8_388_608 if path in DOCUMENTATION_IMAGES else 1_048_576):
                 approved_seed = (path == NPC_QUEST_SEED
                                  and hashlib.sha256(content).hexdigest() == NPC_QUEST_SEED_SHA256)
                 if not approved_seed:

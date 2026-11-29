@@ -23,7 +23,13 @@ NAMES = {
     'item-data.md': 'Item-Data', 'recreation-and-loot.md': 'Recreation-and-Loot',
     'item-mall.md': 'Item-Mall', 'server-operations.md': 'Server-Operations',
     'architecture.md': 'Architecture', 'building-and-testing.md': 'Building-and-Testing',
-    'data-formats.md': 'Data-Formats', 'protocol.md': 'Protocol',
+    'data-formats.md': 'Data-Formats',
+    'format-world.md': 'Format-World',
+    'format-models-effects.md': 'Format-Models-and-Effects',
+    'format-media.md': 'Format-Media',
+    'format-tables.md': 'Format-Client-Tables',
+    'format-server.md': 'Format-Server',
+    'protocol.md': 'Protocol',
     'interface.md': 'Interface', 'weapon-effects.md': 'Weapon-Effects',
     'client-portable.md': 'Client-Portable', 'troubleshooting.md': 'Troubleshooting',
     'server-architecture.md': 'Server-Architecture',
@@ -57,7 +63,7 @@ NAMES = {
 ALIASES = {'server.md': 'server-operations.md', 'gm.md': 'gm-commands.md',
            'cash-catalog.md': 'item-mall.md', 'building.md': 'building-and-testing.md',
            'weapon-enchantments.md': 'weapon-effects.md'}
-LINK = re.compile(r'`[^`]*`|(?<!!)\[([^\]]+)\]\(([^)]+)\)')
+LINK = re.compile(r'`[^`]*`|\[([^\]]+)\]\(([^)]+)\)')
 
 def export(destination):
     destination.mkdir(parents=True, exist_ok=True)
@@ -72,7 +78,8 @@ def export(destination):
             raw, sep, anchor = target.partition('#')
             name = Path(raw).name
             name = ALIASES.get(name, name)
-            if name in NAMES:
+            image = match.start() > 0 and match.string[match.start()-1] == '!'
+            if name in NAMES and not image:
                 return f'[{label}]({NAMES[name]}{sep}{anchor})'
             resolved = (source.parent / raw).resolve()
             # Copied repository guides retain their original relative paths.
@@ -85,6 +92,10 @@ def export(destination):
             if not resolved.exists() or not resolved.is_relative_to(ROOT):
                 raise ValueError(f'{source.name}: unresolved link {target}')
             repository_path = resolved.relative_to(ROOT).as_posix()
+            if image:
+                if not resolved.is_file():
+                    raise ValueError(f'{source.name}: image is not a file: {target}')
+                return f'[{label}](https://raw.githubusercontent.com/Spelunkern/Shaiya-GX/main/{repository_path})'
             if repository_path.startswith('docs/wiki/'):
                 raise ValueError(f'Unmapped wiki page: {repository_path}')
             return f'[{label}](https://github.com/Spelunkern/Shaiya-GX/blob/main/{repository_path}{sep}{anchor})'
@@ -95,7 +106,19 @@ def export(destination):
     packet_pages.update(name for name in NAMES if name.startswith('protocol-'))
     server_pages = {name for name in NAMES if name.startswith('server-') and name != 'server-operations.md'}
     server_pages -= packet_pages
-    regular = [title for name, title in NAMES.items() if title != 'Home' and name not in server_pages | packet_pages]
+    format_pages = {
+        'data-formats.md': 'All data formats',
+        'format-world.md': 'World and map art',
+        'format-models-effects.md': 'Models, animation and effects',
+        'format-media.md': 'Images, audio, fonts and archives',
+        'format-tables.md': 'Client tables and configuration',
+        'format-server.md': 'Server data and maps',
+    }
+    regular = [title for name, title in NAMES.items()
+               if title != 'Home' and name not in server_pages | packet_pages and name not in format_pages]
+    sidebar.extend(['### File formats', ''])
+    sidebar.extend(f'- [{label}]({NAMES[name]})' for name, label in format_pages.items())
+    sidebar.append('')
     sidebar.extend(['### Game packets', '', '- [Game packets](Game-Packets)',
                     '- [Complete opcode index](Server-Opcodes)', '- [Wire conventions and session phases](Server-Protocol)',
                     '- [Protocol notes](Protocol)', '- [Shared codec appendix](Server-Codecs)', '',

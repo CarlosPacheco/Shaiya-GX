@@ -1,4 +1,17 @@
-# GX data layout and media formats
+# GX data formats
+
+Use this catalog to find the file layout, supported variants and where each
+format is consumed by the client, server or import tools.
+
+| Reference | Formats and examples |
+|---|---|
+| [World and map art](format-world.md) | WLD fields and dungeons, DG, SMOD, 3DO, VANI, MANI, WTR and lightmaps |
+| [Models, animation and effects](format-models-effects.md) | 3DC, ANI, MLT, ALT, MON, ITM, PC, CTL, cloak DAT, EFT, 3DE and SEFF |
+| [Images, audio, fonts and archives](format-media.md) | PNG, DDS, TGA, BMP, JPEG, CUR, Ogg Vorbis, WAV, font files, SAH and SAF |
+| [Client tables and configuration](format-tables.md) | SData schemas, INI, legacy CFG, localized text and JSON |
+| [Server data and maps](format-server.md) | SVMAP with real map visualization, derived GX geometry, gameplay catalogs, Lua and SQLite |
+
+## Playable data layout
 
 The playable package is:
 
@@ -28,12 +41,12 @@ GX indexes loose file paths once at startup and preserves the old case-insensiti
 | Runtime audio | Ogg Vorbis (`.ogg`) | Mono/stereo decoded to 44100 Hz stereo PCM for mixing; WAV decoder is an import/verification utility |
 | World/model/effect textures | DDS, TGA, BMP, JPEG and PNG | Existing content decoder; DDS supports DXT1/DXT3/DXT5 and supported uncompressed layouts; not arbitrary texture encodings |
 | Character/creature resources | 3DC, ANI, MLT, ALT, MON, ITM | Skeletal meshes, animation clips and model/action tables in the supported original layouts |
-| Cloaks | PC, CTL, 3DC | Original cloth resources; complete physics parity remains in progress |
+| Cloaks | PC, CTL, 3DC | Cloak fit, cloth geometry, pinned vertices and texture selection |
 | World resources | WLD, DG, SMOD, 3DO, MANI, VANI, WTR | Field/dungeon layouts, geometry, placed/animated objects and water definitions |
 | Effect resources | EFT, 3DE, SEFF | Supported effect libraries, animated meshes and weapon-enchantment recipes |
 | Gameplay tables | SData | Supported table-specific schemas; active `Character/Skill.SData` must be EP5 |
 | Text and map configuration | `sysmsg-uni.txt`, existing map metadata | Read by their dedicated loaders; not a general document/config importer |
-| Server maps | SVMAP | GX Server data, separate from client WLD/Field assets |
+| Server maps | SVMAP | GX Server data, paired by map ID with client WLD/Field assets |
 
 ### Helmet surfaces
 
@@ -41,7 +54,7 @@ The original character pass sets D3DCULL_NONE (`Game.exe` 0x41520c).
 GX draws helmet shells from both sides, including their textured interior.
 The part retains its MLT alpha-test mode and the original DDS.
 
-Format support means the layouts implemented by the corresponding [image](../internal/data/image), [model](../internal/data/model), [world](../internal/data/world), [effect](../internal/data/effect) and [SData](../internal/data/sdata) parsers. It does not imply every episode/version or every effect branch is implemented.
+Format support means the layouts implemented by the corresponding [image](../../internal/data/image), [model](../../internal/data/model), [world](../../internal/data/world), [effect](../../internal/data/effect) and [SData](../../internal/data/sdata) parsers. It does not imply every episode/version or every effect branch is implemented.
 
 ```mermaid
 flowchart LR
@@ -163,7 +176,7 @@ arrow and `MiniMap/<MapNum>.png` previews. CFG coordinates refer to its original
 Outdoor FLD geometry uses the original finest four-triangle fan per eight-unit
 square, preserving corner/centre samples and reconstructing unused intermediate
 heights. Mesh, height queries and shadow receivers share this surface. See
-[terrain reverse engineering](terrain.md) for original addresses and validation.
+[terrain reverse engineering](../../docs/terrain.md) for original addresses and validation.
 
 
 ### Map effect libraries
@@ -246,7 +259,7 @@ asset import produces them alongside the other interface resources.
 
 Item Mall runtime data uses the native binary `Cash.SData` table and SQL
 ProductList on the server, with byte quantities up to 255. The asset importer
-preserves Cash.SData. See [cash catalog](cash-catalog.md).
+preserves Cash.SData. See [cash catalog](../../docs/cash-catalog.md).
 
 
 ## Outdoor resources
