@@ -3,6 +3,7 @@ package scene
 import (
 	"fmt"
 	"math"
+	"os"
 	"path"
 	"strings"
 	"sync/atomic"
@@ -37,6 +38,11 @@ type cloakInstance struct {
 	elapsed     float32
 	lodInterval float64
 	lodAt       float64
+	// native is the EP5.4 solver used at full detail; the reduced grid keeps
+	// the GX approximation for distant capes.
+	native     *clothNative
+	nativePins []clothPinRef
+	body       int
 }
 
 var cloakIDs atomic.Uint64
@@ -165,7 +171,7 @@ func (c *Character) attachCloak(a Appearance) {
 	for _, pin := range g.record.Pins {
 		p.pins[pin.Vertex] = true
 	}
-	c.cloak = &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...)}
+	c.cloak = &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...), body: clothBodyType(a)}
 	c.cloak.emblem = c.assets.newCloakEmblem(a.CloakEmblem, *g)
 	c.cloak.assets = c.assets
 }
@@ -207,6 +213,11 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 		c.initialized = true
 	}
 	c.world = world
+	if !reduced && !clothLegacy {
+		c.updateNative(world, finals, reset)
+		return
+	}
+	c.native = nil
 	for _, pin := range pins {
 		if pin.Bone < len(finals) {
 			p.positions[pin.Vertex] = transformPoint(render.V3(pin.Offset), finals[pin.Bone].Mul(world))
@@ -262,4 +273,61 @@ func (c *cloakInstance) drawInPass(s *render.Scene3D, world render.M4, concealed
 		s.DrawCloth(c.geometry.mesh, c.geometry.texture, world, .5, 1)
 	}
 	c.drawEmblem(s, c.assets, world, concealed)
+}
+
+// clothCaptureHook records cape inputs in private research builds.
+var clothCaptureHook func(id uint64, dt float32, world render.M4, pose []render.M4)
+
+// clothLegacy restores the previous GX cape physics (GX_CLOTH=legacy).
+var clothLegacy = os.Getenv("GX_CLOTH") == "legacy"
+
+// updateNative runs the original solver and draws its 0x64 snapshot.
+func (c *cloakInstance) updateNative(world render.M4, finals []render.M4, reset bool) {
+	p := c.physics
+	if c.native == nil || c.native.p != p {
+		c.native = newClothNative(p, c.body)
+		reset = true
+	}
+	n := c.native
+	if reset {
+		copy(n.display, p.positions)
+	}
+	if c.nativePins == nil {
+		for _, pin := range c.geometry.record.Pins {
+			c.nativePins = append(c.nativePins, clothPinRef{vertex: pin.Vertex, bone: pin.Bone, offset: render.V3(pin.Offset)})
+		}
+	}
+	pins := c.nativePins
+	ground := world[13]
+	if c.assets != nil && c.assets.ClothGround != nil {
+		if h, ok := c.assets.ClothGround(world[12], world[14]); ok {
+			ground = h
+		}
+	}
+	if clothCaptureHook != nil {
+		clothCaptureHook(c.id, c.elapsed, world, finals)
+	}
+	dt := min(c.elapsed, .25)
+	c.elapsed = 0
+	passes := 1
+	if c.assets != nil && c.assets.ClothPasses > 1 {
+		passes = c.assets.ClothPasses
+	}
+	if dt > 0 {
+		for range passes {
+			n.frame(world, finals, pins, ground, false)
+			n.advance(dt)
+		}
+	} else {
+		n.frame(world, finals, pins, ground, false)
+		// The client steps once per frame with a positive frame time; GX may
+		// prepare a cape again within one frame, which only moves its anchors.
+		for _, pin := range pins {
+			n.display[pin.vertex] = p.positions[pin.vertex]
+		}
+	}
+	inverse := world.Inverse()
+	for i, v := range n.display {
+		c.setClothPosition(i, transformPoint(v, inverse))
+	}
 }

@@ -33,6 +33,9 @@ These pages follow the current development branch. See the [binary update instru
 - [Map rules, weather and progression](map-rules.md): map access and respawn,
   synchronized storms, permanent map curses and the shared level cap.
 
+- [Cape physics](cape-physics.md): the original EP5.4 cloth solver, steps per
+  frame with the water option, verification and level of detail.
+
 - [Mounts](mounts.md): single/two-seat riding, native effects/audio, jumping,
   invitations, server boarding range and shared racial bones.ini.
 - [Fall damage](fall-damage.md): enabled by default, reduced curve, safe jumps,

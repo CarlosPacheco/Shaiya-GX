@@ -1,0 +1,55 @@
+# Cape physics
+
+GX simulates capes with the EP5.4 client's own cloth solver, ported to Go
+operation by operation (`internal/scene/cloth_native.go`). Given the same body
+pose, frame time and inputs, it produces the same floating-point results as
+`Game.exe`.
+
+## What is reproduced
+
+| Part | Original | Notes |
+| --- | --- | --- |
+| Frame step | `0x584ba0` | 0.0005 s substeps while a float counter stays below `frame time × 200`, at least one. |
+| Mode-0 substep | `0x5849a0` / `0x5847c0` | Forces, semi-implicit Euler, body contacts, then the drawn copy is taken before the per-column vertical limit. |
+| Mode-1 substep | `0x5843e0` | Three substeps per step, soft vertical limit, up to ten contact responses. |
+| Forces | `0x582d90` | Gravity, quadratic drag, wind along the chest's back axis and the directed spring graph; modes 0 and 1 use separate spring loops. |
+| Body contacts | `0x583370` | Ground clamp, then four bone spheres per body type. Inside and near contacts share one 1000-slot table. |
+| Responses | `0x5847c0`, `0x581890` | Inside points are pushed along the back axis by their depth; near points halve tangential velocity and reflect the normal component. |
+| Reset | `0x5819d0` | The cape returns to its rest shape at the actor origin when its top rows drift 20 units apart. |
+
+The actor preparation before each step (`0x415fe7`–`0x416313`) is also
+reproduced: anchors use D3DX's SSE2 matrix product (pairwise sums), the push
+and wind direction is the negated, normalized Z axis of the chest bone, and
+the wind strength is `rand() / 32767 × 0.1`. The ground is the terrain height
+under the actor.
+
+The client runs on x87 with 24-bit precision. Every `float32` operation in the
+port rounds the same way, and sums keep the association order of the original
+instructions, which is not always the order a decompiler prints.
+
+## Steps per frame
+
+The original advances a cape inside the actor draw (`0x414fb0`). With the
+water option enabled on a map with water, the client draws actors twice per
+frame (its water pass `0x5403b0`), so capes advance twice, each time with the
+full frame time. GX follows the same rule: two steps per frame with the water
+option on a map with water, otherwise one. The rule does not depend on water
+being visible.
+
+## Verification
+
+Captures from the live EP5.4 client, recorded with a private instrumentation
+build, were replayed through the port: every recorded step matched
+bit for bit, step by step and chained from the first state. Anchors matched
+exactly. The push vector differs by at most 3×10⁻⁷ because the client
+normalizes it with `rsqrtss`, an approximation whose result varies between
+CPU vendors. Wind uses an independent random stream.
+
+Mode 1 follows the disassembly but has not been compared with a live capture.
+
+## Level of detail
+
+Distant capes in crowds use GX's reduced grid and the previous approximation
+to save CPU. Capes at full detail use the original solver. Setting
+`GX_CLOTH=legacy` restores the previous GX approximation at full detail for
+comparison.

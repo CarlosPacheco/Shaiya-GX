@@ -21,6 +21,14 @@ import (
 
 // Assets caches GPU textures and models loaded from the archive.
 type Assets struct {
+	// ClothGround returns the terrain height under an actor for the EP5.4
+	// cape ground clamp (0x410580); nil or false falls back to the actor.
+	ClothGround func(x, z float32) (float32, bool)
+	// ClothPasses is how many times the client draws an actor per frame. The
+	// EP5.4 cape steps inside the actor draw (0x414fb0), so with the water
+	// option on a map with water (pass 0x5403b0) it advances twice per frame,
+	// each with the full frame time. 0 means 1.
+	ClothPasses          int
 	monsterEffectLibrary *effect.Library
 	monsterEffectTried   bool
 	cloaks               map[string]*cloakGeometry

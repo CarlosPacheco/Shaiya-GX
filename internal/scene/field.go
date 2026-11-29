@@ -287,3 +287,6 @@ func (w *World) SyncPhysicsClock(seconds float64) {
 	w.physicsClockAt = time.Now()
 	w.physicsClockSeconds = seconds
 }
+
+// HasWater reports a map water surface (the client's water manager).
+func (w *World) HasWater() bool { return w != nil && w.water != nil }

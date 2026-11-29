@@ -183,6 +183,10 @@ func (a *App) enterWorld() {
 		log.Printf("map %d: %v", st.MapID, err)
 	}
 	v.world = w
+	a.assets.ClothGround = nil
+	if w != nil && w.HasTerrain() {
+		a.assets.ClothGround = func(x, z float32) (float32, bool) { return w.Height(x, z), true }
+	}
 	if w != nil && st.PhysicsMapID == st.MapID && !a.physicsClockAt.IsZero() {
 		w.SyncPhysicsClock(st.PhysicsTime + time.Since(a.physicsClockAt).Seconds())
 	}
@@ -876,6 +880,12 @@ func (a *App) drawWorldView(w, h int) {
 		v.effect.Update(float32(a.frameDT))
 	}
 	s.WaterReflection = nil
+	// The original draws actors again in its water pass whenever the option is
+	// on and the map has water, visible or not; the cape steps in each draw.
+	a.assets.ClothPasses = 1
+	if settings.Water && v.world.HasWater() {
+		a.assets.ClothPasses = 2
+	}
 	waterEffect := settings.Water && s.GeometryReduction < 2 && (underwater || eye[1] > 0)
 	surfaceVisible, reflectionRegion := v.world.WaterCoverage(s.View, s.Proj, waterEffect && !underwater)
 	waterVisible := waterEffect && surfaceVisible
@@ -1175,6 +1185,9 @@ func (a *App) refreshSelf(v *worldView) {
 }
 
 func (a *App) releaseWorld() {
+	if a.assets != nil {
+		a.assets.ClothGround, a.assets.ClothPasses = nil, 1
+	}
 	a.drop = itemDrop{}
 	a.remoteBank = false
 	a.inspect = inspectView{}
