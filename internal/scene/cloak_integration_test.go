@@ -97,13 +97,21 @@ func TestOriginalCloakTablesAndBodiesGL(t *testing.T) {
 				if actor.cloak == nil {
 					t.Fatalf("missing cloak %s: %v", prefix, s.Missing)
 				}
-				var distant *cloakInstance
+				var distant, native *cloakInstance
 				if actor.cloak.geometry.grid != nil {
 					reducedActor, err := BuildCharacter(s, ap, "000_normal")
 					if err != nil || reducedActor.cloak == nil {
 						t.Fatalf("reduced cloak %s unavailable: %v", prefix, err)
 					}
 					distant = reducedActor.cloak
+					// Keep testing the reduced grid against the same native
+					// solver running at full resolution.
+					nativeActor, err := BuildCharacter(s, ap, "000_normal")
+					if err != nil {
+						t.Fatal(err)
+					}
+					native = nativeActor.cloak
+					native.projection = nil
 					reducedCapes++
 				}
 				actor.World = render.Identity()
@@ -113,6 +121,8 @@ func TestOriginalCloakTablesAndBodiesGL(t *testing.T) {
 					if distant != nil {
 						distant.elapsed = actor.cloak.elapsed
 						distant.updateGrid(actor.World, actor.finals(), 50, true)
+						native.elapsed = actor.cloak.elapsed
+						native.update(actor.World, actor.finals())
 					}
 					gl.Viewport(0, 0, 800, 600)
 					gl.ClearColor(.15, .18, .22, 1)
@@ -125,8 +135,8 @@ func TestOriginalCloakTablesAndBodiesGL(t *testing.T) {
 							t.Fatal(err)
 						}
 					}
-					for _, v := range actor.cloak.physics.positions {
-						for _, x := range v {
+					for _, v := range actor.cloak.vertices {
+						for _, x := range v.Pos {
 							if math.IsNaN(float64(x)) || math.IsInf(float64(x), 0) {
 								t.Fatalf("cloth exploded: %s", prefix)
 							}
@@ -134,7 +144,7 @@ func TestOriginalCloakTablesAndBodiesGL(t *testing.T) {
 					}
 					if distant != nil {
 						for i, v := range distant.vertices {
-							distance := v.Pos.Sub(actor.cloak.vertices[i].Pos).Len()
+							distance := v.Pos.Sub(native.vertices[i].Pos).Len()
 							if !(distance < .5) {
 								t.Fatalf("reduced cloak unstable: %s, vertex %d, deviation %v", prefix, i, distance)
 							}

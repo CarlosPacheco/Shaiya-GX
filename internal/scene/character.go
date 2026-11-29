@@ -77,6 +77,9 @@ type skinPart struct {
 	twoSided bool        // draw thin shells and cloak shoulders from either side
 	shoulder bool        // the cloak's skinned shoulder; hidden with the cloak
 	pose     []render.M4
+
+	clothIndices  []uint32
+	cloakCollider bool
 }
 
 // Character is a posed, animated actor.
@@ -309,6 +312,7 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 			return
 		}
 		cp := *p
+		cp.cloakCollider = part == "upper" || part == "lower"
 		if r.Texture >= 0 && int(r.Texture) < len(m.Textures) {
 			cp.tex = s.modelTexture(fmt.Sprintf("Character/%s/DDS/%s", folder, DDSName(path.Base(m.Textures[r.Texture]))))
 		}
@@ -371,7 +375,7 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 			idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
 		}
 	}
-	p := &skinPart{mesh: render.NewSkinMesh(v, idx), vertices: v}
+	p := &skinPart{mesh: render.NewSkinMesh(v, idx), vertices: v, clothIndices: idx}
 	if len(v) > 0 {
 		p.min, p.max = v[0].Pos, v[0].Pos
 		p.top = v[0]

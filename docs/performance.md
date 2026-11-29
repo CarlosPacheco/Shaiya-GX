@@ -672,6 +672,22 @@ fell from 9.89 to 5.74 seconds of CPU samples and total CPU samples went from
 whole loop. An exact animation-phase diagnostic found a potential duplicate
 for about 6% of visible actors, so this change adds no pose cache.
 
+### Full-detail cape contact
+
+The full grid uses the projected cape solver with bone-sphere contact and a
+rear guide during turns and lifts. For spin skills the guide follows the chest
+orientation through the animation blend. The solver checks the cape against
+the posed upper and lower body meshes. Mesh contact corrects the displayed
+vertices and leaves simulated velocities independent of those offsets.
+
+The reduced native solver still runs for distant crowd capes. Transitions seed
+positions from the displayed cape and velocities from the previous solver.
+A local synchronized-spin benchmark measured 0.060 → 1.664 ms for one cape
+and 2.032 → 127.922 ms for 32 nearby capes. These are medians over 60 frames of
+CPU cloak preparation with one worker, excluding draw and submission time.
+With two workers and 64 actors of mixed projected sizes (16 nearby), the
+median went from 1.189 to 65.205 ms.
+
 ## PvP effects with ordered parallel preparation
 
 Crowd character geometry stays batched with skill effects enabled. Weapon
