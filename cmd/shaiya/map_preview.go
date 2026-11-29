@@ -17,7 +17,10 @@ import (
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
 
-func runMapPreview(data, draft, stem string, width, height int, options render.InitOptions, embedded bool) error {
+func runMapPreview(data, draft, stem string, width, height int, options render.InitOptions, embedded bool, parent uintptr) error {
+	if parent != 0 && !embedded {
+		return fmt.Errorf("map-parent requires map-embed")
+	}
 	if stem == "" {
 		stem = strings.TrimSuffix(filepath.Base(draft), filepath.Ext(draft))
 	}
@@ -34,12 +37,19 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	}
 	window, err := platform.Open(platform.Config{
 		Title: "GX Studio — " + stem + " · WASD / Q E · Right-drag · Home to reset",
-		Width: width, Height: height, VSync: true, Debug: options.Debug,
+		Width: width, Height: height, VSync: true, Debug: options.Debug, Hidden: parent != 0,
 	})
 	if err != nil {
 		return err
 	}
 	defer window.Close()
+	fit := func() {}
+	if parent != 0 {
+		fit, err = attachMapParent(window, parent)
+		if err != nil {
+			return err
+		}
+	}
 	if embedded {
 		id := mapWindowID(window)
 		if id == 0 {
@@ -50,7 +60,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	if err := render.InitWithOptions(options); err != nil {
 		return err
 	}
-	view, err := app.New(app.Config{}, arc)
+	view, err := app.New(app.Config{Volume: .18}, arc)
 	if err != nil {
 		return err
 	}
@@ -89,7 +99,8 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var lastWidth, lastHeight int
 	var looking, picking, undo, redo, escape bool
 	var nextReload time.Time
-	var viewProfile string
+	var viewProfile, toolsProfile string
+	lastReported := render.V3{float32(math.Inf(1)), 0, 0}
 	cameraInput := glfwCameraInput(window)
 	if embedded {
 		cameraInput = embeddedCameraInput(window)
@@ -120,6 +131,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		dt := min(now.Sub(last).Seconds(), .1)
 		last = now
 		if now.After(nextReload) {
+			fit()
 			nextReload = now.Add(80 * time.Millisecond)
 			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "view")); err == nil && string(raw) != viewProfile {
 				var distance, glow, brightness, reflections int
@@ -127,6 +139,17 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					view.SetWorldLayoutView(distance, glow, brightness, reflections == 1)
 					viewProfile = string(raw)
 				}
+			}
+			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "tools")); err == nil && string(raw) != toolsProfile {
+				var sound, music, kind, index int
+				if n, _ := fmt.Sscan(string(raw), &sound, &music, &kind, &index); n == 4 {
+					view.SetWorldLayoutTools(sound == 1, music == 1, kind, index)
+					toolsProfile = string(raw)
+				}
+			}
+			if eye != lastReported {
+				fmt.Printf("GX_STUDIO_CAMERA %.3f %.3f %.3f\n", eye[0], eye[1], eye[2])
+				lastReported = eye
 			}
 			if err := reload(); err != nil {
 				log.Printf("reload WLD: %v", err)
@@ -163,7 +186,12 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			if input.pick && !picking && !input.look {
 				ww, wh := window.GetSize()
 				if ww > 0 && wh > 0 {
-					if sx, sz, ok := view.PickWorldLayoutTerrain(eye, direction, 2*input.x/float64(ww)-1, 1-2*input.y/float64(wh), w, h); ok {
+					nx, ny := 2*input.x/float64(ww)-1, 1-2*input.y/float64(wh)
+					if index, active := view.PickWorldLayoutRegion(eye, direction, nx, ny, w, h); active {
+						if index >= 0 {
+							fmt.Printf("GX_STUDIO_REGION %d\n", index)
+						}
+					} else if sx, sz, ok := view.PickWorldLayoutTerrain(eye, direction, nx, ny, w, h); ok {
 						fmt.Printf("GX_STUDIO_TERRAIN %d %d\n", sx, sz)
 					}
 				}

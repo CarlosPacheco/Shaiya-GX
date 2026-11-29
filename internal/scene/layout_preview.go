@@ -129,7 +129,7 @@ func (w *World) PickTerrainSample(eye, ray render.V3) (x, z int, ok bool) {
 	return 0, 0, false
 }
 
-// UpdateLayoutEnvironment applies sky and fog edits without replacing geometry,
+// UpdateLayoutEnvironment applies environment and metadata edits without replacing geometry,
 // resetting map animation, or restarting the stream. Other edits need a reload.
 func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte) (bool, error) {
 	layout, err := world.ParseWLD(raw)
@@ -142,6 +142,9 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte) (bool, error
 	if !layout.Dungeon {
 		after.Layout = before.Layout
 	}
+	after.SoundAssets, after.Sounds, after.SoundZones = before.SoundAssets, before.Sounds, before.SoundZones
+	after.MusicAssets, after.MusicZones = before.MusicAssets, before.MusicZones
+	after.NamedAreas = before.NamedAreas
 	if !reflect.DeepEqual(before, after) {
 		return false, nil
 	}

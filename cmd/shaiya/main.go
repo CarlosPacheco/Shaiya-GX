@@ -55,6 +55,7 @@ func clientMain() (code int) {
 	autoplay := flag.String("autoplay", "", "account to log in with (SHAIYA_PASSWORD) offscreen until in world, then save -screenshot")
 	mapPreview := flag.String("map-preview", "", "display a WLD draft using the GX world renderer")
 	mapStem := flag.String("map-stem", "", "asset stem for the WLD draft (defaults to its filename without extension)")
+	mapParent := flag.Uint64("map-parent", 0, "native X11 parent for the embedded map preview")
 	mapEmbed := flag.Bool("map-embed", false, "expose the map preview window for embedding in GX Studio")
 	flag.Parse()
 	clientlog.SetVerbose(*verbose || *glCheck)
@@ -87,7 +88,7 @@ func clientMain() (code int) {
 	diagnostics.data(*dataDir)
 	if *mapPreview != "" {
 		interactive = false
-		if err := runMapPreview(*dataDir, *mapPreview, *mapStem, *width, *height, graphics, *mapEmbed); err != nil {
+		if err := runMapPreview(*dataDir, *mapPreview, *mapStem, *width, *height, graphics, *mapEmbed, uintptr(*mapParent)); err != nil {
 			diagnostics.fail(err, false, nil)
 			return 1
 		}

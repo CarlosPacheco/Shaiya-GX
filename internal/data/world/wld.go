@@ -34,6 +34,11 @@ type MusicZone struct {
 }
 
 // SoundInstance is a point emitter with an authored radius and sound asset index.
+type SoundZone struct {
+	Box    Box
+	Assets []int32
+}
+
 type SoundInstance struct {
 	Asset  int32
 	Center Vec3
@@ -70,6 +75,7 @@ type WLD struct {
 	Blockers     []Blocker
 	NamedAreas   []NamedArea
 	SoundAssets  []string
+	SoundZones   []SoundZone
 	Sounds       []SoundInstance
 	MusicAssets  []string
 	MusicZones   []MusicZone
@@ -181,8 +187,11 @@ func parseWLD(r *reader) (*WLD, error) {
 	w.SoundAssets = r.names()
 	nz := r.count(28) // zones
 	for i := 0; i < nz && r.err == nil; i++ {
-		r.box()
-		r.take(4 * r.count(4))
+		zone := SoundZone{Box: r.box()}
+		for j, count := 0, r.count(4); j < count; j++ {
+			zone.Assets = append(zone.Assets, r.i32())
+		}
+		w.SoundZones = append(w.SoundZones, zone)
 	}
 	for i, n := 0, r.count(20); i < n; i++ {
 		w.Sounds = append(w.Sounds, SoundInstance{Asset: r.i32(), Center: r.vec3(), Radius: r.f32()})

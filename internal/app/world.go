@@ -996,6 +996,9 @@ func (a *App) drawWorldView(w, h int) {
 	s.End()
 	v.sunFlare.update(v.world, eye, s.View, s.SkyProj, far, float32(a.frameDT))
 	a.drawCollisionView()
+	if a.editorPreview {
+		a.drawLayoutRegions()
+	}
 	v.draws.WorldScene = render.DrawCalls() - drawStart
 }
 

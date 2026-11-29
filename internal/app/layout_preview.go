@@ -44,16 +44,24 @@ func (a *App) DrawWorldLayout(eye, direction render.V3, w, h int, dt float64) {
 	a.clock += dt
 	a.wv.cameraEye, a.wv.cameraTarget = eye, eye.Add(direction)
 	a.wv.cameraReady = true
+	if a.sound != nil {
+		a.audioError("device", a.sound.Update())
+		a.updateMapAudio()
+	}
 	a.Draw(w, h)
 }
 
 // PickWorldLayoutTerrain projects the normalized pointer through the world camera.
 func (a *App) PickWorldLayoutTerrain(eye, direction render.V3, nx, ny float64, w, h int) (int, int, bool) {
+	return a.wv.world.PickTerrainSample(eye, layoutRay(direction, nx, ny, w, h))
+}
+
+func layoutRay(direction render.V3, nx, ny float64, w, h int) render.V3 {
 	right := (render.V3{0, 1, 0}).Cross(direction).Norm()
 	up := direction.Cross(right)
 	tangent := math.Tan(nativeWorldFOV / 2)
 	ray := direction.Add(right.Scale(float32(nx*tangent) * projectionAspect(w, h))).Add(up.Scale(float32(ny * tangent)))
-	return a.wv.world.PickTerrainSample(eye, ray.Norm())
+	return ray.Norm()
 }
 
 // SetWorldLayoutView applies the canonical game settings only to the preview.
@@ -71,4 +79,18 @@ func (a *App) SetWorldLayoutView(distance, glow, brightness int, reflections boo
 
 func (a *App) MoveWorldLayoutCamera(eye, delta render.V3) render.V3 {
 	return a.wv.world.MoveLayoutCamera(eye, delta)
+}
+
+func (a *App) SetWorldLayoutTools(sound, music bool, kind, index int) {
+	a.editorRegionKind, a.editorRegionIndex = kind, index
+	if a.sound != nil {
+		a.sound.SetMix(float64(boolInt(music)), 0, float64(boolInt(sound)))
+	}
+}
+
+func boolInt(value bool) int {
+	if value {
+		return 1
+	}
+	return 0
 }

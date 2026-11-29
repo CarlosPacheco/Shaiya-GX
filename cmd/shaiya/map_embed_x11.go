@@ -8,6 +8,7 @@ package main
 import "C"
 
 import (
+	"fmt"
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
@@ -57,4 +58,33 @@ func embeddedCameraInput(w *platform.Window) func() cameraState {
 		}
 		return state
 	}
+}
+
+func attachMapParent(w *platform.Window, parentID uintptr) (func(), error) {
+	display := (*C.Display)(unsafe.Pointer(glfw.GetX11Display()))
+	parent, child := C.Window(parentID), C.Window(w.GetX11Window())
+	var previousWidth, previousHeight C.uint
+	fit := func() {
+		var root C.Window
+		var x, y C.int
+		var width, height, border, depth C.uint
+		if C.XGetGeometry(display, parent, &root, &x, &y, &width, &height, &border, &depth) == 0 {
+			return
+		}
+		if width != previousWidth || height != previousHeight {
+			C.XMoveResizeWindow(display, child, 0, 0, width, height)
+			C.XFlush(display)
+			previousWidth, previousHeight = width, height
+		}
+	}
+	// A hidden GLFW window has no WM frame. Reparent it before mapping so
+	// desktop decorations and desktop coordinates never enter the child.
+	C.XReparentWindow(display, child, parent, 0, 0)
+	fit()
+	if previousWidth == 0 || previousHeight == 0 {
+		return nil, fmt.Errorf("GX Studio viewport parent %#x is unavailable", parentID)
+	}
+	C.XMapWindow(display, child)
+	C.XFlush(display)
+	return fit, nil
 }

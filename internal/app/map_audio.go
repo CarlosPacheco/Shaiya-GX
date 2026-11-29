@@ -46,6 +46,16 @@ func smoothAudio(distance, radius float64) float64 {
 	return 1 - t*t*(3-2*t)
 }
 
+func distanceToAudioBox(pos render.V3, box world.Box) float64 {
+	squared := float64(0)
+	for i := range 3 {
+		lo, hi := min(box.Min[i], box.Max[i]), max(box.Min[i], box.Max[i])
+		distance := float64(max(lo-pos[i], max(pos[i]-hi, 0)))
+		squared += distance * distance
+	}
+	return math.Sqrt(squared)
+}
+
 // Phoenix map_audio.gd: nearest point on each music box, spherical ambient
 // emitters, strongest occurrence per file and at most 24 ambient tracks.
 func mapAudioTargets(w *world.WLD, pos render.V3) []audio.LoopTarget {
@@ -69,13 +79,17 @@ func mapAudioTargets(w *world.WLD, pos render.V3) []audio.LoopTarget {
 		if z.Asset < 0 || int(z.Asset) >= len(w.MusicAssets) {
 			continue
 		}
-		d2 := float64(0)
-		for i := range 3 {
-			lo, hi := min(z.Box.Min[i], z.Box.Max[i]), max(z.Box.Min[i], z.Box.Max[i])
-			d := float64(max(lo-pos[i], max(pos[i]-hi, 0)))
-			d2 += d * d
+		offer(w.MusicAssets[z.Asset], .72*smoothAudio(distanceToAudioBox(pos, z.Box), max(48, float64(z.Radius))), true)
+	}
+	for _, zone := range w.SoundZones {
+		if distanceToAudioBox(pos, zone.Box) != 0 {
+			continue
 		}
-		offer(w.MusicAssets[z.Asset], .72*smoothAudio(math.Sqrt(d2), max(48, float64(z.Radius))), true)
+		for _, asset := range zone.Assets {
+			if asset >= 0 && int(asset) < len(w.SoundAssets) {
+				offer(w.SoundAssets[asset], .7, false)
+			}
+		}
 	}
 	// The map's authored faction field bed is continuous ambience. Point
 	// emitters add local detail; they must not gate the entire outdoor soundscape.
@@ -160,11 +174,17 @@ func (a *App) updateMapAudio() {
 		m.world, m.refresh = w, .25
 		m.targets = nil
 		if w != nil {
-			m.targets = mapAudioTargets(w, a.wv.pos)
+			listener := a.wv.pos
+			if a.editorPreview {
+				listener = a.wv.cameraEye
+			}
+			m.targets = mapAudioTargets(w, listener)
 			for i := range m.targets {
 				m.targets[i].File = a.audioPath(m.targets[i].File, m.targets[i].Music)
 			}
-			m.targets = a.mixRiskMusic(m.targets, a.state != nil && a.state.MapID == a.wv.mapID && a.enemyNearby())
+			if !a.editorPreview {
+				m.targets = a.mixRiskMusic(m.targets, a.state != nil && a.state.MapID == a.wv.mapID && a.enemyNearby())
+			}
 		}
 	}
 	targets := m.targets

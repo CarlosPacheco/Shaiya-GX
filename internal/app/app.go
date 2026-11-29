@@ -51,7 +51,8 @@ const (
 )
 
 type App struct {
-	editorPreview bool
+	editorPreview                       bool
+	editorRegionKind, editorRegionIndex int
 	tooltipContent
 
 	showCatalogIDs                      bool

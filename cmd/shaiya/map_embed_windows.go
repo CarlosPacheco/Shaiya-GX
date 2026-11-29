@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"syscall"
 	"unsafe"
 
@@ -35,4 +36,8 @@ func embeddedCameraInput(w *platform.Window) func() cameraState {
 		}
 		return state
 	}
+}
+
+func attachMapParent(*platform.Window, uintptr) (func(), error) {
+	return nil, fmt.Errorf("native X11 map parenting is unavailable")
 }

@@ -210,3 +210,19 @@ func TestMountStepFileSurfaces(t *testing.T) {
 		t.Fatal("no world or unknown race must be silent")
 	}
 }
+
+func TestLinkedSoundBoxOnlyPlaysInside(t *testing.T) {
+	w := &world.WLD{
+		SoundAssets: []string{"box.ogg"},
+		SoundZones: []world.SoundZone{{
+			Box:    world.Box{Min: world.Vec3{0, 0, 0}, Max: world.Vec3{10, 10, 10}},
+			Assets: []int32{0, 0, -1, 7},
+		}},
+	}
+	if sounds := mapAudioTargets(w, render.V3{5, 5, 5}); len(sounds) != 1 || sounds[0].File != "box.ogg" || sounds[0].Music {
+		t.Fatalf("inside: %+v", sounds)
+	}
+	if sounds := mapAudioTargets(w, render.V3{5, 11, 5}); len(sounds) != 0 {
+		t.Fatalf("outside: %+v", sounds)
+	}
+}
