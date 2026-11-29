@@ -165,3 +165,22 @@ func (a *App) SetPortalPreview(lo, hi render.V3, active bool) {
 		a.editorPortalBox = nil
 	}
 }
+
+func (a *App) LoadLayoutEffectPreview(library string, sequence int) error {
+	a.editorEffect, a.editorEffectVisible = nil, false
+	if library == "" || sequence < 0 {
+		return nil
+	}
+	preview, err := a.assets.BuildMapEffectPreview(library, sequence)
+	if err == nil {
+		a.editorEffect = preview
+	}
+	return err
+}
+
+func (a *App) PlaceLayoutEffectPreview(pos, forward, up render.V3, visible bool) {
+	a.editorEffectVisible = visible && a.editorEffect != nil
+	if a.editorEffectVisible {
+		a.editorEffect.SetTransform(render.Basis(pos, forward, up))
+	}
+}

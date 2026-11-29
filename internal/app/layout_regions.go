@@ -67,6 +67,14 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 		if a.editorPortalBox != nil {
 			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
 		}
+	case 10:
+		for i, entry := range w.Effects {
+			visit(i, layoutRegion{center: render.V3(entry.Pos), radius: 1.25, sphere: true,
+				label: fmt.Sprintf("Effect %d · #%d", i, entry.Effect)})
+		}
+		if a.editorPortalBox != nil {
+			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
+		}
 	}
 }
 

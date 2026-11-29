@@ -4,6 +4,7 @@ package scene
 
 import (
 	"bytes"
+	"encoding/binary"
 	"math"
 	"os"
 	"runtime"
@@ -256,5 +257,57 @@ func testDungeonMapEffectsGL(t *testing.T, mapID, sequenceName string, placement
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
 		t.Fatalf("dungeon effect GL error %#x", code)
+	}
+}
+
+func TestPreviewEffectCatalogAndTransformGL(t *testing.T) {
+	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
+		t.Skip("requires GL and original assets")
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	win, err := platform.Open(platform.Config{Width: 128, Height: 128, Hidden: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer win.Close()
+	if err := render.Init(false); err != nil {
+		t.Fatal(err)
+	}
+	arc, err := archive.Open(os.Getenv("SHAIYA_DATA"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer arc.Close()
+	assets := NewAssets(arc)
+	ghost, err := assets.BuildMapEffectPreview("world.eft", 219)
+	if err != nil || ghost == nil {
+		t.Fatalf("native placement preview: %v", err)
+	}
+	if _, err := assets.BuildMapEffectPreview("world.eft", 10000); err == nil {
+		t.Fatal("out-of-range preview was accepted")
+	}
+	raw, err := arc.ReadFile("world/19.wld")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := LoadWorldLayout(assets, "19", raw, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	draft := bytes.Clone(raw)
+	off := bytes.Index(draft, []byte("world.eft\x00"))
+	if off < 0 || w.mapFX == nil || len(w.WLD.Effects) == 0 {
+		t.Fatal("expected the consolidated WLD effect table")
+	}
+	x := w.WLD.Effects[0].Pos[0] + 8
+	binary.LittleEndian.PutUint32(draft[off+260:], math.Float32bits(x))
+	stream := w.stream
+	if applied, err := w.UpdateLayoutEnvironment(assets, draft, nil); err != nil || !applied {
+		t.Fatalf("could not edit effects in place: %v", err)
+	}
+	if w.stream != stream || w.WLD.Effects[0].Pos[0] != x || w.mapFX.instances[0].position[0] != x {
+		t.Fatal("effect transform did not reach the resident scene")
 	}
 }

@@ -3,6 +3,7 @@ package scene
 import (
 	"math"
 	"reflect"
+	"slices"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/collision"
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
@@ -164,6 +165,7 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 	after.SoundAssets, after.Sounds, after.SoundZones = before.SoundAssets, before.Sounds, before.SoundZones
 	after.MusicAssets, after.MusicZones = before.MusicAssets, before.MusicZones
 	after.NamedAreas, after.Portals, after.NPCs = before.NamedAreas, before.Portals, before.NPCs
+	after.EffectFile, after.Effects = before.EffectFile, before.Effects
 	if !reflect.DeepEqual(before, after) {
 		return false, nil
 	}
@@ -186,6 +188,13 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 		w.FogStart, w.FogEnd = layout.FogStart, layout.FogEnd
 	}
 	w.WLD = layout
+	if layout.EffectFile != before.EffectFile || !slices.Equal(layout.Effects, before.Effects) {
+		if w.mapFX != nil {
+			w.mapFX.close()
+			w.mapFX = nil
+		}
+		w.loadMapEffects(assets)
+	}
 	if w.stream != nil && w.stream.loader == nil {
 		w.updatePreviewTerrain(&before, masks)
 	}

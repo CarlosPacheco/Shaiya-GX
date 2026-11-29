@@ -103,6 +103,8 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var nextReload, nextToolsCheck, nextDraftCheck, lastStroke time.Time
 	var portalLo, portalHi render.V3
 	var portalMode, portalToken int
+	var effectForward, effectUp render.V3
+	effectReady := false
 	var actorProfile os.FileInfo
 	var brushing bool
 	brushRadius := float32(32)
@@ -169,9 +171,12 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 				var sound, music, kind, index int
 				var radius float32
 				var mode, token int
-				var lo, hi render.V3
+				var lo, hi, forward, up render.V3
+				var library string
+				var sequence int
 				n, _ := fmt.Sscan(string(raw), &sound, &music, &kind, &index, &radius, &mode, &token,
-					&lo[0], &lo[1], &lo[2], &hi[0], &hi[1], &hi[2])
+					&lo[0], &lo[1], &lo[2], &hi[0], &hi[1], &hi[2], &library, &sequence,
+					&forward[0], &forward[1], &forward[2], &up[0], &up[1], &up[2])
 				if n >= 5 {
 					view.SetWorldLayoutTools(sound == 1, music == 1, kind, index)
 					if kind != toolKind {
@@ -179,9 +184,19 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					}
 					toolKind, brushRadius = kind, max(2, min(radius, 256))
 					portalMode = 0
-					if kind >= 6 && kind <= 9 && n == 13 && (mode == 1 || mode == 2 || mode == 3 && kind == 7 || mode == 4 && kind == 8) &&
+					if kind >= 6 && kind <= 10 && n >= 13 && (mode == 1 || mode == 2 || mode == 3 && kind == 7 || mode == 4 && kind == 8) &&
 						lo[0] < hi[0] && lo[1] < hi[1] && lo[2] < hi[2] {
 						portalMode, portalToken, portalLo, portalHi = mode, token, lo, hi
+					}
+					effectReady = false
+					if kind == 10 && portalMode == 2 && n == 21 && sequence >= 0 {
+						if err := view.LoadLayoutEffectPreview(library, sequence); err != nil {
+							fmt.Printf("GX_STUDIO_EFFECT_ERROR %d %v\n", token, err)
+						} else {
+							effectReady, effectForward, effectUp = true, forward, up
+						}
+					} else {
+						_ = view.LoadLayoutEffectPreview("", -1)
 					}
 					toolsProfile = string(raw)
 				}
@@ -212,6 +227,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		if portalMode < 2 {
 			view.SetPortalPreview(portalLo, portalHi, portalMode == 1)
 		}
+		view.PlaceLayoutEffectPreview(render.V3{}, effectForward, effectUp, false)
 		input := cameraInput()
 		w, h := window.GetFramebufferSize()
 		if input.look && looking && w == lastWidth && h == lastHeight {
@@ -267,7 +283,10 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 							hi[1] = max(lo[1]+2, hi[1])
 						}
 						view.SetPortalPreview(lo, hi, true)
-						if input.pick && !picking {
+						if toolKind == 10 && effectReady {
+							view.PlaceLayoutEffectPreview(point, effectForward, effectUp, true)
+						}
+						if input.pick && !picking && (toolKind != 10 || effectReady || portalToken < 0) {
 							if toolKind == 6 {
 								fmt.Printf("GX_STUDIO_PORTAL_POINT %d %.4f %.4f %.4f\n", portalToken, point[0], point[1], point[2])
 							} else {

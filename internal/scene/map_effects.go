@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"fmt"
 	"math"
 	"path"
 	"strings"
@@ -56,23 +57,50 @@ type mapEffects struct {
 	failed    map[int]bool
 }
 
+func (a *Assets) worldEffectLibrary(file string) (*effect.Library, error) {
+	if a.mapEffectLibrary != nil && strings.EqualFold(a.mapEffectFile, file) {
+		return a.mapEffectLibrary, nil
+	}
+	data, err := a.Arc.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	lib, err := effect.ParseEFT(data)
+	if err != nil {
+		return nil, err
+	}
+	if lib.Format != "EFT" {
+		return nil, fmt.Errorf("unsupported effect library format %s", lib.Format)
+	}
+	a.mapEffectFile, a.mapEffectLibrary = file, lib
+	return lib, nil
+}
+
+func mapEffectPath(name string) string {
+	return "Effect/" + path.Base(strings.ReplaceAll(name, `\`, "/"))
+}
+
+// BuildMapEffectPreview validates an exact sequence index before constructing one effect.
+func (a *Assets) BuildMapEffectPreview(name string, sequence int) (*Effect, error) {
+	file := mapEffectPath(name)
+	lib, err := a.worldEffectLibrary(file)
+	if err != nil {
+		return nil, err
+	}
+	if sequence < 0 || sequence >= len(lib.Sequences) {
+		return nil, fmt.Errorf("EFT: sequence %d out of range", sequence)
+	}
+	return loadEffectLibrary(a, file, sequence, lib)
+}
+
 func (w *World) loadMapEffects(parent *Assets) {
 	if len(w.WLD.Effects) == 0 || w.WLD.EffectFile == "" {
 		return
 	}
-	name := path.Base(strings.ReplaceAll(w.WLD.EffectFile, `\`, "/"))
-	file := "Effect/" + name
-	lib := parent.mapEffectLibrary
-	if lib == nil || !strings.EqualFold(parent.mapEffectFile, file) {
-		data, err := parent.Arc.ReadFile(file)
-		if err != nil {
-			return
-		}
-		lib, err = effect.ParseEFT(data)
-		if err != nil || lib.Format != "EFT" {
-			return
-		}
-		parent.mapEffectFile, parent.mapEffectLibrary = file, lib
+	file := mapEffectPath(w.WLD.EffectFile)
+	lib, err := parent.worldEffectLibrary(file)
+	if err != nil {
+		return
 	}
 	f := &mapEffects{assets: NewAssets(parent.Arc), file: file, library: lib, failed: make(map[int]bool)}
 	bounds := effectSequenceBounds(parent, lib, w.WLD.Effects)

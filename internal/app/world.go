@@ -989,6 +989,10 @@ func (a *App) drawWorldView(w, h int) {
 		e.Draw(s)
 	}
 	v.world.RenderMapEffects(s)
+	if a.editorPreview && a.editorEffectVisible {
+		a.editorEffect.Update(float32(a.frameDT))
+		a.editorEffect.Draw(s)
+	}
 	if !underwater {
 		v.weather.draw(s, a.assets, eye)
 	}
