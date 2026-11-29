@@ -189,11 +189,7 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 	}
 	w.WLD = layout
 	if layout.EffectFile != before.EffectFile || !slices.Equal(layout.Effects, before.Effects) {
-		if w.mapFX != nil {
-			w.mapFX.close()
-			w.mapFX = nil
-		}
-		w.loadMapEffects(assets)
+		w.updateMapEffects(assets)
 	}
 	if w.stream != nil && w.stream.loader == nil {
 		w.updatePreviewTerrain(&before, masks)

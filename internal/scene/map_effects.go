@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -55,6 +56,7 @@ type mapEffects struct {
 	updates   []EffectUpdate
 	visible   []*Effect
 	failed    map[int]bool
+	radii     map[int32]float32
 }
 
 func (a *Assets) worldEffectLibrary(file string) (*effect.Library, error) {
@@ -102,16 +104,65 @@ func (w *World) loadMapEffects(parent *Assets) {
 	if err != nil {
 		return
 	}
-	f := &mapEffects{assets: NewAssets(parent.Arc), file: file, library: lib, failed: make(map[int]bool)}
-	bounds := effectSequenceBounds(parent, lib, w.WLD.Effects)
+	f := &mapEffects{assets: NewAssets(parent.Arc), file: file, library: lib, failed: make(map[int]bool),
+		radii: effectSequenceBounds(parent, lib, w.WLD.Effects)}
+	f.setPlacements(w.WLD.Effects)
+	w.mapFX = f
+}
+
+func (w *World) updateMapEffects(parent *Assets) {
+	f := w.mapFX
+	if f == nil || !strings.EqualFold(f.file, mapEffectPath(w.WLD.EffectFile)) {
+		if f != nil {
+			f.close()
+			w.mapFX = nil
+		}
+		w.loadMapEffects(parent)
+		return
+	}
+	var newSequences []world.EffectInstance
 	for _, placement := range w.WLD.Effects {
-		if placement.Effect < 0 || int(placement.Effect) >= len(lib.Sequences) {
+		if _, ok := f.radii[placement.Effect]; !ok && placement.Effect >= 0 && int(placement.Effect) < len(f.library.Sequences) {
+			newSequences = append(newSequences, placement)
+		}
+	}
+	if len(newSequences) != 0 {
+		for id, radius := range effectSequenceBounds(parent, f.library, newSequences) {
+			f.radii[id] = radius
+		}
+	}
+	f.setPlacements(w.WLD.Effects)
+	f.trimTextures()
+}
+
+func (f *mapEffects) setPlacements(placements []world.EffectInstance) {
+	type placementKey struct {
+		transform render.M4
+		sequence  int
+	}
+	resident := make(map[placementKey][]*Effect)
+	for _, placement := range f.instances {
+		if placement.instance != nil {
+			key := placementKey{placement.world, placement.sequence}
+			resident[key] = append(resident[key], placement.instance)
+		}
+	}
+	clear(f.instances)
+	f.instances, f.active = f.instances[:0], f.active[:0]
+	for _, placement := range placements {
+		radius, valid := f.radii[placement.Effect]
+		if !valid {
 			continue
 		}
 		pos := render.V3(placement.Pos)
-		f.instances = append(f.instances, mapEffect{position: pos, world: render.Basis(pos, render.V3(placement.Fwd), render.V3(placement.Up)), sequence: int(placement.Effect), radius: bounds[placement.Effect]})
+		key := placementKey{render.Basis(pos, render.V3(placement.Fwd), render.V3(placement.Up)), int(placement.Effect)}
+		entry := mapEffect{position: pos, world: key.transform, sequence: key.sequence, radius: radius}
+		if matches := resident[key]; len(matches) > 0 {
+			entry.instance = matches[0]
+			resident[key] = matches[1:]
+		}
+		f.instances = append(f.instances, entry)
 	}
-	w.mapFX = f
 }
 
 // EffectCamera identifies a camera whose visible effects must remain resident.

@@ -301,6 +301,13 @@ func TestPreviewEffectCatalogAndTransformGL(t *testing.T) {
 	if off < 0 || w.mapFX == nil || len(w.WLD.Effects) == 0 {
 		t.Fatal("expected the consolidated WLD effect table")
 	}
+	fx := w.mapFX
+	placement := &fx.instances[1]
+	instance, err := loadEffectLibrary(fx.assets, fx.file, placement.sequence, fx.library)
+	if err != nil {
+		t.Fatal(err)
+	}
+	placement.instance = instance
 	x := w.WLD.Effects[0].Pos[0] + 8
 	binary.LittleEndian.PutUint32(draft[off+260:], math.Float32bits(x))
 	stream := w.stream
@@ -309,5 +316,8 @@ func TestPreviewEffectCatalogAndTransformGL(t *testing.T) {
 	}
 	if w.stream != stream || w.WLD.Effects[0].Pos[0] != x || w.mapFX.instances[0].position[0] != x {
 		t.Fatal("effect transform did not reach the resident scene")
+	}
+	if w.mapFX != fx || w.mapFX.instances[1].instance != instance {
+		t.Fatal("editing one effect discarded an unchanged resident effect")
 	}
 }
