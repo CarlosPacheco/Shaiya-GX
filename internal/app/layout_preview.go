@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/text"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -139,4 +140,25 @@ func (a *App) TerrainBrushPoint(eye, direction render.V3, nx, ny float64, w, h i
 
 func (a *App) SetTerrainBrush(point render.V3, radius float32, hit bool) {
 	a.editorBrushPoint, a.editorBrushRadius, a.editorBrushHit = point, radius, hit
+}
+
+// PortalPlacementPoint picks the field surface or authored dungeon collision.
+func (a *App) PortalPlacementPoint(eye, direction render.V3, nx, ny float64, width, height int) (render.V3, bool) {
+	world := a.wv.world
+	ray := layoutRay(direction, nx, ny, width, height)
+	if world.WLD.Dungeon {
+		return world.CameraIntersection(eye, eye.Add(ray.Scale(2000)))
+	}
+	return world.PickTerrainPoint(eye, ray)
+}
+
+func (a *App) SetPortalPreview(lo, hi render.V3, active bool) {
+	if active {
+		if a.editorPortalBox == nil {
+			a.editorPortalBox = new(world.Box)
+		}
+		*a.editorPortalBox = world.Box{Min: world.Vec3(lo), Max: world.Vec3(hi)}
+	} else {
+		a.editorPortalBox = nil
+	}
 }

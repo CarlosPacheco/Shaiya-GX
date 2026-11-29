@@ -100,7 +100,9 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var mouseX, mouseY float64
 	var lastWidth, lastHeight int
 	var looking, picking, undo, redo, escape bool
-	var nextReload, nextDraftCheck, lastStroke time.Time
+	var nextReload, nextToolsCheck, nextDraftCheck, lastStroke time.Time
+	var portalLo, portalHi render.V3
+	var portalMode, portalToken int
 	var brushing bool
 	brushRadius := float32(32)
 	toolKind := 0
@@ -145,15 +147,6 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					viewProfile = string(raw)
 				}
 			}
-			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "tools")); err == nil && string(raw) != toolsProfile {
-				var sound, music, kind, index int
-				var radius float32
-				if n, _ := fmt.Sscan(string(raw), &sound, &music, &kind, &index, &radius); n == 5 {
-					view.SetWorldLayoutTools(sound == 1, music == 1, kind, index)
-					toolKind, brushRadius = kind, max(2, min(radius, 256))
-					toolsProfile = string(raw)
-				}
-			}
 			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "jump")); err == nil && string(raw) != jumpProfile {
 				var id int
 				var target render.V3
@@ -169,6 +162,27 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 				lastReported = pos
 			}
 		}
+		if now.After(nextToolsCheck) {
+			nextToolsCheck = now.Add(24 * time.Millisecond)
+			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "tools")); err == nil && string(raw) != toolsProfile {
+				var sound, music, kind, index int
+				var radius float32
+				var mode, token int
+				var lo, hi render.V3
+				n, _ := fmt.Sscan(string(raw), &sound, &music, &kind, &index, &radius, &mode, &token,
+					&lo[0], &lo[1], &lo[2], &hi[0], &hi[1], &hi[2])
+				if n >= 5 {
+					view.SetWorldLayoutTools(sound == 1, music == 1, kind, index)
+					toolKind, brushRadius = kind, max(2, min(radius, 256))
+					portalMode = 0
+					if kind == 6 && n == 13 && (mode == 1 || mode == 2) &&
+						lo[0] < hi[0] && lo[1] < hi[1] && lo[2] < hi[2] {
+						portalMode, portalToken, portalLo, portalHi = mode, token, lo, hi
+					}
+					toolsProfile = string(raw)
+				}
+			}
+		}
 		if now.After(nextDraftCheck) {
 			interval := 80 * time.Millisecond
 			if toolKind == 5 {
@@ -178,6 +192,9 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			if err := reload(); err != nil {
 				log.Printf("reload WLD: %v", err)
 			}
+		}
+		if portalMode != 2 {
+			view.SetPortalPreview(portalLo, portalHi, portalMode == 1)
 		}
 		input := cameraInput()
 		w, h := window.GetFramebufferSize()
@@ -214,7 +231,22 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			ww, wh := window.GetSize()
 			if ww > 0 && wh > 0 {
 				nx, ny := 2*input.x/float64(ww)-1, 1-2*input.y/float64(wh)
-				if toolKind == 5 {
+				if portalMode == 2 {
+					var point render.V3
+					var hit bool
+					if input.inside && !input.look {
+						point, hit = view.PortalPlacementPoint(eye, direction, nx, ny, w, h)
+					}
+					if hit {
+						shift := point.Sub(render.V3{(portalLo[0] + portalHi[0]) / 2, portalLo[1], (portalLo[2] + portalHi[2]) / 2})
+						view.SetPortalPreview(portalLo.Add(shift), portalHi.Add(shift), true)
+						if input.pick && !picking {
+							fmt.Printf("GX_STUDIO_PORTAL_POINT %d %.4f %.4f %.4f\n", portalToken, point[0], point[1], point[2])
+						}
+					} else {
+						view.SetPortalPreview(portalLo, portalHi, false)
+					}
+				} else if toolKind == 5 {
 					var point render.V3
 					hit := false
 					if input.inside && !input.look {

@@ -55,7 +55,12 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 		}
 	case 6:
 		for i, box := range w.Portals {
-			visit(i, layoutRegion{box: box, label: fmt.Sprintf("Portal %d", i)})
+			if a.editorPortalBox == nil || i != a.editorRegionIndex {
+				visit(i, layoutRegion{box: box, label: fmt.Sprintf("Portal %d", i)})
+			}
+		}
+		if a.editorPortalBox != nil {
+			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
 		}
 	}
 }

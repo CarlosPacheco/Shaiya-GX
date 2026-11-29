@@ -19,6 +19,7 @@ import (
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/text"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
@@ -56,6 +57,7 @@ type App struct {
 	editorBrushRadius                   float32
 	editorBrushHit                      bool
 	editorRegionKind, editorRegionIndex int
+	editorPortalBox                     *world.Box
 	editorLabelText                     text.SysMsg
 	editorFPSStart                      time.Time
 	editorFPSFrames, editorFPS          int
