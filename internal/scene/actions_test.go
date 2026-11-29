@@ -71,6 +71,26 @@ func TestSpinRepeatsThenExpiresAndCanBeReplaced(t *testing.T) {
 	}
 }
 
+func TestAirborneActionReplacesJumpClip(t *testing.T) {
+	assets := NewAssets(nil)
+	jump, swing := poseTestClip(3), poseTestClip(3)
+	assets.clips["ani:character/human/ani/humf_008_jump.ani"] = jump
+	assets.clips["ani:character/human/ani/humf_020_swing.ani"] = swing
+	actions := make([]model.Action, 35)
+	actions[8] = model.Action{Name: "humf_008_jump.ANI", Mode: 2}
+	actions[20] = model.Action{Name: "humf_020_swing.ANI", Mode: 2}
+	c := &Character{assets: assets, folder: "Human", prefix: "humf", weaponType: 45, actionsLoaded: true, actions: actions}
+	if !c.PlayAction(8, false) || !c.PlayingAction(8) {
+		t.Fatal("jump clip did not start")
+	}
+	if !c.PlayAction(20, false) || !c.PlayingAction(20) {
+		t.Fatal("local patch: an airborne action must replace the jump clip")
+	}
+	if c.PlayingAction(8) {
+		t.Fatal("the jump clip stayed locked after the swing")
+	}
+}
+
 func TestLateSkillResultDoesNotCutTheJumpClip(t *testing.T) {
 	jump := &Character{locked: true, actionSlot: 8, clip: &Clip{ani: &model.ANI{Start: 0, End: 24}}}
 	jump.ReleaseActionExceptJump()

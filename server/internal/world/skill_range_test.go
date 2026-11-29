@@ -329,7 +329,7 @@ func TestIdleCastUpdatesCannotHideHorizontalWalking(t *testing.T) {
 	}
 }
 
-func TestJumpCancelsPreparationAndBlocksSpellUse(t *testing.T) {
+func TestJumpCancelsPreparationAndAllowsSpellUse(t *testing.T) {
 	s, _ := forgeRuleSession(t)
 	physics, now := playerPhysicsFixture(t)
 	s.char.MapID, s.char.PosX, s.char.PosY, s.char.PosZ = physics.char.MapID, physics.char.PosX, physics.char.PosY, physics.char.PosZ
@@ -344,13 +344,16 @@ func TestJumpCancelsPreparationAndBlocksSpellUse(t *testing.T) {
 	s.handleCharacterMove(proto.MovePacket(4|proto.MotionFlag80, 0, x, s.char.PosY, z))
 	before := *s.char
 	s.beginSkill(packet.SkillUse, db.CharacterSkill{SkillID: 71, Level: 3, Number: 1}, &db.SkillDef{ReadyTime: 8}, 0, 0, nil)
-	if !s.movement.jumping || s.cast != nil || s.attackMovementAllowed() || *s.char != before {
-		t.Fatal("stationary jump started a spell or committed resources")
+	if !s.movement.jumping || s.cast == nil || !s.attackMovementAllowed() {
+		t.Fatal("an airborne caster could not start a spell")
+	}
+	if s.char.CurrentMP != before.CurrentMP || s.char.CurrentSP != before.CurrentSP {
+		t.Fatal("preparation committed resources before release")
 	}
 	s.movement.budgetAt = now.Add(-time.Second)
 	s.handleCharacterMove(proto.MovePacket(4|proto.MotionFlag80, 0, x+.1, s.char.PosY, z))
-	if s.char.PosX <= x || s.cast != nil || s.attackMovementAllowed() {
-		t.Fatal("movement during the jump authorized combat", s.char.PosX, x)
+	if s.char.PosX <= x || !s.attackMovementAllowed() {
+		t.Fatal("airborne drift was rejected or combat blocked")
 	}
 }
 

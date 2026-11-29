@@ -617,7 +617,9 @@ func (c *Character) PlayBasicAttack(weapon, variant uint8) bool {
 // other confirmed one-shots return to locomotion after their duration.
 // A running jump keeps its clip until it finishes or the actor dies.
 func (c *Character) PlayAction(slot int, hold bool) bool {
-	if c == nil || slot != 9 && (c.hold || c.PlayingAction(8)) {
+	// Local patch: a swing or skill replaces the jump clip in the air, as the
+	// original client did. Only a held action (death) refuses the change.
+	if c == nil || slot != 9 && c.hold {
 		return false
 	}
 	c.loadActions()

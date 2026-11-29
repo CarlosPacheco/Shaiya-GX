@@ -15,10 +15,14 @@ type landingAction struct {
 	skill             sdata.SkillKey
 }
 
+// Local patch: the original client attacked and cast in the air, so an
+// airborne character no longer defers combat to the landing.
 func (a *App) attackMovementAllowed() bool {
 	v := a.wv
-	return !v.jumpActive && !v.jumpPending && !v.jumping && !v.self.PlayingAction(8) &&
-		(v.ladder.Active || v.world.PlayerSupported(v.pos) || v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2]))
+	if v.jumpActive || v.jumpPending || v.jumping || v.self.PlayingAction(8) {
+		return true
+	}
+	return v.ladder.Active || v.world.PlayerSupported(v.pos) || v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2])
 }
 
 // An explicit combat order given in the air always waits for the landing and
@@ -103,6 +107,8 @@ func (a *App) stopForAttack() bool {
 	}
 	v.motion, v.sendT = motion, .1
 	v.moving, v.travel, v.autoRun = false, false, false
+	// Local patch: the attack stop also applies in the air, so a jumper stops in
+	// place while the animation plays, exactly like on the ground.
 	v.attackMoveUntil = a.clock + float64(attackspeed.MovementPauseMilliseconds)/1000
 	return true
 }

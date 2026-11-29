@@ -87,38 +87,34 @@ func TestRevolverAdvancesOnlyOnceOnMatchingResult(t *testing.T) {
 	}
 }
 
-func TestRevolverKeepsOneOrderThroughLandingAndConfirmation(t *testing.T) {
+func TestRevolverKeepsOneOrderThroughAirborneSendAndConfirmation(t *testing.T) {
 	a := inputApp()
 	a.state.SelfID, a.clock = 90, 10
 	a.world = &session.World{}
 	a.revolver.profile = a.localActionsKey()
 	key := sdata.SkillKey{ID: 57, Level: 2}
 	a.state.Skills[1] = proto.LearnedSkill{ID: key.ID, Level: key.Level, Number: 1}
-	a.skillDefs[key] = sdata.Skill{Effect: 4, Target: 2}
+	a.skillDefs[key] = sdata.Skill{Effect: 1, Target: 6}
 	a.revolver.Slots[0][0] = revolverSlot{Skill: key.ID}
 	press := func() { a.updateRevolver(&platform.Input{Keys: []platform.Key{platform.KeyRevolver}}, 1024, 768) }
 
-	a.wv.jumping = true
-	press()
-	first := a.wv.landingAction.packet
-	if len(first) == 0 || a.revolver.cast.deadline != 0 {
-		t.Fatal("the first press should wait for landing")
+	// An airborne order is sent at once instead of waiting for the landing. The
+	// motion already matches the jump, so stopForAttack needs no connection.
+	order := proto.UseSkillPacket(1, 0, false)
+	a.revolver.cast = revolverCast{skill: key, packet: order, page: 0, slot: 0}
+	a.wv.jumping, a.wv.motion = true, 4|proto.MotionFlag80
+	if !a.prepareSkillMovement(order) {
+		t.Fatal("an airborne skill order was refused")
 	}
+	if !a.revolverPending() || a.revolver.cast.deadline == 0 {
+		t.Fatal("the airborne order did not reserve the revolver slot")
+	}
+	first := a.revolver.cast
 	for range 10 {
 		press()
-		if got := a.wv.landingAction.packet; len(got) == 0 || &got[0] != &first[0] {
-			t.Fatal("another press replaced the pending landing order")
+		if a.revolver.cast.skill != first.skill || a.revolver.cast.deadline != first.deadline {
+			t.Fatal("another press replaced the pending order")
 		}
-	}
-
-	a.wv.landingAction = landingAction{}
-	a.wv.jumping = false
-	if !a.prepareSkillMovement(first) || !a.revolverPending() {
-		t.Fatal("the landing order should stay pending once ready to send")
-	}
-	press()
-	if a.state == nil || a.skills.queuedSkill != nil || a.revolver.selected != 0 {
-		t.Fatal("another press queued a duplicate before the result")
 	}
 
 	r := proto.SkillResult{ID: key.ID, Level: key.Level, Source: a.state.SelfID, Target: a.state.SelfID}

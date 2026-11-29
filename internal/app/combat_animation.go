@@ -75,7 +75,7 @@ func (a *App) confirmedAnimation(p []byte) {
 			v.requestedSkills = nil
 		}
 
-		if actor := a.playerActor(r.Source); actor != nil && !actor.PlayingAction(8) {
+		if actor := a.playerActor(r.Source); actor != nil {
 			a.loadSkills()
 			d, _ := a.skillDefinition(r.ID, r.Level)
 			a.faceSkillTarget(r.Source, r.Target)
@@ -125,7 +125,7 @@ func (a *App) confirmedAnimation(p []byte) {
 		if r.Result > 4 || r.Result == 3 && r.Target == 0 {
 			return
 		}
-		if actor := a.playerActor(r.Source); actor != nil && !actor.PlayingAction(8) {
+		if actor := a.playerActor(r.Source); actor != nil {
 			a.loadSkills()
 			d, ok := a.skillDefs[sdata.SkillKey{ID: r.ID, Level: r.Level}]
 			if !ok {
@@ -195,7 +195,7 @@ func (a *App) confirmedAnimation(p []byte) {
 				a.faceSkillTarget(result.Source, result.Target)
 			}
 			a.attackVariant++
-			if !actor.PlayingAction(8) && !a.playFormAttack(result.Source, 0) && actor.PlayBasicAttack(typ, a.attackVariant) {
+			if !a.playFormAttack(result.Source, 0) && actor.PlayBasicAttack(typ, a.attackVariant) {
 				ranged = a.startPhysicalProjectile(result, typ, actor)
 				if ranged {
 					// The string/shot cue follows the animation, not the missile's release,
