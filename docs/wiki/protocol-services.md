@@ -2,13 +2,32 @@
 
 > Generated from Go source by `tools/generate_server_reference.py`; do not edit by hand.
 
-[All opcodes](server-opcodes.md) · [Wire conventions](server-protocol.md) · [Server architecture](server-architecture.md)
+[Game packets](game-packets.md) · [All opcodes](server-opcodes.md) · [Wire conventions](server-protocol.md) · [Server architecture](server-architecture.md)
 
 Client codecs operate on opcode + body; server packet.Writer emits length + opcode + body. Excerpts preserve the respective construction API. Go wire methods specify widths, not host struct alignment. `Count` is special: see the stack-width compatibility rules. Loops, conditions, helper calls and fixed string sizes are significant; do not flatten them into a single fixed-size struct.
+
+## On this page
+
+| Opcode | Source name |
+|---|---|
+| [`0x0702`](#opcode-0702) | ShopBuy |
+| [`0x0703`](#opcode-0703) | ShopSell |
+| [`0x0711`](#opcode-0711) | WarehouseItemList |
+| [`0x0801`](#opcode-0801) | GemAdd |
+| [`0x0802`](#opcode-0802) | GemRemove |
+| [`0x0803`](#opcode-0803) | CloakAdd |
+| [`0x0804`](#opcode-0804) | CloakRemove |
+| [`0x0805`](#opcode-0805) | EnchantAdd |
+| [`0x0806`](#opcode-0806) | ItemCompose |
+| [`0x0809`](#opcode-0809) | GemAddPossibility |
+| [`0x080A`](#opcode-080a) | GemRemovePossibility |
+| [`0xB101`](#opcode-b101) | BankItemList |
 
 ## Opcode 0702
 
 **`0x0702` — ShopBuy**
+
+Requests a purchase from an NPC shop and returns the result.
 
 Declarations: [packet.ShopBuy](../../server/internal/packet/packet.go#L78), [proto.ShopBuy](../../internal/proto/opcodes.go#L62).
 
@@ -16,7 +35,7 @@ Declarations: [packet.ShopBuy](../../server/internal/packet/packet.go#L78), [pro
 
 **S→C serializers:** [buildShopBuyResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L130)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L756)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L756), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L303), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L306)
 
 ### Wire layouts and validation
 
@@ -25,6 +44,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildShopBuyResult — server/internal/world/npcquest.go</summary>
 
 [Source definition](../../server/internal/world/npcquest.go#L130)
+
+**Field operations in source order** — `w.Bytes([]byte{result, bag, slot, itemType, typeID})` → `w.Count(count)` → `w.U32(money)`.
 
 ```go
 func buildShopBuyResult(result, bag, slot, itemType, typeID uint8, count uint16, money uint32) []byte {
@@ -42,6 +63,8 @@ func buildShopBuyResult(result, bag, slot, itemType, typeID uint8, count uint16,
 
 [Source definition](../../internal/proto/shop.go#L4)
 
+**Field operations in source order** — `w.U32(npc)` → `w.U8(index)` → `w.Count(count)`.
+
 ```go
 func ShopBuyPacket(npc uint32, index uint8, count uint16) []byte {
 	w := NewWriter(ShopBuy)
@@ -57,6 +80,8 @@ func ShopBuyPacket(npc uint32, index uint8, count uint16) []byte {
 <details><summary>DecodeShopResult — internal/proto/shop.go</summary>
 
 [Source definition](../../internal/proto/shop.go#L26)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U32()`.
 
 ```go
 func DecodeShopResult(p []byte) (m ShopResult, err error) {
@@ -77,9 +102,100 @@ type ShopResult struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:109</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L109)
+
+```go
+case packet.ShopBuy:
+		s.handleShopBuy(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:756</summary>
+
+[Source branch](../../internal/game/state.go#L756)
+
+```go
+case proto.ShopBuy, proto.ShopSell:
+		result, err := proto.DecodeShopResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		s.LastShop = result
+		if result.Result == 0 {
+			s.Details.Money = result.Money
+			it := s.Inventory[[2]uint8{result.Bag, result.Slot}]
+			it.Bag, it.Slot, it.Type, it.TypeID, it.Count = result.Bag, result.Slot, result.Type, result.TypeID, result.Count
+			s.applyItem(it)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSound — internal/app/audio.go:126</summary>
+
+[Source branch](../../internal/app/audio.go#L126)
+
+```go
+case proto.ShopBuy:
+		if r := a.state.LastShop; r.Result == 0 {
+			a.playUISound("ui_pay001.ogg")
+		} else if r.Result <= 2 {
+			a.playUISound("ui_error001.ogg")
+		}
+```
+
+</details>
+
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:303</summary>
+
+[Source branch](../../internal/app/world_packets.go#L303)
+
+```go
+if op == proto.ShopBuy || op == proto.ShopSell {
+		a.shop.pending = false
+		a.inventory.pending = false
+		if op == proto.ShopBuy && a.state.LastShop.Result == 0 {
+			r := a.state.LastShop
+			key := [2]uint8{r.Bag, r.Slot}
+			it := a.state.Inventory[key]
+			if def := a.itemsItem(it.Type, it.TypeID); def != nil {
+				it.Quality = def.Quality
+				a.state.Inventory[key] = it
+			}
+		}
+	}
+```
+
+</details>
+
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:306</summary>
+
+[Source branch](../../internal/app/world_packets.go#L306)
+
+```go
+if op == proto.ShopBuy && a.state.LastShop.Result == 0 {
+			r := a.state.LastShop
+			key := [2]uint8{r.Bag, r.Slot}
+			it := a.state.Inventory[key]
+			if def := a.itemsItem(it.Type, it.TypeID); def != nil {
+				it.Quality = def.Quality
+				a.state.Inventory[key] = it
+			}
+		}
+```
+
+</details>
+
 ## Opcode 0703
 
 **`0x0703` — ShopSell**
+
+Requests sale of an inventory item to an NPC shop and returns the result.
 
 Declarations: [packet.ShopSell](../../server/internal/packet/packet.go#L149), [proto.ShopSell](../../internal/proto/opcodes.go#L133).
 
@@ -87,7 +203,7 @@ Declarations: [packet.ShopSell](../../server/internal/packet/packet.go#L149), [p
 
 **S→C serializers:** [buildShopSellResult (server/internal/world/warehouse.go)](../../server/internal/world/warehouse.go#L246)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L756)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L756), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L132), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L303)
 
 ### Wire layouts and validation
 
@@ -96,6 +212,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildShopSellResult — server/internal/world/warehouse.go</summary>
 
 [Source definition](../../server/internal/world/warehouse.go#L246)
+
+**Field operations in source order** — `w.Bytes([]byte{result, bag, slot, itemType, typeID})` → `w.Count(remaining)` → `w.U32(money)`.
 
 ```go
 func buildShopSellResult(result, bag, slot, itemType, typeID uint8, remaining uint16, money uint32) []byte {
@@ -113,6 +231,8 @@ func buildShopSellResult(result, bag, slot, itemType, typeID uint8, remaining ui
 
 [Source definition](../../internal/proto/shop.go#L13)
 
+**Field operations in source order** — `w.Raw([]byte{bag, slot})` → `w.Count(count)`.
+
 ```go
 func ShopSellPacket(bag, slot uint8, count uint16) []byte {
 	w := NewWriter(ShopSell)
@@ -127,6 +247,8 @@ func ShopSellPacket(bag, slot uint8, count uint16) []byte {
 <details><summary>DecodeShopResult — internal/proto/shop.go</summary>
 
 [Source definition](../../internal/proto/shop.go#L26)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U32()`.
 
 ```go
 func DecodeShopResult(p []byte) (m ShopResult, err error) {
@@ -147,9 +269,152 @@ type ShopResult struct {
 
 </details>
 
+<details><summary>handleShopSell — server/internal/world/warehouse.go</summary>
+
+[Source definition](../../server/internal/world/warehouse.go#L255)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.Count()`.
+
+```go
+func (s *Session) handleShopSell(p []byte) {
+	if len(p) < 5 || s.char == nil || s.autoAttack || s.auctionContact {
+		return
+	}
+	// npc_shop sell (CUser::PacketShop 0x0703): not from the equipment (bag
+	// 0), count 1..stack, else ignored; real type 27 pays nothing and a
+	// partial sale of it keeps the stack.
+	before := *s.char
+	after := before
+	ch := &after
+	items := append([]db.Item(nil), s.items...)
+	r := packet.NewReader(p)
+	bag, slot, count := r.U8(), r.U8(), r.Count()
+	if r.Err() != nil {
+		return
+	}
+	if bag == 0 || !isValidItemPosition(bag, slot) {
+		return
+	}
+	i := findItem(items, bag, slot)
+	if i < 0 || count == 0 || count > items[i].Count {
+		return
+	}
+	it := items[i]
+	def := db.MustDefs().Item(it.Type, it.TypeID)
+	if def == nil {
+		return
+	}
+	whole := it.Count == count
+	quest := realType(it.Type) == 27
+	proceeds := uint64(max(def.Sell, 0)) * uint64(count)
+	if !quest && (ch.Money >= db.MoneyCap || uint64(ch.Money)+proceeds > db.MoneyCap) {
+		s.send(buildShopSellResult(1, bag, slot, it.Type, it.TypeID, it.Count, ch.Money), "0x0703 shop sell (gold limit)")
+		return
+	}
+	remaining := uint16(0)
+	if whole {
+
+		items = append(items[:i], items[i+1:]...)
+	} else if !quest {
+		items[i].Count -= count
+
+		remaining = items[i].Count
+	} else {
+		remaining = it.Count
+	}
+	if !quest {
+		ch.Money = uint32(uint64(ch.Money) + proceeds)
+	}
+	if err := db.CommitGameplay([]db.CharacterChange{{Before: before, After: after, ItemsBefore: s.items, ItemsAfter: items}}, nil); err != nil {
+		s.logErr("shop sale transaction", err)
+		return
+	}
+	*s.char = after
+	s.items = items
+	s.syncPlayer()
+	s.log.Printf("GX Server World sold item %d/%d count=%d proceeds=%d", it.Type, it.TypeID, count, proceeds)
+	s.send(buildShopSellResult(0, bag, slot, it.Type, it.TypeID, remaining, ch.Money), "0x0703 shop sell")
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:107</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L107)
+
+```go
+case packet.ShopSell:
+		s.handleShopSell(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:756</summary>
+
+[Source branch](../../internal/game/state.go#L756)
+
+```go
+case proto.ShopBuy, proto.ShopSell:
+		result, err := proto.DecodeShopResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		s.LastShop = result
+		if result.Result == 0 {
+			s.Details.Money = result.Money
+			it := s.Inventory[[2]uint8{result.Bag, result.Slot}]
+			it.Bag, it.Slot, it.Type, it.TypeID, it.Count = result.Bag, result.Slot, result.Type, result.TypeID, result.Count
+			s.applyItem(it)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSound — internal/app/audio.go:132</summary>
+
+[Source branch](../../internal/app/audio.go#L132)
+
+```go
+case proto.ShopSell:
+		if r := a.state.LastShop; r.Result == 0 {
+			a.playUISound("ui_pay001.ogg")
+		} else if r.Result == 1 {
+			a.playUISound("ui_error001.ogg")
+		}
+```
+
+</details>
+
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:303</summary>
+
+[Source branch](../../internal/app/world_packets.go#L303)
+
+```go
+if op == proto.ShopBuy || op == proto.ShopSell {
+		a.shop.pending = false
+		a.inventory.pending = false
+		if op == proto.ShopBuy && a.state.LastShop.Result == 0 {
+			r := a.state.LastShop
+			key := [2]uint8{r.Bag, r.Slot}
+			it := a.state.Inventory[key]
+			if def := a.itemsItem(it.Type, it.TypeID); def != nil {
+				it.Quality = def.Quality
+				a.state.Inventory[key] = it
+			}
+		}
+	}
+```
+
+</details>
+
 ## Opcode 0711
 
 **`0x0711` — WarehouseItemList**
+
+Sends the personal warehouse inventory to the client.
 
 Declarations: [packet.WarehouseItemList](../../server/internal/packet/packet.go#L148), [proto.WarehouseItemList](../../internal/proto/opcodes.go#L132).
 
@@ -157,7 +422,7 @@ Declarations: [packet.WarehouseItemList](../../server/internal/packet/packet.go#
 
 **S→C serializers:** [buildWarehouseItemList (server/internal/world/warehouse.go)](../../server/internal/world/warehouse.go#L27)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1005), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L42)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1005), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L42)
 
 ### Wire layouts and validation
 
@@ -166,6 +431,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildWarehouseItemList — server/internal/world/warehouse.go</summary>
 
 [Source definition](../../server/internal/world/warehouse.go#L27)
+
+**Field operations in source order** — `w.U32(0)` → `w.U8(uint8(len(items)))` → `w.U8(it.Slot)` → `w.U8(it.Type)` → `w.U8(it.TypeID)` → `w.U16(it.Quality)` → `w.Bytes(it.Gems[:])` → `w.Count(it.Count)` → `w.FixedString(it.CraftName, 21)`.
 
 ```go
 func buildWarehouseItemList(items []db.Item) []byte {
@@ -191,6 +458,8 @@ func buildWarehouseItemList(items []db.Item) []byte {
 <details><summary>DecodeWarehouse — internal/proto/warehouse.go</summary>
 
 [Source definition](../../internal/proto/warehouse.go#L24)
+
+**Field operations in source order** — `r.U32()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U16()` → `r.U8()` → `r.Count()` → `r.Fixed(21)`.
 
 ```go
 func DecodeWarehouse(p []byte) (list WarehouseList, err error) {
@@ -232,9 +501,43 @@ type WarehouseList struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>Apply — internal/game/state.go:1005</summary>
+
+[Source branch](../../internal/game/state.go#L1005)
+
+```go
+case proto.MapAddItem, proto.MapRemoveItem, proto.CharacterItems, proto.ItemBagToBag, proto.WarehouseItemList, proto.AddItem, proto.RemoveItem, proto.SetMoney:
+		return s.applyInventoryPacket(p, ev)
+```
+
+</details>
+
+<details><summary>applyInventoryPacket — internal/game/state_inventory_packets.go:42</summary>
+
+[Source branch](../../internal/game/state_inventory_packets.go#L42)
+
+```go
+case proto.WarehouseItemList:
+		list, err := proto.DecodeWarehouse(p)
+		if err != nil {
+			return ev.packetError(err)
+		}
+		stored := make(map[uint8]proto.InventoryItem, len(list.Items))
+		for _, it := range list.Items {
+			stored[it.Slot] = it
+		}
+		s.Warehouse, s.WarehouseGold, s.WarehouseReady = stored, list.Gold, true
+```
+
+</details>
+
 ## Opcode 0801
 
 **`0x0801` — GemAdd**
+
+Requests lapis insertion into an item and returns the result.
 
 Declarations: [packet.GemAdd](../../server/internal/packet/packet.go#L222), [proto.GemAdd](../../internal/proto/opcodes.go#L209).
 
@@ -242,7 +545,7 @@ Declarations: [packet.GemAdd](../../server/internal/packet/packet.go#L222), [pro
 
 **S→C serializers:** [buildGemAddResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L188)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L611)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L611), [confirmedGemLink (internal/app/gem_link.go)](../../internal/app/gem_link.go#L73)
 
 ### Wire layouts and validation
 
@@ -251,6 +554,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildGemAddResult — server/internal/world/crafting.go</summary>
 
 [Source definition](../../server/internal/world/crafting.go#L188)
+
+**Field operations in source order** — `w.Bytes([]byte{result, gBag, gSlot})` → `w.Count(gCount)` → `w.Bytes([]byte{iBag, iSlot, pos, gemID})` → `w.U32(0)` → `w.U32(money)`.
 
 ```go
 func buildGemAddResult(result, gBag, gSlot uint8, gCount uint16, iBag, iSlot, pos, gemID uint8, money uint32) []byte {
@@ -270,6 +575,8 @@ func buildGemAddResult(result, gBag, gSlot uint8, gCount uint16, iBag, iSlot, po
 
 [Source definition](../../internal/proto/gem.go#L27)
 
+**Field operations in source order** — `w.Raw([]byte{gemBag, gemSlot, itemBag, itemSlot})`.
+
 ```go
 func GemAddPacket(gemBag, gemSlot, itemBag, itemSlot uint8) []byte {
 	w := NewWriter(GemAdd)
@@ -284,6 +591,8 @@ func GemAddPacket(gemBag, gemSlot, itemBag, itemSlot uint8) []byte {
 
 [Source definition](../../internal/proto/gem.go#L78)
 
+**Field operations in source order** — `w.Raw([]byte{gemBag, gemSlot, itemBag, itemSlot, hammerBag, hammerSlot})`.
+
 ```go
 func GemAddHammerPacket(gemBag, gemSlot, itemBag, itemSlot, hammerBag, hammerSlot uint8) []byte {
 	w := NewWriter(GemAdd)
@@ -297,6 +606,8 @@ func GemAddHammerPacket(gemBag, gemSlot, itemBag, itemSlot, hammerBag, hammerSlo
 <details><summary>DecodeGemAddResult — internal/proto/gem.go</summary>
 
 [Source definition](../../internal/proto/gem.go#L13)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U32()` → `r.U32()`.
 
 ```go
 func DecodeGemAddResult(p []byte) (GemAddResult, error) {
@@ -325,9 +636,104 @@ type GemAddResult struct {
 
 </details>
 
+<details><summary>ItemMovePacket — internal/proto/inventory.go</summary>
+
+[Source definition](../../internal/proto/inventory.go#L70)
+
+**Field operations in source order** — `w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})`.
+
+```go
+func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
+	w := NewWriter(ItemBagToBag)
+	w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})
+	return w.Bytes()
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:91</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L91)
+
+```go
+case packet.GemAdd:
+		s.handleGemAdd(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:611</summary>
+
+[Source branch](../../internal/game/state.go#L611)
+
+```go
+case proto.GemAdd:
+		result, err := proto.DecodeGemAddResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		gemKey, itemKey := [2]uint8{result.GemBag, result.GemSlot}, [2]uint8{result.ItemBag, result.ItemSlot}
+		gem, gemOK := s.Inventory[gemKey]
+		item, itemOK := s.Inventory[itemKey]
+		if !gemOK || (result.Result == 1 && !itemOK) {
+			return fail(fmt.Errorf("gem result references missing item"))
+		}
+		if result.Result == 1 {
+			item.Gems[result.Position] = result.GemID
+			s.Inventory[itemKey] = item
+		}
+		gem.Count = result.GemCount
+		s.applyItem(gem)
+		s.Details.Money = result.Money
+		s.LastGemAdd = result
+		s.GemAddSerial++
+```
+
+</details>
+
+<details><summary>confirmedGemLink — internal/app/gem_link.go:73</summary>
+
+[Source branch](../../internal/app/gem_link.go#L73)
+
+```go
+case proto.GemAdd:
+		result, err := proto.DecodeGemAddResult(p)
+		if err != nil || v.gem != [2]uint8{result.GemBag, result.GemSlot} || v.item != [2]uint8{result.ItemBag, result.ItemSlot} {
+			return
+		}
+		if v.refreshing {
+			return
+		}
+		var slots [][2]uint8
+		if v.withHammer {
+			slots = append(slots, v.hammer)
+		}
+		v.noGold = result.Result != 1 && result.Money < v.cost && result.GemCount == v.gemCount
+		v.success, v.refreshing = result.Result == 1, true
+		v.refresh.start(slots)
+		for key := range v.refresh.pending {
+			if err := a.world.Send(proto.ItemMovePacket(key[0], key[1], key[0], key[1])); err != nil {
+				a.backToLoginID(12090)
+				return
+			}
+		}
+		if len(v.refresh.pending) != 0 {
+			a.shop.deadline = a.clock + 10
+			return
+		}
+		a.finishGemLink(result.Result == 1)
+```
+
+</details>
+
 ## Opcode 0802
 
 **`0x0802` — GemRemove**
+
+Requests lapis extraction from an item and returns the result.
 
 Declarations: [packet.GemRemove](../../server/internal/packet/packet.go#L223), [proto.GemRemove](../../internal/proto/opcodes.go#L210).
 
@@ -335,7 +741,7 @@ Declarations: [packet.GemRemove](../../server/internal/packet/packet.go#L223), [
 
 **S→C serializers:** [planGemRemove (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L366)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L562)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L562), [confirmedGemRemove (internal/app/gem_remove.go)](../../internal/app/gem_remove.go#L60)
 
 ### Wire layouts and validation
 
@@ -344,6 +750,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>planGemRemove — server/internal/world/crafting.go</summary>
 
 [Source definition](../../server/internal/world/crafting.go#L366)
+
+**Field operations in source order** — `w.Bool(ok)` → `w.U8(iBag)` → `w.U8(iSlot)` → `w.Bytes(removed[:])` → `w.Bytes(ids[:])` → `w.Bytes(bags[:])` → `w.Bytes(slots[:])` → `w.U32(ch.Money)`.
 
 ```go
 func (s *Session) planGemRemove(p []byte) {
@@ -460,6 +868,8 @@ func (s *Session) planGemRemove(p []byte) {
 
 [Source definition](../../internal/proto/gem.go#L71)
 
+**Field operations in source order** — `w.Raw([]byte{itemBag, itemSlot})`.
+
 ```go
 func GemRemovePacket(itemBag, itemSlot uint8) []byte {
 	w := NewWriter(GemRemove)
@@ -474,6 +884,8 @@ func GemRemovePacket(itemBag, itemSlot uint8) []byte {
 
 [Source definition](../../internal/proto/gem.go#L86)
 
+**Field operations in source order** — `w.Raw([]byte{item[0], item[1], hammer[0], hammer[1], socket, 0})`.
+
 ```go
 func GemRemoveHammerPacket(item, hammer [2]uint8, socket uint8) []byte {
 	w := NewWriter(GemRemove)
@@ -487,6 +899,8 @@ func GemRemoveHammerPacket(item, hammer [2]uint8, socket uint8) []byte {
 <details><summary>DecodeGemRemoveResult — internal/proto/gem.go</summary>
 
 [Source definition](../../internal/proto/gem.go#L41)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U32()`.
 
 ```go
 func DecodeGemRemoveResult(p []byte) (GemRemoveResult, error) {
@@ -530,9 +944,100 @@ type GemRemoveResult struct {
 
 </details>
 
+<details><summary>ItemMovePacket — internal/proto/inventory.go</summary>
+
+[Source definition](../../internal/proto/inventory.go#L70)
+
+**Field operations in source order** — `w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})`.
+
+```go
+func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
+	w := NewWriter(ItemBagToBag)
+	w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})
+	return w.Bytes()
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:93</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L93)
+
+```go
+case packet.GemRemove:
+		s.handleGemRemove(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:562</summary>
+
+[Source branch](../../internal/game/state.go#L562)
+
+```go
+case proto.GemRemove:
+		result, err := proto.DecodeGemRemoveResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		key := [2]uint8{result.ItemBag, result.ItemSlot}
+		item, ok := s.Inventory[key]
+		if result.Result == 1 && !ok {
+			return fail(fmt.Errorf("gem removal references missing item"))
+		}
+		if ok && result.Result == 1 {
+			for i, removed := range result.Removed {
+				if removed != 0 {
+					item.Gems[i] = 0
+				}
+			}
+			s.Inventory[key] = item
+		}
+		s.Details.Money = result.Money
+		s.LastGemRemove = result
+		s.GemRemoveSerial++
+```
+
+</details>
+
+<details><summary>confirmedGemRemove — internal/app/gem_remove.go:60</summary>
+
+[Source branch](../../internal/app/gem_remove.go#L60)
+
+```go
+case proto.GemRemove:
+		result, err := proto.DecodeGemRemoveResult(p)
+		if err != nil || v.refreshing || v.item != [2]uint8{result.ItemBag, result.ItemSlot} {
+			return
+		}
+		// A failure can mean rejection or loss of the selected lapis.
+		// Query the source slot even on success to resolve partial extraction.
+		v.noGold = result.Result != 1 && result.Money < v.cost
+		v.success, v.refreshing = result.Result == 1, true
+		keys := [][2]uint8{v.item}
+		if v.withHammer {
+			keys = append(keys, v.hammer)
+		}
+		v.refresh.start(keys)
+		a.shop.deadline = a.clock + 10
+		for _, key := range keys {
+			if err := a.world.Send(proto.ItemMovePacket(key[0], key[1], key[0], key[1])); err != nil {
+				a.backToLoginID(12092)
+				return
+			}
+		}
+```
+
+</details>
+
 ## Opcode 0803
 
 **`0x0803` — CloakAdd**
+
+Requests adding a cloak to a chest armor item and returns the result.
 
 Declarations: [packet.CloakAdd](../../server/internal/packet/packet.go#L224), [proto.CloakAdd](../../internal/proto/opcodes.go#L211).
 
@@ -540,7 +1045,7 @@ Declarations: [packet.CloakAdd](../../server/internal/packet/packet.go#L224), [p
 
 **S→C serializers:** [buildEmblemAddResult (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L15)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L583)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L583), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L330)
 
 ### Wire layouts and validation
 
@@ -549,6 +1054,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildEmblemAddResult — server/internal/world/emblem.go</summary>
 
 [Source definition](../../server/internal/world/emblem.go#L15)
+
+**Field operations in source order** — `w.Bytes([]byte{result, bag, slot})` → `w.Bytes(data[:])` → `w.U32(gold)`.
 
 ```go
 func buildEmblemAddResult(result, bag, slot uint8, data [6]uint8, gold uint32) []byte {
@@ -566,6 +1073,8 @@ func buildEmblemAddResult(result, bag, slot uint8, data [6]uint8, gold uint32) [
 
 [Source definition](../../internal/proto/emblem.go#L46)
 
+**Field operations in source order** — `w.Raw([]byte{bag, slot})` → `w.Raw(pattern[:])`.
+
 ```go
 func EmblemApplyPacket(bag, slot uint8, pattern [6]uint8) []byte {
 	w := NewWriter(CloakAdd)
@@ -580,6 +1089,8 @@ func EmblemApplyPacket(bag, slot uint8, pattern [6]uint8) []byte {
 <details><summary>DecodeEmblemResult — internal/proto/emblem.go</summary>
 
 [Source definition](../../internal/proto/emblem.go#L14)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U32()`.
 
 ```go
 func DecodeEmblemResult(p []byte) (EmblemResult, error) {
@@ -609,9 +1120,78 @@ type EmblemResult struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:95</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L95)
+
+```go
+case packet.CloakAdd:
+		s.handleCloakAdd(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:583</summary>
+
+[Source branch](../../internal/game/state.go#L583)
+
+```go
+case proto.CloakAdd:
+		result, err := proto.DecodeEmblemResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		key := [2]uint8{result.Bag, result.Slot}
+		item, ok := s.Inventory[key]
+		if result.Result == 1 && !ok {
+			return fail(fmt.Errorf("emblem references missing item"))
+		}
+		if ok && result.Result == 1 {
+			item.Gems = result.Pattern
+			s.Inventory[key] = item
+		}
+		s.Details.Money = result.Money
+		s.LastEmblem = result
+		s.EmblemSerial++
+```
+
+</details>
+
+<details><summary>applyWorldPacket — internal/app/world_packets.go:93</summary>
+
+[Source branch](../../internal/app/world_packets.go#L93)
+
+```go
+if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance || proto.Op(p) == proto.EnchantAdd || proto.Op(p) == proto.CloakAdd || proto.Op(p) == proto.CloakRemove {
+		if slot, ok := a.selfSlot(); ok {
+			previousAppearance = a.appearance(&slot)
+		}
+	}
+```
+
+</details>
+
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:330</summary>
+
+[Source branch](../../internal/app/world_packets.go#L330)
+
+```go
+if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
+		if slot, ok := a.selfSlot(); ok && a.appearance(&slot) != previousAppearance {
+			a.refreshSelf(a.wv)
+		}
+	}
+```
+
+</details>
+
 ## Opcode 0804
 
 **`0x0804` — CloakRemove**
+
+Requests removing a cloak from chest armor and returns the result.
 
 Declarations: [packet.CloakRemove](../../server/internal/packet/packet.go#L225), [proto.CloakRemove](../../internal/proto/opcodes.go#L212).
 
@@ -619,7 +1199,7 @@ Declarations: [packet.CloakRemove](../../server/internal/packet/packet.go#L225),
 
 **S→C serializers:** [planCloakRemove (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L64)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L600)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L600), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L330)
 
 ### Wire layouts and validation
 
@@ -628,6 +1208,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>planCloakRemove — server/internal/world/emblem.go</summary>
 
 [Source definition](../../server/internal/world/emblem.go#L64)
+
+**Field operations in source order** — `w.Bytes([]byte{bag, slot})`.
 
 ```go
 func (s *Session) planCloakRemove(p []byte) {
@@ -656,6 +1238,8 @@ func (s *Session) planCloakRemove(p []byte) {
 
 [Source definition](../../internal/proto/emblem.go#L54)
 
+**Field operations in source order** — `w.Raw([]byte{bag, slot})`.
+
 ```go
 func EmblemRemovePacket(bag, slot uint8) []byte {
 	w := NewWriter(CloakRemove)
@@ -669,6 +1253,8 @@ func EmblemRemovePacket(bag, slot uint8) []byte {
 <details><summary>DecodeEmblemRemoved — internal/proto/emblem.go</summary>
 
 [Source definition](../../internal/proto/emblem.go#L33)
+
+**Field operations in source order** — `r.U8()` → `r.U8()`.
 
 ```go
 func DecodeEmblemRemoved(p []byte) (EmblemRemoved, error) {
@@ -690,9 +1276,72 @@ type EmblemRemoved struct{ Bag, Slot uint8 }
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:97</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L97)
+
+```go
+case packet.CloakRemove:
+		s.handleCloakRemove(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:600</summary>
+
+[Source branch](../../internal/game/state.go#L600)
+
+```go
+case proto.CloakRemove:
+		result, err := proto.DecodeEmblemRemoved(p)
+		if err != nil {
+			return fail(err)
+		}
+		key := [2]uint8{result.Bag, result.Slot}
+		if item, ok := s.Inventory[key]; ok {
+			item.Gems = [6]uint8{}
+			s.Inventory[key] = item
+		}
+		s.EmblemRemoveSerial++
+```
+
+</details>
+
+<details><summary>applyWorldPacket — internal/app/world_packets.go:93</summary>
+
+[Source branch](../../internal/app/world_packets.go#L93)
+
+```go
+if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance || proto.Op(p) == proto.EnchantAdd || proto.Op(p) == proto.CloakAdd || proto.Op(p) == proto.CloakRemove {
+		if slot, ok := a.selfSlot(); ok {
+			previousAppearance = a.appearance(&slot)
+		}
+	}
+```
+
+</details>
+
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:330</summary>
+
+[Source branch](../../internal/app/world_packets.go#L330)
+
+```go
+if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
+		if slot, ok := a.selfSlot(); ok && a.appearance(&slot) != previousAppearance {
+			a.refreshSelf(a.wv)
+		}
+	}
+```
+
+</details>
+
 ## Opcode 0805
 
 **`0x0805` — EnchantAdd**
+
+Requests enchantment and returns the outcome of the server's enchant operation.
 
 Declarations: [packet.EnchantAdd](../../server/internal/packet/packet.go#L220), [proto.EnchantAdd](../../internal/proto/opcodes.go#L207).
 
@@ -700,7 +1349,7 @@ Declarations: [packet.EnchantAdd](../../server/internal/packet/packet.go#L220), 
 
 **S→C serializers:** [buildEnchantResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L37)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L535)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L535), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L49), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L330)
 
 ### Wire layouts and validation
 
@@ -709,6 +1358,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildEnchantResult — server/internal/world/crafting.go</summary>
 
 [Source definition](../../server/internal/world/crafting.go#L37)
+
+**Field operations in source order** — `w.Bytes([]byte{result, lBag, lSlot})` → `w.Count(lCount)` → `w.Bytes([]byte{mBag, mSlot})` → `w.Count(mCount)` → `w.Bytes([]byte{iBag, iSlot})` → `w.U32(money)` → `w.FixedString(craft, 21)`.
 
 ```go
 func buildEnchantResult(result, lBag, lSlot uint8, lCount uint16, mBag, mSlot uint8, mCount uint16, iBag, iSlot uint8, money uint32, craft string) []byte {
@@ -730,6 +1381,8 @@ func buildEnchantResult(result, lBag, lSlot uint8, lCount uint16, mBag, mSlot ui
 
 [Source definition](../../internal/proto/enchant.go#L32)
 
+**Field operations in source order** — `w.Raw([]byte{lapisiaBag, lapisiaSlot, materialBag, materialSlot})` → `w.Count(materialCount)` → `w.Raw([]byte{itemBag, itemSlot})`.
+
 ```go
 func EnchantPacket(lapisiaBag, lapisiaSlot, materialBag, materialSlot uint8, materialCount uint16, itemBag, itemSlot uint8) []byte {
 	w := NewWriter(EnchantAdd)
@@ -745,6 +1398,8 @@ func EnchantPacket(lapisiaBag, lapisiaSlot, materialBag, materialSlot uint8, mat
 <details><summary>DecodeEnchantResult — internal/proto/enchant.go</summary>
 
 [Source definition](../../internal/proto/enchant.go#L15)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `r.U8()` → `r.U32()` → `r.Fixed(21)`.
 
 ```go
 func DecodeEnchantResult(p []byte) (EnchantResult, error) {
@@ -779,9 +1434,119 @@ type EnchantResult struct {
 
 </details>
 
+<details><summary>ItemMovePacket — internal/proto/inventory.go</summary>
+
+[Source definition](../../internal/proto/inventory.go#L70)
+
+**Field operations in source order** — `w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})`.
+
+```go
+func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
+	w := NewWriter(ItemBagToBag)
+	w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})
+	return w.Bytes()
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:89</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L89)
+
+```go
+case packet.EnchantAdd:
+		s.handleEnchantAdd(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:535</summary>
+
+[Source branch](../../internal/game/state.go#L535)
+
+```go
+case proto.EnchantAdd:
+		result, err := proto.DecodeEnchantResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		lapKey := [2]uint8{result.LapisiaBag, result.LapisiaSlot}
+		matKey := [2]uint8{result.MaterialBag, result.MaterialSlot}
+		itemKey := [2]uint8{result.ItemBag, result.ItemSlot}
+		lap, lapOK := s.Inventory[lapKey]
+		mat, matOK := s.Inventory[matKey]
+		item, itemOK := s.Inventory[itemKey]
+		if !lapOK || !matOK || !itemOK {
+			return fail(fmt.Errorf("enchant response references missing item"))
+		}
+		lap.Count, mat.Count, item.Craft = result.LapisiaCount, result.MaterialCount, result.Craft
+		s.applyItem(lap)
+		s.applyItem(mat)
+		s.Inventory[itemKey] = item
+		s.Details.Money = result.Money
+		s.LastEnchant = result
+		s.EnchantSerial++
+```
+
+</details>
+
+<details><summary>confirmedEnchant — internal/app/enchant.go:49</summary>
+
+[Source branch](../../internal/app/enchant.go#L49)
+
+```go
+case proto.EnchantAdd:
+		r, err := proto.DecodeEnchantResult(p)
+		if err != nil || v.refreshing || v.lap != [2]uint8{r.LapisiaBag, r.LapisiaSlot} || v.material != [2]uint8{r.MaterialBag, r.MaterialSlot} || v.item != [2]uint8{r.ItemBag, r.ItemSlot} {
+			return
+		}
+		v.noGold = r.Result != 1 && r.Money < v.cost && r.LapisiaCount == v.lapCount && r.MaterialCount == v.materialCount
+		v.success, v.refreshing = r.Result == 1, true
+		v.refresh.start([][2]uint8{v.item})
+		a.shop.deadline = a.clock + 10
+		if err := a.world.Send(proto.ItemMovePacket(v.item[0], v.item[1], v.item[0], v.item[1])); err != nil {
+			a.backToLoginID(12058)
+		}
+```
+
+</details>
+
+<details><summary>applyWorldPacket — internal/app/world_packets.go:93</summary>
+
+[Source branch](../../internal/app/world_packets.go#L93)
+
+```go
+if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance || proto.Op(p) == proto.EnchantAdd || proto.Op(p) == proto.CloakAdd || proto.Op(p) == proto.CloakRemove {
+		if slot, ok := a.selfSlot(); ok {
+			previousAppearance = a.appearance(&slot)
+		}
+	}
+```
+
+</details>
+
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:330</summary>
+
+[Source branch](../../internal/app/world_packets.go#L330)
+
+```go
+if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
+		if slot, ok := a.selfSlot(); ok && a.appearance(&slot) != previousAppearance {
+			a.refreshSelf(a.wv)
+		}
+	}
+```
+
+</details>
+
 ## Opcode 0806
 
 **`0x0806` — ItemCompose**
+
+Requests item composition or recreation and reports the result.
 
 Declarations: [packet.ItemCompose](../../server/internal/packet/packet.go#L221), [proto.ItemCompose](../../internal/proto/opcodes.go#L208).
 
@@ -789,7 +1554,7 @@ Declarations: [packet.ItemCompose](../../server/internal/packet/packet.go#L221),
 
 **S→C serializers:** [buildComposeResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L501)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L519)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L519), [confirmedCompose (internal/app/compose.go)](../../internal/app/compose.go#L38)
 
 ### Wire layouts and validation
 
@@ -798,6 +1563,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildComposeResult — server/internal/world/crafting.go</summary>
 
 [Source definition](../../server/internal/world/crafting.go#L501)
+
+**Field operations in source order** — `w.Bytes([]byte{result, bag, slot})` → `w.FixedString(craft, 21)`.
 
 ```go
 func buildComposeResult(result, bag, slot uint8, craft string) []byte {
@@ -814,6 +1581,8 @@ func buildComposeResult(result, bag, slot uint8, craft string) []byte {
 
 [Source definition](../../internal/proto/compose.go#L21)
 
+**Field operations in source order** — `w.Raw([]byte{runeBag, runeSlot, itemBag, itemSlot})`.
+
 ```go
 func ComposePacket(runeBag, runeSlot, itemBag, itemSlot uint8) []byte {
 	w := NewWriter(ItemCompose)
@@ -827,6 +1596,8 @@ func ComposePacket(runeBag, runeSlot, itemBag, itemSlot uint8) []byte {
 <details><summary>DecodeComposeResult — internal/proto/compose.go</summary>
 
 [Source definition](../../internal/proto/compose.go#L10)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.Fixed(21)`.
 
 ```go
 func DecodeComposeResult(p []byte) (ComposeResult, error) {
@@ -851,9 +1622,87 @@ type ComposeResult struct {
 
 </details>
 
+<details><summary>ItemMovePacket — internal/proto/inventory.go</summary>
+
+[Source definition](../../internal/proto/inventory.go#L70)
+
+**Field operations in source order** — `w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})`.
+
+```go
+func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
+	w := NewWriter(ItemBagToBag)
+	w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})
+	return w.Bytes()
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:99</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L99)
+
+```go
+case packet.ItemCompose:
+		s.handleItemCompose(p)
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:519</summary>
+
+[Source branch](../../internal/game/state.go#L519)
+
+```go
+case proto.ItemCompose:
+		result, err := proto.DecodeComposeResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		key := [2]uint8{result.Bag, result.Slot}
+		item, ok := s.Inventory[key]
+		if result.Result == 0 && !ok {
+			return fail(fmt.Errorf("recreation references missing equipment"))
+		}
+		if result.Result == 0 {
+			item.Craft = result.Craft
+			s.Inventory[key] = item
+		}
+		s.LastCompose = result
+		s.ComposeSerial++
+```
+
+</details>
+
+<details><summary>confirmedCompose — internal/app/compose.go:38</summary>
+
+[Source branch](../../internal/app/compose.go#L38)
+
+```go
+case proto.ItemCompose:
+		r, err := proto.DecodeComposeResult(p)
+		if err != nil || v.refreshing || v.item != [2]uint8{r.Bag, r.Slot} {
+			return
+		}
+		v.success, v.refreshing = r.Result == 0, true
+		v.refresh.start([][2]uint8{v.rune})
+		a.shop.deadline = a.clock + 10
+		// The rune consumption packet follows 0x0806. Its ordered self-move
+		// confirms the final slot on success as well as on refusal.
+		if err := a.world.Send(proto.ItemMovePacket(v.rune[0], v.rune[1], v.rune[0], v.rune[1])); err != nil {
+			a.backToLoginID(12036)
+		}
+```
+
+</details>
+
 ## Opcode 0809
 
 **`0x0809` — GemAddPossibility**
+
+Legacy declaration for a lapis insertion possibility packet. GX exposes its forge quote through [0x7F03](protocol-extensions.md#opcode-7f03).
 
 Declarations: [packet.GemAddPossibility](../../server/internal/packet/packet.go#L226), [proto.GemAddPossibility](../../internal/proto/opcodes.go#L213).
 
@@ -861,13 +1710,15 @@ Declarations: [packet.GemAddPossibility](../../server/internal/packet/packet.go#
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** no direct mapping found; inspect source before assuming support or direction.
+**Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
-The shape is decoded inline, delegated, or only declared. Use the linked adapter/reducer and the codec appendix below; there is no inferred fixed layout here.
+The source inventory contains a declaration without a mapped payload codec or endpoint for this opcode.
 
 ## Opcode 080a
 
 **`0x080A` — GemRemovePossibility**
+
+Legacy declaration for a lapis removal possibility packet. GX exposes its forge quote through [0x7F03](protocol-extensions.md#opcode-7f03).
 
 Declarations: [packet.GemRemovePossibility](../../server/internal/packet/packet.go#L227), [proto.GemRemovePossibility](../../internal/proto/opcodes.go#L214).
 
@@ -875,13 +1726,15 @@ Declarations: [packet.GemRemovePossibility](../../server/internal/packet/packet.
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** no direct mapping found; inspect source before assuming support or direction.
+**Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
-The shape is decoded inline, delegated, or only declared. Use the linked adapter/reducer and the codec appendix below; there is no inferred fixed layout here.
+The source inventory contains a declaration without a mapped payload codec or endpoint for this opcode.
 
 ## Opcode b101
 
 **`0xB101` — BankItemList**
+
+Sends the bank inventory list.
 
 Declarations: [packet.BankItemList](../../server/internal/packet/packet.go#L209), [proto.BankItemList](../../internal/proto/opcodes.go#L196).
 
@@ -889,7 +1742,7 @@ Declarations: [packet.BankItemList](../../server/internal/packet/packet.go#L209)
 
 **S→C serializers:** [buildZeroCount (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L74)
 
-**Client receive reducers:** no direct mapping found; inspect source before assuming support or direction.
+**Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
 ### Wire layouts and validation
 
@@ -898,6 +1751,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildZeroCount — server/internal/world/protocol.go</summary>
 
 [Source definition](../../server/internal/world/protocol.go#L74)
+
+**Field operations in source order** — `w.U8(0)`.
 
 ```go
 func buildZeroCount(op packet.Opcode) []byte {

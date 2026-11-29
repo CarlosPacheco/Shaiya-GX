@@ -2,13 +2,28 @@
 
 > Generated from Go source by `tools/generate_server_reference.py`; do not edit by hand.
 
-[All opcodes](server-opcodes.md) · [Wire conventions](server-protocol.md) · [Server architecture](server-architecture.md)
+[Game packets](game-packets.md) · [All opcodes](server-opcodes.md) · [Wire conventions](server-protocol.md) · [Server architecture](server-architecture.md)
 
 Client codecs operate on opcode + body; server packet.Writer emits length + opcode + body. Excerpts preserve the respective construction API. Go wire methods specify widths, not host struct alignment. `Count` is special: see the stack-width compatibility rules. Loops, conditions, helper calls and fixed string sizes are significant; do not flatten them into a single fixed-size struct.
+
+## On this page
+
+| Opcode | Source name |
+|---|---|
+| [`0x0901`](#opcode-0901) | QuestList |
+| [`0x0902`](#opcode-0902) | QuestStart |
+| [`0x0903`](#opcode-0903) | QuestEnd |
+| [`0x0904`](#opcode-0904) | QuestStartAlt |
+| [`0x0905`](#opcode-0905) | QuestCounter |
+| [`0x0906`](#opcode-0906) | QuestFinishedList |
+| [`0x0907`](#opcode-0907) | QuestChoose |
+| [`0x0908`](#opcode-0908) | QuestAbandon |
 
 ## Opcode 0901
 
 **`0x0901` — QuestList**
+
+Sends the active quest log from the world.
 
 Declarations: [packet.QuestList](../../server/internal/packet/packet.go#L134), [proto.QuestList](../../internal/proto/opcodes.go#L118).
 
@@ -16,7 +31,7 @@ Declarations: [packet.QuestList](../../server/internal/packet/packet.go#L134), [
 
 **S→C serializers:** [questListPackets (server/internal/world/quests.go)](../../server/internal/world/quests.go#L254)
 
-**Client receive reducers:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L11)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L11), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L112)
 
 ### Wire layouts and validation
 
@@ -25,6 +40,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>questListPackets — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L254)
+
+**Field operations in source order** — `w.U8(uint8(end - start))` → `w.U16(q.ID)` → `w.U16(left)` → `w.Bytes(q.counters[:])` → `w.U8(uint8(end - start))` → `w.U16(f.QuestID)` → `w.U8(f.Success)`.
 
 ```go
 func (s *Session) questListPackets() [][]byte {
@@ -64,6 +81,8 @@ func (s *Session) questListPackets() [][]byte {
 
 [Source definition](../../internal/proto/quest.go#L20)
 
+**Field operations in source order** — `r.U8()` → `r.U16()` → `r.U16()` → `r.U8()`.
+
 ```go
 func DecodeQuestList(p []byte) ([]ActiveQuest, error) {
 	r := NewReader(p)
@@ -93,9 +112,77 @@ type ActiveQuest struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>questMapStateChanged — internal/game/quest_map.go:13</summary>
+
+[Source branch](../../internal/game/quest_map.go#L13)
+
+```go
+case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.CharacterMapTeleport,
+		proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd,
+		proto.PartyRoster, proto.PartyJoined, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeaveAlt,
+		proto.RaidRoster, proto.RaidJoined, proto.RaidDisband, proto.RaidExpel:
+		return true
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:651</summary>
+
+[Source branch](../../internal/game/state.go#L651)
+
+```go
+case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
+		return s.applyQuestsPacket(p, ev)
+```
+
+</details>
+
+<details><summary>applyQuestsPacket — internal/game/state_quests_packets.go:11</summary>
+
+[Source branch](../../internal/game/state_quests_packets.go#L11)
+
+```go
+case proto.QuestList:
+		quests, err := proto.DecodeQuestList(p)
+		if err != nil {
+			return ev.packetError(err)
+		}
+		if s.Quests == nil {
+			s.Quests = make(map[uint16]proto.ActiveQuest)
+		}
+		for _, q := range quests {
+			s.Quests[q.ID] = q
+		}
+```
+
+</details>
+
+<details><summary>confirmedQuest — internal/app/quests.go:112</summary>
+
+[Source branch](../../internal/app/quests.go#L112)
+
+```go
+case proto.QuestList:
+		if quests, err := proto.DecodeQuestList(p); err == nil {
+			if a.questSnapshotAt == nil {
+				a.questSnapshotAt = make(map[uint16]time.Time)
+			}
+			at := time.Now()
+			for _, q := range quests {
+				a.questSnapshotAt[q.ID] = at
+			}
+		}
+```
+
+</details>
+
 ## Opcode 0902
 
 **`0x0902` — QuestStart**
+
+Requests quest acceptance and reports the start of the quest.
 
 Declarations: [packet.QuestStart](../../server/internal/packet/packet.go#L135), [proto.QuestStart](../../internal/proto/opcodes.go#L119).
 
@@ -103,7 +190,7 @@ Declarations: [packet.QuestStart](../../server/internal/packet/packet.go#L135), 
 
 **S→C serializers:** [startQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L446)
 
-**Client receive reducers:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L33)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L33), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L122)
 
 ### Wire layouts and validation
 
@@ -112,6 +199,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>startQuest — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L446)
+
+**Field operations in source order** — `w.U32(npcID)` → `w.U16(id)`.
 
 ```go
 func (s *Session) startQuest(q *questDef, id uint16, npcID uint32) {
@@ -204,6 +293,8 @@ func (s *Session) startQuest(q *questDef, id uint16, npcID uint32) {
 
 [Source definition](../../internal/proto/quest.go#L80)
 
+**Field operations in source order** — `w.U32(npc)` → `w.U16(id)`.
+
 ```go
 func QuestStartPacket(npc uint32, id uint16) []byte {
 	w := NewWriter(QuestStart)
@@ -219,6 +310,8 @@ func QuestStartPacket(npc uint32, id uint16) []byte {
 
 [Source definition](../../internal/proto/quest.go#L49)
 
+**Field operations in source order** — `r.U32()` → `r.U16()`.
+
 ```go
 func DecodeQuestStart(p []byte) (npc uint32, id uint16, err error) {
 	r := NewReader(p)
@@ -230,9 +323,143 @@ func DecodeQuestStart(p []byte) (npc uint32, id uint16, err error) {
 
 </details>
 
+<details><summary>handleQuestStart — server/internal/world/quests.go</summary>
+
+[Source definition](../../server/internal/world/quests.go#L403)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `packet.U16(p[6:])`.
+
+```go
+func (s *Session) handleQuestStart(p []byte) {
+	if len(p) < 8 || s.char == nil {
+		return
+	}
+	npcID, _ := packet.U32(p[2:])
+	id, _ := packet.U16(p[6:])
+	q := findQuestDef(id)
+	if q == nil || q.StartType > 4 {
+		return
+	}
+	if q.StartType <= 2 {
+		npc, ok := npcOnMap(s.char.MapID, npcID)
+		if !ok || !s.questNPCInReach(npc) {
+			return
+		}
+		if (q.StartType != 0 || q.StartNpcType != 0) && (npc.Type != q.StartNpcType || npc.TypeID != q.StartNpcID) {
+			return
+		}
+		if q.StartType == 0 && !s.questPrerequisites(q) {
+			return
+		}
+	} else if npcID != uint32(q.StartItemID) {
+		return
+	}
+	if q.StartType == 4 && (s.lastQuestItem.item != [2]uint8{q.StartItemType, q.StartItemID} || !time.Now().Before(s.lastQuestItem.deadline)) {
+		return
+	}
+	if s.findQuest(id) != nil || s.questFinished(id, false) || !s.questEnableStart(q) {
+		s.log.Printf("GX Server World quest %d refused (active, finished or requirements)", id)
+		return
+	}
+	if reason := s.questStartRestriction(q); reason != "" {
+		s.questFeedback(reason)
+		return
+	}
+	// The native acknowledgement carries an NPC only for types 1 and 2.
+	context := npcID
+	if q.StartType == 0 || q.StartType >= 3 {
+		context = 0
+	}
+	s.startQuest(q, id, context)
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:111</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L111)
+
+```go
+case packet.QuestStart, packet.QuestStartAlt:
+		s.handleQuestStart(p)
+```
+
+</details>
+
+<details><summary>questMapStateChanged — internal/game/quest_map.go:13</summary>
+
+[Source branch](../../internal/game/quest_map.go#L13)
+
+```go
+case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.CharacterMapTeleport,
+		proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd,
+		proto.PartyRoster, proto.PartyJoined, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeaveAlt,
+		proto.RaidRoster, proto.RaidJoined, proto.RaidDisband, proto.RaidExpel:
+		return true
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:651</summary>
+
+[Source branch](../../internal/game/state.go#L651)
+
+```go
+case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
+		return s.applyQuestsPacket(p, ev)
+```
+
+</details>
+
+<details><summary>applyQuestsPacket — internal/game/state_quests_packets.go:33</summary>
+
+[Source branch](../../internal/game/state_quests_packets.go#L33)
+
+```go
+case proto.QuestStart:
+		_, id, err := proto.DecodeQuestStart(p)
+		if err != nil {
+			return ev.packetError(err)
+		}
+		if s.Quests == nil {
+			s.Quests = make(map[uint16]proto.ActiveQuest)
+		}
+		s.Quests[id] = proto.ActiveQuest{ID: id}
+```
+
+</details>
+
+<details><summary>confirmedQuest — internal/app/quests.go:122</summary>
+
+[Source branch](../../internal/app/quests.go#L122)
+
+```go
+case proto.QuestStart:
+		_, id, err := proto.DecodeQuestStart(p)
+		if err == nil {
+			if a.questStartedAt == nil {
+				a.questStartedAt = make(map[uint16]time.Time)
+			}
+			a.questStartedAt[id] = time.Now()
+			delete(a.questSnapshotAt, id)
+			if a.msg.Get(219) != "" {
+				a.systemMessage(3, 219, nil)
+			} else {
+				a.questMessage(a.msg.Format(12382, map[string]string{"v": a.questName(id)}))
+			}
+		}
+```
+
+</details>
+
 ## Opcode 0903
 
 **`0x0903` — QuestEnd**
+
+Requests quest completion and returns the outcome.
 
 Declarations: [packet.QuestEnd](../../server/internal/packet/packet.go#L136), [proto.QuestEnd](../../internal/proto/opcodes.go#L120).
 
@@ -240,7 +467,7 @@ Declarations: [packet.QuestEnd](../../server/internal/packet/packet.go#L136), [p
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618), [awardQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L720)
 
-**Client receive reducers:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L60)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L60), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L150)
 
 ### Wire layouts and validation
 
@@ -249,6 +476,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>completeQuest — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L618)
+
+**Field operations in source order** — `w.U32(ctx)` → `w.U16(q.ID)` → `w.Bytes(make([]byte, 14))` → `w.U16(q.ID)`.
 
 ```go
 func (s *Session) completeQuest(q *activeQuest, ctx uint32, success, requested bool) {
@@ -318,6 +547,8 @@ func (s *Session) completeQuest(q *activeQuest, ctx uint32, success, requested b
 <details><summary>awardQuest — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L720)
+
+**Field operations in source order** — `w.U32(ctx)` → `w.U16(q.ID)` → `w.U8(1)` → `w.U8(variant)` → `w.U32(credited.base)` → `w.U32(res.Money)` → `w.Bytes([]byte{reward.Bag, reward.Slot, reward.Type, reward.TypeID})` → `w.Bytes(make([]byte, 4))`.
 
 ```go
 func (s *Session) awardQuest(q *activeQuest, variant uint8, ctx uint32) {
@@ -409,6 +640,8 @@ func (s *Session) awardQuest(q *activeQuest, variant uint8, ctx uint32) {
 
 [Source definition](../../internal/proto/quest.go#L86)
 
+**Field operations in source order** — `w.U32(npc)` → `w.U16(id)`.
+
 ```go
 func QuestEndPacket(npc uint32, id uint16) []byte {
 	w := NewWriter(QuestEnd)
@@ -423,6 +656,8 @@ func QuestEndPacket(npc uint32, id uint16) []byte {
 <details><summary>DecodeQuestEnd — internal/proto/quest.go</summary>
 
 [Source definition](../../internal/proto/quest.go#L62)
+
+**Field operations in source order** — `r.U32()` → `r.U16()` → `r.U8()` → `r.U8()` → `r.U32()` → `r.U32()` → `r.U8()`.
 
 ```go
 func DecodeQuestEnd(p []byte) (q QuestEndResult, err error) {
@@ -452,9 +687,173 @@ type QuestEndResult struct {
 
 </details>
 
+<details><summary>handleQuestEnd — server/internal/world/quests.go</summary>
+
+[Source definition](../../server/internal/world/quests.go#L590)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `packet.U16(p[6:])`.
+
+```go
+func (s *Session) handleQuestEnd(p []byte) {
+	if len(p) < 8 || s.char == nil {
+		return
+	}
+	npcID, _ := packet.U32(p[2:])
+	id, _ := packet.U16(p[6:])
+	q := s.findQuest(id)
+	if q == nil {
+		return
+	}
+	d := q.def
+	if d.EndType > 3 || (d.EndType == 0 && d.EndNpcType == 0) {
+		return
+	}
+	if d.EndNpcType != 0 || npcID != 0 {
+		if _, ok := s.npcMatches(npcID, d.EndNpcType, d.EndNpcID); !ok {
+			return
+		}
+	}
+	ctx := npcID
+	if d.EndType >= 2 {
+		ctx = 0
+	}
+	q.rewardNPC = npcID
+	s.completeQuest(q, ctx, true, true)
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:113</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L113)
+
+```go
+case packet.QuestEnd:
+		s.handleQuestEnd(p)
+```
+
+</details>
+
+<details><summary>questMapStateChanged — internal/game/quest_map.go:13</summary>
+
+[Source branch](../../internal/game/quest_map.go#L13)
+
+```go
+case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.CharacterMapTeleport,
+		proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd,
+		proto.PartyRoster, proto.PartyJoined, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeaveAlt,
+		proto.RaidRoster, proto.RaidJoined, proto.RaidDisband, proto.RaidExpel:
+		return true
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:651</summary>
+
+[Source branch](../../internal/game/state.go#L651)
+
+```go
+case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
+		return s.applyQuestsPacket(p, ev)
+```
+
+</details>
+
+<details><summary>applyQuestsPacket — internal/game/state_quests_packets.go:60</summary>
+
+[Source branch](../../internal/game/state_quests_packets.go#L60)
+
+```go
+case proto.QuestEnd:
+		result, err := proto.DecodeQuestEnd(p)
+		if err != nil {
+			return ev.packetError(err)
+		}
+		s.LastQuestEnd = result
+		delete(s.Quests, result.ID)
+		if s.QuestChoosing && s.QuestChoice == result.ID {
+			s.QuestChoosing = false
+		}
+```
+
+</details>
+
+<details><summary>confirmedQuest — internal/app/quests.go:150</summary>
+
+[Source branch](../../internal/app/quests.go#L150)
+
+```go
+case proto.QuestEnd:
+		result, err := proto.DecodeQuestEnd(p)
+		if err == nil {
+			if result.Success != 0 && a.wv != nil && a.assets != nil {
+				a.startSkillImpact(a.state.SelfID, "Effect/up.EFT", 1)
+				a.playSound("bgm_quest02.wav", a.wv.pos[0], a.wv.pos[2])
+			}
+			delete(a.questTracker.expanded, result.ID)
+			delete(a.questStartedAt, result.ID)
+			delete(a.questSnapshotAt, result.ID)
+			// A timed or automatic quest can end before the quest UI has ever
+			// loaded definitions. Its repeatability still determines whether
+			// Rapture records it as finished.
+			if !a.questDataLoaded && a.arc != nil {
+				_ = a.loadQuests()
+			}
+			if result.ID > 0 && int(result.ID) <= len(a.questDefs) {
+				if a.state.FinishedQuests == nil {
+					a.state.FinishedQuests = make(map[uint16]uint8)
+				}
+				if a.questDefs[result.ID-1].TickReceive == 0 {
+					a.state.FinishedQuests[result.ID] = result.Success
+				} else {
+					delete(a.state.FinishedQuests, result.ID)
+				}
+			}
+			dialogue := result.Success != 0 && a.shop.npcID != 0 && a.npcQuest.selected == result.ID && a.npcQuest.ending
+			if dialogue {
+				copy := result
+				a.npcQuest.result = &copy
+				if a.npcQuestUI != nil {
+					a.npcQuestUI.ResetDescriptionScroll()
+				}
+			}
+			status := "ended"
+			if result.Success != 0 {
+				status = "completed"
+			}
+			if a.msg.Get(243) != "" {
+				id := 244
+				if result.Success != 0 {
+					id = 243
+				}
+				a.systemMessage(3, id, nil)
+			} else {
+				a.questMessage(a.msg.Format(12316, map[string]string{"v": status, "v2": a.questName(result.ID)}))
+			}
+			if result.Success != 0 && !dialogue {
+				var def sdata.Quest
+				if result.ID > 0 && int(result.ID) <= len(a.questDefs) {
+					def = a.questDefs[result.ID-1]
+				}
+				a.questMessage(a.questResultText(def, &result))
+			} else if result.Success == 0 && result.ID > 0 && int(result.ID) <= len(a.questDefs) {
+				if text := questText(a.questDefs[result.ID-1].Descriptions[3]); text != "" {
+					a.questMessage(text)
+				}
+			}
+		}
+```
+
+</details>
+
 ## Opcode 0904
 
 **`0x0904` — QuestStartAlt**
+
+Accepts the alternate quest-start request form.
 
 Declarations: [packet.QuestStartAlt](../../server/internal/packet/packet.go#L137), [proto.QuestStartAlt](../../internal/proto/opcodes.go#L121).
 
@@ -462,13 +861,83 @@ Declarations: [packet.QuestStartAlt](../../server/internal/packet/packet.go#L137
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** no direct mapping found; inspect source before assuming support or direction.
+**Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
-The shape is decoded inline, delegated, or only declared. Use the linked adapter/reducer and the codec appendix below; there is no inferred fixed layout here.
+### Wire layouts and validation
+
+These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
+
+<details><summary>handleQuestStart — server/internal/world/quests.go</summary>
+
+[Source definition](../../server/internal/world/quests.go#L403)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `packet.U16(p[6:])`.
+
+```go
+func (s *Session) handleQuestStart(p []byte) {
+	if len(p) < 8 || s.char == nil {
+		return
+	}
+	npcID, _ := packet.U32(p[2:])
+	id, _ := packet.U16(p[6:])
+	q := findQuestDef(id)
+	if q == nil || q.StartType > 4 {
+		return
+	}
+	if q.StartType <= 2 {
+		npc, ok := npcOnMap(s.char.MapID, npcID)
+		if !ok || !s.questNPCInReach(npc) {
+			return
+		}
+		if (q.StartType != 0 || q.StartNpcType != 0) && (npc.Type != q.StartNpcType || npc.TypeID != q.StartNpcID) {
+			return
+		}
+		if q.StartType == 0 && !s.questPrerequisites(q) {
+			return
+		}
+	} else if npcID != uint32(q.StartItemID) {
+		return
+	}
+	if q.StartType == 4 && (s.lastQuestItem.item != [2]uint8{q.StartItemType, q.StartItemID} || !time.Now().Before(s.lastQuestItem.deadline)) {
+		return
+	}
+	if s.findQuest(id) != nil || s.questFinished(id, false) || !s.questEnableStart(q) {
+		s.log.Printf("GX Server World quest %d refused (active, finished or requirements)", id)
+		return
+	}
+	if reason := s.questStartRestriction(q); reason != "" {
+		s.questFeedback(reason)
+		return
+	}
+	// The native acknowledgement carries an NPC only for types 1 and 2.
+	context := npcID
+	if q.StartType == 0 || q.StartType >= 3 {
+		context = 0
+	}
+	s.startQuest(q, id, context)
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:111</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L111)
+
+```go
+case packet.QuestStart, packet.QuestStartAlt:
+		s.handleQuestStart(p)
+```
+
+</details>
 
 ## Opcode 0905
 
 **`0x0905` — QuestCounter**
+
+Sends progress counters for an active quest.
 
 Declarations: [packet.QuestCounter](../../server/internal/packet/packet.go#L138), [proto.QuestCounter](../../internal/proto/opcodes.go#L122).
 
@@ -476,7 +945,7 @@ Declarations: [packet.QuestCounter](../../server/internal/packet/packet.go#L138)
 
 **S→C serializers:** [bumpQuestCounter (server/internal/world/quests.go)](../../server/internal/world/quests.go#L832), [questKillCount (server/internal/world/quests.go)](../../server/internal/world/quests.go#L851)
 
-**Client receive reducers:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L42)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L42), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L140)
 
 ### Wire layouts and validation
 
@@ -485,6 +954,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>bumpQuestCounter — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L832)
+
+**Field operations in source order** — `w.U16(q.ID)` → `w.U8(uint8(slot))` → `w.U8(q.counters[slot])`.
 
 ```go
 func (s *Session) bumpQuestCounter(q *activeQuest, slot int) {
@@ -510,6 +981,8 @@ func (s *Session) bumpQuestCounter(q *activeQuest, slot int) {
 <details><summary>questKillCount — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L851)
+
+**Field operations in source order** — `w.U16(q.ID)` → `w.U8(uint8(slot))` → `w.U8(value)`.
 
 ```go
 func (s *Session) questKillCount(mobID uint16, count uint8) bool {
@@ -578,6 +1051,8 @@ func (s *Session) questKillCount(mobID uint16, count uint8) bool {
 
 [Source definition](../../internal/proto/quest.go#L55)
 
+**Field operations in source order** — `r.U16()` → `r.U8()` → `r.U8()`.
+
 ```go
 func DecodeQuestCounter(p []byte) (id uint16, slot, value uint8, err error) {
 	r := NewReader(p)
@@ -590,9 +1065,73 @@ func DecodeQuestCounter(p []byte) (id uint16, slot, value uint8, err error) {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>questMapStateChanged — internal/game/quest_map.go:13</summary>
+
+[Source branch](../../internal/game/quest_map.go#L13)
+
+```go
+case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.CharacterMapTeleport,
+		proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd,
+		proto.PartyRoster, proto.PartyJoined, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeaveAlt,
+		proto.RaidRoster, proto.RaidJoined, proto.RaidDisband, proto.RaidExpel:
+		return true
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:651</summary>
+
+[Source branch](../../internal/game/state.go#L651)
+
+```go
+case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
+		return s.applyQuestsPacket(p, ev)
+```
+
+</details>
+
+<details><summary>applyQuestsPacket — internal/game/state_quests_packets.go:42</summary>
+
+[Source branch](../../internal/game/state_quests_packets.go#L42)
+
+```go
+case proto.QuestCounter:
+		id, slot, value, err := proto.DecodeQuestCounter(p)
+		if err != nil {
+			return ev.packetError(err)
+		}
+		if slot >= 3 {
+			return ev.packetError(fmt.Errorf("invalid quest counter slot %d", slot))
+		}
+		if q, ok := s.Quests[id]; ok {
+			q.Counters[slot] = value
+			s.Quests[id] = q
+		}
+```
+
+</details>
+
+<details><summary>confirmedQuest — internal/app/quests.go:140</summary>
+
+[Source branch](../../internal/app/quests.go#L140)
+
+```go
+case proto.QuestCounter:
+		id, slot, _, err := proto.DecodeQuestCounter(p)
+		if err == nil {
+			a.confirmedQuestProgress(id, slot)
+		}
+```
+
+</details>
+
 ## Opcode 0906
 
 **`0x0906` — QuestFinishedList**
+
+Sends the completed quest history.
 
 Declarations: [packet.QuestFinishedList](../../server/internal/packet/packet.go#L142), [proto.QuestFinishedList](../../internal/proto/opcodes.go#L126).
 
@@ -600,7 +1139,7 @@ Declarations: [packet.QuestFinishedList](../../server/internal/packet/packet.go#
 
 **S→C serializers:** [questListPackets (server/internal/world/quests.go)](../../server/internal/world/quests.go#L254)
 
-**Client receive reducers:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L22)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L22)
 
 ### Wire layouts and validation
 
@@ -609,6 +1148,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>questListPackets — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L254)
+
+**Field operations in source order** — `w.U8(uint8(end - start))` → `w.U16(q.ID)` → `w.U16(left)` → `w.Bytes(q.counters[:])` → `w.U8(uint8(end - start))` → `w.U16(f.QuestID)` → `w.U8(f.Success)`.
 
 ```go
 func (s *Session) questListPackets() [][]byte {
@@ -648,6 +1189,8 @@ func (s *Session) questListPackets() [][]byte {
 
 [Source definition](../../internal/proto/quest.go#L37)
 
+**Field operations in source order** — `r.U8()` → `r.U16()` → `r.U8()`.
+
 ```go
 func DecodeFinishedQuests(p []byte) ([]FinishedQuest, error) {
 	r := NewReader(p)
@@ -672,9 +1215,58 @@ type FinishedQuest struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>questMapStateChanged — internal/game/quest_map.go:13</summary>
+
+[Source branch](../../internal/game/quest_map.go#L13)
+
+```go
+case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.CharacterMapTeleport,
+		proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd,
+		proto.PartyRoster, proto.PartyJoined, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeaveAlt,
+		proto.RaidRoster, proto.RaidJoined, proto.RaidDisband, proto.RaidExpel:
+		return true
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:651</summary>
+
+[Source branch](../../internal/game/state.go#L651)
+
+```go
+case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
+		return s.applyQuestsPacket(p, ev)
+```
+
+</details>
+
+<details><summary>applyQuestsPacket — internal/game/state_quests_packets.go:22</summary>
+
+[Source branch](../../internal/game/state_quests_packets.go#L22)
+
+```go
+case proto.QuestFinishedList:
+		quests, err := proto.DecodeFinishedQuests(p)
+		if err != nil {
+			return ev.packetError(err)
+		}
+		if s.FinishedQuests == nil {
+			s.FinishedQuests = make(map[uint16]uint8)
+		}
+		for _, q := range quests {
+			s.FinishedQuests[q.ID] = q.Success
+		}
+```
+
+</details>
+
 ## Opcode 0907
 
 **`0x0907` — QuestChoose**
+
+Requests selection of a quest reward option and handles the corresponding result.
 
 Declarations: [packet.QuestChoose](../../server/internal/packet/packet.go#L139), [proto.QuestChoose](../../internal/proto/opcodes.go#L123).
 
@@ -682,7 +1274,7 @@ Declarations: [packet.QuestChoose](../../server/internal/packet/packet.go#L139),
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618)
 
-**Client receive reducers:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L54)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L54), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L145)
 
 ### Wire layouts and validation
 
@@ -691,6 +1283,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>completeQuest — server/internal/world/quests.go</summary>
 
 [Source definition](../../server/internal/world/quests.go#L618)
+
+**Field operations in source order** — `w.U32(ctx)` → `w.U16(q.ID)` → `w.Bytes(make([]byte, 14))` → `w.U16(q.ID)`.
 
 ```go
 func (s *Session) completeQuest(q *activeQuest, ctx uint32, success, requested bool) {
@@ -761,6 +1355,8 @@ func (s *Session) completeQuest(q *activeQuest, ctx uint32, success, requested b
 
 [Source definition](../../internal/proto/quest.go#L92)
 
+**Field operations in source order** — `w.U16(id)` → `w.U8(choice)`.
+
 ```go
 func QuestChoosePacket(id uint16, choice uint8) []byte {
 	w := NewWriter(QuestChoose)
@@ -776,6 +1372,8 @@ func QuestChoosePacket(id uint16, choice uint8) []byte {
 
 [Source definition](../../internal/proto/quest.go#L75)
 
+**Field operations in source order** — `r.U16()`.
+
 ```go
 func DecodeQuestChoice(p []byte) (uint16, error) {
 	r := NewReader(p)
@@ -786,9 +1384,116 @@ func DecodeQuestChoice(p []byte) (uint16, error) {
 
 </details>
 
+<details><summary>handleQuestChoose — server/internal/world/quests.go</summary>
+
+[Source definition](../../server/internal/world/quests.go#L680)
+
+**Field operations in source order** — `packet.U16(p[2:])`.
+
+```go
+func (s *Session) handleQuestChoose(p []byte) {
+	if len(p) < 5 || s.char == nil {
+		return
+	}
+	id, _ := packet.U16(p[2:])
+	choice := p[4]
+	q := s.findQuest(id)
+	if q == nil || q.success == 0 || choice >= q.def.UserSelect || choice >= 3 {
+		return
+	}
+	if q.rewardNPC != 0 {
+		if _, ok := s.npcMatches(q.rewardNPC, q.def.EndNpcType, q.def.EndNpcID); !ok {
+			return
+		}
+	}
+	now := time.Now()
+	if q.expired(now) {
+		s.completeQuest(q, 0, false, true)
+		return
+	}
+	totals, ready := s.questObjectives(q)
+	if !ready || !s.questRewardEligible(q, q.def.Results[choice], totals, now) {
+		s.questFeedback("You do not meet the requirements for this reward.")
+		return
+	}
+	s.awardQuest(q, choice, 0)
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:115</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L115)
+
+```go
+case packet.QuestChoose:
+		s.handleQuestChoose(p)
+```
+
+</details>
+
+<details><summary>questMapStateChanged — internal/game/quest_map.go:13</summary>
+
+[Source branch](../../internal/game/quest_map.go#L13)
+
+```go
+case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.CharacterMapTeleport,
+		proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd,
+		proto.PartyRoster, proto.PartyJoined, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeaveAlt,
+		proto.RaidRoster, proto.RaidJoined, proto.RaidDisband, proto.RaidExpel:
+		return true
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:651</summary>
+
+[Source branch](../../internal/game/state.go#L651)
+
+```go
+case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
+		return s.applyQuestsPacket(p, ev)
+```
+
+</details>
+
+<details><summary>applyQuestsPacket — internal/game/state_quests_packets.go:54</summary>
+
+[Source branch](../../internal/game/state_quests_packets.go#L54)
+
+```go
+case proto.QuestChoose:
+		id, err := proto.DecodeQuestChoice(p)
+		if err != nil {
+			return ev.packetError(err)
+		}
+		s.QuestChoice, s.QuestChoosing = id, true
+```
+
+</details>
+
+<details><summary>confirmedQuest — internal/app/quests.go:145</summary>
+
+[Source branch](../../internal/app/quests.go#L145)
+
+```go
+case proto.QuestChoose:
+		id, err := proto.DecodeQuestChoice(p)
+		if err == nil {
+			a.questMessage(a.msg.Format(12315, map[string]string{"v": fmt.Sprint(id)}))
+		}
+```
+
+</details>
+
 ## Opcode 0908
 
 **`0x0908` — QuestAbandon**
+
+Requests abandonment of an active quest.
 
 Declarations: [packet.QuestAbandon](../../server/internal/packet/packet.go#L140), [proto.QuestAbandon](../../internal/proto/opcodes.go#L124).
 
@@ -796,7 +1501,7 @@ Declarations: [packet.QuestAbandon](../../server/internal/packet/packet.go#L140)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** no direct mapping found; inspect source before assuming support or direction.
+**Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
 ### Wire layouts and validation
 
@@ -806,8 +1511,43 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 [Source definition](../../internal/proto/quest.go#L98)
 
+**Field operations in source order** — `w.U16(id)`.
+
 ```go
 func QuestAbandonPacket(id uint16) []byte { w := NewWriter(QuestAbandon); w.U16(id); return w.Bytes() }
+```
+
+</details>
+
+<details><summary>handleQuestAbandon — server/internal/world/quests.go</summary>
+
+[Source definition](../../server/internal/world/quests.go#L709)
+
+**Field operations in source order** — `packet.U16(p[2:])`.
+
+```go
+func (s *Session) handleQuestAbandon(p []byte) {
+	if len(p) < 4 || s.char == nil {
+		return
+	}
+	id, _ := packet.U16(p[2:])
+	if q := s.findQuest(id); q != nil {
+		s.completeQuest(q, 0, false, true)
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:117</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L117)
+
+```go
+case packet.QuestAbandon:
+		s.handleQuestAbandon(p)
 ```
 
 </details>

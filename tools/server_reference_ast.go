@@ -19,24 +19,26 @@ import (
 )
 
 type Record struct {
-	Path      string   `json:"path"`
-	Package   string   `json:"package"`
-	Kind      string   `json:"kind"`
-	Name      string   `json:"name"`
-	Line      int      `json:"line"`
-	Doc       string   `json:"doc,omitempty"`
-	Source    string   `json:"source,omitempty"`
-	Signature string   `json:"signature,omitempty"`
-	Imports   []string `json:"imports,omitempty"`
-	Calls     []string `json:"calls,omitempty"`
-	Value     string   `json:"value,omitempty"`
-	Ops       []string `json:"ops,omitempty"`
+	Path       string         `json:"path"`
+	Package    string         `json:"package"`
+	Kind       string         `json:"kind"`
+	Name       string         `json:"name"`
+	Line       int            `json:"line"`
+	Doc        string         `json:"doc,omitempty"`
+	Source     string         `json:"source,omitempty"`
+	Signature  string         `json:"signature,omitempty"`
+	Imports    []string       `json:"imports,omitempty"`
+	Calls      []string       `json:"calls,omitempty"`
+	Value      string         `json:"value,omitempty"`
+	Ops        []string       `json:"ops,omitempty"`
+	Wire       []string       `json:"wire,omitempty"`
+	OpcodeArgs map[string]int `json:"opcodeArgs,omitempty"`
 }
 
 func main() {
 	fset := token.NewFileSet()
 	var records []Record
-	for _, root := range []string{"server/ai", "server/cmd", "server/internal", "internal/proto", "internal/game", "internal/session", "internal/authwire", "internal/transport", "internal/itemstack", "internal/netx", "internal/textwire"} {
+	for _, root := range []string{"server/ai", "server/cmd", "server/internal", "internal/proto", "internal/game", "internal/app", "internal/session", "internal/authwire", "internal/transport", "internal/itemstack", "internal/netx", "internal/textwire"} {
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -154,6 +156,53 @@ func main() {
 					if n.Doc != nil {
 						r.Doc = n.Doc.Text()
 					}
+					argIndex := 0
+					for _, field := range n.Type.Params.List {
+						typ := nodeText(field.Type)
+						for _, name := range field.Names {
+							if typ == "Opcode" || strings.HasSuffix(typ, ".Opcode") {
+								if r.OpcodeArgs == nil {
+									r.OpcodeArgs = make(map[string]int)
+								}
+								r.OpcodeArgs[name.Name] = argIndex
+							}
+							argIndex++
+						}
+					}
+					// A serializer can choose the opcode before constructing its writer.
+					// Follow assignments to the same local variable, including switch arms.
+					localValues := make(map[*ast.Object][]ast.Expr)
+					addLocalValues := func(lhs, rhs []ast.Expr) {
+						if len(lhs) != len(rhs) {
+							return
+						}
+						for i, expr := range lhs {
+							if id, ok := expr.(*ast.Ident); ok && id.Obj != nil {
+								localValues[id.Obj] = append(localValues[id.Obj], rhs[i])
+							}
+						}
+					}
+					ast.Inspect(n.Body, func(v ast.Node) bool {
+						switch st := v.(type) {
+						case *ast.AssignStmt:
+							addLocalValues(st.Lhs, st.Rhs)
+						case *ast.ValueSpec:
+							lhs := make([]ast.Expr, len(st.Names))
+							for i, name := range st.Names {
+								lhs[i] = name
+							}
+							addLocalValues(lhs, st.Values)
+						}
+						return true
+					})
+					addOpcode := func(expr ast.Expr) {
+						r.Ops = append(r.Ops, qualify(expr))
+						if id, ok := expr.(*ast.Ident); ok {
+							for _, value := range localValues[id.Obj] {
+								r.Ops = append(r.Ops, qualify(value))
+							}
+						}
+					}
 					ast.Inspect(n.Body, func(v ast.Node) bool {
 						if c, ok := v.(*ast.CallExpr); ok {
 							ref := qualify(c.Fun)
@@ -164,20 +213,64 @@ func main() {
 							}
 							records = append(records, call)
 							if sel, ok := c.Fun.(*ast.SelectorExpr); ok {
+								switch sel.Sel.Name {
+								case "U8", "U16", "U32", "U64", "I32", "F32", "Bool", "Count", "Fixed", "FixedString", "Text", "Raw":
+									r.Wire = append(r.Wire, nodeText(c))
+								case "Bytes", "Uint16", "Uint32", "Uint64":
+									if len(c.Args) > 0 {
+										r.Wire = append(r.Wire, nodeText(c))
+									}
+								}
 								if (sel.Sel.Name == "New" || sel.Sel.Name == "NewWriter") && len(c.Args) > 0 {
 									if strings.Contains(ref, "/packet.New") || strings.Contains(ref, "/proto.NewWriter") {
-										r.Ops = append(r.Ops, qualify(c.Args[0]))
+										addOpcode(c.Args[0])
 									}
 								}
 							}
 							if id, ok := c.Fun.(*ast.Ident); ok && id.Name == "NewWriter" && filepath.Dir(path) == "internal/proto" && len(c.Args) > 0 {
-								r.Ops = append(r.Ops, qualify(c.Args[0]))
+								addOpcode(c.Args[0])
 							}
 						}
 						return true
 					})
 					records = append(records, r)
 					ast.Inspect(n.Body, func(v ast.Node) bool {
+						// Presentation handlers often recognize packets before the state reducer.
+						if branch, ok := v.(*ast.IfStmt); ok && strings.HasPrefix(path, "internal/app/") {
+							cr := Record{Path: base.Path, Package: base.Package, Kind: "guard",
+								Name: n.Name.Name, Line: fset.Position(branch.Pos()).Line,
+								Source: "if " + nodeText(branch.Cond) + " " + nodeText(branch.Body), Signature: "opcode"}
+							ast.Inspect(branch.Cond, func(v ast.Node) bool {
+								cmp, ok := v.(*ast.BinaryExpr)
+								if !ok || cmp.Op != token.EQL {
+									return true
+								}
+								switch lhs := cmp.X.(type) {
+								case *ast.Ident:
+									if lhs.Name == "op" || lhs.Name == "opcode" {
+										cr.Ops = append(cr.Ops, qualify(cmp.Y))
+									}
+								case *ast.SelectorExpr:
+									if lhs.Sel.Name == "Op" {
+										cr.Ops = append(cr.Ops, qualify(cmp.Y))
+									}
+								case *ast.CallExpr:
+									if strings.HasSuffix(qualify(lhs.Fun), "/proto.Op") {
+										cr.Ops = append(cr.Ops, qualify(cmp.Y))
+									}
+								}
+								return true
+							})
+							if len(cr.Ops) > 0 {
+								ast.Inspect(branch.Body, func(v ast.Node) bool {
+									if call, ok := v.(*ast.CallExpr); ok {
+										cr.Calls = append(cr.Calls, qualify(call.Fun))
+									}
+									return true
+								})
+								records = append(records, cr)
+							}
+						}
 						sw, ok := v.(*ast.SwitchStmt)
 						if !ok {
 							return true

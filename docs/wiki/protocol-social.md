@@ -2,13 +2,57 @@
 
 > Generated from Go source by `tools/generate_server_reference.py`; do not edit by hand.
 
-[All opcodes](server-opcodes.md) · [Wire conventions](server-protocol.md) · [Server architecture](server-architecture.md)
+[Game packets](game-packets.md) · [All opcodes](server-opcodes.md) · [Wire conventions](server-protocol.md) · [Server architecture](server-architecture.md)
 
 Client codecs operate on opcode + body; server packet.Writer emits length + opcode + body. Excerpts preserve the respective construction API. Go wire methods specify widths, not host struct alignment. `Count` is special: see the stack-width compatibility rules. Loops, conditions, helper calls and fixed string sizes are significant; do not flatten them into a single fixed-size struct.
+
+## On this page
+
+| Opcode | Source name |
+|---|---|
+| [`0x2101`](#opcode-2101) | RelicList |
+| [`0x2102`](#opcode-2102) | RelicOwner |
+| [`0x2103`](#opcode-2103) | RelicNotice |
+| [`0x2104`](#opcode-2104) | PortalNotice |
+| [`0x2201`](#opcode-2201) | FriendList |
+| [`0x2202`](#opcode-2202) | FriendInvite |
+| [`0x2203`](#opcode-2203) | FriendAnswer |
+| [`0x2204`](#opcode-2204) | FriendAdded |
+| [`0x2205`](#opcode-2205) | FriendDelete |
+| [`0x2206`](#opcode-2206) | FriendMemo |
+| [`0x2207`](#opcode-2207) | FriendPresence |
+| [`0x2208`](#opcode-2208) | BlockList |
+| [`0x2209`](#opcode-2209) | BlockAdd |
+| [`0x220A`](#opcode-220a) | BlockDelete |
+| [`0x220B`](#opcode-220b) | BlockMemo |
+| [`0x220C`](#opcode-220c) | PartySearchRequest |
+| [`0x220D`](#opcode-220d) | PartySearchList |
+| [`0x220E`](#opcode-220e) | SocialError |
+| [`0x2401`](#opcode-2401) | DuelRequest |
+| [`0x2402`](#opcode-2402) | DuelAnswer |
+| [`0x2403`](#opcode-2403) | DuelCountdown |
+| [`0x2404`](#opcode-2404) | DuelStart |
+| [`0x2405`](#opcode-2405) | DuelResult |
+| [`0x2406`](#opcode-2406) | DuelEnd |
+| [`0x2407`](#opcode-2407) | DuelWindow |
+| [`0x2408`](#opcode-2408) | DuelWindowEnd |
+| [`0x2409`](#opcode-2409) | DuelReady |
+| [`0x240A`](#opcode-240a) | DuelAdd |
+| [`0x240B`](#opcode-240b) | DuelRemove |
+| [`0x240C`](#opcode-240c) | DuelMoney |
+| [`0x240D`](#opcode-240d) | DuelAddOther |
+| [`0x2501`](#opcode-2501) | GuildDuelRequest |
+| [`0x2502`](#opcode-2502) | GuildDuelAnswer |
+| [`0x2503`](#opcode-2503) | GuildDuelCountdown |
+| [`0x2504`](#opcode-2504) | GuildDuelStart |
+| [`0x2505`](#opcode-2505) | GuildDuelResult |
+| [`0x2506`](#opcode-2506) | GuildDuelLeave |
 
 ## Opcode 2101
 
 **`0x2101` — RelicList**
+
+Sends the relic roster and ownership state.
 
 Declarations: [proto.RelicList](../../internal/proto/relic.go#L13).
 
@@ -18,7 +62,7 @@ Source notes: EP5.4 SHA256 8e5ef14a...bb3263 readers 0x594d20/0x594d80/0x594dd0 
 
 **S→C serializers:** [relicListFor (server/internal/world/relics.go)](../../server/internal/world/relics.go#L551)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L384)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L384)
 
 ### Wire layouts and validation
 
@@ -27,6 +71,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>relicListFor — server/internal/world/relics.go</summary>
 
 [Source definition](../../server/internal/world/relics.go#L551)
+
+**Field operations in source order** — `w.U8(uint8(n))` → `w.U32(r.id)` → `w.U8(r.owner)` → `w.F32(r.x)` → `w.F32(r.z)`.
 
 ```go
 func relicListFor(mapID uint16) [][]byte {
@@ -71,6 +117,8 @@ func relicListFor(mapID uint16) [][]byte {
 
 [Source definition](../../internal/proto/relic.go#L25)
 
+**Field operations in source order** — `r.U8()` → `r.U32()` → `r.U8()` → `r.F32()` → `r.F32()`.
+
 ```go
 func DecodeRelicList(p []byte) ([]Relic, error) {
 	r := NewReader(p)
@@ -108,9 +156,28 @@ type Relic struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>Apply — internal/game/state.go:384</summary>
+
+[Source branch](../../internal/game/state.go#L384)
+
+```go
+case proto.RelicList:
+		list, err := proto.DecodeRelicList(p)
+		if err != nil {
+			return fail(err)
+		}
+		s.Relics = list
+```
+
+</details>
+
 ## Opcode 2102
 
 **`0x2102` — RelicOwner**
+
+Updates an individual relic's faction ownership.
 
 Declarations: [proto.RelicOwner](../../internal/proto/relic.go#L14).
 
@@ -120,7 +187,7 @@ Source notes: EP5.4 SHA256 8e5ef14a...bb3263 readers 0x594d20/0x594d80/0x594dd0 
 
 **S→C serializers:** [buildRelicOwner (server/internal/world/relics.go)](../../server/internal/world/relics.go#L77)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L390)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L390)
 
 ### Wire layouts and validation
 
@@ -129,6 +196,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildRelicOwner — server/internal/world/relics.go</summary>
 
 [Source definition](../../server/internal/world/relics.go#L77)
+
+**Field operations in source order** — `w.U32(id)` → `w.U8(owner)`.
 
 ```go
 func buildRelicOwner(id uint32, owner uint8) []byte {
@@ -144,6 +213,8 @@ func buildRelicOwner(id uint32, owner uint8) []byte {
 <details><summary>DecodeRelicOwner — internal/proto/relic.go</summary>
 
 [Source definition](../../internal/proto/relic.go#L55)
+
+**Field operations in source order** — `r.U32()` → `r.U8()`.
 
 ```go
 func DecodeRelicOwner(p []byte) (RelicOwnerChange, error) {
@@ -168,9 +239,33 @@ type RelicOwnerChange struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>Apply — internal/game/state.go:390</summary>
+
+[Source branch](../../internal/game/state.go#L390)
+
+```go
+case proto.RelicOwner:
+		v, err := proto.DecodeRelicOwner(p)
+		if err != nil {
+			return fail(err)
+		}
+		// Native 0x564f20 updates only an ID announced in the snapshot.
+		for i := range s.Relics {
+			if s.Relics[i].ID == v.ID {
+				s.Relics[i].Owner = v.Owner
+			}
+		}
+```
+
+</details>
+
 ## Opcode 2103
 
 **`0x2103` — RelicNotice**
+
+Announces a relic event.
 
 Declarations: [proto.RelicNotice](../../internal/proto/relic.go#L15).
 
@@ -180,7 +275,7 @@ Source notes: EP5.4 SHA256 8e5ef14a...bb3263 readers 0x594d20/0x594d80/0x594dd0 
 
 **S→C serializers:** [buildRelicNotice (server/internal/world/relics.go)](../../server/internal/world/relics.go#L83)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L414)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L414), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L148)
 
 ### Wire layouts and validation
 
@@ -189,6 +284,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>buildRelicNotice — server/internal/world/relics.go</summary>
 
 [Source definition](../../server/internal/world/relics.go#L83)
+
+**Field operations in source order** — `w.U16(mob)` → `w.U8(old)` → `w.U8(next)`.
 
 ```go
 func buildRelicNotice(mob uint16, old, next uint8) []byte {
@@ -205,6 +302,8 @@ func buildRelicNotice(mob uint16, old, next uint8) []byte {
 <details><summary>DecodeRelicNotice — internal/proto/relic.go</summary>
 
 [Source definition](../../internal/proto/relic.go#L72)
+
+**Field operations in source order** — `r.U16()` → `r.U8()` → `r.U8()`.
 
 ```go
 func DecodeRelicNotice(p []byte) (RelicDestroyed, error) {
@@ -229,9 +328,45 @@ type RelicDestroyed struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>Apply — internal/game/state.go:414</summary>
+
+[Source branch](../../internal/game/state.go#L414)
+
+```go
+case proto.RelicNotice:
+		v, err := proto.DecodeRelicNotice(p)
+		if err != nil {
+			return fail(err)
+		}
+		s.LastRelicNotice = v
+```
+
+</details>
+
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:148</summary>
+
+[Source branch](../../internal/app/system_chat.go#L148)
+
+```go
+case proto.RelicNotice:
+		v := s.LastRelicNotice
+		if id, ok := relicNoticeMessage(v.OldOwner, v.NewOwner, s.Faction.Faction); ok && a.assets != nil {
+			if d, err := a.assets.MonsterDefinition(v.MobID); err == nil {
+				style := relicNoticeStyle(s.MapID)
+				a.systemMessage(style, id, map[string]string{"p": d.Name})
+			}
+		}
+```
+
+</details>
+
 ## Opcode 2104
 
 **`0x2104` — PortalNotice**
+
+Updates portal availability or the corresponding portal notice.
 
 Declarations: [proto.PortalNotice](../../internal/proto/relic.go#L16).
 
@@ -241,7 +376,7 @@ Source notes: EP5.4 SHA256 8e5ef14a...bb3263 readers 0x594d20/0x594d80/0x594dd0 
 
 **S→C serializers:** [changeRelicPortal (server/internal/world/relic_portals.go)](../../server/internal/world/relic_portals.go#L87)
 
-**Client receive reducers:** [Apply (internal/game/state.go)](../../internal/game/state.go#L401)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L401), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L129)
 
 ### Wire layouts and validation
 
@@ -250,6 +385,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>changeRelicPortal — server/internal/world/relic_portals.go</summary>
 
 [Source definition](../../server/internal/world/relic_portals.go#L87)
+
+**Field operations in source order** — `w.U16(uint16(p.portalID))` → `w.U8(portalMarker(old))` → `w.U8(portalMarker(country))`.
 
 ```go
 func changeRelicPortal(p *relicPortal, open [2]bool, out *[]eventPublication, log logPrinter) bool {
@@ -291,6 +428,8 @@ func changeRelicPortal(p *relicPortal, open [2]bool, out *[]eventPublication, lo
 
 [Source definition](../../internal/proto/relic.go#L91)
 
+**Field operations in source order** — `r.U16()` → `r.U8()` → `r.U8()`.
+
 ```go
 func DecodePortalNotice(p []byte) (PortalOwnerNotice, error) {
 	r := NewReader(p)
@@ -314,25 +453,103 @@ type PortalOwnerNotice struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>Apply — internal/game/state.go:401</summary>
+
+[Source branch](../../internal/game/state.go#L401)
+
+```go
+case proto.PortalNotice:
+		v, err := proto.DecodePortalNotice(p)
+		if err != nil {
+			return fail(err)
+		}
+		s.LastPortalNotice = v
+```
+
+</details>
+
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:129</summary>
+
+[Source branch](../../internal/app/system_chat.go#L129)
+
+```go
+case proto.PortalNotice:
+		v := s.LastPortalNotice
+		if v.PortalID == 1060 || v.PortalID == 1061 {
+			id := 0
+			if v.NewOwner == 101 {
+				id = 5514
+			} else if v.NewOwner == 102 {
+				id = 5515
+			}
+			if id != 0 {
+				a.systemMessage(8, id, nil)
+			}
+		}
+```
+
+</details>
+
 ## Opcode 2201
 
 **`0x2201` — FriendList**
+
+Populates the client's friend list.
 
 Declarations: [proto.FriendList](../../internal/proto/social.go#L6).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [buildSocialList (server/internal/world/social.go)](../../server/internal/world/social.go#L24)
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L19), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L19), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>buildSocialList — server/internal/world/social.go</summary>
+
+[Source definition](../../server/internal/world/social.go#L24)
+
+**Field operations in source order** — `w.U8(uint8(min(len(rows), 50)))` → `w.U32(r.ID)` → `w.U8(r.Class)` → `w.U8(online)` → `w.FixedString(r.Name, 21)` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
+
+```go
+func buildSocialList(rows []db.SocialContact, blocked bool) []byte {
+	op := packet.Opcode(0x2201)
+	if blocked {
+		op = 0x2208
+	}
+	w := packet.New(op)
+	w.U8(uint8(min(len(rows), 50)))
+	for _, r := range rows[:min(len(rows), 50)] {
+		w.U32(r.ID)
+		if !blocked {
+			w.U8(r.Class)
+			online := uint8(0)
+			if FindPlayerByID(r.ID) != nil {
+				online = 1
+			}
+			w.U8(online)
+		}
+		w.FixedString(r.Name, 21)
+		memo := truncateSocialMemo(r.Memo)
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+	}
+	return w.MustFinish()
+}
+```
+
+</details>
+
 <details><summary>DecodeSocialList — internal/proto/social.go</summary>
 
 [Source definition](../../internal/proto/social.go#L34)
+
+**Field operations in source order** — `r.U8()` → `r.U32()` → `r.U8()` → `r.U8()` → `r.Fixed(21)` → `r.Text()`.
 
 ```go
 func DecodeSocialList(p []byte) ([]SocialContact, error) {
@@ -380,6 +597,8 @@ type SocialContact struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -391,9 +610,49 @@ func Op(payload []byte) Opcode {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applySocial — internal/game/social.go:19</summary>
+
+[Source branch](../../internal/game/social.go#L19)
+
+```go
+case proto.FriendList, proto.BlockList:
+		rows, err := proto.DecodeSocialList(p)
+		if err != nil {
+			return err
+		}
+		list := map[uint32]proto.SocialContact{}
+		for _, r := range rows {
+			list[r.ID] = r
+		}
+		if proto.Op(p) == proto.FriendList {
+			v.Friends = list
+		} else {
+			v.Blocked = list
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
 ## Opcode 2202
 
 **`0x2202` — FriendInvite**
+
+Sends a friend invitation and presents it to the recipient.
 
 Declarations: [proto.FriendInvite](../../internal/proto/social.go#L7).
 
@@ -401,7 +660,7 @@ Declarations: [proto.FriendInvite](../../internal/proto/social.go#L7).
 
 **S→C serializers:** [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L90)
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L39), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L39), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L71)
 
 ### Wire layouts and validation
 
@@ -410,6 +669,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>handleSocial — server/internal/world/social.go</summary>
 
 [Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
 
 ```go
 func (s *Session) handleSocial(op packet.Opcode, p []byte) {
@@ -562,6 +823,8 @@ func (s *Session) handleSocial(op packet.Opcode, p []byte) {
 
 [Source definition](../../internal/proto/rw.go#L28)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func NewReader(payload []byte) *Reader {
 	r := &Reader{b: payload, off: 2}
@@ -586,9 +849,98 @@ type Reader struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:113</summary>
+
+[Source branch](../../server/internal/world/social.go#L113)
+
+```go
+case 0x2202:
+		target := FindPlayerByName(name())
+		if target == nil || target.CharacterID == s.char.ID || target.Faction() != s.faction || target.MapID() != s.char.MapID || db.SocialBlocked(target.CharacterID, s.char.ID) {
+			result(0x2203, 2)
+			return
+		}
+		socialState.Lock()
+		previous, busy := socialState.invites[target.CharacterID]
+		busy = busy && time.Now().Before(previous.until)
+		if !busy {
+			socialState.invites[target.CharacterID] = socialInvite{s.char.ID, time.Now().Add(30 * time.Second)}
+		}
+		socialState.Unlock()
+		if busy {
+			result(0x2203, 0)
+			return
+		}
+		w := packet.New(0x2202)
+		w.FixedString(s.char.Name, 21)
+		if err := target.Send(w.MustFinish(), "friend invitation"); err != nil {
+			s.log.Printf("friend invite: %v", err)
+		}
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:39</summary>
+
+[Source branch](../../internal/game/social.go#L39)
+
+```go
+case proto.FriendInvite:
+		r := proto.NewReader(p)
+		name := r.Fixed(21)
+		if err := r.Err(); err != nil {
+			return err
+		}
+		v.Invitation = name
+		v.InviteSerial++
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:71</summary>
+
+[Source branch](../../internal/app/social.go#L71)
+
+```go
+if op == proto.FriendInvite && a.socialInviteUI != nil {
+		a.social.inviteSerial = a.state.Social.InviteSerial
+		a.socialInviteUI.Open(a.msg.Format(12319, map[string]string{"v": a.state.Social.Invitation}), true)
+	}
+```
+
+</details>
+
 ## Opcode 2203
 
 **`0x2203` — FriendAnswer**
+
+Answers a friend invitation and reports the result.
 
 Declarations: [proto.FriendAnswer](../../internal/proto/social.go#L8).
 
@@ -596,7 +948,7 @@ Declarations: [proto.FriendAnswer](../../internal/proto/social.go#L8).
 
 **S→C serializers:** [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L90)
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L47), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L47), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L75), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
@@ -605,6 +957,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>handleSocial — server/internal/world/social.go</summary>
 
 [Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
 
 ```go
 func (s *Session) handleSocial(op packet.Opcode, p []byte) {
@@ -757,6 +1111,8 @@ func (s *Session) handleSocial(op packet.Opcode, p []byte) {
 
 [Source definition](../../internal/proto/social.go#L86)
 
+**Field operations in source order** — `w.U8(1)` → `w.U8(0)`.
+
 ```go
 func FriendAnswerPacket(accept bool) []byte {
 	w := NewWriter(FriendAnswer)
@@ -775,6 +1131,8 @@ func FriendAnswerPacket(accept bool) []byte {
 
 [Source definition](../../internal/proto/rw.go#L28)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func NewReader(payload []byte) *Reader {
 	r := &Reader{b: payload, off: 2}
@@ -795,6 +1153,121 @@ type Reader struct {
 	off  int
 	err  error
 }
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:135</summary>
+
+[Source branch](../../server/internal/world/social.go#L135)
+
+```go
+case 0x2203:
+		if len(p) < 3 {
+			return
+		}
+		socialState.Lock()
+		invite, ok := socialState.invites[s.char.ID]
+		delete(socialState.invites, s.char.ID)
+		socialState.Unlock()
+		if !ok || time.Now().After(invite.until) {
+			return
+		}
+		sender := FindPlayerByID(invite.from)
+		if sender == nil {
+			return
+		}
+		code := uint8(0)
+		if p[2] == 1 && sender.Faction() == s.faction && !db.SocialBlocked(s.char.ID, sender.CharacterID) {
+			if err := db.AddFriends(sender.Snapshot(), *s.char); err != nil {
+				s.log.Printf("add friends: %v", err)
+			} else {
+				code = 1
+			}
+		}
+		result(0x2203, code)
+		w := packet.New(0x2203)
+		w.U8(code)
+		if err := sender.Send(w.MustFinish(), "friend invitation result"); err != nil {
+			s.log.Printf("friend result: %v", err)
+		}
+		s.sendSocial()
+		if code == 1 {
+			if sender.owner != nil {
+				sender.owner.socialRefresh.Store(true)
+			}
+			if friends, err := db.SocialContacts(sender.CharacterID, false); err == nil {
+				if err = sender.Send(buildSocialList(friends, false), "friend list"); err != nil {
+					s.log.Printf("friend list send: %v", err)
+				}
+			}
+		}
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:47</summary>
+
+[Source branch](../../internal/game/social.go#L47)
+
+```go
+case proto.FriendAnswer, proto.SocialError, proto.PartySearchRequest:
+		r := proto.NewReader(p)
+		result := r.U8()
+		if err := r.Err(); err != nil {
+			return err
+		}
+		v.Result = result
+		v.ResultSerial++
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:75</summary>
+
+[Source branch](../../internal/app/social.go#L75)
+
+```go
+if op == proto.FriendAnswer && a.state.Social.Result <= 2 {
+		a.systemMessage(7, 399+int(a.state.Social.Result), nil)
+	}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
 ```
 
 </details>
@@ -803,13 +1276,15 @@ type Reader struct {
 
 **`0x2204` — FriendAdded**
 
+Adds a relationship entry to the client's friend list.
+
 Declarations: [proto.FriendAdded](../../internal/proto/social.go#L9).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L66), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L66), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
 
 ### Wire layouts and validation
 
@@ -818,6 +1293,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -847,6 +1324,8 @@ type Reader struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -854,6 +1333,52 @@ func Op(payload []byte) Opcode {
 	}
 	return Opcode(itemstack.Base(binary.LittleEndian.Uint16(payload)))
 }
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>applySocial — internal/game/social.go:66</summary>
+
+[Source branch](../../internal/game/social.go#L66)
+
+```go
+case proto.BlockAdd, proto.FriendAdded:
+		r := proto.NewReader(p)
+		row := proto.SocialContact{ID: r.U32()}
+		if proto.Op(p) == proto.FriendAdded {
+			row.Class = r.U8()
+			row.Online = true
+		}
+		row.Name = r.Fixed(21)
+		if err := r.Err(); err != nil {
+			return err
+		}
+		if proto.Op(p) == proto.FriendAdded {
+			if v.Friends == nil {
+				v.Friends = map[uint32]proto.SocialContact{}
+			}
+			v.Friends[row.ID] = row
+		} else {
+			if v.Blocked == nil {
+				v.Blocked = map[uint32]proto.SocialContact{}
+			}
+			v.Blocked[row.ID] = row
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
 ```
 
 </details>
@@ -862,13 +1387,15 @@ func Op(payload []byte) Opcode {
 
 **`0x2205` — FriendDelete**
 
+Requests removal of a friend and handles the resulting list update.
+
 Declarations: [proto.FriendDelete](../../internal/proto/social.go#L10).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L38), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L175)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L55), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L55), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
@@ -877,6 +1404,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -906,6 +1435,8 @@ type Reader struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -913,6 +1444,238 @@ func Op(payload []byte) Opcode {
 	}
 	return Opcode(itemstack.Base(binary.LittleEndian.Uint16(payload)))
 }
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go</summary>
+
+[Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
+
+```go
+func (s *Session) handleSocial(op packet.Opcode, p []byte) {
+	if s.char == nil {
+		return
+	}
+	result := func(op packet.Opcode, code uint8) {
+		w := packet.New(op)
+		w.U8(code)
+		s.send(w.MustFinish(), "social result")
+	}
+	id := func() uint32 {
+		if len(p) < 6 {
+			return 0
+		}
+		v, _ := packet.U32(p[2:])
+		return v
+	}
+	name := func() string {
+		if len(p) < 23 {
+			return ""
+		}
+		return strings.TrimSpace(strings.TrimRight(string(p[2:23]), "\x00"))
+	}
+	switch op {
+	case 0x2202:
+		target := FindPlayerByName(name())
+		if target == nil || target.CharacterID == s.char.ID || target.Faction() != s.faction || target.MapID() != s.char.MapID || db.SocialBlocked(target.CharacterID, s.char.ID) {
+			result(0x2203, 2)
+			return
+		}
+		socialState.Lock()
+		previous, busy := socialState.invites[target.CharacterID]
+		busy = busy && time.Now().Before(previous.until)
+		if !busy {
+			socialState.invites[target.CharacterID] = socialInvite{s.char.ID, time.Now().Add(30 * time.Second)}
+		}
+		socialState.Unlock()
+		if busy {
+			result(0x2203, 0)
+			return
+		}
+		w := packet.New(0x2202)
+		w.FixedString(s.char.Name, 21)
+		if err := target.Send(w.MustFinish(), "friend invitation"); err != nil {
+			s.log.Printf("friend invite: %v", err)
+		}
+	case 0x2203:
+		if len(p) < 3 {
+			return
+		}
+		socialState.Lock()
+		invite, ok := socialState.invites[s.char.ID]
+		delete(socialState.invites, s.char.ID)
+		socialState.Unlock()
+		if !ok || time.Now().After(invite.until) {
+			return
+		}
+		sender := FindPlayerByID(invite.from)
+		if sender == nil {
+			return
+		}
+		code := uint8(0)
+		if p[2] == 1 && sender.Faction() == s.faction && !db.SocialBlocked(s.char.ID, sender.CharacterID) {
+			if err := db.AddFriends(sender.Snapshot(), *s.char); err != nil {
+				s.log.Printf("add friends: %v", err)
+			} else {
+				code = 1
+			}
+		}
+		result(0x2203, code)
+		w := packet.New(0x2203)
+		w.U8(code)
+		if err := sender.Send(w.MustFinish(), "friend invitation result"); err != nil {
+			s.log.Printf("friend result: %v", err)
+		}
+		s.sendSocial()
+		if code == 1 {
+			if sender.owner != nil {
+				sender.owner.socialRefresh.Store(true)
+			}
+			if friends, err := db.SocialContacts(sender.CharacterID, false); err == nil {
+				if err = sender.Send(buildSocialList(friends, false), "friend list"); err != nil {
+					s.log.Printf("friend list send: %v", err)
+				}
+			}
+		}
+	case 0x2205, 0x220a:
+		target := id()
+		if target == 0 {
+			return
+		}
+		if err := db.RemoveSocial(s.char.ID, target, op == 0x220a); err != nil {
+			s.log.Printf("remove social: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(target)
+		s.send(w.MustFinish(), "social removal")
+		s.sendSocial()
+	case 0x2209:
+		target, err := db.SocialCharacter(name())
+		if err != nil || target.ID == s.char.ID {
+			result(0x220e, 0)
+			return
+		}
+		if err = db.AddSocial(s.char.ID, target, true); err != nil {
+			s.log.Printf("block: %v", err)
+			result(0x220e, 0)
+			return
+		}
+		w := packet.New(0x2209)
+		w.U32(target.ID)
+		w.FixedString(target.Name, 21)
+		s.send(w.MustFinish(), "block added")
+		result(0x220e, 1)
+		s.sendSocial()
+	case 0x2206, 0x220b:
+		if len(p) < 7 {
+			return
+		}
+		n := int(p[6])
+		if n < 1 || n > 51 || len(p) != 7+n {
+			return
+		}
+		memo := strings.TrimRight(string(p[7:]), "\x00")
+		if err := db.SocialMemo(s.char.ID, id(), memo, op == 0x220b); err != nil {
+			s.log.Printf("social memo: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(id())
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+		s.send(w.MustFinish(), "social memo")
+		s.sendSocial()
+	case 0x220c:
+		socialState.Lock()
+		socialState.searching[s.char.ID] = true
+		socialState.Unlock()
+		result(0x220c, 1)
+		s.sendPartySearch()
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:175</summary>
+
+[Source branch](../../server/internal/world/social.go#L175)
+
+```go
+case 0x2205, 0x220a:
+		target := id()
+		if target == 0 {
+			return
+		}
+		if err := db.RemoveSocial(s.char.ID, target, op == 0x220a); err != nil {
+			s.log.Printf("remove social: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(target)
+		s.send(w.MustFinish(), "social removal")
+		s.sendSocial()
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:55</summary>
+
+[Source branch](../../internal/game/social.go#L55)
+
+```go
+case proto.FriendDelete, proto.BlockDelete:
+		r := proto.NewReader(p)
+		id := r.U32()
+		if err := r.Err(); err != nil {
+			return err
+		}
+		if proto.Op(p) == proto.FriendDelete {
+			delete(v.Friends, id)
+		} else {
+			delete(v.Blocked, id)
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
 ```
 
 </details>
@@ -921,13 +1684,15 @@ func Op(payload []byte) Opcode {
 
 **`0x2206` — FriendMemo**
 
+Requests changing a friend's memo and handles the resulting list update.
+
 Declarations: [proto.FriendMemo](../../internal/proto/social.go#L11).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L38), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L205)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L99), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L99), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
@@ -936,6 +1701,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -965,6 +1732,8 @@ type Reader struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -976,9 +1745,252 @@ func Op(payload []byte) Opcode {
 
 </details>
 
+<details><summary>handleSocial — server/internal/world/social.go</summary>
+
+[Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
+
+```go
+func (s *Session) handleSocial(op packet.Opcode, p []byte) {
+	if s.char == nil {
+		return
+	}
+	result := func(op packet.Opcode, code uint8) {
+		w := packet.New(op)
+		w.U8(code)
+		s.send(w.MustFinish(), "social result")
+	}
+	id := func() uint32 {
+		if len(p) < 6 {
+			return 0
+		}
+		v, _ := packet.U32(p[2:])
+		return v
+	}
+	name := func() string {
+		if len(p) < 23 {
+			return ""
+		}
+		return strings.TrimSpace(strings.TrimRight(string(p[2:23]), "\x00"))
+	}
+	switch op {
+	case 0x2202:
+		target := FindPlayerByName(name())
+		if target == nil || target.CharacterID == s.char.ID || target.Faction() != s.faction || target.MapID() != s.char.MapID || db.SocialBlocked(target.CharacterID, s.char.ID) {
+			result(0x2203, 2)
+			return
+		}
+		socialState.Lock()
+		previous, busy := socialState.invites[target.CharacterID]
+		busy = busy && time.Now().Before(previous.until)
+		if !busy {
+			socialState.invites[target.CharacterID] = socialInvite{s.char.ID, time.Now().Add(30 * time.Second)}
+		}
+		socialState.Unlock()
+		if busy {
+			result(0x2203, 0)
+			return
+		}
+		w := packet.New(0x2202)
+		w.FixedString(s.char.Name, 21)
+		if err := target.Send(w.MustFinish(), "friend invitation"); err != nil {
+			s.log.Printf("friend invite: %v", err)
+		}
+	case 0x2203:
+		if len(p) < 3 {
+			return
+		}
+		socialState.Lock()
+		invite, ok := socialState.invites[s.char.ID]
+		delete(socialState.invites, s.char.ID)
+		socialState.Unlock()
+		if !ok || time.Now().After(invite.until) {
+			return
+		}
+		sender := FindPlayerByID(invite.from)
+		if sender == nil {
+			return
+		}
+		code := uint8(0)
+		if p[2] == 1 && sender.Faction() == s.faction && !db.SocialBlocked(s.char.ID, sender.CharacterID) {
+			if err := db.AddFriends(sender.Snapshot(), *s.char); err != nil {
+				s.log.Printf("add friends: %v", err)
+			} else {
+				code = 1
+			}
+		}
+		result(0x2203, code)
+		w := packet.New(0x2203)
+		w.U8(code)
+		if err := sender.Send(w.MustFinish(), "friend invitation result"); err != nil {
+			s.log.Printf("friend result: %v", err)
+		}
+		s.sendSocial()
+		if code == 1 {
+			if sender.owner != nil {
+				sender.owner.socialRefresh.Store(true)
+			}
+			if friends, err := db.SocialContacts(sender.CharacterID, false); err == nil {
+				if err = sender.Send(buildSocialList(friends, false), "friend list"); err != nil {
+					s.log.Printf("friend list send: %v", err)
+				}
+			}
+		}
+	case 0x2205, 0x220a:
+		target := id()
+		if target == 0 {
+			return
+		}
+		if err := db.RemoveSocial(s.char.ID, target, op == 0x220a); err != nil {
+			s.log.Printf("remove social: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(target)
+		s.send(w.MustFinish(), "social removal")
+		s.sendSocial()
+	case 0x2209:
+		target, err := db.SocialCharacter(name())
+		if err != nil || target.ID == s.char.ID {
+			result(0x220e, 0)
+			return
+		}
+		if err = db.AddSocial(s.char.ID, target, true); err != nil {
+			s.log.Printf("block: %v", err)
+			result(0x220e, 0)
+			return
+		}
+		w := packet.New(0x2209)
+		w.U32(target.ID)
+		w.FixedString(target.Name, 21)
+		s.send(w.MustFinish(), "block added")
+		result(0x220e, 1)
+		s.sendSocial()
+	case 0x2206, 0x220b:
+		if len(p) < 7 {
+			return
+		}
+		n := int(p[6])
+		if n < 1 || n > 51 || len(p) != 7+n {
+			return
+		}
+		memo := strings.TrimRight(string(p[7:]), "\x00")
+		if err := db.SocialMemo(s.char.ID, id(), memo, op == 0x220b); err != nil {
+			s.log.Printf("social memo: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(id())
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+		s.send(w.MustFinish(), "social memo")
+		s.sendSocial()
+	case 0x220c:
+		socialState.Lock()
+		socialState.searching[s.char.ID] = true
+		socialState.Unlock()
+		result(0x220c, 1)
+		s.sendPartySearch()
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:205</summary>
+
+[Source branch](../../server/internal/world/social.go#L205)
+
+```go
+case 0x2206, 0x220b:
+		if len(p) < 7 {
+			return
+		}
+		n := int(p[6])
+		if n < 1 || n > 51 || len(p) != 7+n {
+			return
+		}
+		memo := strings.TrimRight(string(p[7:]), "\x00")
+		if err := db.SocialMemo(s.char.ID, id(), memo, op == 0x220b); err != nil {
+			s.log.Printf("social memo: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(id())
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+		s.send(w.MustFinish(), "social memo")
+		s.sendSocial()
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:99</summary>
+
+[Source branch](../../internal/game/social.go#L99)
+
+```go
+case proto.FriendMemo, proto.BlockMemo:
+		r := proto.NewReader(p)
+		id, memo := r.U32(), r.Text()
+		if err := r.Err(); err != nil {
+			return err
+		}
+		list := v.Friends
+		if proto.Op(p) == proto.BlockMemo {
+			list = v.Blocked
+		}
+		if row, ok := list[id]; ok {
+			row.Memo = memo
+			list[id] = row
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
+```
+
+</details>
+
 ## Opcode 2207
 
 **`0x2207` — FriendPresence**
+
+The legacy client reducer reads a friend presence update. The GX server also refreshes presence through complete [0x2201](protocol-social.md#opcode-2201) snapshots.
 
 Declarations: [proto.FriendPresence](../../internal/proto/social.go#L12).
 
@@ -986,7 +1998,7 @@ Declarations: [proto.FriendPresence](../../internal/proto/social.go#L12).
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L88), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L88), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
 
 ### Wire layouts and validation
 
@@ -995,6 +2007,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -1020,25 +2034,99 @@ type Reader struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applySocial — internal/game/social.go:88</summary>
+
+[Source branch](../../internal/game/social.go#L88)
+
+```go
+case proto.FriendPresence:
+		r := proto.NewReader(p)
+		id := r.U32()
+		online := r.U8() != 0
+		if err := r.Err(); err != nil {
+			return err
+		}
+		if row, ok := v.Friends[id]; ok {
+			row.Online = online
+			v.Friends[id] = row
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
 ## Opcode 2208
 
 **`0x2208` — BlockList**
+
+Populates the client's blocked-player list.
 
 Declarations: [proto.BlockList](../../internal/proto/social.go#L13).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [buildSocialList (server/internal/world/social.go)](../../server/internal/world/social.go#L24)
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L19), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L19), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>buildSocialList — server/internal/world/social.go</summary>
+
+[Source definition](../../server/internal/world/social.go#L24)
+
+**Field operations in source order** — `w.U8(uint8(min(len(rows), 50)))` → `w.U32(r.ID)` → `w.U8(r.Class)` → `w.U8(online)` → `w.FixedString(r.Name, 21)` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
+
+```go
+func buildSocialList(rows []db.SocialContact, blocked bool) []byte {
+	op := packet.Opcode(0x2201)
+	if blocked {
+		op = 0x2208
+	}
+	w := packet.New(op)
+	w.U8(uint8(min(len(rows), 50)))
+	for _, r := range rows[:min(len(rows), 50)] {
+		w.U32(r.ID)
+		if !blocked {
+			w.U8(r.Class)
+			online := uint8(0)
+			if FindPlayerByID(r.ID) != nil {
+				online = 1
+			}
+			w.U8(online)
+		}
+		w.FixedString(r.Name, 21)
+		memo := truncateSocialMemo(r.Memo)
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+	}
+	return w.MustFinish()
+}
+```
+
+</details>
+
 <details><summary>DecodeSocialList — internal/proto/social.go</summary>
 
 [Source definition](../../internal/proto/social.go#L34)
+
+**Field operations in source order** — `r.U8()` → `r.U32()` → `r.U8()` → `r.U8()` → `r.Fixed(21)` → `r.Text()`.
 
 ```go
 func DecodeSocialList(p []byte) ([]SocialContact, error) {
@@ -1086,6 +2174,8 @@ type SocialContact struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -1097,9 +2187,49 @@ func Op(payload []byte) Opcode {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applySocial — internal/game/social.go:19</summary>
+
+[Source branch](../../internal/game/social.go#L19)
+
+```go
+case proto.FriendList, proto.BlockList:
+		rows, err := proto.DecodeSocialList(p)
+		if err != nil {
+			return err
+		}
+		list := map[uint32]proto.SocialContact{}
+		for _, r := range rows {
+			list[r.ID] = r
+		}
+		if proto.Op(p) == proto.FriendList {
+			v.Friends = list
+		} else {
+			v.Blocked = list
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
 ## Opcode 2209
 
 **`0x2209` — BlockAdd**
+
+Adds a player to the block list and returns the result.
 
 Declarations: [proto.BlockAdd](../../internal/proto/social.go#L14).
 
@@ -1107,7 +2237,7 @@ Declarations: [proto.BlockAdd](../../internal/proto/social.go#L14).
 
 **S→C serializers:** [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L90)
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L66), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L66), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
@@ -1116,6 +2246,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>handleSocial — server/internal/world/social.go</summary>
 
 [Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
 
 ```go
 func (s *Session) handleSocial(op packet.Opcode, p []byte) {
@@ -1268,6 +2400,8 @@ func (s *Session) handleSocial(op packet.Opcode, p []byte) {
 
 [Source definition](../../internal/proto/rw.go#L28)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func NewReader(payload []byte) *Reader {
 	r := &Reader{b: payload, off: 2}
@@ -1296,6 +2430,8 @@ type Reader struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -1303,6 +2439,100 @@ func Op(payload []byte) Opcode {
 	}
 	return Opcode(itemstack.Base(binary.LittleEndian.Uint16(payload)))
 }
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:188</summary>
+
+[Source branch](../../server/internal/world/social.go#L188)
+
+```go
+case 0x2209:
+		target, err := db.SocialCharacter(name())
+		if err != nil || target.ID == s.char.ID {
+			result(0x220e, 0)
+			return
+		}
+		if err = db.AddSocial(s.char.ID, target, true); err != nil {
+			s.log.Printf("block: %v", err)
+			result(0x220e, 0)
+			return
+		}
+		w := packet.New(0x2209)
+		w.U32(target.ID)
+		w.FixedString(target.Name, 21)
+		s.send(w.MustFinish(), "block added")
+		result(0x220e, 1)
+		s.sendSocial()
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:66</summary>
+
+[Source branch](../../internal/game/social.go#L66)
+
+```go
+case proto.BlockAdd, proto.FriendAdded:
+		r := proto.NewReader(p)
+		row := proto.SocialContact{ID: r.U32()}
+		if proto.Op(p) == proto.FriendAdded {
+			row.Class = r.U8()
+			row.Online = true
+		}
+		row.Name = r.Fixed(21)
+		if err := r.Err(); err != nil {
+			return err
+		}
+		if proto.Op(p) == proto.FriendAdded {
+			if v.Friends == nil {
+				v.Friends = map[uint32]proto.SocialContact{}
+			}
+			v.Friends[row.ID] = row
+		} else {
+			if v.Blocked == nil {
+				v.Blocked = map[uint32]proto.SocialContact{}
+			}
+			v.Blocked[row.ID] = row
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
 ```
 
 </details>
@@ -1311,13 +2541,15 @@ func Op(payload []byte) Opcode {
 
 **`0x220A` — BlockDelete**
 
+Requests removal of a block entry and handles the resulting list update.
+
 Declarations: [proto.BlockDelete](../../internal/proto/social.go#L15).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L38), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L175)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L55), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L55), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
@@ -1326,6 +2558,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -1355,6 +2589,8 @@ type Reader struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -1362,6 +2598,238 @@ func Op(payload []byte) Opcode {
 	}
 	return Opcode(itemstack.Base(binary.LittleEndian.Uint16(payload)))
 }
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go</summary>
+
+[Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
+
+```go
+func (s *Session) handleSocial(op packet.Opcode, p []byte) {
+	if s.char == nil {
+		return
+	}
+	result := func(op packet.Opcode, code uint8) {
+		w := packet.New(op)
+		w.U8(code)
+		s.send(w.MustFinish(), "social result")
+	}
+	id := func() uint32 {
+		if len(p) < 6 {
+			return 0
+		}
+		v, _ := packet.U32(p[2:])
+		return v
+	}
+	name := func() string {
+		if len(p) < 23 {
+			return ""
+		}
+		return strings.TrimSpace(strings.TrimRight(string(p[2:23]), "\x00"))
+	}
+	switch op {
+	case 0x2202:
+		target := FindPlayerByName(name())
+		if target == nil || target.CharacterID == s.char.ID || target.Faction() != s.faction || target.MapID() != s.char.MapID || db.SocialBlocked(target.CharacterID, s.char.ID) {
+			result(0x2203, 2)
+			return
+		}
+		socialState.Lock()
+		previous, busy := socialState.invites[target.CharacterID]
+		busy = busy && time.Now().Before(previous.until)
+		if !busy {
+			socialState.invites[target.CharacterID] = socialInvite{s.char.ID, time.Now().Add(30 * time.Second)}
+		}
+		socialState.Unlock()
+		if busy {
+			result(0x2203, 0)
+			return
+		}
+		w := packet.New(0x2202)
+		w.FixedString(s.char.Name, 21)
+		if err := target.Send(w.MustFinish(), "friend invitation"); err != nil {
+			s.log.Printf("friend invite: %v", err)
+		}
+	case 0x2203:
+		if len(p) < 3 {
+			return
+		}
+		socialState.Lock()
+		invite, ok := socialState.invites[s.char.ID]
+		delete(socialState.invites, s.char.ID)
+		socialState.Unlock()
+		if !ok || time.Now().After(invite.until) {
+			return
+		}
+		sender := FindPlayerByID(invite.from)
+		if sender == nil {
+			return
+		}
+		code := uint8(0)
+		if p[2] == 1 && sender.Faction() == s.faction && !db.SocialBlocked(s.char.ID, sender.CharacterID) {
+			if err := db.AddFriends(sender.Snapshot(), *s.char); err != nil {
+				s.log.Printf("add friends: %v", err)
+			} else {
+				code = 1
+			}
+		}
+		result(0x2203, code)
+		w := packet.New(0x2203)
+		w.U8(code)
+		if err := sender.Send(w.MustFinish(), "friend invitation result"); err != nil {
+			s.log.Printf("friend result: %v", err)
+		}
+		s.sendSocial()
+		if code == 1 {
+			if sender.owner != nil {
+				sender.owner.socialRefresh.Store(true)
+			}
+			if friends, err := db.SocialContacts(sender.CharacterID, false); err == nil {
+				if err = sender.Send(buildSocialList(friends, false), "friend list"); err != nil {
+					s.log.Printf("friend list send: %v", err)
+				}
+			}
+		}
+	case 0x2205, 0x220a:
+		target := id()
+		if target == 0 {
+			return
+		}
+		if err := db.RemoveSocial(s.char.ID, target, op == 0x220a); err != nil {
+			s.log.Printf("remove social: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(target)
+		s.send(w.MustFinish(), "social removal")
+		s.sendSocial()
+	case 0x2209:
+		target, err := db.SocialCharacter(name())
+		if err != nil || target.ID == s.char.ID {
+			result(0x220e, 0)
+			return
+		}
+		if err = db.AddSocial(s.char.ID, target, true); err != nil {
+			s.log.Printf("block: %v", err)
+			result(0x220e, 0)
+			return
+		}
+		w := packet.New(0x2209)
+		w.U32(target.ID)
+		w.FixedString(target.Name, 21)
+		s.send(w.MustFinish(), "block added")
+		result(0x220e, 1)
+		s.sendSocial()
+	case 0x2206, 0x220b:
+		if len(p) < 7 {
+			return
+		}
+		n := int(p[6])
+		if n < 1 || n > 51 || len(p) != 7+n {
+			return
+		}
+		memo := strings.TrimRight(string(p[7:]), "\x00")
+		if err := db.SocialMemo(s.char.ID, id(), memo, op == 0x220b); err != nil {
+			s.log.Printf("social memo: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(id())
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+		s.send(w.MustFinish(), "social memo")
+		s.sendSocial()
+	case 0x220c:
+		socialState.Lock()
+		socialState.searching[s.char.ID] = true
+		socialState.Unlock()
+		result(0x220c, 1)
+		s.sendPartySearch()
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:175</summary>
+
+[Source branch](../../server/internal/world/social.go#L175)
+
+```go
+case 0x2205, 0x220a:
+		target := id()
+		if target == 0 {
+			return
+		}
+		if err := db.RemoveSocial(s.char.ID, target, op == 0x220a); err != nil {
+			s.log.Printf("remove social: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(target)
+		s.send(w.MustFinish(), "social removal")
+		s.sendSocial()
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:55</summary>
+
+[Source branch](../../internal/game/social.go#L55)
+
+```go
+case proto.FriendDelete, proto.BlockDelete:
+		r := proto.NewReader(p)
+		id := r.U32()
+		if err := r.Err(); err != nil {
+			return err
+		}
+		if proto.Op(p) == proto.FriendDelete {
+			delete(v.Friends, id)
+		} else {
+			delete(v.Blocked, id)
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
 ```
 
 </details>
@@ -1370,13 +2838,15 @@ func Op(payload []byte) Opcode {
 
 **`0x220B` — BlockMemo**
 
+Requests editing a block entry memo and handles the resulting list update.
+
 Declarations: [proto.BlockMemo](../../internal/proto/social.go#L16).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L38), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L205)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L99), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L99), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
@@ -1385,6 +2855,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -1414,6 +2886,8 @@ type Reader struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -1425,9 +2899,252 @@ func Op(payload []byte) Opcode {
 
 </details>
 
+<details><summary>handleSocial — server/internal/world/social.go</summary>
+
+[Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
+
+```go
+func (s *Session) handleSocial(op packet.Opcode, p []byte) {
+	if s.char == nil {
+		return
+	}
+	result := func(op packet.Opcode, code uint8) {
+		w := packet.New(op)
+		w.U8(code)
+		s.send(w.MustFinish(), "social result")
+	}
+	id := func() uint32 {
+		if len(p) < 6 {
+			return 0
+		}
+		v, _ := packet.U32(p[2:])
+		return v
+	}
+	name := func() string {
+		if len(p) < 23 {
+			return ""
+		}
+		return strings.TrimSpace(strings.TrimRight(string(p[2:23]), "\x00"))
+	}
+	switch op {
+	case 0x2202:
+		target := FindPlayerByName(name())
+		if target == nil || target.CharacterID == s.char.ID || target.Faction() != s.faction || target.MapID() != s.char.MapID || db.SocialBlocked(target.CharacterID, s.char.ID) {
+			result(0x2203, 2)
+			return
+		}
+		socialState.Lock()
+		previous, busy := socialState.invites[target.CharacterID]
+		busy = busy && time.Now().Before(previous.until)
+		if !busy {
+			socialState.invites[target.CharacterID] = socialInvite{s.char.ID, time.Now().Add(30 * time.Second)}
+		}
+		socialState.Unlock()
+		if busy {
+			result(0x2203, 0)
+			return
+		}
+		w := packet.New(0x2202)
+		w.FixedString(s.char.Name, 21)
+		if err := target.Send(w.MustFinish(), "friend invitation"); err != nil {
+			s.log.Printf("friend invite: %v", err)
+		}
+	case 0x2203:
+		if len(p) < 3 {
+			return
+		}
+		socialState.Lock()
+		invite, ok := socialState.invites[s.char.ID]
+		delete(socialState.invites, s.char.ID)
+		socialState.Unlock()
+		if !ok || time.Now().After(invite.until) {
+			return
+		}
+		sender := FindPlayerByID(invite.from)
+		if sender == nil {
+			return
+		}
+		code := uint8(0)
+		if p[2] == 1 && sender.Faction() == s.faction && !db.SocialBlocked(s.char.ID, sender.CharacterID) {
+			if err := db.AddFriends(sender.Snapshot(), *s.char); err != nil {
+				s.log.Printf("add friends: %v", err)
+			} else {
+				code = 1
+			}
+		}
+		result(0x2203, code)
+		w := packet.New(0x2203)
+		w.U8(code)
+		if err := sender.Send(w.MustFinish(), "friend invitation result"); err != nil {
+			s.log.Printf("friend result: %v", err)
+		}
+		s.sendSocial()
+		if code == 1 {
+			if sender.owner != nil {
+				sender.owner.socialRefresh.Store(true)
+			}
+			if friends, err := db.SocialContacts(sender.CharacterID, false); err == nil {
+				if err = sender.Send(buildSocialList(friends, false), "friend list"); err != nil {
+					s.log.Printf("friend list send: %v", err)
+				}
+			}
+		}
+	case 0x2205, 0x220a:
+		target := id()
+		if target == 0 {
+			return
+		}
+		if err := db.RemoveSocial(s.char.ID, target, op == 0x220a); err != nil {
+			s.log.Printf("remove social: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(target)
+		s.send(w.MustFinish(), "social removal")
+		s.sendSocial()
+	case 0x2209:
+		target, err := db.SocialCharacter(name())
+		if err != nil || target.ID == s.char.ID {
+			result(0x220e, 0)
+			return
+		}
+		if err = db.AddSocial(s.char.ID, target, true); err != nil {
+			s.log.Printf("block: %v", err)
+			result(0x220e, 0)
+			return
+		}
+		w := packet.New(0x2209)
+		w.U32(target.ID)
+		w.FixedString(target.Name, 21)
+		s.send(w.MustFinish(), "block added")
+		result(0x220e, 1)
+		s.sendSocial()
+	case 0x2206, 0x220b:
+		if len(p) < 7 {
+			return
+		}
+		n := int(p[6])
+		if n < 1 || n > 51 || len(p) != 7+n {
+			return
+		}
+		memo := strings.TrimRight(string(p[7:]), "\x00")
+		if err := db.SocialMemo(s.char.ID, id(), memo, op == 0x220b); err != nil {
+			s.log.Printf("social memo: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(id())
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+		s.send(w.MustFinish(), "social memo")
+		s.sendSocial()
+	case 0x220c:
+		socialState.Lock()
+		socialState.searching[s.char.ID] = true
+		socialState.Unlock()
+		result(0x220c, 1)
+		s.sendPartySearch()
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:205</summary>
+
+[Source branch](../../server/internal/world/social.go#L205)
+
+```go
+case 0x2206, 0x220b:
+		if len(p) < 7 {
+			return
+		}
+		n := int(p[6])
+		if n < 1 || n > 51 || len(p) != 7+n {
+			return
+		}
+		memo := strings.TrimRight(string(p[7:]), "\x00")
+		if err := db.SocialMemo(s.char.ID, id(), memo, op == 0x220b); err != nil {
+			s.log.Printf("social memo: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(id())
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+		s.send(w.MustFinish(), "social memo")
+		s.sendSocial()
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:99</summary>
+
+[Source branch](../../internal/game/social.go#L99)
+
+```go
+case proto.FriendMemo, proto.BlockMemo:
+		r := proto.NewReader(p)
+		id, memo := r.U32(), r.Text()
+		if err := r.Err(); err != nil {
+			return err
+		}
+		list := v.Friends
+		if proto.Op(p) == proto.BlockMemo {
+			list = v.Blocked
+		}
+		if row, ok := list[id]; ok {
+			row.Memo = memo
+			list[id] = row
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
+```
+
+</details>
+
 ## Opcode 220c
 
 **`0x220C` — PartySearchRequest**
+
+Requests the available entries for party search.
 
 Declarations: [proto.PartySearchRequest](../../internal/proto/social.go#L17).
 
@@ -1435,15 +3152,118 @@ Declarations: [proto.PartySearchRequest](../../internal/proto/social.go#L17).
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L47), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L47), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L85), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>updateSocial — internal/app/social.go</summary>
+
+[Source definition](../../internal/app/social.go#L105)
+
+```go
+func (a *App) updateSocial(in *platform.Input, w, h int) bool {
+	if a.socialUI == nil {
+		return false
+	}
+	x, y := a.guildUI.Origin(w, h)
+	page := a.guildUI.Page
+	rows := a.socialRows()
+	count := len(rows)
+	if page == 3 {
+		count = len(a.socialSearchRows())
+	}
+	if a.social.pending && a.clock >= a.social.deadline {
+		a.social.pending = false
+		a.questMessageID(12192)
+	}
+	a.social.offset = max(0, min(a.social.offset, max(0, count-15)))
+	row, offset, action, closed := a.socialUI.Update(in, x, y, page, count, a.social.offset, a.social.selected != 0)
+	a.social.offset = offset
+	if closed {
+		a.guild.open = false
+		a.socialUI.Focus = false
+		return true
+	}
+	if row >= 0 {
+		if page == 3 {
+			a.social.selected = uint32(row + 1)
+			a.social.searchName = a.socialSearchRows()[row].Name
+		} else {
+			a.social.selected = rows[row].ID
+		}
+	}
+	if in.RightPressed && page != 3 && in.MouseX >= x+36 && in.MouseX < x+303 && in.MouseY >= y+99 && in.MouseY < y+453 {
+		index := offset + (in.MouseY-y-99)/23
+		if index < len(rows) {
+			r := rows[index]
+			a.social.selected = r.ID
+			a.socialUI.EditingMemo = r.ID
+			a.socialUI.Name = ui.TextField{Text: r.Memo, Max: 50}
+			a.socialUI.Focus = true
+		}
+	}
+	var selected proto.SocialContact
+	for _, r := range rows {
+		if r.ID == a.social.selected {
+			selected = r
+			break
+		}
+	}
+	if action >= 0 && !a.social.pending {
+		switch {
+		case action == 3 && a.socialUI.EditingMemo != 0:
+			op := proto.FriendMemo
+			if page == 2 {
+				op = proto.BlockMemo
+			}
+			a.sendSocialPacket(proto.SocialMemoPacket(op, a.socialUI.EditingMemo, a.socialUI.Name.Text))
+			a.socialUI.EditingMemo = 0
+			a.socialUI.Name = ui.TextField{Max: 20}
+			a.socialUI.Focus = false
+		case page == 3 && action == 0:
+			a.sendSocialPacket(proto.NewWriter(proto.PartySearchRequest).Bytes())
+		case page == 3 && action == 1:
+			if a.social.searchName != "" {
+				a.whisperContact(a.social.searchName)
+			}
+		case page == 3 && action == 2:
+			if a.social.searchName != "" {
+				a.sendSocialPacket(proto.PartyInviteNamePacket(a.social.searchName))
+				a.social.pending = false
+			}
+		case action == 0:
+			op := proto.FriendInvite
+			if page == 2 {
+				op = proto.BlockAdd
+			}
+			if a.socialUI.Name.Text != "" {
+				a.sendSocialPacket(proto.SocialNamePacket(op, a.socialUI.Name.Text))
+				a.socialUI.Name.Text = ""
+				a.socialUI.Focus = false
+			}
+		case page == 1 && action == 1 && selected.ID != 0:
+			a.whisperContact(selected.Name)
+		case (page == 1 && action == 2 || page == 2 && action == 1) && selected.ID != 0:
+			op := proto.FriendDelete
+			if page == 2 {
+				op = proto.BlockDelete
+			}
+			a.sendSocialPacket(proto.SocialIDPacket(op, selected.ID))
+		}
+	}
+	return a.socialUI.Focus || panelPointer(in, x, y, ui.GuildWidth, ui.GuildHeight)
+}
+```
+
+</details>
+
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -1469,9 +3289,249 @@ type Reader struct {
 
 </details>
 
+<details><summary>handleSocial — server/internal/world/social.go</summary>
+
+[Source definition](../../server/internal/world/social.go#L90)
+
+**Field operations in source order** — `w.U8(code)` → `packet.U32(p[2:])` → `w.FixedString(s.char.Name, 21)` → `w.U8(code)` → `w.U32(target)` → `w.U32(target.ID)` → `w.FixedString(target.Name, 21)` → `w.U32(id())` → `w.U8(uint8(len(memo) + 1))` → `w.Bytes(append([]byte(memo), 0))`.
+
+```go
+func (s *Session) handleSocial(op packet.Opcode, p []byte) {
+	if s.char == nil {
+		return
+	}
+	result := func(op packet.Opcode, code uint8) {
+		w := packet.New(op)
+		w.U8(code)
+		s.send(w.MustFinish(), "social result")
+	}
+	id := func() uint32 {
+		if len(p) < 6 {
+			return 0
+		}
+		v, _ := packet.U32(p[2:])
+		return v
+	}
+	name := func() string {
+		if len(p) < 23 {
+			return ""
+		}
+		return strings.TrimSpace(strings.TrimRight(string(p[2:23]), "\x00"))
+	}
+	switch op {
+	case 0x2202:
+		target := FindPlayerByName(name())
+		if target == nil || target.CharacterID == s.char.ID || target.Faction() != s.faction || target.MapID() != s.char.MapID || db.SocialBlocked(target.CharacterID, s.char.ID) {
+			result(0x2203, 2)
+			return
+		}
+		socialState.Lock()
+		previous, busy := socialState.invites[target.CharacterID]
+		busy = busy && time.Now().Before(previous.until)
+		if !busy {
+			socialState.invites[target.CharacterID] = socialInvite{s.char.ID, time.Now().Add(30 * time.Second)}
+		}
+		socialState.Unlock()
+		if busy {
+			result(0x2203, 0)
+			return
+		}
+		w := packet.New(0x2202)
+		w.FixedString(s.char.Name, 21)
+		if err := target.Send(w.MustFinish(), "friend invitation"); err != nil {
+			s.log.Printf("friend invite: %v", err)
+		}
+	case 0x2203:
+		if len(p) < 3 {
+			return
+		}
+		socialState.Lock()
+		invite, ok := socialState.invites[s.char.ID]
+		delete(socialState.invites, s.char.ID)
+		socialState.Unlock()
+		if !ok || time.Now().After(invite.until) {
+			return
+		}
+		sender := FindPlayerByID(invite.from)
+		if sender == nil {
+			return
+		}
+		code := uint8(0)
+		if p[2] == 1 && sender.Faction() == s.faction && !db.SocialBlocked(s.char.ID, sender.CharacterID) {
+			if err := db.AddFriends(sender.Snapshot(), *s.char); err != nil {
+				s.log.Printf("add friends: %v", err)
+			} else {
+				code = 1
+			}
+		}
+		result(0x2203, code)
+		w := packet.New(0x2203)
+		w.U8(code)
+		if err := sender.Send(w.MustFinish(), "friend invitation result"); err != nil {
+			s.log.Printf("friend result: %v", err)
+		}
+		s.sendSocial()
+		if code == 1 {
+			if sender.owner != nil {
+				sender.owner.socialRefresh.Store(true)
+			}
+			if friends, err := db.SocialContacts(sender.CharacterID, false); err == nil {
+				if err = sender.Send(buildSocialList(friends, false), "friend list"); err != nil {
+					s.log.Printf("friend list send: %v", err)
+				}
+			}
+		}
+	case 0x2205, 0x220a:
+		target := id()
+		if target == 0 {
+			return
+		}
+		if err := db.RemoveSocial(s.char.ID, target, op == 0x220a); err != nil {
+			s.log.Printf("remove social: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(target)
+		s.send(w.MustFinish(), "social removal")
+		s.sendSocial()
+	case 0x2209:
+		target, err := db.SocialCharacter(name())
+		if err != nil || target.ID == s.char.ID {
+			result(0x220e, 0)
+			return
+		}
+		if err = db.AddSocial(s.char.ID, target, true); err != nil {
+			s.log.Printf("block: %v", err)
+			result(0x220e, 0)
+			return
+		}
+		w := packet.New(0x2209)
+		w.U32(target.ID)
+		w.FixedString(target.Name, 21)
+		s.send(w.MustFinish(), "block added")
+		result(0x220e, 1)
+		s.sendSocial()
+	case 0x2206, 0x220b:
+		if len(p) < 7 {
+			return
+		}
+		n := int(p[6])
+		if n < 1 || n > 51 || len(p) != 7+n {
+			return
+		}
+		memo := strings.TrimRight(string(p[7:]), "\x00")
+		if err := db.SocialMemo(s.char.ID, id(), memo, op == 0x220b); err != nil {
+			s.log.Printf("social memo: %v", err)
+			return
+		}
+		w := packet.New(op)
+		w.U32(id())
+		w.U8(uint8(len(memo) + 1))
+		w.Bytes(append([]byte(memo), 0))
+		s.send(w.MustFinish(), "social memo")
+		s.sendSocial()
+	case 0x220c:
+		socialState.Lock()
+		socialState.searching[s.char.ID] = true
+		socialState.Unlock()
+		result(0x220c, 1)
+		s.sendPartySearch()
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:38</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L38)
+
+```go
+case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
+		s.handleSocial(op, p)
+```
+
+</details>
+
+<details><summary>handleSocial — server/internal/world/social.go:224</summary>
+
+[Source branch](../../server/internal/world/social.go#L224)
+
+```go
+case 0x220c:
+		socialState.Lock()
+		socialState.searching[s.char.ID] = true
+		socialState.Unlock()
+		result(0x220c, 1)
+		s.sendPartySearch()
+```
+
+</details>
+
+<details><summary>applySocial — internal/game/social.go:47</summary>
+
+[Source branch](../../internal/game/social.go#L47)
+
+```go
+case proto.FriendAnswer, proto.SocialError, proto.PartySearchRequest:
+		r := proto.NewReader(p)
+		result := r.U8()
+		if err := r.Err(); err != nil {
+			return err
+		}
+		v.Result = result
+		v.ResultSerial++
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:85</summary>
+
+[Source branch](../../internal/app/social.go#L85)
+
+```go
+if op == proto.PartySearchRequest {
+		id := 405
+		if a.state.Social.Result != 0 {
+			id = 404
+		}
+		a.systemMessage(7, id, nil)
+	}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
+```
+
+</details>
+
 ## Opcode 220d
 
 **`0x220D` — PartySearchList**
+
+Sends party search results.
 
 Declarations: [proto.PartySearchList](../../internal/proto/social.go#L18).
 
@@ -1479,7 +3539,7 @@ Declarations: [proto.PartySearchList](../../internal/proto/social.go#L18).
 
 **S→C serializers:** [sendPartySearch (server/internal/world/social.go)](../../server/internal/world/social.go#L232)
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L33), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L33), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
 
 ### Wire layouts and validation
 
@@ -1488,6 +3548,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>sendPartySearch — server/internal/world/social.go</summary>
 
 [Source definition](../../server/internal/world/social.go#L232)
+
+**Field operations in source order** — `w.U8(uint8(min(len(rows), 100)))` → `w.U8(uint8(min(r.Level, 255)))` → `w.U8(r.Class)` → `w.FixedString(r.Name, 21)`.
 
 ```go
 func (s *Session) sendPartySearch() {
@@ -1527,6 +3589,8 @@ func (s *Session) sendPartySearch() {
 
 [Source definition](../../internal/proto/social.go#L62)
 
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.Fixed(21)`.
+
 ```go
 func DecodePartySearch(p []byte) ([]PartySearchEntry, error) {
 	r := NewReader(p)
@@ -1557,9 +3621,41 @@ type PartySearchEntry struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applySocial — internal/game/social.go:33</summary>
+
+[Source branch](../../internal/game/social.go#L33)
+
+```go
+case proto.PartySearchList:
+		rows, err := proto.DecodePartySearch(p)
+		if err != nil {
+			return err
+		}
+		v.Search = rows
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
 ## Opcode 220e
 
 **`0x220E` — SocialError**
+
+Reports a social-feature error to the client.
 
 Declarations: [proto.SocialError](../../internal/proto/social.go#L19).
 
@@ -1567,7 +3663,7 @@ Declarations: [proto.SocialError](../../internal/proto/social.go#L19).
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive reducers:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L47), [Apply (internal/game/state.go)](../../internal/game/state.go#L294)
+**Client receive paths:** [applySocial (internal/game/social.go)](../../internal/game/social.go#L47), [Apply (internal/game/state.go)](../../internal/game/state.go#L294), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L78), [confirmedSocial (internal/app/social.go)](../../internal/app/social.go#L93)
 
 ### Wire layouts and validation
 
@@ -1576,6 +3672,8 @@ These are the exact source serializers/decoders. Parameter names and assignments
 <details><summary>NewReader — internal/proto/rw.go</summary>
 
 [Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
 
 ```go
 func NewReader(payload []byte) *Reader {
@@ -1601,17 +3699,78 @@ type Reader struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applySocial — internal/game/social.go:47</summary>
+
+[Source branch](../../internal/game/social.go#L47)
+
+```go
+case proto.FriendAnswer, proto.SocialError, proto.PartySearchRequest:
+		r := proto.NewReader(p)
+		result := r.U8()
+		if err := r.Err(); err != nil {
+			return err
+		}
+		v.Result = result
+		v.ResultSerial++
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:294</summary>
+
+[Source branch](../../internal/game/state.go#L294)
+
+```go
+case proto.FriendList, proto.FriendInvite, proto.FriendAnswer, proto.FriendAdded, proto.FriendDelete, proto.FriendMemo, proto.FriendPresence, proto.BlockList, proto.BlockAdd, proto.BlockDelete, proto.BlockMemo, proto.PartySearchRequest, proto.PartySearchList, proto.SocialError:
+		if err := s.applySocial(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:78</summary>
+
+[Source branch](../../internal/app/social.go#L78)
+
+```go
+if op == proto.SocialError {
+		id := 403
+		if a.state.Social.Result != 0 {
+			id = 402
+		}
+		a.systemMessage(7, id, nil)
+	}
+```
+
+</details>
+
+<details><summary>confirmedSocial — internal/app/social.go:93</summary>
+
+[Source branch](../../internal/app/social.go#L93)
+
+```go
+case proto.FriendAnswer, proto.BlockAdd, proto.FriendDelete, proto.BlockDelete, proto.PartySearchRequest, proto.SocialError, proto.FriendMemo, proto.BlockMemo:
+		a.social.pending = false
+```
+
+</details>
+
 ## Opcode 2401
 
 **`0x2401` — DuelRequest**
+
+Starts a duel invitation and delivers the offer to the opponent.
 
 Declarations: [proto.DuelRequest](../../internal/proto/duel.go#L4).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L233), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L256)
 
-**S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89), [idPacket (internal/proto/world.go)](../../internal/proto/world.go#L39)
+**S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L35), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L35), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
 
 ### Wire layouts and validation
 
@@ -1637,6 +3796,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/world.go#L39)
 
+**Field operations in source order** — `w.U32(id)`.
+
 ```go
 func idPacket(op Opcode, id uint32) []byte {
 	w := NewWriter(op)
@@ -1650,6 +3811,8 @@ func idPacket(op Opcode, id uint32) []byte {
 <details><summary>DecodeDuelChallenge — internal/proto/duel.go</summary>
 
 [Source definition](../../internal/proto/duel.go#L25)
+
+**Field operations in source order** — `r.U32()` → `r.U32()`.
 
 ```go
 func DecodeDuelChallenge(p []byte) (d DuelChallenge, err error) {
@@ -1665,25 +3828,157 @@ type DuelChallenge struct{ Requester, Target uint32 }
 
 </details>
 
+<details><summary>handleDuel — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L250)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleDuel(op packet.Opcode, p []byte) {
+	me := s.player
+	if me == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+	case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+	case 0x2406:
+		s.duelGiveUp()
+	case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+	case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+	case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+	case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:233</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L233)
+
+```go
+case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
+		s.handleDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleDuel — server/internal/world/duel.go:256</summary>
+
+[Source branch](../../server/internal/world/duel.go#L256)
+
+```go
+case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+```
+
+</details>
+
+<details><summary>applyDuel — internal/game/duel.go:35</summary>
+
+[Source branch](../../internal/game/duel.go#L35)
+
+```go
+case proto.DuelRequest:
+		req, err := proto.DecodeDuelChallenge(p)
+		if err != nil {
+			return err
+		}
+		if req.Requester != s.SelfID && req.Target != s.SelfID {
+			return fmt.Errorf("duel request not addressed to self")
+		}
+		d.RequestSerial++
+		if req.Requester == s.SelfID {
+			d.Phase, d.Opponent = DuelOutgoing, req.Target
+		} else {
+			d.Phase, d.Opponent = DuelIncoming, req.Requester
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
 ## Opcode 2402
 
 **`0x2402` — DuelAnswer**
+
+Answers a duel invitation and handles the resulting status in the client.
 
 Declarations: [proto.DuelAnswer](../../internal/proto/duel.go#L5).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L233), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L261)
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [duelResult (server/internal/world/duel.go)](../../server/internal/world/duel.go#L97)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L49), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L49), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>duelResult — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L97)
+
+**Field operations in source order** — `w.U8(result)` → `w.U32(id)`.
+
+```go
+func duelResult(op packet.Opcode, result uint8, id uint32) []byte {
+	return duelPacket(op, func(w *packet.Writer) { w.U8(result); w.U32(id) })
+}
+```
+
+</details>
+
 <details><summary>DuelAnswerPacket — internal/proto/duel.go</summary>
 
 [Source definition](../../internal/proto/duel.go#L42)
+
+**Field operations in source order** — `w.U8(1)` → `w.U8(0)`.
 
 ```go
 func DuelAnswerPacket(accept bool) []byte {
@@ -1702,6 +3997,8 @@ func DuelAnswerPacket(accept bool) []byte {
 <details><summary>DecodeDuelResponse — internal/proto/duel.go</summary>
 
 [Source definition](../../internal/proto/duel.go#L30)
+
+**Field operations in source order** — `r.U8()` → `r.U32()`.
 
 ```go
 func DecodeDuelResponse(p []byte) (d DuelResponse, err error) {
@@ -1724,6 +4021,8 @@ type DuelResponse struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -1735,9 +4034,120 @@ func Op(payload []byte) Opcode {
 
 </details>
 
+<details><summary>handleDuel — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L250)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleDuel(op packet.Opcode, p []byte) {
+	me := s.player
+	if me == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+	case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+	case 0x2406:
+		s.duelGiveUp()
+	case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+	case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+	case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+	case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:233</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L233)
+
+```go
+case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
+		s.handleDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleDuel — server/internal/world/duel.go:261</summary>
+
+[Source branch](../../server/internal/world/duel.go#L261)
+
+```go
+case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+```
+
+</details>
+
+<details><summary>applyDuel — internal/game/duel.go:49</summary>
+
+[Source branch](../../internal/game/duel.go#L49)
+
+```go
+case proto.DuelAnswer, proto.DuelEnd:
+		res, err := proto.DecodeDuelResponse(p)
+		if err != nil {
+			return err
+		}
+		d.Result = res
+		d.ResultSerial++
+		if proto.Op(p) == proto.DuelEnd || res.Result != 1 {
+			d.Phase = DuelNone
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
 ## Opcode 2403
 
 **`0x2403` — DuelCountdown**
+
+Starts or updates the pre-duel countdown.
 
 Declarations: [proto.DuelCountdown](../../internal/proto/duel.go#L6).
 
@@ -1745,7 +4155,7 @@ Declarations: [proto.DuelCountdown](../../internal/proto/duel.go#L6).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L69), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L69), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L39)
 
 ### Wire layouts and validation
 
@@ -1771,6 +4181,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/duel.go#L35)
 
+**Field operations in source order** — `r.F32()` → `r.F32()`.
+
 ```go
 func DecodeDuelCenter(p []byte) (x, z float32, err error) {
 	r := NewReader(p)
@@ -1781,9 +4193,55 @@ func DecodeDuelCenter(p []byte) (x, z float32, err error) {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applyDuel — internal/game/duel.go:69</summary>
+
+[Source branch](../../internal/game/duel.go#L69)
+
+```go
+case proto.DuelCountdown:
+		x, z, err := proto.DecodeDuelCenter(p)
+		if err != nil {
+			return err
+		}
+		d.CenterX, d.CenterZ, d.Phase = x, z, DuelCounting
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:39</summary>
+
+[Source branch](../../internal/app/duel.go#L39)
+
+```go
+case proto.DuelCountdown:
+		v.countdownUntil = a.clock + 5
+		v.quantity = nil
+		v.moneyOpen = false
+		v.mutation = 0
+```
+
+</details>
+
 ## Opcode 2404
 
 **`0x2404` — DuelStart**
+
+Signals the start of the duel.
 
 Declarations: [proto.DuelStart](../../internal/proto/duel.go#L7).
 
@@ -1791,7 +4249,7 @@ Declarations: [proto.DuelStart](../../internal/proto/duel.go#L7).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L75), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L75), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L44)
 
 ### Wire layouts and validation
 
@@ -1823,28 +4281,139 @@ func DecodeDuelEmpty(p []byte) error     { return NewReader(p).Err() }
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applyDuel — internal/game/duel.go:75</summary>
+
+[Source branch](../../internal/game/duel.go#L75)
+
+```go
+case proto.DuelStart:
+		if err := proto.DecodeDuelEmpty(p); err != nil {
+			return err
+		}
+		d.Phase = DuelFighting
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:44</summary>
+
+[Source branch](../../internal/app/duel.go#L44)
+
+```go
+case proto.DuelStart:
+		if d.Phase == game.DuelFighting {
+			if e := a.state.Entities[d.Opponent]; e != nil && e.Kind == game.KindUser {
+				a.state.Target = d.Opponent
+			}
+			a.questMessageID(12046)
+			a.playUISound("ui_challenge01.ogg") // native 0x421dcd: "start battle!!"
+		}
+```
+
+</details>
+
 ## Opcode 2405
 
 **`0x2405` — DuelResult**
+
+Reports the duel result as one byte. GX sends 1 to the winner and 2 to the loser.
 
 Declarations: [proto.DuelResult](../../internal/proto/duel.go#L8).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [duelByte (server/internal/world/duel.go)](../../server/internal/world/duel.go#L101)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L80), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L80), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L52)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>duelByte — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L101)
+
+**Field operations in source order** — `w.U8(v)`.
+
+```go
+func duelByte(op packet.Opcode, v uint8) []byte {
+	return duelPacket(op, func(w *packet.Writer) { w.U8(v) })
+}
+```
+
+</details>
+
 <details><summary>DecodeExchangeByte — internal/proto/exchange.go</summary>
 
 [Source definition](../../internal/proto/exchange.go#L31)
 
+**Field operations in source order** — `r.U8()`.
+
 ```go
 func DecodeExchangeByte(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(); return v, r.Err() }
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>applyDuel — internal/game/duel.go:80</summary>
+
+[Source branch](../../internal/game/duel.go#L80)
+
+```go
+case proto.DuelResult:
+		value, err := proto.DecodeExchangeByte(p)
+		if err != nil {
+			return err
+		}
+		d.Outcome, d.Phase = value, DuelNone
+		d.ResultSerial++
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:52</summary>
+
+[Source branch](../../internal/app/duel.go#L52)
+
+```go
+case proto.DuelResult:
+		a.playUISound("ui_challenge02.ogg") // native 0x422622: the battle is over
+		if d.Outcome == 1 {
+			a.questMessageID(12047)
+		} else if d.Outcome == 2 {
+			a.questMessageID(12048)
+		}
 ```
 
 </details>
@@ -1853,17 +4422,33 @@ func DecodeExchangeByte(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(
 
 **`0x2406` — DuelEnd**
 
+Requests ending or leaving a duel and handles its end in the client.
+
 Declarations: [proto.DuelEnd](../../internal/proto/duel.go#L9).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L233), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L265)
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [duelResult (server/internal/world/duel.go)](../../server/internal/world/duel.go#L97)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L49), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L49), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L59)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
+
+<details><summary>duelResult — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L97)
+
+**Field operations in source order** — `w.U8(result)` → `w.U32(id)`.
+
+```go
+func duelResult(op packet.Opcode, result uint8, id uint32) []byte {
+	return duelPacket(op, func(w *packet.Writer) { w.U8(result); w.U32(id) })
+}
+```
+
+</details>
 
 <details><summary>DuelGiveUpPacket — internal/proto/duel.go</summary>
 
@@ -1878,6 +4463,8 @@ func DuelGiveUpPacket() []byte       { return NewWriter(DuelEnd).Bytes() }
 <details><summary>DecodeDuelResponse — internal/proto/duel.go</summary>
 
 [Source definition](../../internal/proto/duel.go#L30)
+
+**Field operations in source order** — `r.U8()` → `r.U32()`.
 
 ```go
 func DecodeDuelResponse(p []byte) (d DuelResponse, err error) {
@@ -1900,6 +4487,8 @@ type DuelResponse struct {
 
 [Source definition](../../internal/proto/rw.go#L161)
 
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
 ```go
 func Op(payload []byte) Opcode {
 	if len(payload) < 2 {
@@ -1911,9 +4500,130 @@ func Op(payload []byte) Opcode {
 
 </details>
 
+<details><summary>handleDuel — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L250)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleDuel(op packet.Opcode, p []byte) {
+	me := s.player
+	if me == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+	case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+	case 0x2406:
+		s.duelGiveUp()
+	case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+	case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+	case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+	case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:233</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L233)
+
+```go
+case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
+		s.handleDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleDuel — server/internal/world/duel.go:265</summary>
+
+[Source branch](../../server/internal/world/duel.go#L265)
+
+```go
+case 0x2406:
+		s.duelGiveUp()
+```
+
+</details>
+
+<details><summary>applyDuel — internal/game/duel.go:49</summary>
+
+[Source branch](../../internal/game/duel.go#L49)
+
+```go
+case proto.DuelAnswer, proto.DuelEnd:
+		res, err := proto.DecodeDuelResponse(p)
+		if err != nil {
+			return err
+		}
+		d.Result = res
+		d.ResultSerial++
+		if proto.Op(p) == proto.DuelEnd || res.Result != 1 {
+			d.Phase = DuelNone
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:59</summary>
+
+[Source branch](../../internal/app/duel.go#L59)
+
+```go
+case proto.DuelEnd:
+		a.playUISound("ui_challenge02.ogg")
+		a.questMessageID(12049)
+```
+
+</details>
+
 ## Opcode 2407
 
 **`0x2407` — DuelWindow**
+
+Opens the duel setup window.
 
 Declarations: [proto.DuelWindow](../../internal/proto/duel.go#L10).
 
@@ -1921,7 +4631,7 @@ Declarations: [proto.DuelWindow](../../internal/proto/duel.go#L10).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L59), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L59), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L29)
 
 ### Wire layouts and validation
 
@@ -1947,6 +4657,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/exchange.go#L25)
 
+**Field operations in source order** — `r.U32()` → `r.U8()`.
+
 ```go
 func DecodeExchangeStart(p []byte) (id uint32, result uint8, err error) {
 	r := NewReader(p)
@@ -1958,28 +4670,146 @@ func DecodeExchangeStart(p []byte) (id uint32, result uint8, err error) {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applyDuel — internal/game/duel.go:59</summary>
+
+[Source branch](../../internal/game/duel.go#L59)
+
+```go
+case proto.DuelWindow:
+		id, result, err := proto.DecodeExchangeStart(p)
+		if err != nil {
+			return err
+		}
+		if result != 0 {
+			return fmt.Errorf("duel window result %d", result)
+		}
+		serial, resultSerial := d.RequestSerial, d.ResultSerial
+		*d = DuelState{Phase: DuelWager, Opponent: id, RequestSerial: serial, ResultSerial: resultSerial}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:29</summary>
+
+[Source branch](../../internal/app/duel.go#L29)
+
+```go
+case proto.DuelWindow:
+		if d.Phase == game.DuelWager {
+			a.inventory.open = true
+			a.inventory.bag = max(a.inventory.bag, 1)
+			a.skills.open = false
+			a.status.open = false
+			if a.duelMessage != nil {
+				a.duelMessage.Visible = false
+			}
+		}
+```
+
+</details>
+
 ## Opcode 2408
 
 **`0x2408` — DuelWindowEnd**
+
+Closes the duel wager window. The one-byte status is 0 when setup completes, or 2/3 for the two sides when the window is canceled.
 
 Declarations: [proto.DuelWindowEnd](../../internal/proto/duel.go#L11).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [duelByte (server/internal/world/duel.go)](../../server/internal/world/duel.go#L101)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L87), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L87), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L62)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>duelByte — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L101)
+
+**Field operations in source order** — `w.U8(v)`.
+
+```go
+func duelByte(op packet.Opcode, v uint8) []byte {
+	return duelPacket(op, func(w *packet.Writer) { w.U8(v) })
+}
+```
+
+</details>
+
 <details><summary>DecodeExchangeByte — internal/proto/exchange.go</summary>
 
 [Source definition](../../internal/proto/exchange.go#L31)
 
+**Field operations in source order** — `r.U8()`.
+
 ```go
 func DecodeExchangeByte(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(); return v, r.Err() }
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>applyDuel — internal/game/duel.go:87</summary>
+
+[Source branch](../../internal/game/duel.go#L87)
+
+```go
+case proto.DuelWindowEnd:
+		value, err := proto.DecodeExchangeByte(p)
+		if err != nil {
+			return err
+		}
+		d.WindowResult = value
+		if value != 0 {
+			d.Phase = DuelNone
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:62</summary>
+
+[Source branch](../../internal/app/duel.go#L62)
+
+```go
+case proto.DuelWindowEnd:
+		v.quantity = nil
+		v.moneyOpen = false
+		v.mutation = 0
+		v.cancelSent = false
 ```
 
 </details>
@@ -1988,13 +4818,15 @@ func DecodeExchangeByte(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(
 
 **`0x2409` — DuelReady**
 
+Changes a participant's ready state and shares that state with the opponent.
+
 Declarations: [proto.DuelReady](../../internal/proto/duel.go#L12).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L233), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L267)
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L96), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L96), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L67)
 
 ### Wire layouts and validation
 
@@ -2020,6 +4852,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/duel.go#L52)
 
+**Field operations in source order** — `w.U8(v)`.
+
 ```go
 func DuelReadyPacket(v uint8) []byte { w := NewWriter(DuelReady); w.U8(v); return w.Bytes() }
 ```
@@ -2029,6 +4863,8 @@ func DuelReadyPacket(v uint8) []byte { w := NewWriter(DuelReady); w.U8(v); retur
 <details><summary>DecodeExchangeUpdate — internal/proto/exchange.go</summary>
 
 [Source definition](../../internal/proto/exchange.go#L32)
+
+**Field operations in source order** — `r.U8()` → `r.U8()`.
 
 ```go
 func DecodeExchangeUpdate(p []byte) (u ExchangeUpdate, err error) {
@@ -2044,9 +4880,137 @@ type ExchangeUpdate struct{ Kind, Value uint8 }
 
 </details>
 
+<details><summary>handleDuel — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L250)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleDuel(op packet.Opcode, p []byte) {
+	me := s.player
+	if me == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+	case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+	case 0x2406:
+		s.duelGiveUp()
+	case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+	case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+	case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+	case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:233</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L233)
+
+```go
+case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
+		s.handleDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleDuel — server/internal/world/duel.go:267</summary>
+
+[Source branch](../../server/internal/world/duel.go#L267)
+
+```go
+case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+```
+
+</details>
+
+<details><summary>applyDuel — internal/game/duel.go:96</summary>
+
+[Source branch](../../internal/game/duel.go#L96)
+
+```go
+case proto.DuelReady:
+		u, err := proto.DecodeExchangeUpdate(p)
+		if err != nil {
+			return err
+		}
+		if u.Kind < 1 || u.Kind > 3 || u.Value > 1 {
+			return fmt.Errorf("invalid duel readiness %d/%d", u.Kind, u.Value)
+		}
+		if u.Kind&1 != 0 {
+			d.OwnReady = u.Value == 0
+		}
+		if u.Kind&2 != 0 {
+			d.OtherReady = u.Value == 0
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:67</summary>
+
+[Source branch](../../internal/app/duel.go#L67)
+
+```go
+case proto.DuelReady:
+		if u, err := proto.DecodeExchangeUpdate(p); err == nil && (u.Kind == 1 || u.Kind == 3 && u.Value == 1) && v.mutation == 4 {
+			v.mutation = 0
+		}
+```
+
+</details>
+
 ## Opcode 240a
 
 **`0x240A` — DuelAdd**
+
+Offers a wager item and reports the local listing.
 
 Declarations: [proto.DuelAdd](../../internal/proto/duel.go#L13).
 
@@ -2054,7 +5018,7 @@ Declarations: [proto.DuelAdd](../../internal/proto/duel.go#L13).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L123), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L123), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L71)
 
 ### Wire layouts and validation
 
@@ -2080,6 +5044,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/duel.go#L53)
 
+**Field operations in source order** — `w.Raw([]byte{bag, slot})` → `w.Count(count)` → `w.U8(dest)`.
+
 ```go
 func DuelAddPacket(bag, slot uint8, count uint16, dest uint8) []byte {
 	w := NewWriter(DuelAdd)
@@ -2095,6 +5061,8 @@ func DuelAddPacket(bag, slot uint8, count uint16, dest uint8) []byte {
 <details><summary>DecodeExchangeOwnItem — internal/proto/exchange.go</summary>
 
 [Source definition](../../internal/proto/exchange.go#L42)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()`.
 
 ```go
 func DecodeExchangeOwnItem(p []byte) (item ExchangeOwnItem, err error) {
@@ -2116,9 +5084,137 @@ type ExchangeOwnItem struct {
 
 </details>
 
+<details><summary>handleDuel — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L250)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleDuel(op packet.Opcode, p []byte) {
+	me := s.player
+	if me == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+	case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+	case 0x2406:
+		s.duelGiveUp()
+	case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+	case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+	case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+	case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:233</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L233)
+
+```go
+case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
+		s.handleDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleDuel — server/internal/world/duel.go:271</summary>
+
+[Source branch](../../server/internal/world/duel.go#L271)
+
+```go
+case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+```
+
+</details>
+
+<details><summary>applyDuel — internal/game/duel.go:123</summary>
+
+[Source branch](../../internal/game/duel.go#L123)
+
+```go
+case proto.DuelAdd:
+		v, err := proto.DecodeExchangeOwnItem(p)
+		if err != nil {
+			return err
+		}
+		it, ok := s.Inventory[[2]uint8{v.Bag, v.Slot}]
+		if !ok {
+			return fmt.Errorf("duel offered unknown item %d/%d", v.Bag, v.Slot)
+		}
+		d.Own[v.Destination] = ExchangeOwnOffer{Source: [2]uint8{v.Bag, v.Slot}, Item: proto.ExchangeItem{Type: it.Type, TypeID: it.TypeID, Count: v.Count, Quality: it.Quality, Gems: it.Gems, Craft: it.Craft}}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:71</summary>
+
+[Source branch](../../internal/app/duel.go#L71)
+
+```go
+case proto.DuelAdd:
+		if item, err := proto.DecodeExchangeOwnItem(p); err == nil && v.mutation == 1 && item.Destination == v.slot {
+			v.mutation = 0
+		}
+```
+
+</details>
+
 ## Opcode 240b
 
 **`0x240B` — DuelRemove**
+
+Removes a wager item and reports the change.
 
 Declarations: [proto.DuelRemove](../../internal/proto/duel.go#L14).
 
@@ -2126,7 +5222,7 @@ Declarations: [proto.DuelRemove](../../internal/proto/duel.go#L14).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L139), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L139), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L75)
 
 ### Wire layouts and validation
 
@@ -2152,6 +5248,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/duel.go#L60)
 
+**Field operations in source order** — `w.U8(slot)`.
+
 ```go
 func DuelRemovePacket(slot uint8) []byte  { w := NewWriter(DuelRemove); w.U8(slot); return w.Bytes() }
 ```
@@ -2161,6 +5259,8 @@ func DuelRemovePacket(slot uint8) []byte  { w := NewWriter(DuelRemove); w.U8(slo
 <details><summary>DecodeExchangeUpdate — internal/proto/exchange.go</summary>
 
 [Source definition](../../internal/proto/exchange.go#L32)
+
+**Field operations in source order** — `r.U8()` → `r.U8()`.
 
 ```go
 func DecodeExchangeUpdate(p []byte) (u ExchangeUpdate, err error) {
@@ -2176,9 +5276,139 @@ type ExchangeUpdate struct{ Kind, Value uint8 }
 
 </details>
 
+<details><summary>handleDuel — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L250)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleDuel(op packet.Opcode, p []byte) {
+	me := s.player
+	if me == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+	case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+	case 0x2406:
+		s.duelGiveUp()
+	case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+	case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+	case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+	case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:233</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L233)
+
+```go
+case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
+		s.handleDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleDuel — server/internal/world/duel.go:279</summary>
+
+[Source branch](../../server/internal/world/duel.go#L279)
+
+```go
+case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+```
+
+</details>
+
+<details><summary>applyDuel — internal/game/duel.go:139</summary>
+
+[Source branch](../../internal/game/duel.go#L139)
+
+```go
+case proto.DuelRemove:
+		u, err := proto.DecodeExchangeUpdate(p)
+		if err != nil {
+			return err
+		}
+		if u.Value >= proto.ExchangeSlots {
+			return fmt.Errorf("invalid duel wager slot %d", u.Value)
+		}
+		switch u.Kind {
+		case 1:
+			d.Own[u.Value] = ExchangeOwnOffer{}
+		case 2:
+			d.Other[u.Value] = proto.ExchangeItem{}
+		default:
+			return fmt.Errorf("invalid duel removal side %d", u.Kind)
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:75</summary>
+
+[Source branch](../../internal/app/duel.go#L75)
+
+```go
+case proto.DuelRemove:
+		if u, err := proto.DecodeExchangeUpdate(p); err == nil && u.Kind == 1 && v.mutation == 2 && u.Value == v.slot {
+			v.mutation = 0
+		}
+```
+
+</details>
+
 ## Opcode 240c
 
 **`0x240C` — DuelMoney**
+
+Changes the money offered as a duel wager and shares the update.
 
 Declarations: [proto.DuelMoney](../../internal/proto/duel.go#L15).
 
@@ -2186,7 +5416,7 @@ Declarations: [proto.DuelMoney](../../internal/proto/duel.go#L15).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L110), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L110), [Apply (internal/game/state.go)](../../internal/game/state.go#L643), [confirmedDuel (internal/app/duel.go)](../../internal/app/duel.go#L79)
 
 ### Wire layouts and validation
 
@@ -2212,6 +5442,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/duel.go#L61)
 
+**Field operations in source order** — `w.U32(money)`.
+
 ```go
 func DuelMoneyPacket(money uint32) []byte { w := NewWriter(DuelMoney); w.U32(money); return w.Bytes() }
 ```
@@ -2221,6 +5453,8 @@ func DuelMoneyPacket(money uint32) []byte { w := NewWriter(DuelMoney); w.U32(mon
 <details><summary>DecodeExchangeMoney — internal/proto/exchange.go</summary>
 
 [Source definition](../../internal/proto/exchange.go#L37)
+
+**Field operations in source order** — `r.U8()` → `r.U32()`.
 
 ```go
 func DecodeExchangeMoney(p []byte) (m ExchangeMoneyUpdate, err error) {
@@ -2239,9 +5473,137 @@ type ExchangeMoneyUpdate struct {
 
 </details>
 
+<details><summary>handleDuel — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L250)
+
+**Field operations in source order** — `packet.U32(p[2:])` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U8()` → `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleDuel(op packet.Opcode, p []byte) {
+	me := s.player
+	if me == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2401:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.duelRequest(id)
+		}
+	case 0x2402:
+		if len(p) >= 3 {
+			s.duelAnswer(p[2] != 0)
+		}
+	case 0x2406:
+		s.duelGiveUp()
+	case 0x2409:
+		if len(p) >= 3 {
+			s.duelReady(p[2])
+		}
+	case 0x240A:
+		if len(p) >= 6 {
+			r := packet.NewReader(p)
+			bag, slot, count, dest := r.U8(), r.U8(), r.Count(), r.U8()
+			if r.Err() == nil {
+				s.duelAddItem(bag, slot, count, dest)
+			}
+		}
+	case 0x240B:
+		if len(p) >= 3 {
+			s.duelRemoveItem(p[2])
+		}
+	case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:233</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L233)
+
+```go
+case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
+		s.handleDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleDuel — server/internal/world/duel.go:283</summary>
+
+[Source branch](../../server/internal/world/duel.go#L283)
+
+```go
+case 0x240C:
+		if len(p) >= 6 {
+			m, _ := packet.U32(p[2:])
+			s.duelMoney(m)
+		}
+```
+
+</details>
+
+<details><summary>applyDuel — internal/game/duel.go:110</summary>
+
+[Source branch](../../internal/game/duel.go#L110)
+
+```go
+case proto.DuelMoney:
+		u, err := proto.DecodeExchangeMoney(p)
+		if err != nil {
+			return err
+		}
+		switch u.Kind {
+		case 1:
+			d.OwnMoney = u.Money
+		case 2:
+			d.OtherMoney = u.Money
+		default:
+			return fmt.Errorf("invalid duel money side %d", u.Kind)
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedDuel — internal/app/duel.go:79</summary>
+
+[Source branch](../../internal/app/duel.go#L79)
+
+```go
+case proto.DuelMoney:
+		if u, err := proto.DecodeExchangeMoney(p); err == nil && u.Kind == 1 && v.mutation == 3 {
+			v.mutation = 0
+		}
+```
+
+</details>
+
 ## Opcode 240d
 
 **`0x240D` — DuelAddOther**
+
+Shows a wager item offered by the opponent.
 
 Declarations: [proto.DuelAddOther](../../internal/proto/duel.go#L16).
 
@@ -2249,7 +5611,7 @@ Declarations: [proto.DuelAddOther](../../internal/proto/duel.go#L16).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L133), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
+**Client receive paths:** [applyDuel (internal/game/duel.go)](../../internal/game/duel.go#L133), [Apply (internal/game/state.go)](../../internal/game/state.go#L643)
 
 ### Wire layouts and validation
 
@@ -2274,6 +5636,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 <details><summary>DecodeExchangePartnerItem — internal/proto/exchange.go</summary>
 
 [Source definition](../../internal/proto/exchange.go#L50)
+
+**Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()` → `r.U16()` → `r.U8()` → `r.Fixed(21)`.
 
 ```go
 func DecodeExchangePartnerItem(p []byte) (slot uint8, item ExchangeItem, err error) {
@@ -2304,17 +5668,49 @@ type ExchangeItem struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applyDuel — internal/game/duel.go:133</summary>
+
+[Source branch](../../internal/game/duel.go#L133)
+
+```go
+case proto.DuelAddOther:
+		slot, it, err := proto.DecodeExchangePartnerItem(p)
+		if err != nil {
+			return err
+		}
+		d.Other[slot] = it
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:643</summary>
+
+[Source branch](../../internal/game/state.go#L643)
+
+```go
+case proto.DuelRequest, proto.DuelAnswer, proto.DuelCountdown, proto.DuelStart, proto.DuelResult, proto.DuelEnd, proto.DuelWindow, proto.DuelWindowEnd, proto.DuelReady, proto.DuelAdd, proto.DuelRemove, proto.DuelMoney, proto.DuelAddOther:
+		if err := s.applyDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
 ## Opcode 2501
 
 **`0x2501` — GuildDuelRequest**
+
+Sends a guild duel invitation and delivers it to its recipient.
 
 Declarations: [proto.GuildDuelRequest](../../internal/proto/guild_duel.go#L4).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L235), [handleGuildDuel (server/internal/world/guildduel.go)](../../server/internal/world/guildduel.go#L125)
 
-**S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89), [idPacket (internal/proto/world.go)](../../internal/proto/world.go#L39)
+**S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L25), [Apply (internal/game/state.go)](../../internal/game/state.go#L631)
+**Client receive paths:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L25), [Apply (internal/game/state.go)](../../internal/game/state.go#L631), [confirmedGuildDuel (internal/app/guild_duel.go)](../../internal/app/guild_duel.go#L25)
 
 ### Wire layouts and validation
 
@@ -2340,6 +5736,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/world.go#L39)
 
+**Field operations in source order** — `w.U32(id)`.
+
 ```go
 func idPacket(op Opcode, id uint32) []byte {
 	w := NewWriter(op)
@@ -2353,6 +5751,8 @@ func idPacket(op Opcode, id uint32) []byte {
 <details><summary>DecodeDuelChallenge — internal/proto/duel.go</summary>
 
 [Source definition](../../internal/proto/duel.go#L25)
+
+**Field operations in source order** — `r.U32()` → `r.U32()`.
 
 ```go
 func DecodeDuelChallenge(p []byte) (d DuelChallenge, err error) {
@@ -2368,25 +5768,148 @@ type DuelChallenge struct{ Requester, Target uint32 }
 
 </details>
 
+<details><summary>handleGuildDuel — server/internal/world/guildduel.go</summary>
+
+[Source definition](../../server/internal/world/guildduel.go#L120)
+
+**Field operations in source order** — `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleGuildDuel(op packet.Opcode, p []byte) {
+	if s.player == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2501:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.guildDuelRequest(id)
+		}
+	case 0x2502:
+		if len(p) >= 3 {
+			s.guildDuelAnswer(p[2] != 0)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:235</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L235)
+
+```go
+case 0x2501, 0x2502:
+		s.handleGuildDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleGuildDuel — server/internal/world/guildduel.go:125</summary>
+
+[Source branch](../../server/internal/world/guildduel.go#L125)
+
+```go
+case 0x2501:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.guildDuelRequest(id)
+		}
+```
+
+</details>
+
+<details><summary>applyGuildDuel — internal/game/guild_duel.go:25</summary>
+
+[Source branch](../../internal/game/guild_duel.go#L25)
+
+```go
+case proto.GuildDuelRequest:
+		request, err := proto.DecodeDuelChallenge(p)
+		if err != nil {
+			return err
+		}
+		if request.Requester != s.SelfID && request.Target != s.SelfID {
+			return fmt.Errorf("guild duel request not addressed to self")
+		}
+		d.RequestSerial++
+		d.deathLeavePending = false
+		d.Active = false
+		if request.Requester == s.SelfID {
+			d.Phase, d.Opponent = DuelOutgoing, request.Target
+		} else {
+			d.Phase, d.Opponent = DuelIncoming, request.Requester
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:631</summary>
+
+[Source branch](../../internal/game/state.go#L631)
+
+```go
+case proto.GuildDuelRequest, proto.GuildDuelAnswer, proto.GuildDuelCountdown, proto.GuildDuelStart, proto.GuildDuelResult, proto.GuildDuelLeave:
+		if err := s.applyGuildDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedGuildDuel — internal/app/guild_duel.go:25</summary>
+
+[Source branch](../../internal/app/guild_duel.go#L25)
+
+```go
+case proto.GuildDuelRequest:
+		if d.Phase == game.DuelIncoming {
+			v.inviteUntil = a.clock + 10
+		}
+```
+
+</details>
+
 ## Opcode 2502
 
 **`0x2502` — GuildDuelAnswer**
+
+Answers a guild duel invitation and handles its status in the client.
 
 Declarations: [proto.GuildDuelAnswer](../../internal/proto/guild_duel.go#L5).
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L235), [handleGuildDuel (server/internal/world/guildduel.go)](../../server/internal/world/guildduel.go#L130)
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [duelResult (server/internal/world/duel.go)](../../server/internal/world/duel.go#L97)
 
-**Client receive reducers:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L41), [Apply (internal/game/state.go)](../../internal/game/state.go#L631)
+**Client receive paths:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L41), [Apply (internal/game/state.go)](../../internal/game/state.go#L631), [confirmedGuildDuel (internal/app/guild_duel.go)](../../internal/app/guild_duel.go#L29)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>duelResult — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L97)
+
+**Field operations in source order** — `w.U8(result)` → `w.U32(id)`.
+
+```go
+func duelResult(op packet.Opcode, result uint8, id uint32) []byte {
+	return duelPacket(op, func(w *packet.Writer) { w.U8(result); w.U32(id) })
+}
+```
+
+</details>
+
 <details><summary>GuildDuelAnswerPacket — internal/proto/guild_duel.go</summary>
 
 [Source definition](../../internal/proto/guild_duel.go#L23)
+
+**Field operations in source order** — `w.U8(1)` → `w.U8(0)`.
 
 ```go
 func GuildDuelAnswerPacket(accept bool) []byte {
@@ -2406,6 +5929,8 @@ func GuildDuelAnswerPacket(accept bool) []byte {
 
 [Source definition](../../internal/proto/duel.go#L30)
 
+**Field operations in source order** — `r.U8()` → `r.U32()`.
+
 ```go
 func DecodeDuelResponse(p []byte) (d DuelResponse, err error) {
 	r := NewReader(p)
@@ -2423,9 +5948,113 @@ type DuelResponse struct {
 
 </details>
 
+<details><summary>handleGuildDuel — server/internal/world/guildduel.go</summary>
+
+[Source definition](../../server/internal/world/guildduel.go#L120)
+
+**Field operations in source order** — `packet.U32(p[2:])`.
+
+```go
+func (s *Session) handleGuildDuel(op packet.Opcode, p []byte) {
+	if s.player == nil || s.char == nil {
+		return
+	}
+	switch op {
+	case 0x2501:
+		if len(p) >= 6 {
+			id, _ := packet.U32(p[2:])
+			s.guildDuelRequest(id)
+		}
+	case 0x2502:
+		if len(p) >= 3 {
+			s.guildDuelAnswer(p[2] != 0)
+		}
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>dispatch — server/internal/world/dispatch.go:235</summary>
+
+[Source branch](../../server/internal/world/dispatch.go#L235)
+
+```go
+case 0x2501, 0x2502:
+		s.handleGuildDuel(op, p)
+```
+
+</details>
+
+<details><summary>handleGuildDuel — server/internal/world/guildduel.go:130</summary>
+
+[Source branch](../../server/internal/world/guildduel.go#L130)
+
+```go
+case 0x2502:
+		if len(p) >= 3 {
+			s.guildDuelAnswer(p[2] != 0)
+		}
+```
+
+</details>
+
+<details><summary>applyGuildDuel — internal/game/guild_duel.go:41</summary>
+
+[Source branch](../../internal/game/guild_duel.go#L41)
+
+```go
+case proto.GuildDuelAnswer:
+		response, err := proto.DecodeDuelResponse(p)
+		if err != nil {
+			return err
+		}
+		d.Response = response
+		d.ResultSerial++
+		if response.Result != 1 {
+			d.Phase = DuelNone
+			d.Active = false
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:631</summary>
+
+[Source branch](../../internal/game/state.go#L631)
+
+```go
+case proto.GuildDuelRequest, proto.GuildDuelAnswer, proto.GuildDuelCountdown, proto.GuildDuelStart, proto.GuildDuelResult, proto.GuildDuelLeave:
+		if err := s.applyGuildDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedGuildDuel — internal/app/guild_duel.go:29</summary>
+
+[Source branch](../../internal/app/guild_duel.go#L29)
+
+```go
+case proto.GuildDuelAnswer:
+		if d.Response.Result != 1 {
+			if a.guildDuelMessage != nil {
+				a.guildDuelMessage.Visible = false
+			}
+			a.questMessageID(12120)
+		}
+```
+
+</details>
+
 ## Opcode 2503
 
 **`0x2503` — GuildDuelCountdown**
+
+Starts or updates the guild duel countdown.
 
 Declarations: [proto.GuildDuelCountdown](../../internal/proto/guild_duel.go#L6).
 
@@ -2433,7 +6062,7 @@ Declarations: [proto.GuildDuelCountdown](../../internal/proto/guild_duel.go#L6).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L52), [Apply (internal/game/state.go)](../../internal/game/state.go#L631)
+**Client receive paths:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L52), [Apply (internal/game/state.go)](../../internal/game/state.go#L631), [confirmedGuildDuel (internal/app/guild_duel.go)](../../internal/app/guild_duel.go#L36)
 
 ### Wire layouts and validation
 
@@ -2459,6 +6088,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/guild_duel.go#L17)
 
+**Field operations in source order** — `r.F32()` → `r.F32()` → `r.U32()`.
+
 ```go
 func DecodeGuildDuelCenter(p []byte) (GuildDuelCenter, error) {
 	r := NewReader(p)
@@ -2476,9 +6107,56 @@ type GuildDuelCenter struct {
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applyGuildDuel — internal/game/guild_duel.go:52</summary>
+
+[Source branch](../../internal/game/guild_duel.go#L52)
+
+```go
+case proto.GuildDuelCountdown:
+		center, err := proto.DecodeGuildDuelCenter(p)
+		if err != nil {
+			return err
+		}
+		d.CenterX, d.CenterZ, d.OpponentGuild = center.X, center.Z, center.OpponentGuild
+		d.Phase, d.Active = DuelCounting, true
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:631</summary>
+
+[Source branch](../../internal/game/state.go#L631)
+
+```go
+case proto.GuildDuelRequest, proto.GuildDuelAnswer, proto.GuildDuelCountdown, proto.GuildDuelStart, proto.GuildDuelResult, proto.GuildDuelLeave:
+		if err := s.applyGuildDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedGuildDuel — internal/app/guild_duel.go:36</summary>
+
+[Source branch](../../internal/app/guild_duel.go#L36)
+
+```go
+case proto.GuildDuelCountdown:
+		v.countdownUntil = a.clock + 5
+		if a.guildDuelMessage != nil {
+			a.guildDuelMessage.Visible = false
+		}
+```
+
+</details>
+
 ## Opcode 2504
 
 **`0x2504` — GuildDuelStart**
+
+Signals the start of a guild duel.
 
 Declarations: [proto.GuildDuelStart](../../internal/proto/guild_duel.go#L7).
 
@@ -2486,7 +6164,7 @@ Declarations: [proto.GuildDuelStart](../../internal/proto/guild_duel.go#L7).
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L59), [Apply (internal/game/state.go)](../../internal/game/state.go#L631)
+**Client receive paths:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L59), [Apply (internal/game/state.go)](../../internal/game/state.go#L631), [confirmedGuildDuel (internal/app/guild_duel.go)](../../internal/app/guild_duel.go#L41)
 
 ### Wire layouts and validation
 
@@ -2518,28 +6196,132 @@ func DecodeDuelEmpty(p []byte) error     { return NewReader(p).Err() }
 
 </details>
 
+### Dispatch and client processing
+
+<details><summary>applyGuildDuel — internal/game/guild_duel.go:59</summary>
+
+[Source branch](../../internal/game/guild_duel.go#L59)
+
+```go
+case proto.GuildDuelStart:
+		if err := proto.DecodeDuelEmpty(p); err != nil {
+			return err
+		}
+		d.Phase = DuelFighting
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:631</summary>
+
+[Source branch](../../internal/game/state.go#L631)
+
+```go
+case proto.GuildDuelRequest, proto.GuildDuelAnswer, proto.GuildDuelCountdown, proto.GuildDuelStart, proto.GuildDuelResult, proto.GuildDuelLeave:
+		if err := s.applyGuildDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedGuildDuel — internal/app/guild_duel.go:41</summary>
+
+[Source branch](../../internal/app/guild_duel.go#L41)
+
+```go
+case proto.GuildDuelStart:
+		a.questMessageID(12121)
+```
+
+</details>
+
 ## Opcode 2505
 
 **`0x2505` — GuildDuelResult**
+
+Reports a guild duel result to participants using the one-byte winner or loser status.
 
 Declarations: [proto.GuildDuelResult](../../internal/proto/guild_duel.go#L8).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
+**S→C serializers:** [duelByte (server/internal/world/duel.go)](../../server/internal/world/duel.go#L101)
 
-**Client receive reducers:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L64), [Apply (internal/game/state.go)](../../internal/game/state.go#L631)
+**Client receive paths:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L64), [Apply (internal/game/state.go)](../../internal/game/state.go#L631), [confirmedGuildDuel (internal/app/guild_duel.go)](../../internal/app/guild_duel.go#L47)
 
 ### Wire layouts and validation
 
 These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
 
+<details><summary>duelByte — server/internal/world/duel.go</summary>
+
+[Source definition](../../server/internal/world/duel.go#L101)
+
+**Field operations in source order** — `w.U8(v)`.
+
+```go
+func duelByte(op packet.Opcode, v uint8) []byte {
+	return duelPacket(op, func(w *packet.Writer) { w.U8(v) })
+}
+```
+
+</details>
+
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
 [Source definition](../../internal/proto/world.go#L194)
 
+**Field operations in source order** — `r.U8()`.
+
 ```go
 func DecodeU8(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(); return v, r.Err() }
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>applyGuildDuel — internal/game/guild_duel.go:64</summary>
+
+[Source branch](../../internal/game/guild_duel.go#L64)
+
+```go
+case proto.GuildDuelResult:
+		result, err := proto.DecodeU8(p)
+		if err != nil {
+			return err
+		}
+		d.Outcome, d.Phase, d.Active = result, DuelNone, false
+		d.ResultSerial++
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:631</summary>
+
+[Source branch](../../internal/game/state.go#L631)
+
+```go
+case proto.GuildDuelRequest, proto.GuildDuelAnswer, proto.GuildDuelCountdown, proto.GuildDuelStart, proto.GuildDuelResult, proto.GuildDuelLeave:
+		if err := s.applyGuildDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedGuildDuel — internal/app/guild_duel.go:47</summary>
+
+[Source branch](../../internal/app/guild_duel.go#L47)
+
+```go
+case proto.GuildDuelResult:
+		if d.Outcome == 1 {
+			a.questMessageID(12123)
+		} else if d.Outcome == 2 {
+			a.questMessageID(12124)
+		}
 ```
 
 </details>
@@ -2548,13 +6330,15 @@ func DecodeU8(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(); return 
 
 **`0x2506` — GuildDuelLeave**
 
+Notifies the client that a participant left the guild duel.
+
 Declarations: [proto.GuildDuelLeave](../../internal/proto/guild_duel.go#L9).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L89)
 
-**Client receive reducers:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L71), [Apply (internal/game/state.go)](../../internal/game/state.go#L631)
+**Client receive paths:** [applyGuildDuel (internal/game/guild_duel.go)](../../internal/game/guild_duel.go#L71), [Apply (internal/game/state.go)](../../internal/game/state.go#L631), [confirmedGuildDuel (internal/app/guild_duel.go)](../../internal/app/guild_duel.go#L43)
 
 ### Wire layouts and validation
 
@@ -2580,6 +6364,8 @@ func duelPacket(op packet.Opcode, write func(*packet.Writer)) []byte {
 
 [Source definition](../../internal/proto/duel.go#L30)
 
+**Field operations in source order** — `r.U8()` → `r.U32()`.
+
 ```go
 func DecodeDuelResponse(p []byte) (d DuelResponse, err error) {
 	r := NewReader(p)
@@ -2593,6 +6379,58 @@ type DuelResponse struct {
 	Result uint8
 	Player uint32
 }
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>applyGuildDuel — internal/game/guild_duel.go:71</summary>
+
+[Source branch](../../internal/game/guild_duel.go#L71)
+
+```go
+case proto.GuildDuelLeave:
+		leave, err := proto.DecodeDuelResponse(p)
+		if err != nil {
+			return err
+		}
+		d.LastLeave = leave
+		d.LeaveSerial++
+		if leave.Player == s.SelfID {
+			// Rapture sends this before 0x0504 only for a death caused by
+			// an opponent in the guild duel. Other deaths send it after.
+			if leave.Result == 3 && d.Active && !s.Self.Dead {
+				d.deathLeavePending = true
+			}
+			d.Active = false
+		}
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:631</summary>
+
+[Source branch](../../internal/game/state.go#L631)
+
+```go
+case proto.GuildDuelRequest, proto.GuildDuelAnswer, proto.GuildDuelCountdown, proto.GuildDuelStart, proto.GuildDuelResult, proto.GuildDuelLeave:
+		if err := s.applyGuildDuel(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedGuildDuel — internal/app/guild_duel.go:43</summary>
+
+[Source branch](../../internal/app/guild_duel.go#L43)
+
+```go
+case proto.GuildDuelLeave:
+		if d.LastLeave.Player == a.state.SelfID {
+			a.questMessageID(12122)
+		}
 ```
 
 </details>

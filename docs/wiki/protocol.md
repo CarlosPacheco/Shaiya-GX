@@ -77,7 +77,7 @@ cast/cooldown timers and driver/passenger links; native mount requests use
 
 The [server wire guide](server-protocol.md) explains framing, field widths,
 transport transitions and phase admission. The [complete opcode catalog](server-opcodes.md)
-covers 275 current source opcodes in fifteen families with exact codecs, server
+covers the current source opcodes in fifteen families with exact codecs, server
 adapters and client reducer links. The [codec appendix](server-codecs.md) includes
 all shared helpers and row definitions. `0x7F12` adds bounded UTF-8 credentials for
 passwords up to 128 bytes; replies keep the legacy `0xA102` layout. Remote TLS

@@ -55,6 +55,7 @@ choose to use it.
 - [Build and test GX](docs/building.md)
 - [Run and maintain GX Server](docs/server.md)
 - [Explore the project wiki](https://github.com/Spelunkern/Shaiya-GX/wiki)
+- [Look up game packets and wire formats](https://github.com/Spelunkern/Shaiya-GX/wiki/Game-Packets)
 
 ## License
 

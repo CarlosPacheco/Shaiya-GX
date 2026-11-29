@@ -110,12 +110,14 @@ The server reference is generated from the current Go source.
   table ownership, atomic operation matrix, WAL, backups and failure injection.
 - [Security, TLS, limits and observability](server-security.md): credentials,
   certificate/trust setup, configuration, queue bounds, diagnostics and metrics.
-- [Wire protocol and session phases](server-protocol.md): framing, primitive widths,
-  handshake sequence, authority and packet examples.
-- [Complete opcode catalog](server-opcodes.md): 275 current opcodes organized into
-  fifteen families, linked to serializers, decoders, handlers and client reducers.
-- [Shared codec appendix](server-codecs.md): exact row types and helper codecs,
-  including layouts that cannot be associated precisely by static dispatch.
+## Game packets
+
+- [Game packets](game-packets.md) organizes all GX opcodes by feature, with a
+  description of each packet, its payload and the endpoint code that processes it.
+- [Complete numeric index](server-opcodes.md) provides direct links by opcode and name.
+- [Wire conventions and session phases](server-protocol.md) explains framing,
+  primitive widths and the login-to-world transition.
+- [Shared codec appendix](server-codecs.md) defines nested records and shared readers.
 
 ## Development and distribution
 
@@ -138,7 +140,9 @@ item or authorize a mutation.
 Editable Markdown sources live under `docs/wiki/` in the development checkout.
 The GitHub Wiki is a separate Git repository, `Shaiya-GX.wiki.git`; changing a
 local Markdown file alone does not publish it. `tools/generate_server_reference.py` regenerates the server API/opcode/codec
-inventories; `--check` detects stale generated pages. `tools/publish_wiki.py` validates
+inventories. Update `tools/packet_behavior.tsv` when an opcode is added, removed
+or changes meaning. The generator checks that every opcode has an explanation.
+Use `--check` to detect stale generated pages. `tools/publish_wiki.py` validates
 page links and exports native Wiki page filenames before an explicit push.
 Keep rules and examples aligned with executable handlers, not only legacy item
 descriptions. Do not publish private runtime files, credentials or original

@@ -16,6 +16,7 @@ NAMES = {
     'goddess-blessing.md': 'Goddess-Blessing',
     'obelisks.md': 'Obelisks',
     'movement-speed.md': 'Movement-Speed', 'attack-speed.md': 'Attack-Speed',
+    'cape-physics.md': 'Cape-Physics',
     'combat-stats.md': 'Combat-Stats',
     'README.md': 'Home', 'quests-and-map.md': 'Quests-and-Map', 'stealth-and-gm-protection.md': 'Stealth-and-GM-Protection', 'elements.md': 'Elements', 'blacksmith.md': 'Blacksmith',
     'item-effects.md': 'Item-Effects', 'gm-commands.md': 'GM-Commands',
@@ -29,6 +30,7 @@ NAMES = {
     'server-packages.md': 'Server-Packages',
     'server-storage.md': 'Server-Storage',
     'server-security.md': 'Server-Security',
+    'game-packets.md': 'Game-Packets',
     'server-protocol.md': 'Server-Protocol',
     'server-opcodes.md': 'Server-Opcodes',
     'server-codecs.md': 'Server-Codecs',
@@ -89,11 +91,18 @@ def export(destination):
         content = LINK.sub(replace, source.read_text())
         (destination / (title+'.md')).write_text(content)
     sidebar = ['## Shaiya GX', '', '[Home](Home)', '']
-    regular = [title for name, title in NAMES.items() if title != 'Home' and (not name.startswith(('server-', 'protocol-')) or name == 'server-operations.md')]
-    server = [title for name, title in NAMES.items() if name.startswith(('server-', 'protocol-')) and name != 'server-operations.md']
+    packet_pages = {'game-packets.md', 'protocol.md', 'server-protocol.md', 'server-opcodes.md', 'server-codecs.md'}
+    packet_pages.update(name for name in NAMES if name.startswith('protocol-'))
+    server_pages = {name for name in NAMES if name.startswith('server-') and name != 'server-operations.md'}
+    server_pages -= packet_pages
+    regular = [title for name, title in NAMES.items() if title != 'Home' and name not in server_pages | packet_pages]
+    sidebar.extend(['### Game packets', '', '- [Game packets](Game-Packets)',
+                    '- [Complete opcode index](Server-Opcodes)', '- [Wire conventions and session phases](Server-Protocol)',
+                    '- [Protocol notes](Protocol)', '- [Shared codec appendix](Server-Codecs)', '',
+                    '### Guides', ''])
     sidebar.extend(f'- [{title.replace("-", " ")}]({title})' for title in regular)
     sidebar.extend(['', '### Server development reference', ''])
-    sidebar.extend(f'- [{title.replace("-", " ")}]({title})' for title in server)
+    sidebar.extend(f'- [{title.replace("-", " ")}]({title})' for name, title in NAMES.items() if name in server_pages)
     (destination/'_Sidebar.md').write_text('\n'.join(sidebar)+'\n')
     (destination/'_Footer.md').write_text('Current GX development behavior. Released binaries may lag behind this reference. [Repository](https://github.com/Spelunkern/Shaiya-GX) · [Home](Home)\n')
     print(f'Exported {len(NAMES)} pages, sidebar and footer to {destination}')
