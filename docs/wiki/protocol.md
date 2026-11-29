@@ -89,10 +89,11 @@ Initial character entry sends `0x0201` after the initial `0x010B` skill-bar
 snapshot. Every subsequent self `0x020B` placement that changes the map also
 requires one `0x0201`, whether the source is a GM command, portal or another
 teleport. The server admits normal gameplay again after this acknowledgement.
-Same-map teleports, other actors and the server's same-map placement echo must
-not generate another acknowledgement. The shared reducer reports this boundary
-through `Event.MapLoadAck`; the graphical client, CLI and protocol fixtures use
-that event without changing gameplay packet layouts.
+The boundary uses the map ID sent to the client. Transfers between instances of
+that map refresh the server's visibility and map catalogs without waiting for
+an acknowledgement. Same-map teleports, other actors and the server's placement
+echo also leave the acknowledgement state alone. The graphical client, CLI and
+protocol fixtures use the shared reducer's `Event.MapLoadAck`.
 
 
 GX `0x7F28` carries party assist. A request contains a mode byte (0 to

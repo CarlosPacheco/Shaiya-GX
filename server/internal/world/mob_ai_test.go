@@ -579,7 +579,7 @@ func TestSacraGuardPortalKeepsCurrentFloor(t *testing.T) {
 			s := &Session{char: &db.Character{MapID: zone, Level: 60}}
 			index := uint8(1)
 			portal, ok = s.usablePortal(0, 0, 0, &index)
-			if !ok || s.portalGate(portal.TargetMapID) != 0 || s.portalDestinationZone(portal.TargetMapID) != zone {
+			if !ok || s.portalGate(portal.TargetMapID) != 0 || s.destinationZone(portal.TargetMapID) != zone {
 				t.Fatalf("open portal did not stay on its floor: %+v", portal)
 			}
 		})

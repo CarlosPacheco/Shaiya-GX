@@ -78,7 +78,7 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 	ch := s.char
 	// CWorld::GetZoneByMapID: a guild ranking map resolves to the guild's
 	// instance while the battle is open; without one the move fails.
-	if !direct && mapCreateType(mapID) == grbCreateType {
+	if !direct && mapID != ch.MapID && mapCreateType(mapID) == grbCreateType {
 		zone, ok := s.enterGuildRanking(mapID)
 		if !ok {
 			s.log.Printf("GX Server World guild ranking map %d refused (closed or no guild)", mapID)
@@ -106,20 +106,20 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		return false
 	}
 	x, y, z = destination[0], destination[1], destination[2]
-	// LeaveUser / EnterUser: the old view goes (on the same map the client
-	// keeps its entities, so they get leave packets), then the new one.
-	if mapID != ch.MapID && s.player != nil {
+	changedZone := mapID != ch.MapID
+	changedMap := changedZone && realMap(mapID) != realMap(ch.MapID)
+	if changedZone && s.player != nil {
 		duelLeave(s.player, 0, false) // PvPChkLeaveByZoneLeave
 		guildDuelLeave(s.player, nil, 1)
 	}
 	if s.auctionContact {
 		s.useNpc(0)
 	}
-	if mapID != ch.MapID {
+	if changedZone {
 		s.endGMGuildRanking(false)
 	}
-	s.clearView(mapID == ch.MapID)
-	changedMap := mapID != ch.MapID
+	// The client keeps its entities when 0x020B names the same map.
+	s.clearView(!changedMap)
 	ch.MapID, ch.PosX, ch.PosY, ch.PosZ = mapID, x, y, z
 	s.movement = playerMovement{geometry: g, mapID: mapID, ladder: s.movement.ladder}
 	if err := s.initPlayerMovement(time.Now()); err != nil {
@@ -131,18 +131,24 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		s.player.UpdateCharacter(*ch)
 		s.player.UpdateMotion(0, 0)
 	}
-	if changedMap {
+	if changedZone {
 		s.refreshMapCurses(true)
 	}
 	s.savePosition()
-	s.partyMove(changedMap)
+	s.partyMove(changedZone)
 	s.send(buildCharacterMapPosition(ch), "0x020B "+label)
 	s.send(buildCharacterMove(ch, 0, 0), "0x0501 "+label+" move")
 	if changedMap {
 		s.awaitingMapLoad = true
+	}
+	if changedZone {
 		s.sendRelicList()
 	}
 	s.placeView()
+	if changedZone && !s.awaitingMapLoad {
+		s.syncQuestNPCCatalog(true)
+		s.syncQuestMobCatalog(true)
+	}
 	return true
 }
 
@@ -212,7 +218,7 @@ func (s *Session) handleCharacterMove(p []byte) {
 	s.duelCheckMove()
 	// A gated map (0x020A refusals) is left to the explicit portal request.
 	if portal, ok := s.usablePortal(x, y, z, nil); ok && s.portalGate(portal.TargetMapID) == 0 {
-		s.applyTeleport(s.portalDestinationZone(portal.TargetMapID), portal.TargetX, portal.TargetY, portal.TargetZ, "portal teleport")
+		s.applyTeleport(s.destinationZone(portal.TargetMapID), portal.TargetX, portal.TargetY, portal.TargetZ, "portal teleport")
 		return
 	}
 	// CZone::MoveUser: a cell change updates the view first, then the move
@@ -241,7 +247,7 @@ func (s *Session) handleEnteredPortal(index uint8) {
 			s.send(buildPortalResult(index, r), "0x020A portal refused")
 			return
 		}
-		s.applyTeleport(s.portalDestinationZone(portal.TargetMapID), portal.TargetX, portal.TargetY, portal.TargetZ, "explicit portal teleport")
+		s.applyTeleport(s.destinationZone(portal.TargetMapID), portal.TargetX, portal.TargetY, portal.TargetZ, "explicit portal teleport")
 	}
 }
 

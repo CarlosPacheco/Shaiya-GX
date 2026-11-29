@@ -31,15 +31,19 @@ func (s *Session) handleGMMapTeleport(p []byte) {
 }
 
 func (s *Session) gmMapTeleport(mapID uint16, u, v float32) error {
-	size, ok := mapSize(mapID)
-	if !ok || size <= 0 || isInstanceZone(mapID) {
+	if isInstanceZone(mapID) {
+		return fmt.Errorf("unknown map")
+	}
+	zone := s.destinationZone(mapID)
+	size, ok := mapSize(zone)
+	if !ok || size <= 0 {
 		return fmt.Errorf("unknown map")
 	}
 	x, z := u*size, (1-v)*size
 	if x < 0 || z < 0 || x > size || z > size {
 		return fmt.Errorf("destination is outside the playable map")
 	}
-	nav, err := loadMobNavigation(mapID)
+	nav, err := loadMobNavigation(zone)
 	if err != nil || nav == nil {
 		return fmt.Errorf("destination collision resources unavailable")
 	}
@@ -49,10 +53,10 @@ func (s *Session) gmMapTeleport(mapID uint16, u, v float32) error {
 	}
 	// Use the nearest navigable layer as a height hint, never as an X/Z snap.
 	hint := g.Height(x, z)
-	if s.char.MapID == mapID {
+	if s.char.MapID == zone {
 		hint = s.char.PosY
 	}
-	at, ok := nearbyMapDestination(nav, g, mapID, size, x, hint, z)
+	at, ok := nearbyMapDestination(nav, g, zone, size, x, hint, z)
 	if !ok {
 		return fmt.Errorf("no safe destination within 32 units")
 	}
@@ -62,8 +66,8 @@ func (s *Session) gmMapTeleport(mapID uint16, u, v float32) error {
 	s.syncPlayerSpeed(false)
 	s.autoAttack = false
 	s.useNpc(0)
-	s.applyTeleport(mapID, at[0], at[1], at[2], "GM map teleport", true)
-	if s.char.MapID != mapID || math.Abs(float64(s.char.PosX-at[0])) > .001 || math.Abs(float64(s.char.PosZ-at[2])) > .001 {
+	if !s.applyTeleport(zone, at[0], at[1], at[2], "GM map teleport", true) ||
+		s.char.MapID != zone || math.Abs(float64(s.char.PosX-at[0])) > .001 || math.Abs(float64(s.char.PosZ-at[2])) > .001 {
 		return fmt.Errorf("destination unavailable")
 	}
 	s.gmReply(fmt.Sprintf("GM: map %d, X %.2f Y %.2f Z %.2f.", mapID, s.char.PosX, s.char.PosY, s.char.PosZ))

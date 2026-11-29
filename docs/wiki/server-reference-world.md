@@ -3062,7 +3062,7 @@ Direct GX dependencies: `server/internal/packet`.
 | [`partyOpen`](../../server/internal/world/partyzone.go#L35)<br>`func partyOpen(z ZoneConfig, now time.Time) bool` | partyOpen is IsPartyInsZoneOpenTime. |
 | [`findInstance`](../../server/internal/world/partyzone.go#L40)<br>`func findInstance(mapID uint16, owner uint32) (uint16, bool)` | findInstance is the zone of mapID owned by owner. |
 | [`partyOfPlayer`](../../server/internal/world/partyzone.go#L52)<br>`func partyOfPlayer(p *ConnectedPlayer) (uint32, int)` | partyID returns the user's party id and member count (0 without one). |
-| [`portalDestinationZone`](../../server/internal/world/partyzone.go#L62)<br>`func (s *Session) portalDestinationZone(target uint16) uint16` | Portals within a dungeon floor keep the current copy of that floor. |
+| [`destinationZone`](../../server/internal/world/partyzone.go#L62)<br>`func (s *Session) destinationZone(target uint16) uint16` | destinationZone keeps local teleports in the current copy of a map. |
 | [`portalGate`](../../server/internal/world/partyzone.go#L71)<br>`func (s *Session) portalGate(target uint16) uint8` | portalGate is the 0x020A checks for an instanced target map; 0 lets the user through. |
 | [`buildPortalResult`](../../server/internal/world/partyzone.go#L95)<br>`func buildPortalResult(index, result uint8) []byte` | See the source definition and the subsystem ownership contract. |
 | [`enterPartyInstance`](../../server/internal/world/partyzone.go#L103)<br>`func (s *Session) enterPartyInstance(mapID uint16) (uint16, bool)` | enterPartyInstance is GetZoneByMapID's party case. |

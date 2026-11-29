@@ -183,7 +183,7 @@ func (s *Session) endGMGuildRanking(final bool) {
 		return
 	}
 	mapID := realMap(s.char.MapID)
-	if mapCreateType(s.char.MapID) != grbCreateType {
+	if !isInstanceZone(s.char.MapID) || mapCreateType(s.char.MapID) != grbCreateType {
 		if !final {
 			return // the teleport that starts the participation has not landed yet
 		}

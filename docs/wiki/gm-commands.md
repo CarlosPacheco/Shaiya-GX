@@ -156,9 +156,10 @@ authoritative movement checks; see [ground navigation](../mob-navigation.md).
 ## Teleport from a map
 
 GM accounts can click the circular minimap or the full local map to teleport
-to that X/Z point when it is valid. A blocked or floorless click resolves to
-a nearby safe point within 32 units instead. Dragging the full map pans it
-without teleporting.
+to that X/Z point when it is valid. Teleports within the same map keep the
+current instance, including an active Guild Ranking Battle. A blocked or
+floorless click resolves to a nearby safe point within 32 units. Dragging the
+full map pans it without teleporting.
 In World Map, select a region and click its map preview to teleport there;
 GM previews allow both factions. No `/goto` chat command is added.
 The server validates the account role and map, rejects trading, and resolves

@@ -58,8 +58,8 @@ func partyOfPlayer(p *ConnectedPlayer) (uint32, int) {
 	return 0, 0
 }
 
-// Portals within a dungeon floor keep the current copy of that floor.
-func (s *Session) portalDestinationZone(target uint16) uint16 {
+// destinationZone keeps local teleports in the current copy of a map.
+func (s *Session) destinationZone(target uint16) uint16 {
 	if target == realMap(s.char.MapID) {
 		return s.char.MapID
 	}
