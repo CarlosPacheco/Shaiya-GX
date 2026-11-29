@@ -176,7 +176,7 @@ func (a *App) updateMapAudio() {
 		if w != nil {
 			listener := a.wv.pos
 			if a.editorPreview {
-				listener = a.wv.cameraEye
+				listener = a.wv.world.LayoutAudioListener(a.wv.cameraEye)
 			}
 			m.targets = mapAudioTargets(w, listener)
 			for i := range m.targets {

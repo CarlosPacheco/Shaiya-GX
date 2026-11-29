@@ -32,15 +32,34 @@ func embeddedCameraInput(w *platform.Window) func() cameraState {
 	for i, symbol := range [...]C.KeySym{C.XK_w, C.XK_s, C.XK_d, C.XK_a, C.XK_e, C.XK_q, C.XK_Home, C.XK_Control_L, C.XK_Control_R} {
 		codes[i] = C.XKeysymToKeycode(display, symbol)
 	}
+	var buttonsDown bool
 	return func() cameraState {
-		if w.GetAttrib(glfw.Hovered) != glfw.True {
-			return cameraState{}
-		}
 		var root, child C.Window
 		var rx, ry, x, y C.int
 		var buttons C.uint
 		if C.XQueryPointer(display, window, &root, &child, &rx, &ry, &x, &y, &buttons) == 0 {
+			buttonsDown = false
 			return cameraState{}
+		}
+		down := buttons&(C.Button1Mask|C.Button3Mask) != 0
+		pressedInside := down && !buttonsDown
+		buttonsDown = down
+		width, height := w.GetSize()
+		if x < 0 || y < 0 || int(x) >= width || int(y) >= height {
+			return cameraState{}
+		}
+		var focus C.Window
+		var revert C.int
+		C.XGetInputFocus(display, &focus, &revert)
+		hovered := w.GetAttrib(glfw.Hovered) == glfw.True
+		if !hovered && focus != window {
+			return cameraState{}
+		}
+		if pressedInside && hovered && focus != window {
+			// Give keyboard input to the native child when the user clicks
+			// it, so the Qt combo previously used cannot consume WASD.
+			C.XSetInputFocus(display, window, C.RevertToParent, C.CurrentTime)
+			C.XFlush(display)
 		}
 		var held [32]C.char
 		C.XQueryKeymap(display, &held[0])

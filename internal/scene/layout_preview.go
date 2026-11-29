@@ -184,3 +184,20 @@ func (w *World) MoveLayoutCamera(eye, delta render.V3) render.V3 {
 	pose, _ := collision.Move(collisionVec(eye), collisionVec(delta), w.collision.Visit)
 	return renderVec(pose)
 }
+
+// LayoutAudioListener represents the player position below the free camera.
+// The game evaluates WLD sound volumes from the actor's feet, not camera height.
+func (w *World) LayoutAudioListener(eye render.V3) render.V3 {
+	if w.HasTerrain() && eye[0] >= 0 && eye[2] >= 0 && eye[0] <= float32(w.WLD.MapSize) && eye[2] <= float32(w.WLD.MapSize) {
+		ground := w.Height(eye[0], eye[2])
+		if w.HasWater() && eye[1] >= waterSurfaceY && ground < waterSurfaceY {
+			ground = waterSurfaceY
+		}
+		eye[1] = ground
+	} else if w.WLD.Dungeon {
+		if floor, ok := w.RayFloor(eye, render.V3{0, -1, 0}, 42); ok {
+			eye[1] = floor[1]
+		}
+	}
+	return eye
+}

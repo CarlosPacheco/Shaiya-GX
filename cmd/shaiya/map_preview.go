@@ -147,12 +147,13 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					toolsProfile = string(raw)
 				}
 			}
-			if eye != lastReported {
-				fmt.Printf("GX_STUDIO_CAMERA %.3f %.3f %.3f\n", eye[0], eye[1], eye[2])
-				lastReported = eye
-			}
 			if err := reload(); err != nil {
 				log.Printf("reload WLD: %v", err)
+			}
+			pos := view.WorldLayoutAudioPosition(eye)
+			if pos != lastReported {
+				fmt.Printf("GX_STUDIO_LISTENER %.3f %.3f %.3f\n", pos[0], pos[1], pos[2])
+				lastReported = pos
 			}
 		}
 		input := cameraInput()

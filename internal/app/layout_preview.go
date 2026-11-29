@@ -1,7 +1,11 @@
 package app
 
 import (
+	"fmt"
 	"math"
+	"time"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/data/text"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -26,6 +30,10 @@ func (a *App) LoadWorldLayout(stem string, raw []byte) (render.V3, error) {
 	}
 	a.releaseWorld()
 	a.editorPreview = true
+	a.editorLabelText = text.SysMsg{}
+	if localized, err := a.arc.ReadFile("world/" + stem + ".txt"); err == nil {
+		a.editorLabelText = text.ParseSysMsg(localized)
+	}
 	a.state = game.New()
 	a.state.Phase = game.PhaseInWorld
 	a.screen = screenWorld
@@ -40,6 +48,16 @@ func (a *App) LoadWorldLayout(stem string, raw []byte) (render.V3, error) {
 
 // DrawWorldLayout uses the normal world passes with an editor camera.
 func (a *App) DrawWorldLayout(eye, direction render.V3, w, h int, dt float64) {
+	now := time.Now()
+	if a.editorFPSStart.IsZero() {
+		a.editorFPSStart = now
+	} else {
+		a.editorFPSFrames++
+		if elapsed := now.Sub(a.editorFPSStart).Seconds(); elapsed >= .35 {
+			a.editorFPS = int(math.Round(float64(a.editorFPSFrames) / elapsed))
+			a.editorFPSStart, a.editorFPSFrames = now, 0
+		}
+	}
 	a.frameDT = dt
 	a.clock += dt
 	a.wv.cameraEye, a.wv.cameraTarget = eye, eye.Add(direction)
@@ -93,4 +111,24 @@ func boolInt(value bool) int {
 		return 1
 	}
 	return 0
+}
+
+func (a *App) drawLayoutFPS(width int) {
+	label := "— FPS"
+	if a.editorFPS > 0 {
+		label = fmt.Sprintf("%d FPS", a.editorFPS)
+	}
+	font := a.chatTextFont
+	if font == nil {
+		return
+	}
+	const scale = float32(1.15)
+	textWidth := scale * float32(font.Width(label))
+	x := float32(width) - textWidth - 14
+	a.sprites.DrawFlat(a.white, x-6, 8, textWidth+12, scale*float32(font.Height)+8, [4]float32{0, 0, 0, .56})
+	font.DrawScaled(a.sprites, label, x, 12, scale, white, 0)
+}
+
+func (a *App) WorldLayoutAudioPosition(eye render.V3) render.V3 {
+	return a.wv.world.LayoutAudioListener(eye)
 }

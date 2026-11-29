@@ -3,6 +3,9 @@ package app
 import (
 	"log"
 	"math"
+	"path"
+	"sort"
+	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -13,6 +16,7 @@ type layoutRegion struct {
 	center render.V3
 	radius float32
 	sphere bool
+	label  string
 }
 
 func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
@@ -20,21 +24,49 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 	switch a.editorRegionKind {
 	case 1:
 		for i, sound := range w.Sounds {
-			visit(i, layoutRegion{center: render.V3(sound.Center), radius: sound.Radius, sphere: true})
+			visit(i, layoutRegion{center: render.V3(sound.Center), radius: sound.Radius, sphere: true, label: layoutFileName(w.SoundAssets, sound.Asset)})
 		}
 	case 2:
 		for i, music := range w.MusicZones {
-			visit(i, layoutRegion{box: music.Box})
+			visit(i, layoutRegion{box: music.Box, label: layoutFileName(w.MusicAssets, music.Asset)})
 		}
 	case 3:
 		for i, sound := range w.SoundZones {
-			visit(i, layoutRegion{box: sound.Box})
+			var files []string
+			for _, index := range sound.Assets {
+				if name := layoutFileName(w.SoundAssets, index); name != "" {
+					files = append(files, name)
+				}
+			}
+			visit(i, layoutRegion{box: sound.Box, label: strings.Join(files, ", ")})
 		}
 	case 4:
 		for i, label := range w.NamedAreas {
-			visit(i, layoutRegion{box: label.Box})
+			name := label.Text
+			if label.Mode == 0 {
+				if localized := a.editorLabelText.Get(label.TextID); localized != "" {
+					name = localized
+				}
+			} else if label.Mode == 2 {
+				name = layoutBaseName(name)
+			}
+			visit(i, layoutRegion{box: label.Box, label: name})
 		}
 	}
+}
+
+func layoutBaseName(name string) string {
+	if name == "" {
+		return ""
+	}
+	return path.Base(strings.ReplaceAll(name, `\`, "/"))
+}
+
+func layoutFileName(assets []string, index int32) string {
+	if index < 0 || int(index) >= len(assets) {
+		return ""
+	}
+	return layoutBaseName(assets[index])
 }
 
 func (r layoutRegion) bounds() (lo, hi render.V3) {
@@ -153,4 +185,78 @@ func (r layoutRegion) pick(eye, ray render.V3) (float32, bool) {
 		}
 	}
 	return distance, true
+}
+
+func (a *App) drawLayoutRegionNames(w, h int) {
+	if a.editorRegionKind == 0 {
+		return
+	}
+	type caption struct {
+		text        string
+		x, y, width int
+		depth       float32
+		selected    bool
+	}
+	vp := a.scene3d.View.Mul(a.scene3d.Proj)
+	font := a.font
+	var labels []caption
+	a.visitLayoutRegions(func(i int, region layoutRegion) {
+		if region.label == "" {
+			return
+		}
+		center := region.center
+		if !region.sphere {
+			lo, hi := region.bounds()
+			center = lo.Add(hi).Scale(.5)
+		}
+		x, y, depth, visible := projectLabel(center, vp, w, h)
+		if !visible {
+			return
+		}
+		label := strings.Join(strings.Fields(region.label), " ")
+		if label == "" {
+			return
+		}
+		maxWidth := min(320, 2*min(x, w-x)-12)
+		if maxWidth < 30 {
+			return
+		}
+		width := font.Width(label)
+		if width > maxWidth {
+			runes := []rune(label)
+			for width > maxWidth && len(runes) > 0 {
+				runes = runes[:len(runes)-1]
+				label = string(runes) + "…"
+				width = font.Width(label)
+			}
+		}
+		labels = append(labels, caption{label, x - width/2, y - font.Height/2, width, depth, i == a.editorRegionIndex})
+	})
+	sort.SliceStable(labels, func(i, j int) bool {
+		if labels[i].selected != labels[j].selected {
+			return labels[i].selected
+		}
+		return labels[i].depth < labels[j].depth
+	})
+	shown := labels[:0]
+	for _, name := range labels {
+		blocked := false
+		for _, prior := range shown {
+			if name.x <= prior.x+prior.width+8 && prior.x <= name.x+name.width+8 &&
+				name.y <= prior.y+font.Height+4 && prior.y <= name.y+font.Height+4 {
+				blocked = true
+				break
+			}
+		}
+		if blocked {
+			continue
+		}
+		a.sprites.DrawFlat(a.white, float32(name.x-4), float32(name.y-2), float32(name.width+8), float32(font.Height+4), [4]float32{0, 0, 0, .66})
+		color := white
+		if name.selected {
+			color = [4]float32{1, .79, .36, 1}
+		}
+		font.DrawOutlined(a.sprites, name.text, name.x, name.y, color)
+		shown = append(shown, name)
+	}
 }

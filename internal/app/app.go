@@ -53,6 +53,9 @@ const (
 type App struct {
 	editorPreview                       bool
 	editorRegionKind, editorRegionIndex int
+	editorLabelText                     text.SysMsg
+	editorFPSStart                      time.Time
+	editorFPSFrames, editorFPS          int
 	tooltipContent
 
 	showCatalogIDs                      bool
@@ -754,6 +757,8 @@ func (a *App) drawFrame(w, h int) {
 		render.SetUIScale(1)
 		a.sprites.Begin(w, h)
 		a.drawSunFlare(w, h)
+		a.drawLayoutRegionNames(w, h)
+		a.drawLayoutFPS(w)
 		a.sprites.End()
 		return
 	}
