@@ -63,6 +63,8 @@ type App struct {
 	editorEffectVisible                 bool
 	editorObjectPoints                  []render.V3
 	editorObjectModel                   *scene.Model
+	editorObjectVani                    *scene.LayoutVaniPreview
+	editorObjectMani                    world.Mani
 	editorObjectTransforms              []render.M4
 	editorLabelText                     text.SysMsg
 	editorFPSStart                      time.Time

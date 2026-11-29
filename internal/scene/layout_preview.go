@@ -159,8 +159,12 @@ func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[st
 		updateObjects = !reflect.DeepEqual(before.Shapes, after.Shapes) ||
 			!reflect.DeepEqual(before.Buildings, after.Buildings) ||
 			!reflect.DeepEqual(before.Trees, after.Trees) ||
-			!reflect.DeepEqual(before.Grass, after.Grass)
+			!reflect.DeepEqual(before.Grass, after.Grass) ||
+			!reflect.DeepEqual(before.VaniA, after.VaniA) ||
+			!reflect.DeepEqual(before.VaniB, after.VaniB) ||
+			!slices.Equal(before.ManiAssets, after.ManiAssets) || !slices.Equal(before.Manis, after.Manis)
 		after.Shapes, after.Buildings, after.Trees, after.Grass = before.Shapes, before.Buildings, before.Trees, before.Grass
+		after.VaniA, after.VaniB, after.ManiAssets, after.Manis = before.VaniA, before.VaniB, before.ManiAssets, before.Manis
 	}
 	after.Sky, after.CloudA, after.CloudB = before.Sky, before.CloudA, before.CloudB
 	after.FogColor, after.FogStart, after.FogEnd = before.FogColor, before.FogStart, before.FogEnd

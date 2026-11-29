@@ -69,3 +69,10 @@ func (w *World) addManis(a *Assets) {
 		}
 	}
 }
+
+func LayoutManiTransform(base render.M4, animation world.Mani, elapsed float64) render.M4 {
+	if !animation.Rotate {
+		return base
+	}
+	return (maniRotor{base: base, axis: render.V3(animation.Axis), speed: animation.Speed}).transform(elapsed)
+}

@@ -8,23 +8,33 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
 func (a *App) visitLayoutObjects(visit func(int, layoutRegion)) {
 	w := a.wv.world.WLD
-	group := [...]world.Group{w.Shapes, w.Buildings, w.Trees, w.Grass}[a.editorRegionKind-11]
 	eye := a.wv.cameraEye
-	for i, entry := range group.Instances {
-		pos := render.V3(entry.Pos)
+	show := func(i int, name string, pos render.V3) {
 		delta := pos.Sub(eye)
 		if i != a.editorRegionIndex && delta[0]*delta[0]+delta[2]*delta[2] > 120*120 {
-			continue
+			return
 		}
-		var name string
 		if i == a.editorRegionIndex {
-			name = fmt.Sprintf("%d · %s", i, layoutFileName(group.Assets, entry.Asset))
+			name = fmt.Sprintf("%d · %s", i, name)
+		} else {
+			name = ""
 		}
 		visit(i, layoutRegion{center: pos.Add(render.V3{0, .65, 0}), radius: .9, sphere: true, label: name})
+	}
+	if a.editorRegionKind == 17 {
+		for i, entry := range w.Manis {
+			show(i, layoutFileName(w.Buildings.Assets, entry.Building), render.V3(entry.Pos))
+		}
+	} else {
+		group := [...]world.Group{w.Shapes, w.Buildings, w.Trees, w.Grass, w.VaniA, w.VaniB}[a.editorRegionKind-11]
+		for i, entry := range group.Instances {
+			show(i, layoutFileName(group.Assets, entry.Asset), render.V3(entry.Pos))
+		}
 	}
 	for _, point := range a.editorObjectPoints {
 		visit(a.editorRegionIndex, layoutRegion{center: point.Add(render.V3{0, .45, 0}), radius: .55, sphere: true})
@@ -75,25 +85,46 @@ func (a *App) SetLayoutObjectPoints(points []render.V3) {
 	a.editorObjectPoints = points
 }
 
-func (a *App) LoadLayoutObjectPreview(kind int, name string) error {
-	a.editorObjectModel = nil
-	if kind < 11 || kind > 14 || name == "" {
+func (a *App) LoadLayoutObjectPreview(kind int, name, animation string) error {
+	a.editorObjectVani.Close()
+	a.editorObjectVani, a.editorObjectModel, a.editorObjectMani = nil, nil, world.Mani{}
+	if kind < 11 || kind > 17 || name == "" {
 		return nil
 	}
-	if path.Base(name) != name || !strings.EqualFold(path.Ext(name), ".smod") {
+	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
+	if kind == 15 || kind == 16 {
+		if !strings.EqualFold(path.Ext(name), ".vani") {
+			return fmt.Errorf("invalid VANI filename")
+		}
+		preview, err := a.assets.BuildLayoutVaniPreview("Entity/VAni/" + name)
+		a.editorObjectVani = preview
+		return err
+	}
+	if !strings.EqualFold(path.Ext(name), ".smod") {
 		return fmt.Errorf("invalid model filename")
 	}
-	dir := [...]string{"Shape", "Building", "Tree", "Grass"}[kind-11]
-	model, err := a.assets.SMOD("Entity/" + dir + "/" + name)
-	if err == nil {
-		a.editorObjectModel = model
+	dir := "Building"
+	if kind != 17 {
+		dir = [...]string{"Shape", "Building", "Tree", "Grass"}[kind-11]
+	} else if animation != "" {
+		animation = path.Base(strings.ReplaceAll(animation, `\`, "/"))
+		raw, err := a.assets.Arc.ReadFile("Entity/Mani/" + animation)
+		if err != nil {
+			return err
+		}
+		a.editorObjectMani, err = world.ParseMani(raw)
+		if err != nil {
+			return err
+		}
 	}
+	model, err := a.assets.SMOD("Entity/" + dir + "/" + name)
+	a.editorObjectModel = model
 	return err
 }
 
 func (a *App) SetLayoutObjectTransforms(points []render.V3, forward, up render.V3, yaw float64, stagger bool) {
 	a.editorObjectTransforms = a.editorObjectTransforms[:0]
-	if a.editorObjectModel == nil {
+	if a.editorObjectModel == nil && a.editorObjectVani == nil {
 		return
 	}
 	for i, p := range points {
@@ -117,10 +148,18 @@ func RotateLayoutYaw(vector render.V3, degrees float64) render.V3 {
 }
 
 func (a *App) drawLayoutObjectPreview() {
-	if a.editorObjectModel == nil || a.scene3d.ClipPlane != [4]float32{} {
+	if a.scene3d.ClipPlane != [4]float32{} {
+		return
+	}
+	if a.editorObjectVani != nil {
+		a.editorObjectVani.Draw(a.scene3d, a.editorObjectTransforms, a.clock)
+		return
+	}
+	if a.editorObjectModel == nil {
 		return
 	}
 	for _, transform := range a.editorObjectTransforms {
+		transform = scene.LayoutManiTransform(transform, a.editorObjectMani, a.clock)
 		for _, part := range a.editorObjectModel.Parts {
 			a.scene3d.DrawVisibleWorldModel(part.Mesh, part.Tex, transform, render.NativeWorldAlphaRef(part.Alpha))
 		}

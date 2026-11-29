@@ -8,6 +8,7 @@ import (
 )
 
 func (a *App) Close() {
+	a.editorObjectVani.Close()
 	a.cancelConnection()
 	a.saveClientSettings()
 	a.collisionLines.Delete()

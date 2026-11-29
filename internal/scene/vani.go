@@ -333,3 +333,28 @@ func (v *vaniAsset) visible(s *render.Scene3D, f render.Frustum, matrix render.M
 	radius := v.radius * sphereScale(matrix)
 	return radius <= 0 || f.SphereVisible(center, radius) && render.ClipSphereVisible(s.ClipPlane, center, radius) && !s.OccludedSphere(center, radius)
 }
+
+// LayoutVaniPreview owns the animated meshes for one editor cursor preview.
+type LayoutVaniPreview struct {
+	asset *vaniAsset
+}
+
+func (a *Assets) BuildLayoutVaniPreview(file string) (*LayoutVaniPreview, error) {
+	asset, err := loadVani(a, file)
+	if err != nil {
+		return nil, err
+	}
+	return &LayoutVaniPreview{asset}, nil
+}
+
+func (v *LayoutVaniPreview) Draw(s *render.Scene3D, worlds []render.M4, elapsed float64) {
+	v.asset.worlds = worlds
+	v.asset.draw(s, elapsed)
+	v.asset.worlds = nil
+}
+
+func (v *LayoutVaniPreview) Close() {
+	if v != nil {
+		v.asset.close()
+	}
+}

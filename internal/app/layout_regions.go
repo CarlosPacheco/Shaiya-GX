@@ -75,7 +75,7 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 		if a.editorPortalBox != nil {
 			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
 		}
-	case 11, 12, 13, 14:
+	case 11, 12, 13, 14, 15, 16, 17:
 		a.visitLayoutObjects(visit)
 	}
 }
