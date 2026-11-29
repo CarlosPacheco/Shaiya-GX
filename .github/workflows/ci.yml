@@ -116,9 +116,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: gx-client-${{ matrix.platform }}
-          path: |
-            out/client/*.tar.gz
-            out/client/*.zip
+          path: out/client/*.tar.gz
           if-no-files-found: error
       - name: Fetch verified server physics
         shell: bash
@@ -163,10 +161,10 @@ jobs:
           git fetch --no-tags --depth=1 --force origin "$GITHUB_REF:$GITHUB_REF"
           mkdir release
           cp portable/gx-client-linux-amd64/*.tar.gz release/
-          cp portable/gx-client-windows-amd64/*.zip release/
+          cp portable/gx-client-windows-amd64/*.tar.gz release/
           cp portable/gx-server-linux-amd64/*.tar.gz release/
-          cp portable/gx-server-windows-amd64/*.zip release/
-          (cd release && sha256sum *.tar.gz *.zip > SHA256SUMS.txt)
+          cp portable/gx-server-windows-amd64/*.tar.gz release/
+          (cd release && sha256sum *.tar.gz > SHA256SUMS.txt)
           python3 tools/package_release.py --archives release --tag "$GX_TAG"
           notes=(--notes "")
           if [[ -f "docs/releases/$GX_TAG.md" ]]; then

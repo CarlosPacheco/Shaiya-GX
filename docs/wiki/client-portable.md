@@ -30,7 +30,7 @@ Server packages include the pinned player and structural dungeon mob
 geometry catalogs, the approved development seed and the offline
 mount-definition migration tool.
 
-The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.zip)
+The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.tar.gz)
 has the same `Client/` and `Server/` layout, with fonts and the server seed/maps/physics.
 Supply loose client data matching the binary release. Original client
 resources are not included in the source repository or GitHub binary archives.

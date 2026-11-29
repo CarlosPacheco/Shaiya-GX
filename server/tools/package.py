@@ -16,7 +16,6 @@ import subprocess
 import tarfile
 import tempfile
 import time
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent))
@@ -262,16 +261,9 @@ def build_package(platform, output, go, *, require_pin):
         (root / "package.manifest.json").write_text(json.dumps({"platform": platform, "files": files}, indent=2) + "\n")
         if (system == "linux" and sys.platform.startswith("linux") or system == "windows" and sys.platform == "win32") and host_platform.machine().lower() in ("x86_64", "amd64"):
             verify_native(root)
-        if system == "windows":
-            staged = Path(temporary) / (name + ".zip")
-            with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-                for path in sorted(root.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, name + "/" + path.relative_to(root).as_posix())
-        else:
-            staged = Path(temporary) / (name + ".tar.gz")
-            with tarfile.open(staged, "w:gz", compresslevel=9) as archive:
-                archive.add(root, arcname=name)
+        staged = Path(temporary) / (name + ".tar.gz")
+        with tarfile.open(staged, "w:gz", compresslevel=6) as archive:
+            archive.add(root, arcname=name)
         destination = output / staged.name
         os.replace(staged, destination)
         print("Ready:", destination, flush=True)

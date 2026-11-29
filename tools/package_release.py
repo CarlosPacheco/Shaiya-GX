@@ -15,10 +15,10 @@ def package(archives, tag):
     with tempfile.TemporaryDirectory(prefix='gx-complete-release-') as temporary:
         portable = Path(temporary) / ('Shaiya GX ' + tag + ' Portable')
         prepare(archives, None, portable, require_pin=True)
-        shutil.make_archive(str(archives / 'gx-portable-linux-windows'), 'zip',
+        shutil.make_archive(str(archives / 'gx-portable-linux-windows'), 'gztar',
                             root_dir=portable.parent, base_dir=portable.name)
     files = sorted(path for path in archives.iterdir()
-                   if path.name.endswith(('.tar.gz', '.zip')))
+                   if path.name.endswith('.tar.gz'))
     (archives / 'SHA256SUMS.txt').write_text(''.join(
         digest(path) + '  ' + path.name + '\n' for path in files))
     print('Complete portable and release checksums ready.', flush=True)

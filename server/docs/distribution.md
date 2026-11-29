@@ -18,7 +18,7 @@ From `server/`, the equivalent is `python3 tools/package.py`. Use `--platform li
 Output:
 
 - `gx-server-linux-amd64.tar.gz`
-- `gx-server-windows-amd64.zip`
+- `gx-server-windows-amd64.tar.gz`
 - `SHA256SUMS.txt`
 
 Binaries are attached to GX releases, rather than committed into source history. Tagged release automation reproduces the packages on native runners. Archive manifests list every included file's SHA-256. Packaging validates seed integrity, manifest and table counts; it does not silently refresh the seed from personal runtime state.

@@ -30,7 +30,7 @@ Server packages include the pinned player and structural dungeon mob
 geometry catalogs, the approved development seed and the offline
 mount-definition migration tool.
 
-The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.zip)
+The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.tar.gz)
 has the same `Client/` and `Server/` layout, with fonts and the server seed/maps/physics.
 Supply loose client data matching the binary release. Original client
 resources are not included in the source repository or GitHub binary archives.
@@ -48,7 +48,7 @@ Source, build instructions and third-party font sources: https://github.com/Spel
 ## Updating existing client data
 
 Update GX Server and the client together and preserve the existing server runtime database.
-See the [gx-v0.1.23 upgrade guide](releases/gx-v0.1.23-upgrade.md).
+See the [gx-v0.1.24 upgrade guide](releases/gx-v0.1.24-upgrade.md).
 
 To update an older installation with the GitHub binaries, close the client and
 run the following commands from a source checkout. Set `ORIGINAL_CLIENT` to the

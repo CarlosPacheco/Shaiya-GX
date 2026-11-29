@@ -19,8 +19,8 @@ from gx_ini import FILTER_TEMPLATE
 from item_sdata import RETIRED_STACK_CSV, reconcile_stack_limits
 from release_geometry import verify_sources, verify_tag
 
-ARCHIVES = ('gx-client-linux-amd64.tar.gz', 'gx-client-windows-amd64.zip',
-            'gx-server-linux-amd64.tar.gz', 'gx-server-windows-amd64.zip')
+ARCHIVES = ('gx-client-linux-amd64.tar.gz', 'gx-client-windows-amd64.tar.gz',
+            'gx-server-linux-amd64.tar.gz', 'gx-server-windows-amd64.tar.gz')
 
 
 def digest(path):

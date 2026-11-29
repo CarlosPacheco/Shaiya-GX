@@ -55,16 +55,9 @@ def package_client(platform, output):
             shutil.copy2(ROOT/file, stage/file)
         licenses = stage/'licenses'
         shutil.copytree(ROOT/'licenses', licenses)
-        if platform.startswith('windows'):
-            archive = stage.parent/(name+'.zip')
-            with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-                for file in sorted(stage.rglob('*')):
-                    if file.is_file():
-                        z.write(file, file.relative_to(stage.parent))
-        else:
-            archive = stage.parent/(name+'.tar.gz')
-            with tarfile.open(archive, 'w:gz') as package:
-                package.add(stage, arcname=name)
+        archive = stage.parent/(name+'.tar.gz')
+        with tarfile.open(archive, 'w:gz') as package:
+            package.add(stage, arcname=name)
         verify_archive(archive, stage)
         target = output / archive.name
         archive.replace(target)
