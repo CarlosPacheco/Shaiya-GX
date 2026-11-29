@@ -1019,6 +1019,7 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 		v.draws.WorldGeometry = render.DrawCalls() - beforeMap
 	}
 	if a.editorPreview {
+		a.drawLayoutObjectPreview()
 		a.drawLayoutActors()
 		return
 	}

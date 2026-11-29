@@ -28,8 +28,8 @@ func mapWindowID(w *platform.Window) uintptr {
 func embeddedCameraInput(w *platform.Window) func() cameraState {
 	display := (*C.Display)(unsafe.Pointer(glfw.GetX11Display()))
 	window := C.Window(w.GetX11Window())
-	var codes [9]C.KeyCode
-	for i, symbol := range [...]C.KeySym{C.XK_w, C.XK_s, C.XK_d, C.XK_a, C.XK_e, C.XK_q, C.XK_Home, C.XK_Control_L, C.XK_Control_R} {
+	var codes [14]C.KeyCode
+	for i, symbol := range [...]C.KeySym{C.XK_w, C.XK_s, C.XK_d, C.XK_a, C.XK_e, C.XK_q, C.XK_Home, C.XK_Control_L, C.XK_Control_R, C.XK_1, C.XK_2, C.XK_3, C.XK_4, C.XK_Escape} {
 		codes[i] = C.XKeysymToKeycode(display, symbol)
 	}
 	var buttonsDown bool
@@ -68,7 +68,13 @@ func embeddedCameraInput(w *platform.Window) func() cameraState {
 		}
 		state := cameraState{inside: true, x: float64(x), y: float64(y),
 			look: buttons&C.Button3Mask != 0, pick: buttons&C.Button1Mask != 0}
+		state.cancel = pressed(codes[13])
 		if !pressed(codes[7]) && !pressed(codes[8]) {
+			for i, code := range codes[9:13] {
+				if pressed(code) {
+					state.placement |= 1 << i
+				}
+			}
 			for i, code := range codes[:7] {
 				if pressed(code) {
 					state.keys |= 1 << i

@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"log"
@@ -107,7 +108,10 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var objectAnchor render.V3
 	var objectPoints []render.V3
 	var objectCount int
-	var objectSpacing float64
+	var objectRadius float64
+	var objectHeight float32
+	var objectStagger bool
+	var placement placementAdjustment
 	objectPointsReady := false
 	var effectForward, effectUp render.V3
 	effectReady := false
@@ -123,12 +127,19 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	}
 	last := time.Now()
 	for window.Poll() {
-		down := window.GetKey(glfw.KeyEscape) == glfw.Press
+		input := cameraInput()
+		down := input.cancel || window.GetKey(glfw.KeyEscape) == glfw.Press
 		if down && !escape {
-			if !embedded {
-				break
+			if portalMode >= 2 && toolKind >= 10 && toolKind <= 14 {
+				fmt.Printf("GX_STUDIO_ASSET_CANCEL %d %d\n", toolKind, portalToken)
+				portalMode = 0
+				placement = placementAdjustment{}
+			} else {
+				if !embedded {
+					break
+				}
+				fmt.Println("GX_STUDIO_FINISH")
 			}
-			fmt.Println("GX_STUDIO_FINISH")
 		}
 		escape = down
 		ctrl := window.GetKey(glfw.KeyLeftControl) == glfw.Press || window.GetKey(glfw.KeyRightControl) == glfw.Press
@@ -179,14 +190,18 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 				var mode, token int
 				var lo, hi, forward, up render.V3
 				var library string
-				var sequence int
+				var sequence, stagger int
+				var modelName string
 				n, _ := fmt.Sscan(string(raw), &sound, &music, &kind, &index, &radius, &mode, &token,
 					&lo[0], &lo[1], &lo[2], &hi[0], &hi[1], &hi[2], &library, &sequence,
-					&forward[0], &forward[1], &forward[2], &up[0], &up[1], &up[2])
+					&forward[0], &forward[1], &forward[2], &up[0], &up[1], &up[2], &modelName, &stagger)
 				if n >= 5 {
 					view.SetWorldLayoutTools(sound == 1, music == 1, kind, index)
 					if kind != toolKind {
 						actorProfile = nil
+					}
+					if kind != toolKind || token != portalToken || mode != portalMode {
+						placement = placementAdjustment{}
 					}
 					toolKind, brushRadius = kind, max(2, min(radius, 256))
 					portalMode = 0
@@ -195,11 +210,21 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 						lo[0] < hi[0] && lo[1] < hi[1] && lo[2] < hi[2] {
 						portalMode, portalToken, portalLo, portalHi = mode, token, lo, hi
 					}
-					if kind >= 11 && kind <= 14 && mode == 5 && n == 15 && sequence >= 1 && sequence <= 128 {
-						if spacing, err := strconv.ParseFloat(library, 64); err == nil && spacing >= .5 && spacing <= 100 {
+					if kind >= 11 && kind <= 14 && mode == 5 && n == 23 && sequence >= 1 && sequence <= 128 {
+						if radius, err := strconv.ParseFloat(library, 64); err == nil && radius >= .5 && radius <= 100 {
 							portalMode, portalToken = mode, token
-							objectCount, objectSpacing = sequence, spacing
+							objectCount, objectRadius, objectStagger = sequence, radius, stagger != 0 && sequence > 1
+							effectForward, effectUp = forward, up
+							name, err := hex.DecodeString(modelName)
+							if err != nil {
+								name = nil
+							}
+							if err := view.LoadLayoutObjectPreview(kind, string(name)); err != nil {
+								log.Printf("object preview: %v", err)
+							}
 						}
+					} else {
+						_ = view.LoadLayoutObjectPreview(0, "")
 					}
 					effectReady = false
 					if kind == 10 && portalMode == 2 && n == 21 && sequence >= 0 {
@@ -242,7 +267,10 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		}
 		view.PlaceLayoutEffectPreview(render.V3{}, effectForward, effectUp, false)
 		view.SetLayoutObjectPoints(nil)
-		input := cameraInput()
+		view.SetLayoutObjectTransforms(nil, effectForward, effectUp, 0, false)
+		if portalMode >= 2 && toolKind >= 10 && toolKind <= 14 {
+			placement.update(input.placement, dt)
+		}
 		w, h := window.GetFramebufferSize()
 		if input.look && looking && w == lastWidth && h == lastHeight {
 			dx, dy := input.x-mouseX, input.y-mouseY
@@ -286,17 +314,20 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					if portalMode == 5 {
 						view.SetPortalPreview(portalLo, portalHi, false)
 						if hit {
-							if !objectPointsReady || objectAnchor != point {
-								objectAnchor, objectPointsReady = point, true
-								objectPoints = view.LayoutObjectPoints(objectPoints, point, objectCount, objectSpacing)
+							height := float32(placement.height)
+							if !objectPointsReady || objectAnchor != point || objectHeight != height {
+								objectAnchor, objectHeight, objectPointsReady = point, height, true
+								objectPoints = view.LayoutObjectPoints(objectPoints, point, objectCount, objectRadius, height)
 							}
 							view.SetLayoutObjectPoints(objectPoints)
+							view.SetLayoutObjectTransforms(objectPoints, effectForward, effectUp, placement.yaw, objectStagger)
 							if input.pick && !picking {
 								if len(objectPoints) == objectCount {
 									var line strings.Builder
 									fmt.Fprintf(&line, "GX_STUDIO_OBJECT_POINTS %d %d", toolKind, portalToken)
-									for _, p := range objectPoints {
-										fmt.Fprintf(&line, " %.4f %.4f %.4f", p[0], p[1], p[2])
+									for i, p := range objectPoints {
+										fmt.Fprintf(&line, " %.4f %.4f %.4f %.4f", p[0], p[1], p[2],
+											app.LayoutPlacementYaw(i, placement.yaw, objectStagger))
 									}
 									fmt.Println(line.String())
 								} else {
@@ -305,6 +336,9 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 							}
 						}
 					} else if hit {
+						if toolKind == 10 {
+							point[1] += float32(placement.height)
+						}
 						anchorY := portalLo[1]
 						if toolKind == 9 {
 							anchorY = (portalLo[1] + portalHi[1]) / 2
@@ -319,11 +353,14 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 						}
 						view.SetPortalPreview(lo, hi, true)
 						if toolKind == 10 && effectReady {
-							view.PlaceLayoutEffectPreview(point, effectForward, effectUp, true)
+							view.PlaceLayoutEffectPreview(point, app.RotateLayoutYaw(effectForward, placement.yaw),
+								app.RotateLayoutYaw(effectUp, placement.yaw), true)
 						}
 						if input.pick && !picking && (toolKind != 10 || effectReady || portalToken < 0) {
 							if toolKind == 6 {
 								fmt.Printf("GX_STUDIO_PORTAL_POINT %d %.4f %.4f %.4f\n", portalToken, point[0], point[1], point[2])
+							} else if toolKind == 10 {
+								fmt.Printf("GX_STUDIO_EFFECT_POINT %d %.4f %.4f %.4f %.4f\n", portalToken, point[0], point[1], point[2], placement.yaw)
 							} else {
 								fmt.Printf("GX_STUDIO_SURFACE_POINT %d %d %.4f %.4f %.4f\n", toolKind, portalToken, point[0], point[1], point[2])
 							}
@@ -378,6 +415,8 @@ var cameraKeys = [...]glfw.Key{glfw.KeyW, glfw.KeyS, glfw.KeyD, glfw.KeyA, glfw.
 
 type cameraState struct {
 	keys               uint32
+	placement          uint8
+	cancel             bool
 	x, y               float64
 	look, pick, inside bool
 }
@@ -394,6 +433,11 @@ func glfwCameraInput(window *platform.Window) func() cameraState {
 			pick: window.GetMouseButton(glfw.MouseButtonLeft) == glfw.Press,
 		}
 		if window.GetKey(glfw.KeyLeftControl) != glfw.Press && window.GetKey(glfw.KeyRightControl) != glfw.Press {
+			for i, key := range [...]glfw.Key{glfw.Key1, glfw.Key2, glfw.Key3, glfw.Key4} {
+				if window.GetKey(key) == glfw.Press {
+					state.placement |= 1 << i
+				}
+			}
 			for i, key := range cameraKeys {
 				if window.GetKey(key) == glfw.Press {
 					state.keys |= 1 << i
