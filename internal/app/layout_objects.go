@@ -26,12 +26,17 @@ func (a *App) visitLayoutObjects(visit func(int, layoutRegion)) {
 		}
 		visit(i, layoutRegion{center: pos.Add(render.V3{0, .65, 0}), radius: .9, sphere: true, label: name})
 	}
-	if a.editorRegionKind == 17 {
+	switch a.editorRegionKind {
+	case 17:
 		for i, entry := range w.Manis {
 			show(i, layoutFileName(w.Buildings.Assets, entry.Building), render.V3(entry.Pos))
 		}
-	} else {
-		group := [...]world.Group{w.Shapes, w.Buildings, w.Trees, w.Grass, w.VaniA, w.VaniB, w.Dungeons}[a.editorRegionKind-11]
+	case 18:
+		for i, entry := range w.Dungeons.Instances {
+			show(i, layoutFileName(w.Dungeons.Assets, entry.Asset), render.V3(entry.Pos))
+		}
+	default:
+		group := [...]world.Group{w.Shapes, w.Buildings, w.Trees, w.Grass, w.VaniA, w.VaniB}[a.editorRegionKind-11]
 		for i, entry := range group.Instances {
 			show(i, layoutFileName(group.Assets, entry.Asset), render.V3(entry.Pos))
 		}

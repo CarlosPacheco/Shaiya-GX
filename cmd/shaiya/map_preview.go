@@ -117,6 +117,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	effectReady := false
 	var actorProfile os.FileInfo
 	var brushing bool
+	var brushKind int
 	brushRadius := float32(32)
 	toolKind := 0
 	var viewProfile, toolsProfile, jumpProfile string
@@ -255,7 +256,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		}
 		if now.After(nextDraftCheck) {
 			interval := 80 * time.Millisecond
-			if toolKind == 5 {
+			if toolKind == 5 || toolKind == 19 {
 				interval = 16 * time.Millisecond
 			}
 			nextDraftCheck = now.Add(interval)
@@ -298,7 +299,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			}
 		}
 		eye = view.MoveWorldLayoutCamera(eye, motion.Norm().Scale(float32(168*dt)))
-		if brushing && (toolKind != 5 || !input.inside || input.look) {
+		if brushing && (toolKind != brushKind || !input.inside || input.look) {
 			fmt.Println("GX_STUDIO_BRUSH_END")
 			brushing = false
 		}
@@ -369,7 +370,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 					} else {
 						view.SetPortalPreview(portalLo, portalHi, false)
 					}
-				} else if toolKind == 5 {
+				} else if toolKind == 5 || toolKind == 19 {
 					var point render.V3
 					hit := false
 					if input.inside && !input.look {
@@ -384,7 +385,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 							elapsed = .1
 						}
 						fmt.Printf("GX_STUDIO_BRUSH %.3f %.3f %.5f\n", point[0], point[2], elapsed)
-						brushing, lastStroke = true, now
+						brushing, lastStroke, brushKind = true, now, toolKind
 					}
 					if brushing && (!input.pick || !hit) {
 						fmt.Println("GX_STUDIO_BRUSH_END")
