@@ -77,7 +77,7 @@ func (r layoutRegion) bounds() (lo, hi render.V3) {
 }
 
 func (a *App) drawLayoutRegions() {
-	if a.editorRegionKind == 0 {
+	if a.editorRegionKind == 0 || a.editorRegionKind == 5 && !a.editorBrushHit {
 		return
 	}
 	if a.collisionLines == nil {
@@ -90,6 +90,20 @@ func (a *App) drawLayoutRegions() {
 		}
 	}
 	vertices := a.collisionVertices[:0]
+	if a.editorRegionKind == 5 {
+		center, radius := a.editorBrushPoint, a.editorBrushRadius
+		point := func(i int) render.V3 {
+			angle := float64(i) * math.Pi / 32
+			x := center[0] + radius*float32(math.Cos(angle))
+			z := center[2] + radius*float32(math.Sin(angle))
+			return render.V3{x, a.wv.world.Height(x, z) + .18, z}
+		}
+		color := [4]float32{1, .72, .16, 1}
+		for i := range 64 {
+			vertices = append(vertices, render.DebugLineVertex{Position: point(i), Color: color},
+				render.DebugLineVertex{Position: point(i + 1), Color: color})
+		}
+	}
 	a.visitLayoutRegions(func(i int, region layoutRegion) {
 		color := [4]float32{.25, .8, 1, .68}
 		if i == a.editorRegionIndex {

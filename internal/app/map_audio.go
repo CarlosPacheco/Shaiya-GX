@@ -59,6 +59,10 @@ func distanceToAudioBox(pos render.V3, box world.Box) float64 {
 // Phoenix map_audio.gd: nearest point on each music box, spherical ambient
 // emitters, strongest occurrence per file and at most 24 ambient tracks.
 func mapAudioTargets(w *world.WLD, pos render.V3) []audio.LoopTarget {
+	return mapAudioMix(w, pos, false)
+}
+
+func mapAudioMix(w *world.WLD, pos render.V3, editor bool) []audio.LoopTarget {
 	if w == nil {
 		return nil
 	}
@@ -93,11 +97,13 @@ func mapAudioTargets(w *world.WLD, pos render.V3) []audio.LoopTarget {
 	}
 	// The map's authored faction field bed is continuous ambience. Point
 	// emitters add local detail; they must not gate the entire outdoor soundscape.
-	for _, name := range w.SoundAssets {
-		stem := strings.ToLower(path.Base(strings.ReplaceAll(name, `\`, "/")))
-		if strings.HasPrefix(stem, "bg_league of light_") || strings.HasPrefix(stem, "bg_union of fury_") {
-			offer(name, .86, false)
-			break
+	if !editor {
+		for _, name := range w.SoundAssets {
+			stem := strings.ToLower(path.Base(strings.ReplaceAll(name, `\`, "/")))
+			if strings.HasPrefix(stem, "bg_league of light_") || strings.HasPrefix(stem, "bg_union of fury_") {
+				offer(name, .86, false)
+				break
+			}
 		}
 	}
 	for _, e := range w.Sounds {
@@ -105,7 +111,11 @@ func mapAudioTargets(w *world.WLD, pos render.V3) []audio.LoopTarget {
 			continue
 		}
 		d := pos.Sub(render.V3(e.Center)).Len()
-		offer(w.SoundAssets[e.Asset], .86*smoothAudio(float64(d), max(48, float64(e.Radius)*1.6+16)), false)
+		radius := float64(e.Radius)
+		if !editor {
+			radius = max(48, radius*1.6+16)
+		}
+		offer(w.SoundAssets[e.Asset], .86*smoothAudio(float64(d), radius), false)
 	}
 	out := make([]audio.LoopTarget, 0, len(wanted))
 	for _, t := range wanted {
@@ -178,7 +188,7 @@ func (a *App) updateMapAudio() {
 			if a.editorPreview {
 				listener = a.wv.world.LayoutAudioListener(a.wv.cameraEye)
 			}
-			m.targets = mapAudioTargets(w, listener)
+			m.targets = mapAudioMix(w, listener, a.editorPreview)
 			for i := range m.targets {
 				m.targets[i].File = a.audioPath(m.targets[i].File, m.targets[i].Music)
 			}

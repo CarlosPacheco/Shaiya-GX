@@ -26,7 +26,7 @@ func embeddedCameraInput(w *platform.Window) func() cameraState {
 			return cameraState{}
 		}
 		x, y := w.GetCursorPos()
-		state := cameraState{x: x, y: y, look: pressed(0x02), pick: pressed(0x01)}
+		state := cameraState{inside: true, x: x, y: y, look: pressed(0x02), pick: pressed(0x01)}
 		if !pressed(0x11) {
 			for i, code := range [...]uintptr{'W', 'S', 'D', 'A', 'E', 'Q', 0x24} {
 				if pressed(code) {

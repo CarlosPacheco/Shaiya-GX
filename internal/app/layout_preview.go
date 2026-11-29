@@ -14,9 +14,9 @@ import (
 
 // LoadWorldLayout installs a draft without connecting to a game server or
 // spawning characters. A failed reload leaves the previous scene intact.
-func (a *App) LoadWorldLayout(stem string, raw []byte) (render.V3, error) {
+func (a *App) LoadWorldLayout(stem string, raw []byte, masks map[string][]byte) (render.V3, error) {
 	if a.editorPreview && a.wv != nil {
-		applied, err := a.wv.world.UpdateLayoutEnvironment(a.assets, raw)
+		applied, err := a.wv.world.UpdateLayoutEnvironment(a.assets, raw, masks)
 		if applied || err != nil {
 			if applied {
 				a.wv.waterCapture = reflectionCapture{}
@@ -24,7 +24,7 @@ func (a *App) LoadWorldLayout(stem string, raw []byte) (render.V3, error) {
 			return render.V3{}, err
 		}
 	}
-	w, err := scene.LoadWorldLayout(a.assets, stem, raw)
+	w, err := scene.LoadWorldLayout(a.assets, stem, raw, masks)
 	if err != nil {
 		return render.V3{}, err
 	}
@@ -102,7 +102,7 @@ func (a *App) MoveWorldLayoutCamera(eye, delta render.V3) render.V3 {
 func (a *App) SetWorldLayoutTools(sound, music bool, kind, index int) {
 	a.editorRegionKind, a.editorRegionIndex = kind, index
 	if a.sound != nil {
-		a.sound.SetMix(float64(boolInt(music)), 0, float64(boolInt(sound)))
+		a.sound.SetMix(float64(boolInt(music)), 0, float64(boolInt(sound))*.55)
 	}
 }
 
@@ -131,4 +131,12 @@ func (a *App) drawLayoutFPS(width int) {
 
 func (a *App) WorldLayoutAudioPosition(eye render.V3) render.V3 {
 	return a.wv.world.LayoutAudioListener(eye)
+}
+
+func (a *App) TerrainBrushPoint(eye, direction render.V3, nx, ny float64, w, h int) (render.V3, bool) {
+	return a.wv.world.PickTerrainPoint(eye, layoutRay(direction, nx, ny, w, h))
+}
+
+func (a *App) SetTerrainBrush(point render.V3, radius float32, hit bool) {
+	a.editorBrushPoint, a.editorBrushRadius, a.editorBrushHit = point, radius, hit
 }

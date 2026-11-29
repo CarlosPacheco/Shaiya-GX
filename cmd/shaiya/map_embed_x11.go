@@ -66,7 +66,7 @@ func embeddedCameraInput(w *platform.Window) func() cameraState {
 		pressed := func(code C.KeyCode) bool {
 			return code != 0 && byte(held[code/8])&(1<<(code%8)) != 0
 		}
-		state := cameraState{x: float64(x), y: float64(y),
+		state := cameraState{inside: true, x: float64(x), y: float64(y),
 			look: buttons&C.Button3Mask != 0, pick: buttons&C.Button1Mask != 0}
 		if !pressed(codes[7]) && !pressed(codes[8]) {
 			for i, code := range codes[:7] {

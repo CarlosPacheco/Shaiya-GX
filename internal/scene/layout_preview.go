@@ -12,7 +12,7 @@ import (
 )
 
 // LoadWorldLayout loads an editor draft using the asset stem of its target map.
-func LoadWorldLayout(a *Assets, stem string, raw []byte) (*World, error) {
+func LoadWorldLayout(a *Assets, stem string, raw []byte, masks map[string][]byte) (*World, error) {
 	data, err := world.ParseWLD(raw)
 	if err != nil {
 		return nil, err
@@ -29,7 +29,11 @@ func LoadWorldLayout(a *Assets, stem string, raw []byte) (*World, error) {
 		return w, err
 	}
 	w, err := buildStreamedField(a, stem, data)
-	if err == nil && len(data.Layers) == 0 {
+	if err != nil {
+		return nil, err
+	}
+	w.previewMasks = masks
+	if len(data.Layers) == 0 {
 		w.previewTerrain = render.Upload(img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
 			108, 116, 125, 255, 132, 140, 149, 255, 132, 140, 149, 255, 108, 116, 125, 255,
 		}}})
@@ -80,10 +84,10 @@ func (w *World) DungeonPreviewEye() render.V3 {
 	return eye
 }
 
-// PickTerrainSample finds the first terrain crossing in front of the editor camera.
-func (w *World) PickTerrainSample(eye, ray render.V3) (x, z int, ok bool) {
+// PickTerrainPoint finds the first terrain crossing in front of the editor camera.
+func (w *World) PickTerrainPoint(eye, ray render.V3) (render.V3, bool) {
 	if w.side < 2 {
-		return 0, 0, false
+		return render.V3{}, false
 	}
 	size := float32(w.WLD.MapSize)
 	// Sample at a fraction of the native spacing, then refine the crossing.
@@ -111,27 +115,37 @@ func (w *World) PickTerrainSample(eye, ray render.V3) (x, z int, ok bool) {
 				distance = mid
 			}
 		}
-		p = eye.Add(ray.Scale(distance))
-		x, z := p[0]/w.step, p[2]/w.step
-		if !w.terrainFan {
-			return int(math.Round(float64(x))), int(math.Round(float64(z))), true
-		}
-		// Fan vertices occupy two lattices. Choose the nearest authored vertex.
-		cornerX := math.Round(float64(x)/4) * 4
-		cornerZ := math.Round(float64(z)/4) * 4
-		centerX := max(2, min(float64(w.side-3), math.Floor(float64(x)/4)*4+2))
-		centerZ := max(2, min(float64(w.side-3), math.Floor(float64(z)/4)*4+2))
-		if math.Hypot(float64(x)-centerX, float64(z)-centerZ) < math.Hypot(float64(x)-cornerX, float64(z)-cornerZ) {
-			return int(centerX), int(centerZ), true
-		}
-		return int(cornerX), int(cornerZ), true
+		return eye.Add(ray.Scale(distance)), true
 	}
-	return 0, 0, false
+	return render.V3{}, false
+}
+
+func (w *World) PickTerrainSample(eye, ray render.V3) (int, int, bool) {
+	point, ok := w.PickTerrainPoint(eye, ray)
+	if !ok {
+		return 0, 0, false
+	}
+	x, z := point[0]/w.step, point[2]/w.step
+	if !w.terrainFan {
+		return int(math.Round(float64(x))), int(math.Round(float64(z))), true
+	}
+	// Fan vertices occupy two lattices. Choose the nearest authored vertex.
+	cornerX := math.Round(float64(x)/4) * 4
+	cornerZ := math.Round(float64(z)/4) * 4
+	centerX := max(2, min(float64(w.side-3), math.Floor(float64(x)/4)*4+2))
+	centerZ := max(2, min(float64(w.side-3), math.Floor(float64(z)/4)*4+2))
+	if math.Hypot(float64(x)-centerX, float64(z)-centerZ) < math.Hypot(float64(x)-cornerX, float64(z)-cornerZ) {
+		return int(centerX), int(centerZ), true
+	}
+	return int(cornerX), int(cornerZ), true
 }
 
 // UpdateLayoutEnvironment applies environment and metadata edits without replacing geometry,
 // resetting map animation, or restarting the stream. Other edits need a reload.
-func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte) (bool, error) {
+func (w *World) UpdateLayoutEnvironment(assets *Assets, raw []byte, masks map[string][]byte) (bool, error) {
+	if !reflect.DeepEqual(w.previewMasks, masks) {
+		return false, nil
+	}
 	layout, err := world.ParseWLD(raw)
 	if err != nil {
 		return false, err

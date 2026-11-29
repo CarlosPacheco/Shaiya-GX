@@ -1,7 +1,9 @@
 package main
 
 import (
+	"archive/zip"
 	"fmt"
+	"io"
 	"log"
 	"math"
 	"os"
@@ -80,7 +82,11 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		if err != nil {
 			return err
 		}
-		start, err := view.LoadWorldLayout(stem, raw)
+		masks, err := readMapDraftMasks(filepath.Join(filepath.Dir(draft), "masks.zip"))
+		if err != nil {
+			return err
+		}
+		start, err := view.LoadWorldLayout(stem, raw, masks)
 		loaded = info
 		if err != nil {
 			return err
@@ -98,8 +104,11 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	var mouseX, mouseY float64
 	var lastWidth, lastHeight int
 	var looking, picking, undo, redo, escape bool
-	var nextReload time.Time
-	var viewProfile, toolsProfile string
+	var nextReload, nextStroke time.Time
+	var brushing bool
+	brushRadius := float32(32)
+	toolKind := 0
+	var viewProfile, toolsProfile, jumpProfile string
 	lastReported := render.V3{float32(math.Inf(1)), 0, 0}
 	cameraInput := glfwCameraInput(window)
 	if embedded {
@@ -142,13 +151,24 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			}
 			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "tools")); err == nil && string(raw) != toolsProfile {
 				var sound, music, kind, index int
-				if n, _ := fmt.Sscan(string(raw), &sound, &music, &kind, &index); n == 4 {
+				var radius float32
+				if n, _ := fmt.Sscan(string(raw), &sound, &music, &kind, &index, &radius); n == 5 {
 					view.SetWorldLayoutTools(sound == 1, music == 1, kind, index)
+					toolKind, brushRadius = kind, max(2, min(radius, 256))
 					toolsProfile = string(raw)
 				}
 			}
 			if err := reload(); err != nil {
 				log.Printf("reload WLD: %v", err)
+			}
+			if raw, err := os.ReadFile(filepath.Join(filepath.Dir(draft), "jump")); err == nil && string(raw) != jumpProfile {
+				var id int
+				var target render.V3
+				if n, _ := fmt.Sscan(string(raw), &id, &target[0], &target[1], &target[2]); n == 4 &&
+					math.Abs(float64(target[0])) < 1e6 && math.Abs(float64(target[1])) < 1e6 && math.Abs(float64(target[2])) < 1e6 {
+					eye = target.Add(render.V3{0, 1.65, 0})
+					jumpProfile = string(raw)
+				}
 			}
 			pos := view.WorldLayoutAudioPosition(eye)
 			if pos != lastReported {
@@ -183,11 +203,29 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 			}
 		}
 		eye = view.MoveWorldLayoutCamera(eye, motion.Norm().Scale(float32(168*dt)))
+		if brushing && (toolKind != 5 || !input.pick || input.look) {
+			fmt.Println("GX_STUDIO_BRUSH_END")
+			brushing = false
+		}
 		if w > 0 && h > 0 {
-			if input.pick && !picking && !input.look {
-				ww, wh := window.GetSize()
-				if ww > 0 && wh > 0 {
-					nx, ny := 2*input.x/float64(ww)-1, 1-2*input.y/float64(wh)
+			ww, wh := window.GetSize()
+			if ww > 0 && wh > 0 {
+				nx, ny := 2*input.x/float64(ww)-1, 1-2*input.y/float64(wh)
+				if toolKind == 5 {
+					var point render.V3
+					hit := false
+					if input.inside && !input.look {
+						point, hit = view.TerrainBrushPoint(eye, direction, nx, ny, w, h)
+					}
+					view.SetTerrainBrush(point, brushRadius, hit && input.inside && !input.look)
+					if hit && input.inside && input.pick && !input.look && (!brushing || now.After(nextStroke)) {
+						if !brushing {
+							fmt.Println("GX_STUDIO_BRUSH_START")
+						}
+						fmt.Printf("GX_STUDIO_BRUSH %.3f %.3f\n", point[0], point[2])
+						brushing, nextStroke = true, now.Add(100*time.Millisecond)
+					}
+				} else if input.pick && !picking && !input.look {
 					if index, active := view.PickWorldLayoutRegion(eye, direction, nx, ny, w, h); active {
 						if index >= 0 {
 							fmt.Printf("GX_STUDIO_REGION %d\n", index)
@@ -212,9 +250,9 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 var cameraKeys = [...]glfw.Key{glfw.KeyW, glfw.KeyS, glfw.KeyD, glfw.KeyA, glfw.KeyE, glfw.KeyQ, glfw.KeyHome}
 
 type cameraState struct {
-	keys       uint32
-	x, y       float64
-	look, pick bool
+	keys               uint32
+	x, y               float64
+	look, pick, inside bool
 }
 
 func glfwCameraInput(window *platform.Window) func() cameraState {
@@ -224,7 +262,7 @@ func glfwCameraInput(window *platform.Window) func() cameraState {
 		}
 		x, y := window.GetCursorPos()
 		state := cameraState{
-			x: x, y: y,
+			x: x, y: y, inside: true,
 			look: window.GetMouseButton(glfw.MouseButtonRight) == glfw.Press,
 			pick: window.GetMouseButton(glfw.MouseButtonLeft) == glfw.Press,
 		}
@@ -237,4 +275,41 @@ func glfwCameraInput(window *platform.Window) func() cameraState {
 		}
 		return state
 	}
+}
+
+func readMapDraftMasks(file string) (map[string][]byte, error) {
+	r, err := zip.OpenReader(file)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	if len(r.File) > 32 {
+		return nil, fmt.Errorf("too many terrain masks")
+	}
+	out := make(map[string][]byte, len(r.File))
+	for _, member := range r.File {
+		if filepath.Base(member.Name) != member.Name || member.UncompressedSize64 > 16<<20 {
+			return nil, fmt.Errorf("invalid terrain mask in draft: %s", member.Name)
+		}
+		f, err := member.Open()
+		if err != nil {
+			return nil, err
+		}
+		raw, err := io.ReadAll(io.LimitReader(f, 16<<20+1))
+		f.Close()
+		if err != nil {
+			return nil, err
+		}
+		if len(raw) > 16<<20 || !strings.EqualFold(filepath.Ext(member.Name), ".dds") {
+			return nil, fmt.Errorf("invalid terrain mask payload: %s", member.Name)
+		}
+		out[strings.ToLower(member.Name)] = raw
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
 }

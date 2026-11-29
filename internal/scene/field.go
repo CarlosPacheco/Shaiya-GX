@@ -61,6 +61,7 @@ type World struct {
 	heights             []float32
 	terrainLayerBlocks  *render.Texture
 	previewTerrain      *render.Texture
+	previewMasks        map[string][]byte
 	terrainFan          bool
 	side                int
 	step                float32

@@ -226,3 +226,21 @@ func TestLinkedSoundBoxOnlyPlaysInside(t *testing.T) {
 		t.Fatalf("outside: %+v", sounds)
 	}
 }
+
+func TestEditorAudioUsesAuthoredRegions(t *testing.T) {
+	w := &world.WLD{
+		SoundAssets: []string{"bg_League of light_01.ogg"},
+		Sounds:      []world.SoundInstance{{Asset: 0, Center: world.Vec3{8, 0, 8}, Radius: 4}},
+		MusicAssets: []string{"town.ogg"},
+		MusicZones:  []world.MusicZone{{Box: world.Box{Min: world.Vec3{5, -2, 5}, Max: world.Vec3{12, 2, 12}}, Asset: 0}},
+	}
+	if tracks := mapAudioMix(w, render.V3{100, 0, 100}, true); len(tracks) != 0 {
+		t.Fatalf("distant map keeps preview audio: %+v", tracks)
+	}
+	if tracks := mapAudioMix(w, render.V3{15, 0, 8}, true); len(tracks) != 1 || !tracks[0].Music {
+		t.Fatalf("ambient voice escaped its authored radius: %+v", tracks)
+	}
+	if tracks := mapAudioMix(w, render.V3{8, 0, 8}, true); len(tracks) != 2 || !tracks[0].Music {
+		t.Fatalf("missing zone music or local emitter: %+v", tracks)
+	}
+}

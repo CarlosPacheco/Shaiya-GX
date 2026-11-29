@@ -52,6 +52,9 @@ const (
 
 type App struct {
 	editorPreview                       bool
+	editorBrushPoint                    render.V3
+	editorBrushRadius                   float32
+	editorBrushHit                      bool
 	editorRegionKind, editorRegionIndex int
 	editorLabelText                     text.SysMsg
 	editorFPSStart                      time.Time

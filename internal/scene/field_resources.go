@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -30,7 +31,21 @@ func (w *World) loadTerrainMaterial(a *Assets, stem string, sx, sz int) Section 
 				tile.SetWrap(true)
 			}
 		}
-		sec.Layers = append(sec.Layers, TerrainLayer{Tile: tile, TileSize: l.TileSize, Mask: a.optionalTexture(fmt.Sprintf("%s_A%d.dds", field, i))})
+		file := fmt.Sprintf("%s_A%d.dds", field, i)
+		var mask *render.Texture
+		if raw := w.previewMasks[strings.ToLower(path.Base(file))]; raw != nil {
+			key := "editor-mask:" + file
+			mask = a.textures[key]
+			if mask == nil {
+				if decoded, err := img.Decode(raw); err == nil {
+					mask = render.UploadWorld(decoded)
+					a.textures[key] = mask
+				}
+			}
+		} else {
+			mask = a.optionalTexture(file)
+		}
+		sec.Layers = append(sec.Layers, TerrainLayer{Tile: tile, TileSize: l.TileSize, Mask: mask})
 	}
 	if w.previewTerrain != nil {
 		sec.Layers = append(sec.Layers, TerrainLayer{Tile: w.previewTerrain, Mask: w.previewTerrain, TileSize: 8})
