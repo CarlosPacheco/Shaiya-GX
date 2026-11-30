@@ -20,7 +20,6 @@ type Window struct {
 	rememberSize bool
 	normalSize   windowState
 	maximized    bool
-	presented    bool
 }
 
 type Config struct {
@@ -121,13 +120,7 @@ func (w *Window) Minimized() bool { return w.GetAttrib(glfw.Iconified) != 0 }
 // Wayland a covered window receives no frame callbacks, and a vsynced swap
 // waits for one (Mesa blocks indefinitely), so an unfocused Wayland window
 // keeps simulating without presenting. Other platforms skip only minimized.
-// Wayland maps a window only after its first buffer, so that one is always
-// presented; until then the window cannot be shown or receive focus.
 func (w *Window) Presentable() bool {
-	if !w.presented {
-		w.presented = true
-		return true
-	}
 	if w.Minimized() {
 		return false
 	}
