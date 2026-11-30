@@ -113,6 +113,10 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 		a.updateTradeQuantity(in)
 		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY}
 	}
+	if a.auction.quantity != nil {
+		a.updateAuction(in, w, h)
+		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}
+	}
 	// A right drag belongs to its press owner until release. Virtual cursor
 	// movement or a panel opened by a hotkey cannot transfer it to the UI.
 	cameraDrag := v.mouselook && in.RightDown && !in.RightPressed && !v.uiRight
@@ -125,7 +129,7 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 	vInventory.advanceItemDrag(in)
 	if a.auction.npc != 0 && a.auction.modal == "setup" && in.Clicked && vInventory.dragging {
 		dialog := auctionDialogBox("setup", w, h)
-		if dialog.source().contains(in.MouseX, in.MouseY) && a.auctionSource() {
+		if dialog.source().contains(in.MouseX, in.MouseY) && a.auctionSource(in.MouseX, in.MouseY, w, h) {
 			v.uiLeft = 0
 			return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}
 		}

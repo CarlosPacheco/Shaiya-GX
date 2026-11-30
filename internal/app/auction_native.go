@@ -346,6 +346,17 @@ func (a *App) updateAuction(in *platform.Input, w, h int) bool {
 		a.auctionClose()
 		return true
 	}
+	if item := v.quantity; item != nil {
+		count := a.quantityUI.Update(in)
+		if count != 0 {
+			v.quantity = nil
+			key := [2]uint8{item.Bag, item.Slot}
+			if count > 0 && !a.inventory.pending && a.state.Inventory[key] == *item {
+				a.selectAuctionSource(*item, count)
+			}
+		}
+		return true
+	}
 	if v.pending && a.clock >= v.nextRefresh {
 		v.pending = false
 		v.say(a.tr(12235))

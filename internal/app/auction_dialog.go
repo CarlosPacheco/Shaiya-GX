@@ -37,6 +37,7 @@ var auctionDialogArt = map[string]string{"bid": "auction_tender", "setup": "auct
 func (a *App) closeAuctionDialog() {
 	v := &a.auction
 	v.modal, v.focus, v.dropdown, v.durationOpen = "", -1, 0, false
+	v.quantity = nil
 }
 
 func (a *App) auctionDialogControls(ox, oy int) []auctionControl {
@@ -176,7 +177,10 @@ func (a *App) drawAuctionDialog(w, h int) {
 		a.dialogValue(b, 0x90, v.fields[0], v.focus == 0)
 	case "setup":
 		if v.source.Type != 0 {
-			a.auctionDialogItem(b, v.source.Type, v.source.TypeID, &v.source)
+			item := v.source
+			count, _ := strconv.ParseUint(v.fields[0], 10, 16)
+			item.Count = uint16(count)
+			a.auctionDialogItem(b, item.Type, item.TypeID, &item)
 		}
 		a.dialogValue(b, 0x5a, v.fields[1], v.focus == 1)
 		a.dialogValue(b, 0x78, v.fields[2], v.focus == 2)

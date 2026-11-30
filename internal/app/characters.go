@@ -482,7 +482,7 @@ func (a *App) drawCharacters(w, h int) {
 		if a.blacksmith.quantity {
 			a.quantityUI.Draw(a.sprites, a.font)
 		}
-		if a.shop.quantity != nil {
+		if a.shop.quantity != nil || a.auction.quantity != nil {
 			a.quantityUI.Draw(a.sprites, a.font)
 		}
 		a.drawPersonalMarketModal(w, h)

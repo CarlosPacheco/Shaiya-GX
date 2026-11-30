@@ -49,14 +49,48 @@ func TestAuctionAcceptsExplicitInventoryDrag(t *testing.T) {
 	a.state.Inventory[key] = proto.InventoryItem{Bag: 1, Type: 25, TypeID: 1, Count: 9}
 	ix, iy := a.inventoryUI.Origin(1024, 768)
 	sx, sy, _, _ := ui.InventoryCell(1, 0)
-	a.worldControls(&platform.Input{MouseX: ix + sx + 2, MouseY: iy + sy + 2, Pressed: true, MouseDown: true}, 1024, 768)
-	if a.auction.source.Type != 0 {
-		t.Fatal("inventory click picked a listing source")
-	}
 	slot := auctionDialogBox("setup", 1024, 768).source()
-	a.worldControls(&platform.Input{MouseX: slot.x + 4, MouseY: slot.y + 4, Clicked: true}, 1024, 768)
-	if a.auction.source != a.state.Inventory[key] || a.auction.fields[0] != "9" || a.auction.token == "" {
-		t.Fatal("auction did not accept inventory drop", a.auction.source)
+	drag := func() {
+		selected := a.auction.source
+		a.worldControls(&platform.Input{MouseX: ix + sx + 2, MouseY: iy + sy + 2, Pressed: true, MouseDown: true}, 1024, 768)
+		if a.auction.source != selected || a.auction.quantity != nil {
+			t.Fatal("inventory press should leave the current listing source alone")
+		}
+		a.worldControls(&platform.Input{MouseX: slot.x + 4, MouseY: slot.y + 4, Clicked: true}, 1024, 768)
+	}
+	confirmQuantity := func() {
+		qx, qy := a.quantityUI.X, a.quantityUI.Y
+		a.worldControls(&platform.Input{MouseX: qx + 30, MouseY: qy + 70, Pressed: true, MouseDown: true}, 1024, 768)
+		a.worldControls(&platform.Input{MouseX: qx + 30, MouseY: qy + 70, Clicked: true}, 1024, 768)
+	}
+	drag()
+	if a.auction.source.Type != 0 {
+		t.Fatal("auction selected the entire stack before quantity confirmation")
+	}
+	qx, qy := a.quantityUI.X, a.quantityUI.Y
+	a.worldControls(&platform.Input{MouseX: qx + 30, MouseY: qy + 40, Pressed: true, MouseDown: true}, 1024, 768)
+	a.worldControls(&platform.Input{Chars: []rune{'3'}}, 1024, 768)
+	confirmQuantity()
+	if a.auction.source != a.state.Inventory[key] || a.auction.fields[0] != "3" || a.auction.token == "" {
+		t.Fatalf("auction did not select three from the unchanged stack: source %+v count %q", a.auction.source, a.auction.fields[0])
+	}
+	token := a.auction.token
+	drag()
+	a.worldControls(&platform.Input{Keys: []platform.Key{platform.KeyEscape}}, 1024, 768)
+	if a.auction.modal != "setup" || a.auction.quantity != nil || a.auction.token != token || a.auction.fields[0] != "3" {
+		t.Fatal("canceling the picker changed the listing")
+	}
+	drag()
+	item := a.state.Inventory[key]
+	item.Count = 1
+	a.state.Inventory[key] = item
+	confirmQuantity()
+	if a.auction.quantity != nil || a.auction.token != token || a.auction.source.Count != 9 {
+		t.Fatal("quantity confirmation accepted a changed stack")
+	}
+	drag()
+	if a.auction.quantity != nil || a.auction.source != item || a.auction.fields[0] != "1" {
+		t.Fatal("single item did not bypass the picker")
 	}
 }
 

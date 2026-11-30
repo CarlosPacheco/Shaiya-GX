@@ -34,6 +34,7 @@ type auctionView struct {
 	duration                       uint8
 	durationOpen                   bool
 	source                         proto.InventoryItem
+	quantity                       *proto.InventoryItem
 	token                          string
 	rows                           []proto.AuctionRow
 	more, pending                  bool
@@ -333,21 +334,31 @@ func (a *App) confirmAuction() {
 	a.requestAuction(req)
 }
 
-func (a *App) auctionSource() bool {
+func (a *App) auctionSource(x, y, w, h int) bool {
 	v := &a.auction
 	key := a.inventory.source
 	item, ok := a.state.Inventory[key]
-	if !ok || key[0] == 0 || a.inventory.pending {
+	if !ok || key[0] == 0 || item.Count == 0 || a.inventory.pending || v.pending {
 		return false
 	}
+	a.inventory.cancelItemPointer()
+	if item.Count > 1 {
+		v.quantity = &item
+		a.quantityUI.Open(x, y, w, h, int(item.Count))
+	} else {
+		a.selectAuctionSource(item, 1)
+	}
+	return true
+}
+
+func (a *App) selectAuctionSource(item proto.InventoryItem, count int) {
 	var nonce [16]byte
 	if _, err := rand.Read(nonce[:]); err != nil {
-		return false
+		return
 	}
+	v := &a.auction
 	v.source, v.token = item, fmt.Sprintf("%x", nonce)
-	v.fields[0] = strconv.Itoa(int(item.Count))
-	a.inventory.cancelItemPointer()
-	return true
+	v.fields[0] = strconv.Itoa(count)
 }
 
 func editAuctionField(text *string, in *platform.Input, numeric bool) {
