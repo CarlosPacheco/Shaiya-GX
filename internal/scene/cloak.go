@@ -43,6 +43,8 @@ type cloakInstance struct {
 	native     *clothNative
 	nativePins []clothPinRef
 	body       int
+	// detached capes (UI portraits) ignore the world's terrain and water.
+	detached bool
 }
 
 var cloakIDs atomic.Uint64
@@ -299,7 +301,7 @@ func (c *cloakInstance) updateNative(world render.M4, finals []render.M4, reset 
 	}
 	pins := c.nativePins
 	ground := world[13]
-	if c.assets != nil && c.assets.ClothGround != nil {
+	if c.assets != nil && c.assets.ClothGround != nil && !c.detached {
 		if h, ok := c.assets.ClothGround(world[12], world[14]); ok {
 			ground = h
 		}
@@ -310,7 +312,7 @@ func (c *cloakInstance) updateNative(world render.M4, finals []render.M4, reset 
 	dt := min(c.elapsed, .25)
 	c.elapsed = 0
 	passes := 1
-	if c.assets != nil && c.assets.ClothPasses > 1 {
+	if c.assets != nil && c.assets.ClothPasses > 1 && !c.detached {
 		passes = c.assets.ClothPasses
 	}
 	if dt > 0 {
@@ -329,5 +331,13 @@ func (c *cloakInstance) updateNative(world render.M4, finals []render.M4, reset 
 	inverse := world.Inverse()
 	for i, v := range n.display {
 		c.setClothPosition(i, transformPoint(v, inverse))
+	}
+}
+
+// DetachCloth makes the cape ignore world terrain and water passes. UI
+// portraits sit at the origin, where the map height is unrelated to the actor.
+func (c *Character) DetachCloth() {
+	if c != nil && c.cloak != nil {
+		c.cloak.detached = true
 	}
 }
