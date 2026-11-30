@@ -509,12 +509,12 @@ func (a *App) drawCharacters(w, h int) {
 			a.drawDeath(w, h)
 		}
 	}
-	if a.relogMessage != nil {
-		a.relogMessage.Draw(a.sprites, a.font, w, h)
-	}
 	if a.menuOpen && a.gameMenu != nil {
 		a.gameMenu.Draw(a.sprites, a.font, w, h, a.white)
 		a.menuConfirm.Draw(a.sprites, a.font, w, h)
+	}
+	if a.relogMessage != nil {
+		a.relogMessage.Draw(a.sprites, a.font, w, h)
 	}
 
 }

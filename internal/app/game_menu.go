@@ -161,7 +161,7 @@ func (a *App) updateGameMenu(in *platform.Input, w, h int) {
 			return
 		}
 		if a.screen == screenWorld {
-			a.menuOpen = false
+			// The options window stays open during the countdown, as native.
 			a.startRelog(action)
 			return
 		}
