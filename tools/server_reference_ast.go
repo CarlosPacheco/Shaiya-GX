@@ -13,6 +13,7 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -39,18 +40,22 @@ func main() {
 	fset := token.NewFileSet()
 	var records []Record
 	for _, root := range []string{"server/ai", "server/cmd", "server/internal", "internal/proto", "internal/game", "internal/app", "internal/session", "internal/authwire", "internal/transport", "internal/itemstack", "internal/netx", "internal/textwire"} {
-		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		err := filepath.WalkDir(root, func(filename string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
-			if d.IsDir() || !strings.HasSuffix(path, ".go") {
+			if d.IsDir() || !strings.HasSuffix(filename, ".go") {
 				return nil
 			}
-			file, err := parser.ParseFile(fset, path, nil, parser.ParseComments)
+			sourcePath := filepath.ToSlash(filename)
+			packagePath := path.Dir(sourcePath)
+			raw, err := os.ReadFile(filename)
 			if err != nil {
 				return err
 			}
-			raw, err := os.ReadFile(path)
+			// Parse the same bytes used for source excerpts so token offsets agree.
+			raw = bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
+			file, err := parser.ParseFile(fset, sourcePath, raw, parser.ParseComments)
 			if err != nil {
 				return err
 			}
@@ -66,7 +71,7 @@ func main() {
 			for _, im := range file.Imports {
 				v, _ := strconv.Unquote(im.Path.Value)
 				imports = append(imports, v)
-				name := filepath.Base(v)
+				name := path.Base(v)
 				if im.Name != nil {
 					name = im.Name.Name
 				}
@@ -79,11 +84,11 @@ func main() {
 					}
 				}
 				if id, ok := e.(*ast.Ident); ok {
-					return filepath.Dir(path) + "." + id.Name
+					return packagePath + "." + id.Name
 				}
 				return nodeText(e)
 			}
-			base := Record{Path: filepath.ToSlash(path), Package: file.Name.Name, Kind: "file", Line: 1, Imports: imports}
+			base := Record{Path: sourcePath, Package: file.Name.Name, Kind: "file", Line: 1, Imports: imports}
 			if file.Doc != nil {
 				base.Doc = file.Doc.Text()
 			}
@@ -227,7 +232,7 @@ func main() {
 									}
 								}
 							}
-							if id, ok := c.Fun.(*ast.Ident); ok && id.Name == "NewWriter" && filepath.Dir(path) == "internal/proto" && len(c.Args) > 0 {
+							if id, ok := c.Fun.(*ast.Ident); ok && id.Name == "NewWriter" && packagePath == "internal/proto" && len(c.Args) > 0 {
 								addOpcode(c.Args[0])
 							}
 						}
@@ -236,7 +241,7 @@ func main() {
 					records = append(records, r)
 					ast.Inspect(n.Body, func(v ast.Node) bool {
 						// Presentation handlers often recognize packets before the state reducer.
-						if branch, ok := v.(*ast.IfStmt); ok && strings.HasPrefix(path, "internal/app/") {
+						if branch, ok := v.(*ast.IfStmt); ok && strings.HasPrefix(sourcePath, "internal/app/") {
 							cr := Record{Path: base.Path, Package: base.Package, Kind: "guard",
 								Name: n.Name.Name, Line: fset.Position(branch.Pos()).Line,
 								Source: "if " + nodeText(branch.Cond) + " " + nodeText(branch.Body), Signature: "opcode"}

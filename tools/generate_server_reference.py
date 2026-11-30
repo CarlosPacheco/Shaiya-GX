@@ -7,7 +7,7 @@ Only source declarations are inspected: no runtime, assets or database is read.
 import argparse
 from collections import defaultdict
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 
@@ -55,10 +55,10 @@ PURPOSES = {
 }
 
 def key(record):
-    return str(Path(record['path']).parent) + '.' + record['name']
+    return str(PurePosixPath(record['path']).parent) + '.' + record['name']
 
 def link(record, label=None):
-    return f"[{label or record.get('name') or Path(record['path']).name}](../../{record['path']}#L{record['line']})"
+    return f"[{label or record.get('name') or PurePosixPath(record['path']).name}](../../{record['path']}#L{record['line']})"
 
 def code(value):
     return '`' + value.replace('|', '&#124;').replace('\n', ' ') + '`'
@@ -113,7 +113,7 @@ def main():
     def call_target(record, expression):
         target = expression.removeprefix(PREFIX)
         if target.startswith('.'):
-            target = str(Path(record['path']).parent) + target
+            target = str(PurePosixPath(record['path']).parent) + target
         return target
 
     def add_builder(op, record):
@@ -231,7 +231,7 @@ def main():
         if op not in family_of:
             raise ValueError(f'Unclassified opcode 0x{op:04X}; extend FAMILIES')
     behavior = {}
-    for row in (ROOT / 'tools/packet_behavior.tsv').read_text().splitlines():
+    for row in (ROOT / 'tools/packet_behavior.tsv').read_text(encoding='utf-8').splitlines():
         number, explanation = row.split('\t', 1)
         op = int(number, 16)
         if op in behavior or not explanation.strip():
@@ -332,7 +332,7 @@ def main():
         if path.endswith('opcodes.go'):
             continue
         rows=[r for r in prod if r['path']==path and r['kind'] in ('type','func')]
-        lines += [f'## {Path(path).stem.replace("_"," ")}', '', link(next(r for r in prod if r['path']==path and r['kind']=='file'),path), '', '<details><summary>Types and codecs</summary>', '']
+        lines += [f'## {PurePosixPath(path).stem.replace("_"," ")}', '', link(next(r for r in prod if r['path']==path and r['kind']=='file'),path), '', '<details><summary>Types and codecs</summary>', '']
         for r in rows:
             lines += ['```go', ('type ' if r['kind']=='type' else '')+r['source'], '```', '']
         lines += ['</details>', '']
@@ -348,14 +348,14 @@ def main():
         files=sorted({r['path'] for r in prod if r['kind']=='file' and select(r['path'])})
         previous=''
         for path in files:
-            pkg=str(Path(path).parent)
+            pkg=str(PurePosixPath(path).parent)
             if pkg!=previous:
-                lines += ['## '+pkg, '', PURPOSES.get(Path(pkg).name,''), ''];previous=pkg
-                tests=sorted({r['path'] for r in records if r['kind']=='file' and str(Path(r['path']).parent)==pkg and r['path'].endswith('_test.go')})
+                lines += ['## '+pkg, '', PURPOSES.get(PurePosixPath(pkg).name,''), ''];previous=pkg
+                tests=sorted({r['path'] for r in records if r['kind']=='file' and str(PurePosixPath(r['path']).parent)==pkg and r['path'].endswith('_test.go')})
                 if tests:
-                    lines += ['Tests: '+', '.join(f'[{Path(t).name}](../../{t})' for t in tests)+'.', '']
+                    lines += ['Tests: '+', '.join(f'[{PurePosixPath(t).name}](../../{t})' for t in tests)+'.', '']
             file=next(r for r in prod if r['path']==path and r['kind']=='file')
-            lines += ['### '+Path(path).name, '', link(file,path), '']
+            lines += ['### '+PurePosixPath(path).name, '', link(file,path), '']
             if file.get('doc'):
                 lines += [file['doc'].strip(), '']
             deps=sorted(x.removeprefix(PREFIX) for x in file.get('imports',[]) if x.startswith(PREFIX))
@@ -384,8 +384,8 @@ def main():
         content=content.rstrip()+'\n'
         target=WIKI/name
         if args.check:
-            if not target.exists() or target.read_text()!=content:stale.append(name)
-        else:target.write_text(content)
+            if not target.exists() or target.read_text(encoding='utf-8')!=content:stale.append(name)
+        else:target.write_text(content, encoding='utf-8', newline='\n')
     if stale:
         raise SystemExit('Outdated generated Wiki pages: '+', '.join(stale))
     print(f'{"Checked" if args.check else "Generated"} {len(outputs)} Wiki pages; {len(known)} opcodes; {len(codec_files)} codec files; {sum(r["kind"]=="file" and r["path"].startswith("server/") for r in prod)} server production files.')

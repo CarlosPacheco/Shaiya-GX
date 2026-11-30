@@ -73,6 +73,9 @@ jobs:
           path: |
             ~/AppData/Local/go-build
             ~/go/pkg/mod
+      - name: Server Wiki source reference freshness
+        if: runner.os == 'Windows'
+        run: python tools/generate_server_reference.py --check
       - name: Linux build dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgl1-mesa-dev libgl1-mesa-dri xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth
