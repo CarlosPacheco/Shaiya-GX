@@ -17,7 +17,9 @@ type Message struct {
 	ok, cancel       Button
 	Text             string
 	Visible, Confirm bool
-	markup           bool // {cN} colour runs, as in SysMsg 839
+	// CancelOnly shows a single Cancel button (the logout countdown window).
+	CancelOnly bool
+	markup     bool // {cN} colour runs, as in SysMsg 839
 	// Movable lets the header drag the dialog. The position lasts for the
 	// session and survives reopening; the native dialog is centred.
 	Movable      bool
@@ -76,6 +78,7 @@ func NewMessage(t Textures) (*Message, error) {
 
 func (m *Message) Open(text string, confirm bool) {
 	m.Text, m.Confirm, m.Visible = text, confirm, true
+	m.CancelOnly = false
 	m.dragging = false
 	m.extra = 0
 	m.markup = false
@@ -92,6 +95,9 @@ func (m *Message) controls(w, h int) {
 		m.ok.OffX = 48
 	}
 	m.cancel.OriginX, m.cancel.OriginY, m.cancel.OffX, m.cancel.OffY = x, y, 143, 114+m.extra
+	if m.CancelOnly {
+		m.cancel.OffX = 95
+	}
 }
 
 func (m *Message) Update(in *platform.Input, w, h int) int {
@@ -103,9 +109,9 @@ func (m *Message) Update(in *platform.Input, w, h int) int {
 	}
 	m.controls(w, h)
 	result := MessageNone
-	if in.HasKey(platform.KeyEscape) || m.Confirm && m.cancel.Update(in) {
+	if in.HasKey(platform.KeyEscape) || (m.Confirm || m.CancelOnly) && m.cancel.Update(in) {
 		result = MessageCancel
-	} else if m.ok.Update(in) || in.HasKey(platform.KeyEnter) {
+	} else if !m.CancelOnly && (m.ok.Update(in) || in.HasKey(platform.KeyEnter)) {
 		result = MessageOK
 	}
 	if result != MessageNone {
@@ -148,8 +154,10 @@ func (m *Message) Draw(s *render.Sprites, f *Font, w, h int) {
 			f.Draw(s, line, x+25, y+53+(len(lines)+i)*14, m.detailColor, 216)
 		}
 	}
-	m.ok.Draw(s)
-	if m.Confirm {
+	if !m.CancelOnly {
+		m.ok.Draw(s)
+	}
+	if m.Confirm || m.CancelOnly {
 		m.cancel.Draw(s)
 	}
 }

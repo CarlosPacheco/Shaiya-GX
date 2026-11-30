@@ -137,8 +137,12 @@ func (a *App) applyWorldPacket(p []byte) {
 	a.drainPartyNotices()
 	if ev.Op == proto.Logout && a.state.Phase == game.PhaseCharSelect {
 		a.playerFeedback = a.playerFeedback[:0]
-		if a.menuPending && a.menuIntent == ui.MenuExit {
+		if a.menuPending && a.menuIntent == ui.MenuExit || a.relog.active && a.relog.intent == ui.MenuExit {
 			a.Quit = true
+		}
+		a.relog, a.rename.seen = relogState{}, 0
+		if a.relogMessage != nil {
+			a.relogMessage.Visible = false
 		}
 		a.menuOpen, a.menuPending = false, false
 		a.loading = mapLoading{}

@@ -20,12 +20,12 @@ type CharSelect struct {
 	Chars                        [5]*proto.CharacterSlot
 	Selected                     int
 	// SlotClicked is the slot clicked this frame, or -1 (native 0x46b020).
-	SlotClicked                  int
-	Light                        bool // DAT_021fd8d6: picks the class name set
-	msg                          text.SysMsg
-	Busy                         bool
-	lastClick                    float64
-	clock                        float64
+	SlotClicked int
+	Light       bool // DAT_021fd8d6: picks the class name set
+	msg         text.SysMsg
+	Busy        bool
+	lastClick   float64
+	clock       float64
 }
 
 // Column UVs of character_select_button.png (512x256, 4 rows of 64).

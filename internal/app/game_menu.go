@@ -160,6 +160,11 @@ func (a *App) updateGameMenu(in *platform.Input, w, h int) {
 			a.menuOpen = false
 			return
 		}
+		if a.screen == screenWorld {
+			a.menuOpen = false
+			a.startRelog(action)
+			return
+		}
 		a.menuIntent = action
 		text := "Return to the character screen?"
 		if action == ui.MenuExit {

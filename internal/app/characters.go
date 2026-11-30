@@ -322,6 +322,10 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 			}
 			return
 		}
+		if a.updateRelog(in, w, h) {
+			a.updateWorld(&platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}, dt)
+			return
+		}
 		if a.updateVehicleInvite(in, w, h) {
 			a.updateWorld(&platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}, dt)
 			return
@@ -504,6 +508,9 @@ func (a *App) drawCharacters(w, h int) {
 		if a.state.Self.Dead {
 			a.drawDeath(w, h)
 		}
+	}
+	if a.relogMessage != nil {
+		a.relogMessage.Draw(a.sprites, a.font, w, h)
 	}
 	if a.menuOpen && a.gameMenu != nil {
 		a.gameMenu.Draw(a.sprites, a.font, w, h, a.white)

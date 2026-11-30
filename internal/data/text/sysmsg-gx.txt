@@ -97,6 +97,8 @@
 10019		"error in connecting to login server!!!"
 10067		"You will return to the nearest town automatically."
 10068		"Resurrection at the party leader's location."
+10083		"<v> seconds left till game over"
+10084		"<v> seconds have left till game over"
 10090		"name of the character will be changed.\n please enter your name."
 10091		"will change to <p>.\n unable to change it again once you've changed."
 10097		"Full"

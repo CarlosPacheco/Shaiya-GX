@@ -103,6 +103,8 @@ type App struct {
 	raidOnce                            bool
 	raidReturn                          uint8
 	menuConfirm                         *ui.Message
+	relogMessage                        *ui.Message
+	relog                               relogState
 	menuIntent                          int
 	menuPending                         bool
 	menuDeadline                        float64
@@ -398,6 +400,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	}
 	a.aaSamples = render.SupportedMSAASamples()
 	a.gameMenu.SetAntialiasSamples(a.aaSamples)
+	if a.relogMessage, err = ui.NewMessage(a); err != nil {
+		return nil, err
+	}
 	if a.menuConfirm, err = ui.NewMessage(a); err != nil {
 		return nil, err
 	}
@@ -925,6 +930,10 @@ func (a *App) backToLogin(msg string) {
 		a.accountMessage.Visible = false
 	}
 	a.rename = characterRename{}
+	a.relog = relogState{}
+	if a.relogMessage != nil {
+		a.relogMessage.Visible = false
+	}
 	if a.renameMessage != nil {
 		a.renameMessage.Visible = false
 	}

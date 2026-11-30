@@ -1,6 +1,8 @@
 package world
 
 import (
+	"time"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/netx"
@@ -23,6 +25,7 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) {
 	case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
 		packet.UseItem, packet.UseVehicle, packet.CharacterMotion, packet.ReturnToTown:
 		s.cancelTravelCast()
+		s.logoutAt = time.Time{}
 	}
 	switch op {
 	case packet.Opcode(proto.GXEvolutionCast):
@@ -300,7 +303,7 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) {
 	case packet.Ping:
 		s.send(buildPing(), "0xA303 ping")
 	case packet.Logout:
-		s.handleLogout()
+		s.requestLogout()
 	}
 }
 

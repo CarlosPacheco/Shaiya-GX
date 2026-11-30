@@ -83,6 +83,7 @@ type Session struct {
 	isAdmin           bool
 
 	characters []db.Character
+	logoutAt   time.Time // pending 0x0107, see requestLogout
 	char       *db.Character
 	items      []db.Item
 	stored     []db.Item
@@ -434,6 +435,10 @@ func normalize(ch *db.Character) {
 // the auto-attack swing.
 func (s *Session) tick(idle bool) {
 	if s.char == nil {
+		return
+	}
+	if !s.logoutAt.IsZero() && !time.Now().Before(s.logoutAt) {
+		s.handleLogout()
 		return
 	}
 	if s.auctionContact && !s.auctionNPC(s.usingNpc) {
@@ -1091,7 +1096,24 @@ func (s *Session) handleMotion(p []byte) {
 
 // handleLogout (0x0107) returns to character select on the same
 // connection; the account stays held.
+// logoutDelay is the wait between 0x0107 from a seated character and the
+// return to the character screen. The native client counts 10 s
+// (0x4fcd70); GX uses 5 s. Standing, moving, attacking, casting or using an
+// item cancels it.
+const logoutDelay = 5 * time.Second
+
+func (s *Session) requestLogout() {
+	if s.char == nil {
+		s.handleLogout()
+		return
+	}
+	if s.logoutAt.IsZero() {
+		s.logoutAt = time.Now().Add(logoutDelay)
+	}
+}
+
 func (s *Session) handleLogout() {
+	s.logoutAt = time.Time{}
 	id := uint32(0)
 	if s.char != nil {
 		id = s.char.ID
