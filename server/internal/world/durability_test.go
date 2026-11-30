@@ -6,6 +6,8 @@ import (
 )
 
 func TestLegacyQualityNeverReducesEquipmentStats(t *testing.T) {
+	previous := db.MustDefs()
+	t.Cleanup(func() { db.SetDefsForTest(previous) })
 	db.SetDefsForTest(&db.Defs{Items: map[db.ItemKey]*db.ItemDef{
 		{Type: 1, TypeID: 1}:  {Type: 1, TypeID: 1, Quality: 100, Effect1: 41, Effect2: 10},
 		{Type: 19, TypeID: 1}: {Type: 19, TypeID: 1, Quality: 100, Effect3: 30, Effect4: 20},
