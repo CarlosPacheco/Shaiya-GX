@@ -74,6 +74,9 @@ func (s *Session) handleLadder(p []byte) {
 	}
 	m := &s.movement
 	if mode == mapgeometry.LadderDetach {
+		if m.ladder.Active {
+			m.ladderExitUntil = now.Add(time.Second)
+		}
 		m.ladder.Active = false
 		m.motion = 0
 		m.fallPeak = m.pos[1]

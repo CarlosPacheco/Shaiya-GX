@@ -35,6 +35,7 @@ type playerMovement struct {
 	falling                bool
 	dashFrom, dashTo       mapgeometry.Position
 	dashUntil              time.Time
+	ladderExitUntil        time.Time
 }
 
 const (
@@ -276,6 +277,10 @@ func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, directio
 			ceiling := old[1] + float32(travel)*slopeRisePerUnit + min(stepRise, float32(travel))
 			if m.jumping {
 				ceiling = max(ceiling, m.jumpBase+maxJumpRise+float32(travel)*slopeRisePerUnit)
+			}
+			if now.Before(m.ladderExitUntil) {
+				// Stepping off the top of a ladder onto its landing.
+				ceiling = max(ceiling, old[1]+2)
 			}
 			if y > ceiling {
 				targetY = ceiling

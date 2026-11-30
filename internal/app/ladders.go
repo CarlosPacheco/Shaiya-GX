@@ -18,12 +18,6 @@ func (a *App) sendLadderMode(mode uint8) {
 }
 func (a *App) updateLadderMovement(in *platform.Input, forward, back bool, strafe int, blocked bool, speed float32, dt float64) (bool, bool) {
 	v := a.wv
-	if v.ladderFinishing {
-		if a.clock >= v.ladderSendAt {
-			a.sendLadderMode(v.ladder.Mode)
-		}
-		return true, false
-	}
 	unavailable := a.state.Self.Dead || a.state.Self.Mounted || blocked || speed == 0
 	if v.ladder.Active && (unavailable || in.HasKey(platform.KeySpace) || strafe != 0 || v.travel) {
 		v.ladder.Active = false
@@ -86,8 +80,9 @@ func (a *App) updateLadderMovement(in *platform.Input, forward, back bool, straf
 	l := v.world.PlayerLadders()[v.ladder.Index]
 	v.facing = render.V3(l.Normal).Scale(-v.ladder.Side)
 	if !v.ladder.Active {
-		v.ladderFinishing = true
-		// Let the server reach and confirm the same exit before resuming ground input.
+		// The client owns the climb: leave at the exit and tell World.
+		v.ladderRetryAt = a.clock + .35
+		a.sendLadderMode(mapgeometry.LadderDetach)
 	}
 	return true, next != old
 }
