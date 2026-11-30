@@ -307,9 +307,9 @@ func (s *Session) handleRaidAnswer(p []byte) {
 	}
 	partyMu.Lock()
 	defer partyMu.Unlock()
-	inviterID := me.inviterID
+	inviterID, deadline := me.inviterID, me.inviteDeadline
 	me.inviterID = 0
-	if inviterID == 0 || partyOf(me) != nil {
+	if inviterID == 0 || !time.Now().Before(deadline) || partyOf(me) != nil {
 		return
 	}
 	inviter := FindPlayerByID(inviterID)

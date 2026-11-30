@@ -450,9 +450,9 @@ func (s *Session) handlePartyAnswer(p []byte) {
 	}
 	partyMu.Lock()
 	defer partyMu.Unlock()
-	inviterID, anyMap := me.inviterID, me.inviteAnyMap
+	inviterID, anyMap, deadline := me.inviterID, me.inviteAnyMap, me.inviteDeadline
 	me.inviterID, me.inviteAnyMap = 0, false
-	if inviterID == 0 || partyOf(me) != nil {
+	if inviterID == 0 || !time.Now().Before(deadline) || partyOf(me) != nil {
 		return
 	}
 	inviter := FindPlayerByID(inviterID)
@@ -3207,9 +3207,9 @@ func (s *Session) handleRaidAnswer(p []byte) {
 	}
 	partyMu.Lock()
 	defer partyMu.Unlock()
-	inviterID := me.inviterID
+	inviterID, deadline := me.inviterID, me.inviteDeadline
 	me.inviterID = 0
-	if inviterID == 0 || partyOf(me) != nil {
+	if inviterID == 0 || !time.Now().Before(deadline) || partyOf(me) != nil {
 		return
 	}
 	inviter := FindPlayerByID(inviterID)
