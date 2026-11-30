@@ -1,8 +1,7 @@
-// gameicon copies the application icon of an original Game.exe into a loose
-// GX data folder: data/Game.ico (the original icon group) and
-// data/icon/<size>.png for each size, which the client uses as its window
-// icon and launchers can use on disk. The icon is client artwork and stays in
-// the user's data folder, never in the repository.
+// gameicon copies the application icon of an original Game.exe into a
+// folder (resources/icon in the repository): Game.ico, the original icon
+// group, and <size>.png for each size, the client's window icon. With -syso
+// it turns Game.ico into the Windows resource object of cmd/shaiya.
 package main
 
 import (
@@ -198,7 +197,7 @@ func main() {
 		}
 	}
 	ico.Write(body.Bytes())
-	dir := filepath.Join(*data, "icon")
+	dir := *data
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		log.Fatal(err)
 	}
@@ -214,7 +213,7 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	fmt.Printf("Wrote %s and %d sizes in %s\n", filepath.Join(*data, "Game.ico"), len(best), dir)
+	fmt.Printf("Wrote Game.ico and %d sizes in %s\n", len(best), dir)
 }
 
 // iconObject builds a COFF object whose .rsrc section holds the icon as
