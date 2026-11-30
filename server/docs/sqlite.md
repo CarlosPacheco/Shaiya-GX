@@ -31,7 +31,9 @@ Dates use UTC text; integer/blob data is not exported through floating-point CSV
 
 ## Administration
 
-From `server/` in source, or the extracted portable folder:
+Run these commands from `server/` in a source checkout, `Server/` in the
+combined Client + Server portable, or the extracted root of a standalone
+server archive.
 
 ```sh
 python3 tools/sqlite.py init

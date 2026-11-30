@@ -1,6 +1,9 @@
 # Operating GX Server
 
-GX Server is part of GX under `server/`. In a source checkout, server paths in this guide are relative to `server/`; in a portable archive they are relative to the extracted top-level folder. The former standalone Rapture repository is retired after migration.
+GX Server is part of GX under `server/`. Run server administration commands
+from that directory in a source checkout, `Server/` in the combined Client +
+Server portable, or the extracted root of a standalone server archive. The former
+standalone Rapture repository is retired after migration.
 
 ## Terminal console
 
@@ -70,7 +73,9 @@ and [map rules](map-rules.md) for weather and the level cap.
 
 ## Back up and restore
 
-For a consistent live backup, use the SQLite backup API through the optional Python tool:
+Run the backup command from the server directory (`Server/` in the combined
+portable). The optional Python tool uses SQLite's backup API to make a
+consistent copy.
 
 ```sh
 python3 tools/snapshot_sqlite.py --source runtime/rapture.sqlite --output /private/backups/gx.sqlite
