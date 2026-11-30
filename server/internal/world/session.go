@@ -114,7 +114,6 @@ type Session struct {
 	itemAttacking    bool          // m_bItemAttack: casting gem skills
 	lastSkillID      uint16
 	lastSkillAt      time.Time
-	pendingCombo     *pendingSpinCombo
 	pendingSkill     *pendingSkillUse
 	gmGRBGuild       uint32 // guild whose ranking participation this GM started
 	dash             *proto.SkillDash
@@ -462,7 +461,6 @@ func (s *Session) tick(idle bool) {
 				s.dead, s.autoAttack, s.cast = true, false, nil
 				s.lastActionAt, s.nextBasicAttackAt = time.Time{}, time.Time{}
 				s.dash = nil
-				s.pendingCombo = nil
 				s.pendingSkill = nil
 				s.lastSkillID = 0
 				s.clearBuffsOnDeath()
@@ -514,7 +512,6 @@ func (s *Session) tick(idle bool) {
 		s.lastQuestCheck = time.Now()
 		s.questTimers()
 	}
-	s.processSpinCombo()
 	s.processPendingSkill()
 	s.processPendingCast()
 	if idle {
@@ -824,7 +821,6 @@ func (s *Session) selectCharacter(id uint32) {
 	s.effectWatchID = 0
 	s.lastActionAt, s.nextBasicAttackAt = time.Time{}, time.Time{}
 	s.dash = nil
-	s.pendingCombo = nil
 	s.pendingSkill = nil
 	s.lastSkillID = 0
 	s.skillCooldowns, s.itemCooldowns = map[uint16]time.Time{}, map[uint8]time.Time{}
@@ -1047,7 +1043,7 @@ func (s *Session) handleMotion(p []byte) {
 		if !s.startMovementJump(time.Now()) {
 			return
 		}
-		s.autoAttack, s.pendingCombo, s.pendingSkill = false, nil, nil
+		s.autoAttack, s.pendingSkill = false, nil
 		if s.cast != nil {
 			s.cast = nil
 			s.syncPlayerSpeed(false)

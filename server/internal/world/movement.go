@@ -71,7 +71,6 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		s.dismount()
 	}
 	s.dash = nil
-	s.pendingCombo = nil
 	s.pendingSkill = nil
 	// /cmove may inspect the base map without joining a party/guild instance.
 	direct := (s.isAdmin || s.gmForced) && len(gmDirect) > 0 && gmDirect[0]
@@ -172,7 +171,6 @@ func (s *Session) handleCharacterMove(p []byte) {
 	ch := s.char
 	oldX, oldZ := ch.PosX, ch.PosZ
 	if x != oldX || z != oldZ {
-		s.pendingCombo = nil
 		s.pendingSkill = nil
 	}
 	if x != ch.PosX || z != ch.PosZ {

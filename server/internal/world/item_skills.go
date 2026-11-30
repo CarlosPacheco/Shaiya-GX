@@ -23,7 +23,6 @@ func (s *Session) announceItemSkill(sk *db.SkillDef) {
 	s.lastActionAt = now
 	s.reserveBasicAttack(now, s.speeds().attack)
 	s.lastSkillID = 0
-	s.pendingCombo = nil
 	s.pendingSkill = nil
 	s.autoAttack = false
 	s.commitAttackStop(now)

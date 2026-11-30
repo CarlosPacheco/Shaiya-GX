@@ -33,7 +33,7 @@ func (s *Session) resetSkillsWithItem(index int) bool {
 	}
 	s.skills = nil
 	s.quickSlots = slices.DeleteFunc(s.quickSlots, func(q db.QuickSlot) bool { return q.Bag == 100 })
-	s.cast, s.pendingCombo, s.dash = nil, nil, nil
+	s.cast, s.dash = nil, nil
 	s.lastSkillID = 0
 	s.syncPlayer()
 	s.sendBuffStats("skill reset")

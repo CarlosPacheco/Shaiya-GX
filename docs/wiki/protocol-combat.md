@@ -202,7 +202,7 @@ func Op(payload []byte) Opcode {
 
 <details><summary>handleCharacterMove — server/internal/world/movement.go</summary>
 
-[Source definition](../../server/internal/world/movement.go#L156)
+[Source definition](../../server/internal/world/movement.go#L155)
 
 **Field operations in source order** — `packet.U16(p[3:])` → `packet.F32(p[5:])` → `packet.F32(p[9:])` → `packet.F32(p[13:])`.
 
@@ -226,7 +226,6 @@ func (s *Session) handleCharacterMove(p []byte) {
 	ch := s.char
 	oldX, oldZ := ch.PosX, ch.PosZ
 	if x != oldX || z != oldZ {
-		s.pendingCombo = nil
 		s.pendingSkill = nil
 	}
 	if x != ch.PosX || z != ch.PosZ {
@@ -589,7 +588,7 @@ case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack:
 				a.faceSkillTarget(result.Source, result.Target)
 			}
 			a.attackVariant++
-			if !actor.PlayingAction(8) && !a.playFormAttack(result.Source, 0) && actor.PlayBasicAttack(typ, a.attackVariant) {
+			if !a.playFormAttack(result.Source, 0) && actor.PlayBasicAttack(typ, a.attackVariant) {
 				ranged = a.startPhysicalProjectile(result, typ, actor)
 				if ranged {
 					// The string/shot cue follows the animation, not the missile's release,
@@ -793,7 +792,7 @@ case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack:
 				a.faceSkillTarget(result.Source, result.Target)
 			}
 			a.attackVariant++
-			if !actor.PlayingAction(8) && !a.playFormAttack(result.Source, 0) && actor.PlayBasicAttack(typ, a.attackVariant) {
+			if !a.playFormAttack(result.Source, 0) && actor.PlayBasicAttack(typ, a.attackVariant) {
 				ranged = a.startPhysicalProjectile(result, typ, actor)
 				if ranged {
 					// The string/shot cue follows the animation, not the missile's release,
@@ -1195,7 +1194,7 @@ func GestureAction(motion uint8) (int, bool) {
 
 <details><summary>handleMotion — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L1025)
+[Source definition](../../server/internal/world/session.go#L1021)
 
 ```go
 func (s *Session) handleMotion(p []byte) {
@@ -1223,7 +1222,7 @@ func (s *Session) handleMotion(p []byte) {
 		if !s.startMovementJump(time.Now()) {
 			return
 		}
-		s.autoAttack, s.pendingCombo, s.pendingSkill = false, nil, nil
+		s.autoAttack, s.pendingSkill = false, nil
 		if s.cast != nil {
 			s.cast = nil
 			s.syncPlayerSpeed(false)
@@ -2923,12 +2922,10 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 	}
 	s.autoAttack = false
 	if !s.skillActionReady(def, time.Now()) {
-		if p == nil || !s.queueSpinCombo(def, op, p) {
-			if evolution == 0 && s.holdSkillUse(def, op, p, time.Now()) {
-				return
-			}
-			s.sendSkillMessage(k.SkillID, 215)
+		if evolution == 0 && s.holdSkillUse(def, op, p, time.Now()) {
+			return
 		}
+		s.sendSkillMessage(k.SkillID, 215)
 		return
 	}
 	if kind := formOf(def); kind == proto.FormMonsterCopy || kind == proto.FormDisguise {
@@ -3667,7 +3664,7 @@ case proto.SkillCastStarted:
 			v.requestedSkills = nil
 		}
 
-		if actor := a.playerActor(r.Source); actor != nil && !actor.PlayingAction(8) {
+		if actor := a.playerActor(r.Source); actor != nil {
 			a.loadSkills()
 			d, _ := a.skillDefinition(r.ID, r.Level)
 			a.faceSkillTarget(r.Source, r.Target)
@@ -3698,9 +3695,6 @@ case proto.SkillCastStarted:
 ```go
 case proto.SkillCastStarted:
 		r := a.state.LastCast
-		if a.playerActor(r.Source).PlayingAction(8) {
-			return
-		}
 		a.stopCastEffects(r.Source)
 		a.loadSkills()
 		d := a.skillDefs[sdata.SkillKey{ID: r.ID, Level: r.Level}]
@@ -3992,7 +3986,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 		if r.Result > 4 || r.Result == 3 && r.Target == 0 {
 			return
 		}
-		if actor := a.playerActor(r.Source); actor != nil && !actor.PlayingAction(8) {
+		if actor := a.playerActor(r.Source); actor != nil {
 			a.loadSkills()
 			d, ok := a.skillDefs[sdata.SkillKey{ID: r.ID, Level: r.Level}]
 			if !ok {
@@ -4339,7 +4333,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 		if r.Result > 4 || r.Result == 3 && r.Target == 0 {
 			return
 		}
-		if actor := a.playerActor(r.Source); actor != nil && !actor.PlayingAction(8) {
+		if actor := a.playerActor(r.Source); actor != nil {
 			a.loadSkills()
 			d, ok := a.skillDefs[sdata.SkillKey{ID: r.ID, Level: r.Level}]
 			if !ok {
@@ -5842,7 +5836,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 		if r.Result > 4 || r.Result == 3 && r.Target == 0 {
 			return
 		}
-		if actor := a.playerActor(r.Source); actor != nil && !actor.PlayingAction(8) {
+		if actor := a.playerActor(r.Source); actor != nil {
 			a.loadSkills()
 			d, ok := a.skillDefs[sdata.SkillKey{ID: r.ID, Level: r.Level}]
 			if !ok {
@@ -6189,7 +6183,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 		if r.Result > 4 || r.Result == 3 && r.Target == 0 {
 			return
 		}
-		if actor := a.playerActor(r.Source); actor != nil && !actor.PlayingAction(8) {
+		if actor := a.playerActor(r.Source); actor != nil {
 			a.loadSkills()
 			d, ok := a.skillDefs[sdata.SkillKey{ID: r.ID, Level: r.Level}]
 			if !ok {

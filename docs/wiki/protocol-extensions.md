@@ -4363,7 +4363,7 @@ Declarations: [proto.GXEvolutionCast](../../internal/proto/player_forms.go#L8).
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [updateActionApproach (internal/app/action_approach.go)](../../internal/app/action_approach.go#L106), [updateActionApproach (internal/app/action_approach.go)](../../internal/app/action_approach.go#L179), [updateLandingAction (internal/app/attack_movement.go)](../../internal/app/attack_movement.go#L71)
+**Client receive paths:** [updateActionApproach (internal/app/action_approach.go)](../../internal/app/action_approach.go#L106), [updateActionApproach (internal/app/action_approach.go)](../../internal/app/action_approach.go#L179), [updateLandingAction (internal/app/attack_movement.go)](../../internal/app/attack_movement.go#L75)
 
 ### Wire layouts and validation
 
@@ -4537,9 +4537,9 @@ if proto.Op(packet) == proto.GXEvolutionCast {
 
 </details>
 
-<details><summary>updateLandingAction — internal/app/attack_movement.go:71</summary>
+<details><summary>updateLandingAction — internal/app/attack_movement.go:75</summary>
 
-[Source branch](../../internal/app/attack_movement.go#L71)
+[Source branch](../../internal/app/attack_movement.go#L75)
 
 ```go
 if proto.Op(q.packet) == proto.GXEvolutionCast {

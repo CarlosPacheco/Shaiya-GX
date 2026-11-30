@@ -2655,12 +2655,10 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 	}
 	s.autoAttack = false
 	if !s.skillActionReady(def, time.Now()) {
-		if p == nil || !s.queueSpinCombo(def, op, p) {
-			if evolution == 0 && s.holdSkillUse(def, op, p, time.Now()) {
-				return
-			}
-			s.sendSkillMessage(k.SkillID, 215)
+		if evolution == 0 && s.holdSkillUse(def, op, p, time.Now()) {
+			return
 		}
+		s.sendSkillMessage(k.SkillID, 215)
 		return
 	}
 	if kind := formOf(def); kind == proto.FormMonsterCopy || kind == proto.FormDisguise {

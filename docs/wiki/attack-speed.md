@@ -36,11 +36,10 @@ rules. Stun, sleep, mounting and active cast preparation prohibit normal
 attacks. Beginning preparation stops autoattack and publishes attack speed as
 blocked until preparation ends or is cancelled.
 
-Wind Spin → a distinct spin or instant hostile caster-centred area has an
-explicit exception: after the native first contact (4/30 s), the new skill can
-replace the two-second looping spin and execute early. Own cooldowns and costs
-remain intact; same-spin repetition, buffs, basics and prepared spells retain
-the ordinary rules. The server keeps at most the latest early eligible intent.
+Wind Spin and Enhance Wind Spin hold the action for 800 ms. Their ALT clip is
+a 200 ms loop that plays for two seconds, so neither length is the action time.
+After the 800 ms any skill follows under the ordinary rules; there is no combo
+exception.
 Stinger movement is server-authored and replicated by 0x7F11; ordinary movement
 cannot override it. See [skill timing and effects](../skill-targeting-and-effects.md).
 

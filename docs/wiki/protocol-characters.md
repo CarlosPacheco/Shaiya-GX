@@ -267,7 +267,7 @@ func DecodeU8(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(); return 
 
 <details><summary>handleCreateCharacter — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L705)
+[Source definition](../../server/internal/world/session.go#L702)
 
 ```go
 func (s *Session) handleCreateCharacter(p []byte) {
@@ -1628,7 +1628,7 @@ func buildRenameResult(ok bool) []byte {
 
 <details><summary>handleRename — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L760)
+[Source definition](../../server/internal/world/session.go#L757)
 
 **Field operations in source order** — `packet.U32(p[2:])`.
 

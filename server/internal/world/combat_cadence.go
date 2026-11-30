@@ -72,36 +72,7 @@ func (s *Session) skillActionReady(def *db.SkillDef, now time.Time) bool {
 	if s.dash != nil {
 		return false
 	}
-	if s.combatActionReady(now) {
-		return true
-	}
-	_, allowed := s.actionInterval()
-	return allowed && s.lastSkillAt.Equal(s.lastActionAt) && now.Sub(s.lastSkillAt) >= skilltiming.SpinContact && now.Sub(s.lastSkillAt) < skilltiming.SpinDuration && skilltiming.AreaCombo(s.lastSkillID, def.SkillID, def.TargetType, def.TypeEffect, def.ReadyTime)
-}
-
-type pendingSpinCombo struct {
-	payload       []byte
-	op            packet.Opcode
-	due, previous time.Time
-}
-
-func (s *Session) queueSpinCombo(def *db.SkillDef, op packet.Opcode, payload []byte) bool {
-	now := time.Now()
-	if s.lastSkillAt.Equal(s.lastActionAt) && now.Before(s.lastSkillAt.Add(skilltiming.SpinContact)) && skilltiming.AreaCombo(s.lastSkillID, def.SkillID, def.TargetType, def.TypeEffect, def.ReadyTime) && s.skillReady(def.SkillID) {
-		s.pendingCombo = &pendingSpinCombo{append([]byte(nil), payload...), op, s.lastSkillAt.Add(skilltiming.SpinContact), s.lastActionAt}
-		return true
-	}
-	return false
-}
-func (s *Session) processSpinCombo() {
-	q := s.pendingCombo
-	if q == nil || time.Now().Before(q.due) {
-		return
-	}
-	s.pendingCombo = nil
-	if s.lastActionAt.Equal(q.previous) {
-		s.handleUseSkill(q.op, q.payload)
-	}
+	return s.combatActionReady(now)
 }
 
 // pendingSkillUse is the classic one-slot selection: a request that reaches the
@@ -152,7 +123,7 @@ func (s *Session) processPendingSkill() {
 const minWake = 5 * time.Millisecond
 
 // nextWake is how long the session loop may sleep: the usual tick, shortened to
-// the moment a held skill, a spin combo or the next auto-attack swing becomes
+// the moment a held skill or the next auto-attack swing becomes
 // due, so those run at their exact deadline instead of the next 100 ms tick.
 func (s *Session) nextWake() time.Duration {
 	wake, now := loopTick, time.Now()
@@ -166,9 +137,6 @@ func (s *Session) nextWake() time.Duration {
 	}
 	if s.autoAttack && !s.nextBasicAttackAt.IsZero() {
 		consider(s.nextBasicAttackAt)
-	}
-	if s.pendingCombo != nil {
-		consider(s.pendingCombo.due)
 	}
 	return wake
 }

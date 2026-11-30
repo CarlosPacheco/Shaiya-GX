@@ -4,6 +4,7 @@ package main
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 	"math"
@@ -13,7 +14,7 @@ import (
 
 // Real encrypted transport and ordinary skill dispatch; only disposable
 // characters in TestMain's private database receive fixture skills/equipment.
-func TestSpinComboAndStingerAgainstSQLite(t *testing.T) {
+func TestSpinCadenceAndStingerAgainstSQLite(t *testing.T) {
 	setupWorld(t)
 	id, uid := newProtocolCharacter(t, 0)
 	otherID, otherUID := newProtocolCharacter(t, 0)
@@ -46,7 +47,7 @@ func TestSpinComboAndStingerAgainstSQLite(t *testing.T) {
 		t.Fatal(err)
 	}
 	if count, err := updated.RowsAffected(); err != nil || count != 1 {
-		t.Fatalf("equip the combo fixture: updated %d rows, error %v", count, err)
+		t.Fatalf("equip the spin fixture: updated %d rows, error %v", count, err)
 	}
 	for i, skill := range []uint16{38, 156, 56, 40} {
 		if _, err := pool.Exec("INSERT INTO PS_GameData_CharSkills(CharID,SkillID,SkillLevel,Number,Delay,Del) VALUES(?,?,1,?,0,0)", id, skill, 70+i); err != nil {
@@ -76,11 +77,11 @@ func TestSpinComboAndStingerAgainstSQLite(t *testing.T) {
 		return time.Time{}
 	}
 	first := readSkill(38)
-	// Immediate eligible requests are retained until first contact, without costing twice.
+	// A follow-up sent at once is held until the spin's 800 ms action ends.
 	c.write(proto.UseSkillPacket(71, 0, false))
 	second := readSkill(156)
-	if gap := second.Sub(first); gap >= 800*time.Millisecond {
-		t.Fatal("spin combo retained ordinary recovery", gap)
+	if gap := second.Sub(first); gap < skilltiming.SpinCadence {
+		t.Fatal("a skill cut the spin action", gap)
 	}
 	learned, err := db.CharacterSkills(id)
 	if err != nil {
@@ -93,13 +94,12 @@ func TestSpinComboAndStingerAgainstSQLite(t *testing.T) {
 		}
 	}
 	if !held[38] || !held[156] {
-		t.Fatal("combo erased own reuse", learned)
+		t.Fatal("a held follow-up erased own reuse", learned)
 	}
-	// Immediate eligible requests are retained until first contact, without costing twice.
 	c.write(proto.UseSkillPacket(73, 0, false))
 	area := readSkill(40)
-	if gap := area.Sub(second); gap >= 800*time.Millisecond {
-		t.Fatal("stationary area failed to abbreviate spin", gap)
+	if gap := area.Sub(second); gap < skilltiming.SpinCadence {
+		t.Fatal("a stationary area cut the spin action", gap)
 	}
 	// A forged rapid recast cannot reset either cooldown or grant another dash.
 	c.write(proto.UseSkillPacket(70, otherID, true))

@@ -41,7 +41,10 @@ func (a *App) markCombatAction() {
 
 // skillClipFloor is how long the skill's own animation runs. Weapon swings are
 // already bounded by the basic-attack cadence and timed casts by their cast.
-func (a *App) skillClipFloor(d sdata.Skill) float64 {
+func (a *App) skillClipFloor(id uint16, d sdata.Skill) float64 {
+	if skilltiming.Spin(id) {
+		return skilltiming.SpinCadence.Seconds()
+	}
 	if d.ReadyTime > 0 || a.wv == nil || a.wv.self == nil {
 		return 0
 	}
@@ -56,8 +59,5 @@ func (a *App) skillActionReady(id uint16, d sdata.Skill) bool {
 	if a.wv != nil && a.wv.dashes[a.state.SelfID].Source != 0 {
 		return false
 	}
-	if a.actionReadyWithin(skillSendEarly) {
-		return true
-	}
-	return a.state.Self.Speed != nil && a.state.Self.Speed.Attack != 255 && a.skills.lastSkillAt == a.skills.lastActionAt && a.clock-a.skills.lastSkillAt >= skilltiming.SpinContact.Seconds() && a.clock-a.skills.lastSkillAt < skilltiming.SpinDuration.Seconds() && skilltiming.AreaCombo(a.skills.lastSkillID, id, d.Target, d.Effect, d.ReadyTime)
+	return a.actionReadyWithin(skillSendEarly)
 }

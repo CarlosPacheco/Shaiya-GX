@@ -155,7 +155,7 @@ func (s *Session) afterSkillStrikes(def *db.SkillDef) {
 		guildDuelLeave(s.player, nil, 3)
 	}
 	s.dead, s.autoAttack, s.cast = true, false, nil
-	s.pendingCombo, s.pendingSkill = nil, nil
+	s.pendingSkill = nil
 	s.clearBuffsOnDeath()
 	s.log.Printf("GX Server World character sacrificed itself character_id=%d", ch.ID)
 }

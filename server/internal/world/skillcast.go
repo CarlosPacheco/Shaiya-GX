@@ -211,12 +211,10 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 	}
 	s.autoAttack = false
 	if !s.skillActionReady(def, time.Now()) {
-		if p == nil || !s.queueSpinCombo(def, op, p) {
-			if evolution == 0 && s.holdSkillUse(def, op, p, time.Now()) {
-				return
-			}
-			s.sendSkillMessage(k.SkillID, 215)
+		if evolution == 0 && s.holdSkillUse(def, op, p, time.Now()) {
+			return
 		}
+		s.sendSkillMessage(k.SkillID, 215)
 		return
 	}
 	if kind := formOf(def); kind == proto.FormMonsterCopy || kind == proto.FormDisguise {
@@ -367,7 +365,6 @@ func (s *Session) startCooldown(k db.CharacterSkill, def *db.SkillDef, prepared 
 			s.clipFloor = skilltiming.ClipFloor(k.SkillID)
 		}
 	}
-	s.pendingCombo = nil
 	s.lastSkillID, s.lastSkillAt = k.SkillID, s.lastActionAt
 	s.commitAttackStop(now)
 	if def.MobSkill {
