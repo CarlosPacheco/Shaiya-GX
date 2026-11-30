@@ -25,19 +25,22 @@ const (
 
 const renameMaxBytes = 13 // 0x532400(0xd, 0x5a, ...) outside the Korean locale
 
+// seen is the character the dialog was last offered for, so a selection
+// opens it once, as the native slot change does.
 type characterRename struct {
 	stage    renameStage
 	id       uint32
 	field    ui.TextField
 	name     string
 	deadline float64
+	seen     uint32
 }
 
 func (a *App) openCharacterRename(ch *proto.CharacterSlot) {
 	if ch == nil || !ch.RenamePending || a.rename.stage != renameIdle || a.account.op != 0 {
 		return
 	}
-	a.rename = characterRename{id: ch.ID, field: ui.TextField{Max: renameMaxBytes}}
+	a.rename = characterRename{id: ch.ID, seen: ch.ID, field: ui.TextField{Max: renameMaxBytes}}
 	a.renameInput()
 }
 
@@ -84,7 +87,7 @@ func (a *App) updateCharacterRename(in *platform.Input, w, h int) bool {
 			r.name, r.stage = r.field.Text, renameConfirm
 			a.renameMessage.Open(a.msg.Format(10091, map[string]string{"p": r.name}), true)
 		case ui.MessageCancel:
-			a.rename = characterRename{}
+			a.rename = characterRename{seen: r.id}
 		}
 	case renameConfirm:
 		switch a.renameMessage.Update(in, w, h) {
@@ -122,7 +125,7 @@ func (a *App) confirmedRename(p []byte) {
 			}
 		}
 		a.chars.SetChars(a.state.Slots)
-		a.rename = characterRename{}
+		a.rename = characterRename{seen: r.id}
 	case 2, 3:
 		id := 5046
 		if result == 3 {
@@ -140,5 +143,19 @@ func (a *App) drawCharacterRename(w, h int) {
 	a.renameMessage.Draw(a.sprites, a.font, w, h)
 	if a.rename.stage == renameInput {
 		a.font.Draw(a.sprites, a.rename.field.Text+"_", w/2-72, h/2-36, white, 0x5a)
+	}
+}
+
+// offerCharacterRename follows 0x46b020: a slot click, or the selection the
+// roster makes on arrival, opens the dialog for a flagged character.
+func (a *App) offerCharacterRename() {
+	sel := a.chars.Selected
+	if sel < 0 || a.chars.Chars[sel] == nil {
+		return
+	}
+	ch := a.chars.Chars[sel]
+	if a.chars.SlotClicked == sel || ch.ID != a.rename.seen {
+		a.rename.seen = ch.ID
+		a.openCharacterRename(ch)
 	}
 }

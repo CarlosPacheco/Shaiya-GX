@@ -76,8 +76,8 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 		if action != ui.CharNone {
 			a.playUI()
 		}
-		if a.chars.SlotClicked >= 0 && action != ui.CharStart {
-			a.openCharacterRename(a.chars.Chars[a.chars.SlotClicked])
+		if action != ui.CharStart {
+			a.offerCharacterRename()
 		}
 		switch action {
 		case ui.CharOptions:

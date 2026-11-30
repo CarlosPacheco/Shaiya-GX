@@ -338,6 +338,10 @@ func (s *Session) handleUseItem(p []byte) {
 		s.beginMovementRune(i, def)
 		return
 	case specialChangeName:
+		if ch.RenamePending {
+			reject("rename already pending")
+			return
+		}
 		if err := db.EnableRename(ch.ID); err != nil {
 			s.log.Printf("GX Server World failed to enable rename: %v", err)
 			return
