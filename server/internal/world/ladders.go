@@ -1,12 +1,22 @@
 package world
 
 import (
+	"math"
+	"time"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
-	"math"
-	"time"
 )
+
+// serverLadder is the climb the client announced. The client owns the climb
+// itself; World only checks it stays beside the native ladder placement and
+// relays the state to viewers.
+type serverLadder struct {
+	Active bool
+	Index  int
+	Mode   uint8
+}
 
 func buildLadderState(id uint32, index uint16, mode uint8) []byte {
 	w := packet.New(packet.Opcode(proto.GXLadder))
@@ -15,12 +25,13 @@ func buildLadderState(id uint32, index uint16, mode uint8) []byte {
 	w.U8(mode)
 	return w.MustFinish()
 }
+
 func (s *Session) notifyLadder() {
 	if s.char == nil {
 		return
 	}
 	m := &s.movement
-	mode := uint8(mapgeometry.LadderDetach)
+	mode := mapgeometry.LadderDetach
 	if m.ladder.Active {
 		mode = m.ladder.Mode
 	}
@@ -33,6 +44,21 @@ func (s *Session) notifyLadder() {
 	s.send(frame, "GX ladder")
 	s.sendToViewers(frame, "GX ladder (view)")
 }
+
+// nearLadder bounds a climbing position by the native ladder placement.
+func (s *Session) nearLadder(index int, x, y, z float32) bool {
+	ladders := mapgeometry.NativeLadders(realMap(s.char.MapID))
+	if index < 0 || index >= len(ladders) {
+		return false
+	}
+	l := ladders[index]
+	low, high := min(l.Bottom[1], l.Top[1])-1.5, max(l.Bottom[1], l.Top[1])+2.5
+	if y < low || y > high {
+		return false
+	}
+	return segmentDistance(l.Bottom, l.Top, x, z) <= float64(l.Width)/2+1.5
+}
+
 func (s *Session) handleLadder(p []byte) {
 	if len(p) != 5 || s.char == nil {
 		return
@@ -46,54 +72,32 @@ func (s *Session) handleLadder(p []byte) {
 	if err := s.initPlayerMovement(now); err != nil {
 		return
 	}
-	if s.advancePlayerVertical(now) {
-		return
-	}
-	s.commitMovement()
 	m := &s.movement
 	if mode == mapgeometry.LadderDetach {
 		m.ladder.Active = false
 		m.motion = 0
-		m.ladderRetryAt = now.Add(350 * time.Millisecond)
+		m.fallPeak = m.pos[1]
 		s.notifyLadder()
 		return
 	}
-	if s.dead || s.mounted || s.player != nil && s.player.IsSitting() || s.movementSpeed() == 0 {
+	if s.dead || s.mounted || s.player != nil && s.player.IsSitting() || s.movementSpeed() == 0 ||
+		!s.nearLadder(index, m.pos[0], m.pos[1], m.pos[2]) {
 		m.ladder.Active = false
-		s.notifyLadder()
-		s.correctMovement("ladder unavailable")
-		return
-	}
-	if !m.ladder.Active && now.Before(m.ladderRetryAt) {
 		s.notifyLadder()
 		return
 	}
 	if !m.ladder.Active || m.ladder.Index != index {
-		angle := float64(m.direction) / 65536 * 2 * math.Pi
-		facing := mapgeometry.Position{float32(math.Sin(angle)), 0, float32(math.Cos(angle))}
-		state, pos, ok := m.geometry.AttachLadder(m.pos, facing, index, mode)
-		if !ok {
-			m.ladder.Active = false
-			s.notifyLadder()
-			s.correctMovement("not beside ladder")
-			return
-		}
-		m.ladder, m.pos = state, pos
-		normal := m.geometry.Ladders[index].Normal
+		ladders := mapgeometry.NativeLadders(realMap(s.char.MapID))
+		normal := ladders[index].Normal
 		m.direction = uint16(int(math.Atan2(-float64(normal[0]), -float64(normal[2])) * 65536 / (2 * math.Pi)))
-		m.jumping = false
-		m.fallTracking = false
-		m.fallReady = true
-		m.fall = -2.98
+		m.jumping, m.falling = false, false
 		s.cancelMove()
 		s.autoAttack = false
 	}
 	if now.Before(s.attackMoveUntil) {
 		mode = mapgeometry.LadderHold
 	}
-	m.ladder.Mode = mode
-	m.ladderAt = now
-	m.at = now
+	m.ladder = serverLadder{Active: true, Index: index, Mode: mode}
 	m.motion = 0
 	if mode == mapgeometry.LadderUp {
 		m.motion = 1
@@ -101,28 +105,5 @@ func (s *Session) handleLadder(p []byte) {
 	if mode == mapgeometry.LadderDown {
 		m.motion = 2
 	}
-	s.commitMovement()
 	s.notifyLadder()
-}
-func (s *Session) advanceLadder(now time.Time, dt float32) {
-	m := &s.movement
-	if s.dead || s.mounted || now.Sub(m.ladderAt) > time.Second {
-		m.ladder.Active = false
-		m.motion = 0
-		m.ladderRetryAt = now.Add(350 * time.Millisecond)
-		s.notifyLadder()
-		return
-	}
-	if now.Before(s.attackMoveUntil) || s.movementSpeed() == 0 {
-		return
-	}
-	m.ladder.Tier = s.speeds().move
-	m.pos = m.ladder.Step(m.geometry, m.pos, dt)
-	if !m.ladder.Active {
-		m.ladderRetryAt = now.Add(350 * time.Millisecond)
-		m.fallTracking = false
-		m.fallReady = true
-		m.motion = 0
-		s.notifyLadder()
-	}
 }

@@ -8,9 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/collision"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/crypto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
@@ -318,15 +316,7 @@ func TestGMMoveUsesRelativeSafeDestinationAndNormalTeleport(t *testing.T) {
 		{LowerX: 170, UpperX: 180, LowerY: 75, LowerZ: 170, UpperZ: 180},
 	}}}
 	s, packets := gmWireSession(t, db.Character{ID: 990030, MapID: source, PosX: 180, PosY: 8, PosZ: 180}, true)
-	g := &mapgeometry.Geometry{}
-	g.Reindex()
-	height := float64(float32(75.9) - mapgeometry.FootSkin)
-	g.Add(collision.Triangle{{0, height, 0}, {0, height, 200}, {200, height, 0}})
-	g.Add(collision.Triangle{{200, height, 200}, {200, height, 0}, {0, height, 200}})
-	lower := float64(float32(40) - mapgeometry.FootSkin)
-	g.Add(collision.Triangle{{20, lower, 40}, {20, lower, 70}, {50, lower, 40}})
-	g.Add(collision.Triangle{{50, lower, 70}, {50, lower, 40}, {20, lower, 70}})
-	s.movement = playerMovement{geometry: g, mapID: target}
+	s.movement = playerMovement{mapID: target}
 	s.player = &ConnectedPlayer{CharacterID: s.char.ID, character: *s.char}
 	s.player.SetMap(source)
 	s.player.SetSitting(true)
@@ -543,21 +533,13 @@ func TestGMCureRestoresPoolsAndCooldowns(t *testing.T) {
 func TestGMAmoveAndAsummonMoveAtOnce(t *testing.T) {
 	gm, _ := potentialSession(t)
 	gm.isAdmin = true
-	floor := func() *mapgeometry.Geometry {
-		g := &mapgeometry.Geometry{}
-		g.Reindex()
-		h := float64(float32(10) - mapgeometry.FootSkin)
-		g.Add(collision.Triangle{{0, h, 0}, {0, h, 1000}, {1000, h, 0}})
-		g.Add(collision.Triangle{{1000, h, 1000}, {1000, h, 0}, {0, h, 1000}})
-		return g
-	}
 	mapID := gm.char.MapID
 	gm.char.PosX, gm.char.PosY, gm.char.PosZ = 100, 10, 100
-	gm.movement = playerMovement{geometry: floor(), mapID: mapID}
+	gm.movement = playerMovement{mapID: mapID}
 	other, _ := gmWireSession(t, *gm.char, false)
 	other.char.ID, other.char.Name = gm.char.ID+700, "AmoveTarget"
 	other.char.PosX, other.char.PosY, other.char.PosZ = 520, 10, 380
-	other.movement = playerMovement{geometry: floor(), mapID: mapID}
+	other.movement = playerMovement{mapID: mapID}
 	other.skillCooldowns, other.itemCooldowns = map[uint16]time.Time{}, map[uint8]time.Time{}
 	other.player = RegisterPlayer(*other.char, nil, false, other.faction, other.out, other.logger)
 	t.Cleanup(other.player.Unregister)

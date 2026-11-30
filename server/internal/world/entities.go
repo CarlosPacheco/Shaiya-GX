@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/internal/npcquest"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/ai"
@@ -78,12 +77,12 @@ type MapMob struct {
 	Level            uint16
 	PosX, PosY, PosZ float32
 	nav              *mobNav
-	navPath          []mapnav.Point
+	navPath          []navPoint
 	svRoute          svRoute
-	navGoal          mapnav.Point
+	navGoal          navPoint
 	navRefresh       time.Time
 	// Pos is the destination while a movement segment is in progress.
-	moveFrom             mapnav.Point
+	moveFrom             navPoint
 	moveStart            time.Time
 	moveDuration         time.Duration
 	moveMotion           uint8
@@ -976,7 +975,7 @@ func (m *MapMob) stepChase(now time.Time, mapID uint16, t *PlayerCombatSnapshot,
 	}
 	step := min(m.chaseStep(mods), d-(reach-.1))
 	if m.nav != nil {
-		goal := mapnav.Point{t.PosX, t.PosY, t.PosZ}
+		goal := navPoint{t.PosX, t.PosY, t.PosZ}
 		if m.nav.grid {
 			var reachable bool
 			if goal, reachable = m.svmapChaseGoal(mapID, goal); !reachable {
@@ -987,12 +986,6 @@ func (m *MapMob) stepChase(now time.Time, mapID uint16, t *PlayerCombatSnapshot,
 			}
 		}
 		next, ok := m.navigate(now, mapID, goal, step)
-		if !ok && m.nav.dungeon {
-			// A target above this corridor may have no route to its actual
-			// feet. Try the same X/Z on the mob's floor.
-			goal[1] = m.PosY
-			next, ok = m.navigate(now, mapID, goal, step)
-		}
 		if !ok {
 			m.nextChaseAt = now.Add(time.Second)
 			m.dropTarget(true)
@@ -1015,7 +1008,7 @@ func (m *MapMob) stepChase(now time.Time, mapID uint16, t *PlayerCombatSnapshot,
 		m.dropTarget(true)
 		return false
 	}
-	tick.Moves = append(tick.Moves, m.moveTo(mapID, now, mapnav.Point{nx, m.PosY, nz}, mobMotionRun))
+	tick.Moves = append(tick.Moves, m.moveTo(mapID, now, navPoint{nx, m.PosY, nz}, mobMotionRun))
 	return true
 }
 
@@ -1026,8 +1019,8 @@ func (m *MapMob) stepHome(now time.Time, mapID uint16, mods *mobMods, tick *MobC
 		return false
 	}
 	if m.nav != nil {
-		goal := mapnav.Point{m.homeX, m.homeY, m.homeZ}
-		if mapnav.Distance(m.point(), goal) < .1 {
+		goal := navPoint{m.homeX, m.homeY, m.homeZ}
+		if navDistance(m.point(), goal) < .1 {
 			m.returningHome, m.lastAttackAt, m.Effects, m.aggro = false, time.Time{}, nil, nil
 			return false
 		}
@@ -1055,12 +1048,12 @@ func (m *MapMob) stepHome(now time.Time, mapID uint16, mods *mobMods, tick *MobC
 		return false
 	}
 	step := m.chaseStep(mods)
-	next := mapnav.Point{m.homeX, m.homeY, m.homeZ}
+	next := navPoint{m.homeX, m.homeY, m.homeZ}
 	if d-(float32(m.def.Size)+1) >= step {
 		nx := m.PosX + (m.homeX-m.PosX)/d*step
 		nz := m.PosZ + (m.homeZ-m.PosZ)/d*step
 		if IsMapWalkable(mapID, nx, nz) {
-			next = mapnav.Point{nx, m.PosY, nz}
+			next = navPoint{nx, m.PosY, nz}
 		}
 	}
 	tick.Moves = append(tick.Moves, m.moveTo(mapID, now, next, mobMotionRun))
@@ -1218,7 +1211,7 @@ func (m *MapMob) advanceRoam(now time.Time, mapID uint16, tick *MobCombatTick) {
 	if DistanceXZ(nx, nz, m.homeX, m.homeZ) >= mobHomeRadius || !m.nav.allowsXZ(mapID, nx, nz) {
 		return
 	}
-	next := mapnav.Point{nx, m.PosY, nz}
+	next := navPoint{nx, m.PosY, nz}
 	if m.nav != nil {
 		var ok bool
 		next, ok = m.navigate(now, mapID, next, length)
@@ -1398,7 +1391,7 @@ func buildNpcMove(n *MapNpc, motion uint8) []byte {
 }
 
 func (m *MapMob) wireHeightKnown() bool {
-	return m.nav != nil || m.event != nil && m.spawnHeightKnown
+	return m.spawnHeightKnown
 }
 
 func buildMobEnter(m *MapMob, isNew bool) []byte {
@@ -1600,3 +1593,6 @@ func (m *MapMob) recordLootDamage(id, damage uint32) {
 	}
 	m.lootDamage = append(m.lootDamage, eventDamageEntry{id, uint64(damage)})
 }
+
+// MapSize is the registered size of a map's .svmap grid.
+func MapSize(mapID uint16) (float32, bool) { return mapSize(mapID) }

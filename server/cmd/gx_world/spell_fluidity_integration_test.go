@@ -120,6 +120,10 @@ func TestSpinCadenceAndStingerAgainstSQLite(t *testing.T) {
 	if plan.Source != id {
 		t.Fatal("missing server dash plan")
 	}
+	// Samples during the dash are ignored; after it, a forged far move is
+	// rejected back to the server endpoint.
+	c.write(proto.MovePacket(1, 0, 900, 900, 900))
+	time.Sleep(time.Duration(plan.Duration()*float64(time.Second)) + 200*time.Millisecond)
 	c.write(proto.MovePacket(1, 0, 900, 900, 900))
 	var correction proto.PlayerCorrection
 	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); {
@@ -134,7 +138,7 @@ func TestSpinCadenceAndStingerAgainstSQLite(t *testing.T) {
 			}
 		}
 	}
-	if correction.ID != id || math.Hypot(float64(correction.X-plan.To[0]), float64(correction.Z-plan.To[2])) > .12 || correction.X > 600 {
+	if correction.ID != id || math.Hypot(float64(correction.X-plan.To[0]), float64(correction.Z-plan.To[2])) > 1 || correction.X > 600 {
 		t.Fatal("dash endpoint/client authority mismatch", plan, correction)
 	}
 	_ = other

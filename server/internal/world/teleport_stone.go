@@ -156,8 +156,7 @@ func (s *Session) resolveTeleportStone(action, slot uint8, complete bool) {
 		return
 	}
 	if action == proto.TeleportSave {
-		g, err := s.playerGeometry(ch.MapID)
-		if !s.teleportStoneMapAllowed(ch.MapID) || err != nil || !g.Supported([3]float32{ch.PosX, ch.PosY, ch.PosZ}) {
+		if !s.teleportStoneMapAllowed(ch.MapID) || s.movement.falling || s.movement.jumping {
 			reply(false, "You cannot record this location.")
 			return
 		}
@@ -176,16 +175,7 @@ func (s *Session) resolveTeleportStone(action, slot uint8, complete bool) {
 		reply(false, "This destination is unavailable.")
 		return
 	}
-	g, err := s.playerGeometry(point.Map)
-	if err != nil {
-		reply(false, "This destination is unavailable.")
-		return
-	}
-	dest, valid := g.Spawn([3]float32{point.X, point.Y, point.Z})
-	if !valid {
-		reply(false, "This destination has no stable ground.")
-		return
-	}
+	dest := [3]float32{point.X, point.Y, point.Z}
 	if !complete {
 		s.cancelPartySummon()
 		s.cancelMove()

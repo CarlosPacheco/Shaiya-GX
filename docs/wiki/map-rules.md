@@ -30,11 +30,9 @@ map row, while [obelisk rules](obelisks.md) retain their own configuration.
 Mobs and guards move over the original `.svmap` walk mask, as `ps_game.exe`
 does: straight lines are sampled tile by tile, and blocked lines use the
 original grid A* and chase trail. Field masks are almost entirely open;
-dungeon masks hold the wall limits. Heights follow the terrain in fields and
-the nearest supporting floor in dungeons. Players continue using the full
-collision geometry. Set `GX_MOB_NAV=geometry` to restore the previous
-navigation-mesh movement.
-See the [navigation guide](../mob-navigation.md) for custom maps.
+dungeon masks hold the wall limits. World holds no floor geometry: the
+client places mobs on its floor. Players own their collision on the client.
+See the [locomotion guide](../mob-navigation.md).
 
 ## Portal volumes
 

@@ -14,7 +14,7 @@ Keep Go and the current OpenGL 4.5 graphics API. Linux is the primary developmen
 
 ## Boundaries
 
-Keep game rules and persistence authoritative on the server. Preserve protocol framing, opcodes and binary model/world layouts. Client owns presentation and movement prediction. The intentional GX GM extension and account role are documented in `docs/gm.md`. Repository integration and rebranding do not authorize unrelated rule/schema changes.
+Keep game rules and persistence authoritative on the server. Preserve protocol framing, opcodes and binary model/world layouts. Client owns presentation and locomotion: collision, obstacles, floors and ladders. World holds no map geometry; it enforces general movement limits (bounds, speed, height, rise) and keeps fall, drowning and Stinger rules on the reported positions. The intentional GX GM extension and account role are documented in `docs/gm.md`. Repository integration and rebranding do not authorize unrelated rule/schema changes.
 
 The playable client is `Shaiya GX` (`Shaiya GX.exe` on Windows), with loose `data/` beside it. Runtime uses the directory loader, Ogg Vorbis sounds and PNG interface images; SAH/SAF and WAV remain import tools only. Preserve `_dds.png` atlas distinctions, authored PNG mipmaps and legacy filename aliases; see `docs/data-formats.md`. Do not restore old archive packaging. By explicit user request, fonts are external resources under `data/fonts/`, with a coverage manifest and lazy Unicode/colour-emoji fallbacks. Do not embed game fonts or depend on OS font installations. Preserve the licenses and unmodified font metadata in the external resource pack; retain the source font license notices.
 

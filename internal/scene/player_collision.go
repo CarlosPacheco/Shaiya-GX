@@ -119,6 +119,15 @@ func (w *World) MobGroundPosition(p render.V3) render.V3 {
 	return p
 }
 
+// MobFloor finds the original surface nearest p's height within tolerance.
+func (w *World) MobFloor(p render.V3, tolerance float32) (float32, bool) {
+	if w == nil || w.collision == nil || w.WLD == nil {
+		return 0, false
+	}
+	g := mapgeometry.Geometry{Index: w.collision, MapSize: w.WLD.MapSize, Heights: w.WLD.Heights}
+	return g.Support(p[0], p[1], p[2], tolerance)
+}
+
 // GroundPlayer shares server slope/step rules, independent of display meshes.
 func (w *World) GroundPlayer(p, delta render.V3, airborne bool) render.V3 {
 	if w == nil || w.physics == nil {
@@ -133,6 +142,25 @@ func (w *World) GroundPlayerDT(p, delta render.V3, dt float64, airborne bool) re
 		return p.Add(delta)
 	}
 	return render.V3(w.physics.GroundMoveDT(mapgeometry.Position(p), mapgeometry.Position(delta), float32(dt), airborne))
+}
+
+// EntryPosition places a server-given position on the client's floor. World
+// holds no map geometry, so a relocation height is only a hint: the nearest
+// floor at or just above it is preferred, then the highest floor below the
+// top of the map. Swimming positions stay as given.
+func (w *World) EntryPosition(p render.V3) render.V3 {
+	if w == nil || w.physics == nil {
+		return p
+	}
+	if at, ok := w.physics.Spawn(mapgeometry.Position(p)); ok {
+		return render.V3(at)
+	}
+	high := mapgeometry.Position(p)
+	high[1] = 2000
+	if at, ok := w.physics.Spawn(high); ok {
+		return render.V3(at)
+	}
+	return p
 }
 
 func (w *World) StandingPosition(p render.V3) render.V3 {

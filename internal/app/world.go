@@ -183,6 +183,11 @@ func (a *App) enterWorld() {
 		log.Printf("map %d: %v", st.MapID, err)
 	}
 	v.world = w
+	if w != nil {
+		// World sends map entries without floor geometry; land on our floor.
+		v.pos = w.EntryPosition(v.pos)
+		st.Self.X, st.Self.Y, st.Self.Z = v.pos[0], v.pos[1], v.pos[2]
+	}
 	a.assets.ClothGround = nil
 	if w != nil && w.HasTerrain() {
 		a.assets.ClothGround = func(x, z float32) (float32, bool) { return w.Height(x, z), true }

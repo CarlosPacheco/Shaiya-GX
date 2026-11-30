@@ -172,22 +172,6 @@ type client struct {
 
 </details>
 
-## server/cmd/gx_mapbuild
-
-Offline collision/navigation generation from locally owned loose assets; not a runtime network service.
-
-### main.go
-
-[server/cmd/gx_mapbuild/main.go](../../server/cmd/gx_mapbuild/main.go#L1)
-
-gx_mapbuild generates server-only collision and navigation data from loose assets.
-
-Direct GX dependencies: `internal/data/archive`, `internal/data/world`, `internal/mapgeometry`, `internal/mapnav`.
-
-| Declaration | Responsibility / source comment |
-|---|---|
-| [`main`](../../server/cmd/gx_mapbuild/main.go#L23)<br>`func main()` | See the source definition and the subsystem ownership contract. |
-
 ## server/cmd/gx_world
 
 World bootstrap/lease, definition/map loading, owned scheduler, bounded sessions and graceful storage shutdown.

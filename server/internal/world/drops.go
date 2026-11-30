@@ -147,32 +147,8 @@ func mobDropPosition(mob *MapMob) (x, y, z float32) {
 	origin := mapgeometry.Position{mob.PosX, mob.PosY, mob.PosZ}
 	candidate := origin
 	candidate[0], candidate[2] = dropPosition(mob.PosX, mob.PosZ)
-	if mob.nav != nil {
-		nav, err := loadMobNavigation(mob.nav.id)
-		if err != nil || nav == nil {
-			return origin[0], origin[1], origin[2]
-		}
-		if g, ok := nav.PlayerGeometry(); ok {
-			candidate = floorMobDrop(g, origin, candidate)
-		}
-	}
+	// The client places the drop on its floor.
 	return candidate[0], candidate[1], candidate[2]
-}
-
-func floorMobDrop(g *mapgeometry.Geometry, origin, candidate mapgeometry.Position) mapgeometry.Position {
-	y, ok := g.Floor(candidate, mapgeometry.MaxGroundStep, false)
-	if !ok {
-		return origin
-	}
-	candidate[1] = y
-	// Test slightly above the floor so an offset cannot cross a wall.
-	from, to := origin, candidate
-	from[1] += mapgeometry.FootSkin
-	to[1] += mapgeometry.FootSkin
-	if !g.SegmentVisible(from, to) {
-		return origin
-	}
-	return candidate
 }
 
 // rollMobDrops rolls one kill's loot, registers it on the map and returns

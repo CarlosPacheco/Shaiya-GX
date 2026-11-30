@@ -19,9 +19,6 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent))
-from tools.fetch_server_geometry import validate as validate_geometry
-from tools.fetch_server_geometry import validate_dungeon_mobs
-from tools.release_geometry import verify_sources
 
 PROGRAMS = ("gx_login", "gx_world", "gx_console")
 GAME_DATA = (
@@ -29,7 +26,6 @@ GAME_DATA = (
     "KillStatus.ini", "WorldDrops.ini", "ItemBoxes.ini", "Map.ini",
     "NpcQuest.SData", "TeleportRunes.ini", "Notices.ini", "SafeZones.INI",
 )
-GEOMETRY_EXTENSIONS = ("gxnav", "gxcol", "gxphysics", "manifest.json")
 
 
 def checksum(path):
@@ -37,18 +33,7 @@ def checksum(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def check_navigation(root, *, require_pin=False):
-    geometry = root / "data/geometry"
-    catalog, manifests = validate_geometry(geometry, require_pin=require_pin)
-    dungeon_mobs = geometry / "mob-dungeons"
-    if require_pin or dungeon_mobs.exists():
-        validate_dungeon_mobs(dungeon_mobs, require_pin=require_pin)
-    if require_pin:
-        verify_sources(catalog, manifests, root / "data/maps")
-
-
-def check_seed(root, *, require_pin=False):
-    check_navigation(root, require_pin=require_pin)
+def check_seed(root):
     seed = root / "data/rapture.sqlite"
     manifest = json.loads(seed.with_suffix(".manifest.json").read_text())
     if checksum(seed) != manifest["sha256"]:
@@ -201,28 +186,9 @@ def copy_runtime_data(source, target):
     for path in (source / "maps").iterdir():
         if path.is_file() and re.fullmatch(r"[0-9]+\.svmap", path.name, re.IGNORECASE):
             shutil.copy2(path, target / "maps" / path.name)
-    geometry = source / "geometry"
-    (target / "geometry").mkdir()
-    copy_navigation(geometry, target / "geometry")
-    dungeon_mobs = geometry / "mob-dungeons"
-    if (dungeon_mobs / "catalog.json").is_file():
-        destination = target / "geometry/mob-dungeons"
-        destination.mkdir()
-        copy_navigation(dungeon_mobs, destination)
 
 
-def copy_navigation(source, target):
-    catalog = json.loads((source / "catalog.json").read_text())
-    shutil.copy2(source / "catalog.json", target / "catalog.json")
-    for map_id in catalog["maps"]:
-        if type(map_id) is not int or not 0 <= map_id <= 65535:
-            raise ValueError("invalid map ID in server navigation catalog")
-        for extension in GEOMETRY_EXTENSIONS:
-            name = f"{map_id}.{extension}"
-            shutil.copy2(source / name, target / name)
-
-
-def build_package(platform, output, go, *, require_pin):
+def build_package(platform, output, go):
     system, architecture = platform.split("-", 1)
     suffix = ".exe" if system == "windows" else ""
     name = "gx-server-" + platform
@@ -255,7 +221,7 @@ def build_package(platform, output, go, *, require_pin):
             launcher = root / "Start GX Server.sh"
             launcher.write_text('#!/bin/sh\nset -eu\ncd "$(dirname "$0")"\nexec ./build/gx_console\n')
             launcher.chmod(0o755)
-        check_seed(root, require_pin=require_pin)
+        check_seed(root)
         files = {str(path.relative_to(root)).replace(os.sep, "/"): checksum(path)
                  for path in sorted(root.rglob("*")) if path.is_file()}
         (root / "package.manifest.json").write_text(json.dumps({"platform": platform, "files": files}, indent=2) + "\n")
@@ -274,8 +240,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--platform", action="append", choices=("linux-amd64", "windows-amd64"))
     parser.add_argument("--output", type=Path, default=ROOT / "out/portable")
-    parser.add_argument("--custom-geometry", action="store_true",
-                        help="Package a custom generation for a private server")
     args = parser.parse_args()
     go = shutil.which("go")
     if go is None:
@@ -283,11 +247,10 @@ def main():
         go = str(candidates[-1]) if candidates else None
     if go is None:
         parser.error("Go 1.27 or later is needed to build the packages")
-    require_pin = not args.custom_geometry
-    check_seed(ROOT, require_pin=require_pin)
+    check_seed(ROOT)
     output = args.output.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
-    archives = [build_package(platform, output, go, require_pin=require_pin)
+    archives = [build_package(platform, output, go)
                 for platform in (args.platform or ("linux-amd64", "windows-amd64"))]
     staged = output / ".SHA256SUMS.next"
     staged.write_text("".join(checksum(path) + "  " + path.name + "\n" for path in archives))

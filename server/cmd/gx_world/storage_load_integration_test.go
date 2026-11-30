@@ -6,7 +6,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"sync"
@@ -14,9 +13,7 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
-	"github.com/Spelunkern/Shaiya-GX/server/internal/config"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/telemetry"
@@ -54,24 +51,17 @@ func TestPersistentWorldLoad(t *testing.T) {
 	product := &db.Product{Code: "GX_STORAGE_LOAD", BuyCost: 10, Items: []db.ProductItem{{Type: 100, TypeID: 251, Count: 1}}}
 	db.MustDefs().Products[product.Code] = product
 	t.Cleanup(func() { delete(db.MustDefs().Products, product.Code) })
-	nav, err := mapnav.Load(filepath.Join(config.DataDir(), "geometry"), 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	g, ok := nav.PlayerGeometry()
+	size, ok := world.MapSize(1)
 	if !ok {
-		t.Fatal("map 1 is missing physics")
+		t.Fatal("map 1 is not loaded")
 	}
 	// Distribute clients through the map to measure persistence while keeping
 	// traffic representative of small groups in nearby world cells.
 	var places []mapgeometry.Position
-	for z := float32(64); z < float32(g.MapSize)-64; z += 125 {
-		for x := float32(64); x < float32(g.MapSize)-64; x += 125 {
-			if !world.IsMapWalkable(1, x, z) {
-				continue
-			}
-			if p, valid := g.Entry(mapgeometry.Position{x, g.Height(x, z) + mapgeometry.FootSkin, z}); valid && !g.DeepWater(p) {
-				places = append(places, p)
+	for z := float32(64); z < size-64; z += 125 {
+		for x := float32(64); x < size-64; x += 125 {
+			if world.IsMapWalkable(1, x, z) {
+				places = append(places, mapgeometry.Position{x, 60, z})
 			}
 		}
 	}

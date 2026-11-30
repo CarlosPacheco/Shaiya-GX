@@ -156,20 +156,5 @@ SQLite stores the resulting text without an encoding migration.
 
 The current Drive bundle includes gx-v0.1.11 client/server binaries and complete
 client data. For later binary-only updates, update both endpoints from the
-matching GitHub release. Prepare each public tag with the
-[release geometry rebuild](mob-navigation.md#reproducible-release-resources),
-using the client data intended for that build. Tagged releases use the reviewed
+matching GitHub release. Tagged releases use the reviewed
 notes in `docs/releases/<tag>.md`. Local work does not trigger publication automatically.
-
-## Server physics resources for a source checkout
-
-Before running or packaging the server from a clean checkout, install the pinned
-resources with `python3 tools/fetch_server_geometry.py`. The script verifies the
-archive and every map manifest, and never replaces an existing generation.
-Native Linux/Windows CI runs the same step before server integration tests and
-portable packaging. Published server packages include the resources already.
-
-The resource release contains navigation and collision geometry for maps 0–67;
-it does not contain original client artwork. For future maps or layout changes,
-regenerate the server resources with the map builder in
-[server navigation](mob-navigation.md), then ship the new generation with the server.

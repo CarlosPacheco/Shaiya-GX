@@ -1,7 +1,6 @@
 package world
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
@@ -9,9 +8,9 @@ import (
 )
 
 func (s *Session) skillLineClear(a, b skillrange.Position) bool {
-	// Live entry requires geometry. Unselected synthetic sessions have none.
-	g := s.movement.geometry
-	return g == nil || g.LineOfSight(mapgeometry.Position(a), mapgeometry.Position(b))
+	// World holds no map geometry: walls between caster and target are the
+	// client's to resolve.
+	return true
 }
 func (s *Session) skillTargetReach(p skillrange.Position, base, size float32, completed bool) bool {
 	a := skillrange.Position{s.char.PosX, s.char.PosY, s.char.PosZ}

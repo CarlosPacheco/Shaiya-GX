@@ -39,7 +39,7 @@ Declarations: [packet.MobEnter](../../server/internal/packet/packet.go#L110), [p
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1404)
+**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1397)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L126), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
 
@@ -49,7 +49,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobEnter — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1404)
+[Source definition](../../server/internal/world/entities.go#L1397)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.Bool(isNew)` → `w.U16(m.MobID)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U8(m.def.Country)` → `w.Bool(heightKnown)`.
 
@@ -81,7 +81,7 @@ func buildMobEnter(m *MapMob, isNew bool) []byte {
 
 <details><summary>DecodeMobEnter — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L272)
+[Source definition](../../internal/proto/world.go#L281)
 
 **Field operations in source order** — `r.U32()` → `r.Bool()` → `r.U16()` → `r.F32()` → `binary.LittleEndian.Uint16(p[:2])` → `r.F32()` → `r.F32()` → `r.U8()` → `r.U8()`.
 
@@ -222,7 +222,7 @@ Declarations: [packet.MobLeave](../../server/internal/packet/packet.go#L111), [p
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobLeave (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1446)
+**S→C serializers:** [buildMobLeave (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1439)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L40), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L161)
 
@@ -232,7 +232,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobLeave — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1446)
+[Source definition](../../server/internal/world/entities.go#L1439)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -248,7 +248,7 @@ func buildMobLeave(id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L197)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -349,7 +349,7 @@ Declarations: [packet.MobMove](../../server/internal/packet/packet.go#L112), [pr
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1426)
+**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1419)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L132), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
 
@@ -359,7 +359,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobMove — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1426)
+[Source definition](../../server/internal/world/entities.go#L1419)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.U8(motion)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U32(uint32(m.moveDuration / time.Millisecond))`.
 
@@ -389,7 +389,7 @@ func buildMobMove(m *MapMob, motion uint8) []byte {
 
 <details><summary>DecodeMobMove — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L304)
+[Source definition](../../internal/proto/world.go#L313)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.F32()` → `binary.LittleEndian.Uint16(p[:2])` → `r.F32()` → `r.F32()` → `r.U32()`.
 
@@ -509,7 +509,7 @@ Declarations: [packet.MobAttackCharacter](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobAttackCharacter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1482)
+**S→C serializers:** [buildMobAttackCharacter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1475)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1079), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L174), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L209)
 
@@ -519,7 +519,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobAttackCharacter — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1482)
+[Source definition](../../server/internal/world/entities.go#L1475)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(mobID)` → `w.U32(characterID)` → `w.U16(damage)` → `w.U16(0)` → `w.U16(0)`.
 
@@ -634,7 +634,7 @@ Declarations: [packet.MobDeath](../../server/internal/packet/packet.go#L114), [p
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobDeathBy (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1548)
+**S→C serializers:** [buildMobDeathBy (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1541)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1085), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L167), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L111)
 
@@ -644,7 +644,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobDeathBy — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1548)
+[Source definition](../../server/internal/world/entities.go#L1541)
 
 **Field operations in source order** — `w.U32(mobID)` → `w.U8(deathType)` → `w.U32(killerID)`.
 
@@ -763,7 +763,7 @@ Declarations: [packet.MobPeriodicDamage](../../server/internal/packet/packet.go#
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobPeriodicDamage (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1556)
+**S→C serializers:** [buildMobPeriodicDamage (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1549)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L928), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L65)
 
@@ -773,7 +773,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobPeriodicDamage — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1556)
+[Source definition](../../server/internal/world/entities.go#L1549)
 
 **Field operations in source order** — `w.U32(mobID)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(hp)` → `w.U16(sp)` → `w.U16(mp)`.
 
@@ -2042,7 +2042,7 @@ Declarations: [packet.MobCurrentHitpoints](../../server/internal/packet/packet.g
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobCurrentHP (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1567)
+**S→C serializers:** [buildMobCurrentHP (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1560)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1069)
 
@@ -2052,7 +2052,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobCurrentHP — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1567)
+[Source definition](../../server/internal/world/entities.go#L1560)
 
 **Field operations in source order** — `w.U32(mobID)` → `w.U32(hp)`.
 
@@ -2121,7 +2121,7 @@ Declarations: [packet.MapNpcEnter](../../server/internal/packet/packet.go#L117),
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildNpcEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1369)
+**S→C serializers:** [buildNpcEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1362)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L145)
 
@@ -2131,7 +2131,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildNpcEnter — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1369)
+[Source definition](../../server/internal/world/entities.go#L1362)
 
 **Field operations in source order** — `w.U32(n.ID)` → `w.U8(n.Type)` → `w.U16(n.TypeID)` → `w.F32(n.PosX)` → `w.F32(n.PosY)` → `w.F32(n.PosZ)` → `w.U16(n.Angle)` → `w.Bool(true)`.
 
@@ -2156,7 +2156,7 @@ func buildNpcEnter(n *MapNpc) []byte {
 
 <details><summary>DecodeNpcEnter — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L328)
+[Source definition](../../internal/proto/world.go#L337)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U16()` → `r.F32()` → `r.F32()` → `r.F32()` → `r.U16()` → `r.Bool()`.
 
@@ -2223,7 +2223,7 @@ Declarations: [packet.MapNpcLeave](../../server/internal/packet/packet.go#L118),
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildNpcLeave (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1384)
+**S→C serializers:** [buildNpcLeave (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1377)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L40)
 
@@ -2233,7 +2233,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildNpcLeave — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1384)
+[Source definition](../../server/internal/world/entities.go#L1377)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -2249,7 +2249,7 @@ func buildNpcLeave(id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L197)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2305,7 +2305,7 @@ Declarations: [packet.MapNpcMove](../../server/internal/packet/packet.go#L119), 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildNpcMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1390)
+**S→C serializers:** [buildNpcMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1383)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L151)
 
@@ -2315,7 +2315,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildNpcMove — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1390)
+[Source definition](../../server/internal/world/entities.go#L1383)
 
 **Field operations in source order** — `w.U32(n.ID)` → `w.U8(motion)` → `w.F32(n.PosX)` → `w.F32(n.PosY)` → `w.F32(n.PosZ)`.
 
@@ -2335,7 +2335,7 @@ func buildNpcMove(n *MapNpc, motion uint8) []byte {
 
 <details><summary>DecodeNpcMove — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L345)
+[Source definition](../../internal/proto/world.go#L354)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.F32()` → `r.F32()` → `r.F32()`.
 
@@ -2396,7 +2396,7 @@ Requests interaction with an NPC and sends the server talk response when applica
 
 Declarations: [packet.NpcTalk](../../server/internal/packet/packet.go#L141), [proto.NpcTalk](../../internal/proto/opcodes.go#L125).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L119)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L122)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2408,7 +2408,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>idPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L39)
+[Source definition](../../internal/proto/world.go#L48)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -2424,9 +2424,9 @@ func idPacket(op Opcode, id uint32) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:119</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:122</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L119)
+[Source branch](../../server/internal/world/dispatch.go#L122)
 
 ```go
 case packet.NpcTalk:
@@ -2448,7 +2448,7 @@ Declarations: [packet.MapNpcAttackPlayer](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildNpcAttack (server/internal/world/npc_guard.go)](../../server/internal/world/npc_guard.go#L262)
+**S→C serializers:** [buildNpcAttack (server/internal/world/npc_guard.go)](../../server/internal/world/npc_guard.go#L247)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L160), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L151)
 
@@ -2458,7 +2458,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildNpcAttack — server/internal/world/npc_guard.go</summary>
 
-[Source definition](../../server/internal/world/npc_guard.go#L262)
+[Source definition](../../server/internal/world/npc_guard.go#L247)
 
 **Field operations in source order** — `w.U8(1)` → `w.U32(npcID)` → `w.U32(target)` → `w.U16(uint16(min(hp, 65535)))`.
 
@@ -2481,7 +2481,7 @@ func buildNpcAttack(npcID, target uint32, mob bool, hp uint32) []byte {
 
 <details><summary>DecodeNpcAttack — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L357)
+[Source definition](../../internal/proto/world.go#L366)
 
 **Field operations in source order** — `r.U8()` → `r.U32()` → `r.U32()` → `r.U16()`.
 
@@ -2557,7 +2557,7 @@ Declarations: [packet.MapNpcAttackMob](../../server/internal/packet/packet.go#L1
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildNpcAttack (server/internal/world/npc_guard.go)](../../server/internal/world/npc_guard.go#L262)
+**S→C serializers:** [buildNpcAttack (server/internal/world/npc_guard.go)](../../server/internal/world/npc_guard.go#L247)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L160), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L151)
 
@@ -2567,7 +2567,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildNpcAttack — server/internal/world/npc_guard.go</summary>
 
-[Source definition](../../server/internal/world/npc_guard.go#L262)
+[Source definition](../../server/internal/world/npc_guard.go#L247)
 
 **Field operations in source order** — `w.U8(1)` → `w.U32(npcID)` → `w.U32(target)` → `w.U16(uint16(min(hp, 65535)))`.
 
@@ -2590,7 +2590,7 @@ func buildNpcAttack(npcID, target uint32, mob bool, hp uint32) []byte {
 
 <details><summary>DecodeNpcAttack — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L357)
+[Source definition](../../internal/proto/world.go#L366)
 
 **Field operations in source order** — `r.U8()` → `r.U32()` → `r.U32()` → `r.U16()`.
 

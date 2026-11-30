@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
@@ -18,8 +17,8 @@ func TestSelectingMovingMobReturnsStateWithoutInterruptingMovement(t *testing.T)
 	sh.mu.Lock()
 	for i, known := range []bool{false, true} {
 		m := MapMob{ID: uint32(i + 1), CurrentHP: 100, spawnHeightKnown: known, event: &eventActor{}}
-		m.setPoint(mapnav.Point{100, 2, 100})
-		m.moveTo(mapID, now, mapnav.Point{110, 2, 100}, mobMotionWalk)
+		m.setPoint(navPoint{100, 2, 100})
+		m.moveTo(mapID, now, navPoint{110, 2, 100}, mobMotionWalk)
 		sh.entities.Mobs = append(sh.entities.Mobs, m)
 	}
 	sh.mu.Unlock()
@@ -47,15 +46,15 @@ func TestMobMovementUsesOnePositionAndClockForCombatAndPackets(t *testing.T) {
 	now := time.Now()
 	m := &MapMob{ID: 1, hasCell: true, event: &eventActor{}, spawnHeightKnown: true,
 		def: &db.MobDef{NormalStep: 4, NormalTimeMS: 1000, ChaseStep: 7, ChaseTimeMS: 1000}}
-	m.setPoint(mapnav.Point{100, 2, 100})
-	goal := mapnav.Point{104, 6, 103}
+	m.setPoint(navPoint{100, 2, 100})
+	goal := navPoint{104, 6, 103}
 	move := m.moveTo(0, now, goal, mobMotionRun)
 	packet, err := proto.DecodeMobMove(move.Move[2:])
 	if err != nil || packet.DurationMS != 747 || packet.X != goal[0] || packet.Y != goal[1] || packet.Z != goal[2] {
 		t.Fatalf("first move = %+v, %v", packet, err)
 	}
 	halfway := now.Add(m.moveDuration / 2)
-	mid := mapnav.Point{102, 4, 101.5}
+	mid := navPoint{102, 4, 101.5}
 	if !m.movingAt(halfway) || m.positionAt(halfway) != mid {
 		t.Fatalf("halfway position = %v, want %v", m.positionAt(halfway), mid)
 	}
@@ -76,7 +75,7 @@ func TestMobMovementUsesOnePositionAndClockForCombatAndPackets(t *testing.T) {
 	if err != nil || m.point() != mid || stop.DurationMS != 0 || [3]float32{stop.X, stop.Y, stop.Z} != mid {
 		t.Fatalf("death position = %v (packet %+v, %v), want %v", m.point(), stop, err, mid)
 	}
-	move = m.moveTo(0, arrival, mapnav.Point{106, 4, 101.5}, mobMotionWalk)
+	move = m.moveTo(0, arrival, navPoint{106, 4, 101.5}, mobMotionWalk)
 	packet, err = proto.DecodeMobMove(move.Move[2:])
 	if err != nil || packet.DurationMS != 1082 || packet.Motion != mobMotionWalk {
 		t.Fatalf("normal walk = %+v, %v", packet, err)
@@ -89,7 +88,7 @@ func TestMobChaseAndReturnUseRunningSpeed(t *testing.T) {
 	m := &MapMob{ID: 1, homeX: 100, homeY: 2, homeZ: 100, event: &eventActor{}, spawnHeightKnown: true,
 		def: &db.MobDef{Size: 1, NormalStep: 16, NormalTimeMS: 4000, ChaseStep: 12, ChaseTimeMS: 1800}}
 	m.def.Attacks[0].Range = 2
-	m.setPoint(mapnav.Point{100, 2, 100})
+	m.setPoint(navPoint{100, 2, 100})
 	target := &PlayerCombatSnapshot{PosX: 103.36, PosY: 2, PosZ: 100}
 	mods := m.mods()
 	var tick MobCombatTick
@@ -104,7 +103,7 @@ func TestMobChaseAndReturnUseRunningSpeed(t *testing.T) {
 		t.Error("short chase still active at its arrival time")
 	}
 
-	m.setPoint(mapnav.Point{112, 2, 100})
+	m.setPoint(navPoint{112, 2, 100})
 	m.returningHome = true
 	if !m.stepHome(now.Add(time.Second), mapID, &mods, &tick) {
 		t.Fatal("missing return-home movement")
@@ -119,11 +118,11 @@ func TestMobRunRetimesFromCurrentPositionWhenSlowed(t *testing.T) {
 	now := time.Now()
 	m := &MapMob{ID: 1, event: &eventActor{}, spawnHeightKnown: true,
 		def: &db.MobDef{ChaseStep: 12, ChaseTimeMS: 1800}}
-	origin, goal := mapnav.Point{100, 2, 100}, mapnav.Point{112, 2, 100}
+	origin, goal := navPoint{100, 2, 100}, navPoint{112, 2, 100}
 	m.setPoint(origin)
 	m.moveTo(0, now, goal, mobMotionRun)
 	halfway := now.Add(m.moveDuration / 2)
-	mid := mapnav.Point{106, 2, 100}
+	mid := navPoint{106, 2, 100}
 	m.Effects = []MobEffect{{Def: &db.SkillDef{TypeDetail: detailAbilityDown, AbilityType: [3]uint8{17}, AbilityValue: [3]int16{2}}}}
 	var tick MobCombatTick
 	m.refreshMoveSpeed(0, halfway, &tick)

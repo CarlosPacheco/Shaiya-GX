@@ -14,11 +14,7 @@ func oxygenFixture(t *testing.T) (*Session, <-chan []byte) {
 	s, _ := forgeRuleSession(t)
 	wire, packets := gmWireSession(t, *s.char, false)
 	s.out, s.aesSend, s.expanded = wire.out, wire.aesSend, wire.expanded
-	g := &mapgeometry.Geometry{MapSize: 32, Water: true, Heights: make([]uint16, 17*17)}
-	for i := range g.Heights {
-		g.Heights[i] = 9500
-	}
-	s.movement = playerMovement{geometry: g, mapID: s.char.MapID, pos: mapgeometry.Position{5, -1.5, 5}}
+	s.movement = playerMovement{ready: true, mapID: s.char.MapID, pos: mapgeometry.Position{5, -1.5, 5}}
 	s.commitMovement()
 	s.char.CurrentHP = s.stats().MaxHP
 	return s, packets

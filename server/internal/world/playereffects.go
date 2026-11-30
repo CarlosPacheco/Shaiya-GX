@@ -200,7 +200,7 @@ func (s *Session) broadcastSpeed(sp playerSpeeds) {
 	s.lastSpeeds, s.speedKnown = sp, true
 	// Do not bank faster movement across a tier change. A small existing credit
 	// absorbs transport jitter; future credit is earned at the new server rate.
-	if m := &s.movement; moveChanged && m.geometry != nil {
+	if m := &s.movement; moveChanged && m.ready {
 		m.credit = min(m.credit, .2)
 		m.budgetAt = time.Now()
 	}

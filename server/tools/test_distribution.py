@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from snapshot_sqlite import snapshot
-from package import GAME_DATA, check_navigation, copy_runtime_data
+from package import GAME_DATA, copy_runtime_data
 
 
 class SnapshotTests(unittest.TestCase):
@@ -53,50 +53,19 @@ class SnapshotTests(unittest.TestCase):
                 snapshot(source, source)
 
 
-class NavigationDistributionTests(unittest.TestCase):
-    def test_complete_generation_and_corruption(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            directory = root / "data/geometry"
-            directory.mkdir(parents=True)
-            (directory / "catalog.json").write_text(json.dumps({"version": 1, "maps": [3]}))
-            files = {}
-            for extension in ("gxnav", "gxcol", "gxphysics"):
-                name = f"3.{extension}"
-                payload = name.encode()
-                (directory / name).write_bytes(payload)
-                files[name] = hashlib.sha256(payload).hexdigest()
-            path = directory / "3.manifest.json"
-            manifest = {"version": 1, "map_id": 3, "player_physics": 1, "collision_rules": 2, "files": files}
-            path.write_text(json.dumps(manifest))
-            with self.assertRaisesRegex(ValueError, "collision rules 2; GX Server requires 3"):
-                check_navigation(root)
-            manifest["collision_rules"] = 3
-            path.write_text(json.dumps(manifest))
-            check_navigation(root)
-            (directory / "3.gxcol").write_bytes(b"corrupt")
-            with self.assertRaisesRegex(ValueError, "checksum"):
-                check_navigation(root)
-            (directory / "3.gxcol").unlink()
-            with self.assertRaises(FileNotFoundError):
-                check_navigation(root)
-
-
 class PackageDataTests(unittest.TestCase):
     def test_stages_only_runtime_data(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "data"
             target = Path(temporary) / "staged"
-            expected = {"rapture.sqlite", "rapture.manifest.json", "maps/1.svmap",
-                        "geometry/catalog.json", "geometry/1.gxnav", "geometry/1.gxcol",
-                        "geometry/1.gxphysics", "geometry/1.manifest.json"}
+            expected = {"rapture.sqlite", "rapture.manifest.json", "maps/1.svmap"}
             expected.update("game/" + name for name in GAME_DATA)
             residues = {"game/Map/1.svmap", "game/MapWar.ini", "game/README.txt", "maps/README.txt", "item-stack-limits.csv",
-                        "rapture.sqlite-wal", "maps/old.svmap", "geometry/9.gxnav"}
+                        "rapture.sqlite-wal", "maps/old.svmap", "geometry/1.gxnav"}
             for name in expected | residues:
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text('{"maps":[1]}' if name == "geometry/catalog.json" else name)
+                path.write_text(name)
             copy_runtime_data(source, target)
             self.assertEqual({p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}, expected)
 

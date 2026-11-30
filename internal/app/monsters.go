@@ -18,6 +18,10 @@ type mobActor struct {
 	pos           render.V3
 	position      remotePosition
 	moveSpeedTier uint8
+	// floorY is the floor the mob last stood on where the map has no terrain;
+	// World sends only its spawn height as a hint.
+	floorY        float32
+	floorKnown    bool
 	yaw, heading  float64
 	idleAt        float64
 	attackTarget  uint32
@@ -91,10 +95,21 @@ func (a *App) updateMobPosition(m *mobActor) {
 			}
 		}
 	}
-	// Field mobs follow the terrain heightfield. In dungeons the
-	// server's movement segments already select the structural floor.
+	// Field mobs follow the terrain heightfield. World holds no floor
+	// geometry: in dungeons the mob follows the floor nearest the one it
+	// stood on, starting from the server's spawn height.
 	if w := a.wv.world; w.HasTerrain() {
 		pos[1] = w.Height(pos[0], pos[2])
+	} else if w != nil {
+		if reset || !m.floorKnown {
+			m.floorKnown = false
+		} else {
+			pos[1] = m.floorY
+		}
+		if y, ok := w.MobFloor(pos, 3); ok {
+			pos[1] = y
+			m.floorY, m.floorKnown = y, true
+		}
 	}
 	m.pos = pos
 	if reset {

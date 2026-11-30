@@ -37,11 +37,10 @@ type worldBot struct {
 }
 
 type worldBotArena struct {
-	failed   bool
-	owner    uint32
-	geometry *mapgeometry.Geometry
-	bots     []worldBot
-	visible  map[*ConnectedPlayer]*botObserver
+	failed  bool
+	owner   uint32
+	bots    []worldBot
+	visible map[*ConnectedPlayer]*botObserver
 }
 
 var worldBots struct {
@@ -66,11 +65,7 @@ func (s *Session) gmBots(args []string) error {
 	if err != nil {
 		return fmt.Errorf("usage: /bots 1-1000 or /bots off")
 	}
-	g, err := s.playerGeometry(s.char.MapID)
-	if err != nil {
-		return err
-	}
-	a := &worldBotArena{owner: s.char.ID, geometry: g, visible: make(map[*ConnectedPlayer]*botObserver)}
+	a := &worldBotArena{owner: s.char.ID, visible: make(map[*ConnectedPlayer]*botObserver)}
 	defs := db.MustDefs()
 	listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
@@ -92,7 +87,7 @@ func (s *Session) gmBots(args []string) error {
 		}
 		x := s.char.PosX + radius*float32(cos) - side*float32(sin)
 		z := s.char.PosZ + radius*float32(sin) + side*float32(cos)
-		home, ok := separatedBotHome(g, x, s.char.PosY, z, homes)
+		home, ok := separatedBotHome(x, s.char.PosY, z, homes)
 		if !ok {
 			return fmt.Errorf("not enough open terrain for %d PvP bots around you", n[0])
 		}
@@ -135,9 +130,9 @@ func (s *Session) gmBots(args []string) error {
 	return nil
 }
 
-// When terrain blocks a formation point, look for a nearby spot before
-// opening any connections. Sending blocked bots back to the GM stacks them.
-func separatedBotHome(g *mapgeometry.Geometry, x, y, z float32, homes []mapgeometry.Position) (mapgeometry.Position, bool) {
+// separatedBotHome keeps formation points apart; bots stand at the GM's
+// height and the client places them on its floor.
+func separatedBotHome(x, y, z float32, homes []mapgeometry.Position) (mapgeometry.Position, bool) {
 	pick := func(x, z float32) (mapgeometry.Position, bool) {
 		for _, home := range homes {
 			dx, dz := x-home[0], z-home[2]
@@ -145,13 +140,7 @@ func separatedBotHome(g *mapgeometry.Geometry, x, y, z float32, homes []mapgeome
 				return mapgeometry.Position{}, false
 			}
 		}
-		if p, ok := exactMapDestination(g, x, y, z); ok {
-			return p, true
-		}
-		if g.HasTerrain() && abs32(g.Height(x, z)-y) <= 12 {
-			return exactMapDestination(g, x, g.Height(x, z), z)
-		}
-		return mapgeometry.Position{}, false
+		return mapgeometry.Position{x, y, z}, true
 	}
 	if p, ok := pick(x, z); ok {
 		return p, true
@@ -292,7 +281,7 @@ func (a *worldBotArena) advance(i int, now time.Time) {
 	if distance > botMeleeSpacing {
 		step := min(.44, distance-botMeleeSpacing)
 		from := mapgeometry.Position{b.char.PosX, b.char.PosY, b.char.PosZ}
-		p := a.geometry.GroundMove(from, mapgeometry.Position{dx / distance * step, 0, dz / distance * step}, false)
+		p := mapgeometry.Position{from[0] + dx/distance*step, from[1], from[2] + dz/distance*step}
 		hx, hz := p[0]-b.home[0], p[2]-b.home[2]
 		if p != from && hx*hx+hz*hz <= botHomeRange*botHomeRange {
 			a.applyRequest(i, proto.MovePacket(1, dir, p[0], p[1], p[2]), -1, now)

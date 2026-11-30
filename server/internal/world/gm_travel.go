@@ -35,11 +35,6 @@ func (s *Session) tickForcedTeleport() {
 		return
 	}
 	pos := f.pos
-	if g, err := s.playerGeometry(f.mapID); err == nil {
-		if dest, ok := g.Spawn(pos); ok {
-			pos = dest
-		}
-	}
 	s.cancelMove()
 	s.cast, s.autoAttack = nil, false
 	s.gmForced = true
@@ -71,11 +66,6 @@ func (s *Session) gmGoTo(name string) error {
 	}
 	ch := p.Snapshot()
 	pos := [3]float32{ch.PosX, ch.PosY, ch.PosZ}
-	if g, e := s.playerGeometry(ch.MapID); e == nil {
-		if dest, ok := g.Spawn(pos); ok {
-			pos = dest
-		}
-	}
 	s.cancelMove()
 	s.cast, s.autoAttack = nil, false
 	s.applyTeleport(ch.MapID, pos[0], pos[1], pos[2], "GM move", true)

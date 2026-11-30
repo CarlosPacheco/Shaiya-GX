@@ -18,8 +18,6 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/config"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/crypto"
@@ -60,7 +58,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 	if err = world.LoadSvmaps(logger); err != nil {
 		t.Fatal(err)
 	}
-	j := &partyJourney{t: t, home: home, nav: map[uint16]*mapnav.Map{}}
+	j := &partyJourney{t: t, home: home}
 	defer j.stopWorld()
 	t.Cleanup(func() {
 		if directory := os.Getenv("GX_JOURNEY_ARTIFACTS"); directory != "" {
@@ -96,7 +94,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 	t.Log("two normal-mode level-1 fighters created through native requests, with original starter inventory")
 	j.formParty()
 	start, end := j.npc(1, 8, 83), j.npc(1, 8, 87)
-	j.walkBoth(mapnav.Point{start.PosX, start.PosY, start.PosZ}, 2)
+	j.walkBoth(navPoint{start.PosX, start.PosY, start.PosZ}, 2)
 	for _, p := range j.players {
 		p.send(proto.QuestStartPacket(start.ID, 1))
 	}
@@ -111,16 +109,13 @@ func TestPartyProgressionJourney(t *testing.T) {
 	t.Log("both players accepted quest 1 at the original NPC")
 	// Choose a real quest spawn that is reachable on the baked map, rather
 	// than assuming the debugging coordinates used by other independent probes.
-	var area mapnav.Point
+	var area navPoint
 	best := float32(math.MaxFloat32)
 	for _, mob := range world.EntitiesOnMap(1).Mobs {
 		if mob.MobID != 2008 {
 			continue
 		}
-		point := mapnav.Point{mob.PosX, mob.PosY, mob.PosZ}
-		if _, ok := j.nav[1].Path(j.point(j.players[0]), point); !ok {
-			continue
-		}
+		point := navPoint{mob.PosX, mob.PosY, mob.PosZ}
 		distance := xzDistance(j.point(j.players[0]), point)
 		if distance < best {
 			best = distance
@@ -145,10 +140,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 				if e.Kind != game.KindMob || e.TypeID != 2008 || e.Dead {
 					continue
 				}
-				if _, ok := j.nav[1].Path(j.point(j.players[0]), mapnav.Point{e.X, e.Y, e.Z}); !ok {
-					continue
-				}
-				d := xzDistance(j.point(j.players[0]), mapnav.Point{e.X, e.Y, e.Z})
+				d := xzDistance(j.point(j.players[0]), navPoint{e.X, e.Y, e.Z})
 				if d < best {
 					best = d
 					target = e
@@ -157,7 +149,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 			return target != nil
 		})
 		targetID := target.ID
-		j.walkBoth(mapnav.Point{target.X, target.Y, target.Z}, 1.3)
+		j.walkBoth(navPoint{target.X, target.Y, target.Z}, 1.3)
 		before := [2]uint32{j.players[0].state.Details.Exp, j.players[1].state.Details.Exp}
 		beforeCounters := [2]uint8{j.players[0].state.Quests[1].Counters[0], j.players[1].state.Quests[1].Counters[0]}
 		beforeGold := [2]uint32{j.players[0].state.Details.Money, j.players[1].state.Details.Money}
@@ -191,7 +183,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 		}
 		// Check combined delivery when player A picks up allowed party loot.
 		for id, item := range j.players[0].state.GroundItems {
-			if xzDistance(j.point(j.players[0]), mapnav.Point{item.X, j.players[0].state.Self.Y, item.Z}) > 9 {
+			if xzDistance(j.point(j.players[0]), navPoint{item.X, j.players[0].state.Self.Y, item.Z}) > 9 {
 				continue
 			}
 			old0, old1 := inventoryCount(j.players[0].state), inventoryCount(j.players[1].state)
@@ -205,7 +197,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 	if loot == 0 || goldEvents == 0 {
 		t.Fatalf("bounded 30-kill route did not observe random loot and shared gold: loot=%d gold_events=%d initial=%v", loot, goldEvents, initialMoney)
 	}
-	j.walkBoth(mapnav.Point{end.PosX, end.PosY, end.PosZ}, 2)
+	j.walkBoth(navPoint{end.PosX, end.PosY, end.PosZ}, 2)
 	for _, p := range j.players {
 		p.send(proto.QuestEndPacket(end.ID, 1))
 	}
@@ -225,7 +217,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 	}
 	t.Log("quest turn-in, earned level/stat/skill-point progression and skill learning confirmed for both players")
 	gate := j.npc(1, 2, 32)
-	j.walkBoth(mapnav.Point{gate.PosX, gate.PosY, gate.PosZ}, 2)
+	j.walkBoth(navPoint{gate.PosX, gate.PosY, gate.PosZ}, 2)
 	for _, p := range j.players {
 		p.send(proto.GatekeeperPacket(gate.ID, 1))
 	}
@@ -284,7 +276,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 	}
 	j.formParty()
 	t.Log("POSITION-ONLY FIXTURE CHECKPOINT: staged at original portal; overland route from gatekeeper remains unvalidated; earned progression preserved")
-	j.walkBoth(mapnav.Point{portal.PosX, portal.PosY, portal.PosZ}, 0.5)
+	j.walkBoth(navPoint{portal.PosX, portal.PosY, portal.PosZ}, 0.5)
 	for _, p := range j.players {
 		if p.state.MapID == 1 {
 			w := proto.NewWriter(proto.CharacterEnteredPortal)
@@ -320,7 +312,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 		for _, e := range victim.state.Entities {
 			def := db.MustDefs().Mobs[e.TypeID]
 			if e.Kind == game.KindMob && !e.Dead && def != nil && def.MaxHP >= 300 && def.Attacks[0].OK != 0 && def.Attacks[0].Attack+def.Attacks[0].Plus > 0 {
-				d := xzDistance(j.point(victim), mapnav.Point{e.X, e.Y, e.Z})
+				d := xzDistance(j.point(victim), navPoint{e.X, e.Y, e.Z})
 				if d < best {
 					best = d
 					enemy = e
@@ -330,7 +322,7 @@ func TestPartyProgressionJourney(t *testing.T) {
 		return enemy != nil
 	})
 	j.stopOnDeath = true
-	j.walkOne(victim, mapnav.Point{enemy.X, enemy.Y, enemy.Z}, 1.1)
+	j.walkOne(victim, navPoint{enemy.X, enemy.Y, enemy.Z}, 1.1)
 	j.stopOnDeath = false
 	if !victim.state.Self.Dead {
 		t.Logf("provoking real dungeon combat mob id=%d type=%d hp=%d", enemy.ID, enemy.TypeID, db.MustDefs().Mobs[enemy.TypeID].MaxHP)
@@ -399,7 +391,6 @@ type partyJourney struct {
 	t             *testing.T
 	home, address string
 	players       []*journeyPlayer
-	nav           map[uint16]*mapnav.Map
 	process       *exec.Cmd
 	input         io.WriteCloser
 	exit          chan error
@@ -605,34 +596,26 @@ func (j *partyJourney) npc(mapID uint16, kind uint8, id uint16) world.MapNpc {
 	j.t.Fatalf("missing NPC %d/%d on map %d", kind, id, mapID)
 	return world.MapNpc{}
 }
-func (j *partyJourney) point(p *journeyPlayer) mapnav.Point {
-	return mapnav.Point{p.state.Self.X, p.state.Self.Y, p.state.Self.Z}
+func (j *partyJourney) point(p *journeyPlayer) navPoint {
+	return navPoint{p.state.Self.X, p.state.Self.Y, p.state.Self.Z}
 }
-func xzDistance(a, b mapnav.Point) float32 {
+type navPoint [3]float32
+
+func xzDistance(a, b navPoint) float32 {
 	return float32(math.Hypot(float64(a[0]-b[0]), float64(a[2]-b[2])))
 }
-func (j *partyJourney) walkBoth(target mapnav.Point, radius float32) {
+func (j *partyJourney) walkBoth(target navPoint, radius float32) {
 	j.walk(j.players, target, radius)
 }
-func (j *partyJourney) walkOne(p *journeyPlayer, target mapnav.Point, radius float32) {
+func (j *partyJourney) walkOne(p *journeyPlayer, target navPoint, radius float32) {
 	j.walk([]*journeyPlayer{p}, target, radius)
 }
-func (j *partyJourney) walk(players []*journeyPlayer, target mapnav.Point, radius float32) {
+// walk moves like a client in straight 0.45 unit steps. World holds no map
+// geometry, so it bounds the steps by speed and rise only.
+func (j *partyJourney) walk(players []*journeyPlayer, target navPoint, radius float32) {
 	j.t.Helper()
 	mapID := players[0].state.MapID
-	nav := j.nav[mapID]
-	if nav == nil {
-		var err error
-		nav, err = mapnav.Load(filepath.Join(config.DataDir(), "geometry"), mapID)
-		if err != nil {
-			j.t.Fatal(err)
-		}
-		j.nav[mapID] = nav
-	}
-	end, ok := nav.Project(target, 4, 5)
-	if !ok {
-		j.t.Fatalf("no navigation floor near %v map=%d", target, mapID)
-	}
+	end := target
 	distance := xzDistance(j.point(players[0]), end)
 	if distance > 30 {
 		j.t.Logf("walking %.1f units on map %d to %v", distance, mapID, end)
@@ -651,47 +634,15 @@ func (j *partyJourney) walk(players []*journeyPlayer, target mapnav.Point, radiu
 				j.t.Fatal("died while walking")
 			}
 			start := j.point(p)
-			if xzDistance(start, end) <= radius {
+			d := xzDistance(start, end)
+			if d <= radius {
 				continue
 			}
 			complete = false
-			path, ok := nav.Path(start, end)
-			if !ok {
-				j.t.Fatalf("no path map=%d %v -> %v", mapID, start, end)
-			}
-			next, travel, _, ok := nav.Step(start, path, .45, func(float32, float32) bool { return true })
-			if !ok || travel < .001 {
-				// A navmesh corner can project to a different foot height than an
-				// actual player. Use the shared player collision controller for this
-				// short step, never a forged jump/teleport or a collision bypass.
-				g, available := nav.PlayerGeometry()
-				if !available {
-					j.t.Fatal("player physics unavailable")
-				}
-				corner := end
-				for _, point := range path {
-					if xzDistance(start, point) > .05 {
-						corner = point
-						break
-					}
-				}
-				dx, dz := corner[0]-start[0], corner[2]-start[2]
-				length := float32(math.Hypot(float64(dx), float64(dz)))
-				if length < .001 {
-					j.t.Fatal("empty navigation corner")
-				}
-				step := min(length, float32(.2))
-				moved := g.GroundMove(mapgeometry.Position(start), mapgeometry.Position{dx / length * step, 0, dz / length * step}, false)
-				if floor, supported := g.Below(moved[0], moved[1]+.05, moved[2], .65); supported {
-					moved[1] = floor + mapgeometry.FootSkin
-				}
-				next = mapnav.Point(moved)
-				if xzDistance(start, next) < .001 {
-					j.t.Fatalf("player collision blocked route map=%d at %v corner=%v", mapID, start, corner)
-				}
-			}
+			step := min(d, .45)
+			next := navPoint{start[0] + (end[0]-start[0])/d*step, start[1], start[2] + (end[2]-start[2])/d*step}
+			next[1] += min(max(end[1]-start[1], -step), step*1.4)
 			p.send(proto.MovePacket(1, 0, next[0], next[1], next[2]))
-			// Same prediction as a client; authoritative correction packets may replace it.
 			p.state.Self.X, p.state.Self.Y, p.state.Self.Z = next[0], next[1], next[2]
 		}
 		if complete {

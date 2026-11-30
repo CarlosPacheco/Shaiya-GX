@@ -827,8 +827,7 @@ func (s *Session) selectCharacter(id uint32) {
 	}
 	normalize(&ch)
 	originalMap := ch.MapID
-	g, geometryErr := s.playerGeometry(ch.MapID)
-	relocatedHeight := geometryErr == nil && !g.ValidPlayerHeight(ch.PosY)
+	relocatedHeight := !validPlayerHeight(ch.PosY)
 	// Instanced maps are not kept across sessions. Out-of-range saves
 	// take precedence over the instance's usual bind point.
 	if relocatedHeight || !s.canEnterMap(ch.MapID, ch.Level) {

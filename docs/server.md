@@ -173,24 +173,3 @@ go run ./server/cmd/gx_export_catalogs \
 
 Review the output and copy it into the target server's `data/game` folder
 before restarting GX World. Keep a copy of any existing server files.
-
-
-## Updating geometry for one map
-
-GX Studio's Live 3D editor can export a verified generation for a numbered
-WLD and its matching SVMAP. The export includes player collision and
-navigation. Dungeon exports also include `mob-dungeons/`.
-
-The source tool supports draft snapshots independently of the loose asset
-workspace. Both overrides apply to the explicit map ID, and the manifest
-uses the original world and server map keys for their hashes.
-
-```sh
-python3 server/tools/mapbuild/generate.py \
-  --data /path/to/client/data --maps 18 --output /path/to/export \
-  --wld /path/to/draft/18.wld --svmap /path/to/draft/18.svmap
-```
-
-Stop the destination server and back up its existing map and geometry files
-before deployment. Merge the selected artifacts and their manifest into
-`data/geometry/` and keep all other map entries in the destination catalog.

@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/config"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/logx"
@@ -113,19 +112,6 @@ func LoadSvmaps(log *logx.Logger) error {
 	if err := loadPortalVolumes(); err != nil {
 		return fmt.Errorf("portal bounds: %w", err)
 	}
-	geometry := filepath.Join(config.DataDir(), "geometry")
-	complete, err := mapnav.ValidateCatalog(geometry)
-	if err != nil {
-		return fmt.Errorf("server navigation installation: %w", err)
-	}
-	if !complete {
-		log.Printf("GX Server: no complete navigation catalog; only individually generated maps use ground navigation")
-	}
-	if !svmapNavigationEnabled {
-		if _, err := mapnav.ValidateCatalog(filepath.Join(geometry, mapnav.MobDungeonDirectory)); err != nil {
-			return fmt.Errorf("dungeon mob navigation installation: %w", err)
-		}
-	}
 	if err := ensureMapDataDir(); err != nil {
 		return err
 	}
@@ -151,39 +137,22 @@ func LoadSvmaps(log *logx.Logger) error {
 			continue
 		}
 		RegisterMapGrid(uint16(id), load.mapSize, load.mask)
-		nav, navErr := loadMobNavigation(uint16(id))
-		if navErr != nil {
-			return navErr
+		valid := load.entities.Mobs[:0]
+		skipped := 0
+		for i := range load.entities.Mobs {
+			m := load.entities.Mobs[i]
+			if !m.placeOnNavigation(uint16(id)) {
+				skipped++
+				if m.group != nil {
+					m.group.alive--
+				}
+				continue
+			}
+			valid = append(valid, m)
 		}
-		if nav != nil {
-			mode := "field-xz"
-			if svmapNavigationEnabled {
-				mode = "svmap-mask"
-			} else if usesDungeonMobNavigation(nav, uint16(id)) {
-				structural, err := loadDungeonMobNavigation(uint16(id))
-				if err != nil {
-					return fmt.Errorf("map %d structural mob navigation: %w", id, err)
-				}
-				mode = "dungeon-full"
-				if structural != nil {
-					mode = "dungeon-structure"
-				}
-			}
-			valid := load.entities.Mobs[:0]
-			skipped := 0
-			for i := range load.entities.Mobs {
-				m := load.entities.Mobs[i]
-				if !m.placeOnNavigation(nav, uint16(id)) {
-					skipped++
-					if m.group != nil {
-						m.group.alive--
-					}
-					continue
-				}
-				valid = append(valid, m)
-			}
-			load.entities.Mobs = valid
-			log.Printf("GX Server navigation map=%d grounded=%d rejected=%d mode=%s", id, len(valid), skipped, mode)
+		load.entities.Mobs = valid
+		if skipped > 0 {
+			log.Printf("GX Server svmap map=%d mobs on blocked tiles=%d", id, skipped)
 		}
 		AddEntities(uint16(id), load.entities)
 		maps++

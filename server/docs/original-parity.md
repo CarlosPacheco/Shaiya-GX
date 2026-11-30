@@ -123,8 +123,8 @@ prioritizes enemy players and otherwise selects a nearby hostile or neutral
 mob. A neutral guard follows the native faction comparison. The guard kills
 on contact, including when the victim is stealthed or protected, and never
 awards player kill credit. Route steps respect the map walkability mask and
-interpolate height toward authored patrol points. Pursuit and return use the
-GX map navigation geometry where available. GX revalidates contact in the
+interpolate height toward authored patrol points. Pursuit and return follow the
+`.svmap` mask like mobs. GX revalidates contact in the
 player session before applying a queued strike. A guard spawned with
 `/nmake 8 <row>` stands at its spawn between pursuits. The spawn anchors
 its range and return even though it has no patrol route.
@@ -138,10 +138,10 @@ without waiting the ordinary attack-speed interval. Own reuse, MP/SP, reach and
 obstructions remain enforced; early requests retain only the latest eligible
 follow-up. This boundary is not claimed as a measured EP4.5 server interval.
 
-Stinger (56) uses server-authored swept movement and 0x7F11 replication rather
+Stinger (56) uses a server-authored segment and 0x7F11 replication rather
 than the original client-trusted distance credit. Native windup/speed/contact
-frames are preserved. Client destinations, speed floods and movement cannot
-steer a dash. See [evidence and limitations](../../docs/spell-fluidity-research.md).
+frames are preserved. World holds no map geometry: the client stops the dash
+on its own walls, and World accepts the landing anywhere on the segment. See [evidence and limitations](../../docs/spell-fluidity-research.md).
 
 ## PvP rank titles and rewards
 

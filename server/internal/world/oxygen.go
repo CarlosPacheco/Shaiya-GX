@@ -39,8 +39,7 @@ func (s *Session) tickOxygen(now time.Time) {
 	m := &s.movement
 	// A swimmer can breathe at the normal surface pose or at the entry
 	// height. The character must dive below it in an authored water volume.
-	submerged := m.geometry != nil && m.mapID == s.char.MapID &&
-		m.pos[1] < -1.6 && m.geometry.DeepWater(m.pos)
+	submerged := m.ready && m.mapID == s.char.MapID && underwater(m.pos[1])
 	b := &s.oxygen
 	if b.phase == proto.OxygenHidden {
 		if submerged {

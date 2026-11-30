@@ -10,7 +10,7 @@ Every production Go file is listed, including OS-specific alternatives. Signatur
 
 Authoritative realm, sessions, maps, actors, game rules, protocol adapters and commit-before-publication application actions.
 
-Tests: [absorption_skill_test.go](../../server/internal/world/absorption_skill_test.go), [absorption_test.go](../../server/internal/world/absorption_test.go), [attack_movement_test.go](../../server/internal/world/attack_movement_test.go), [attack_speed_test.go](../../server/internal/world/attack_speed_test.go), [auction_test.go](../../server/internal/world/auction_test.go), [blessing_lifecycle_test.go](../../server/internal/world/blessing_lifecycle_test.go), [bots_integration_test.go](../../server/internal/world/bots_integration_test.go), [bots_test.go](../../server/internal/world/bots_test.go), [change_sex_test.go](../../server/internal/world/change_sex_test.go), [character_enchant_test.go](../../server/internal/world/character_enchant_test.go), [chat_items_test.go](../../server/internal/world/chat_items_test.go), [chat_test.go](../../server/internal/world/chat_test.go), [cloak_fits_test.go](../../server/internal/world/cloak_fits_test.go), [combat_integration_test.go](../../server/internal/world/combat_integration_test.go), [combatformula_test.go](../../server/internal/world/combatformula_test.go), [cooldown_reduction_test.go](../../server/internal/world/cooldown_reduction_test.go), [degeneration_test.go](../../server/internal/world/degeneration_test.go), [detection_test.go](../../server/internal/world/detection_test.go), [drop_oj_limits_integration_test.go](../../server/internal/world/drop_oj_limits_integration_test.go), [drop_oj_limits_test.go](../../server/internal/world/drop_oj_limits_test.go), [drops_test.go](../../server/internal/world/drops_test.go), [durability_test.go](../../server/internal/world/durability_test.go), [elements_test.go](../../server/internal/world/elements_test.go), [emblem_test.go](../../server/internal/world/emblem_test.go), [enchant_ini_test.go](../../server/internal/world/enchant_ini_test.go), [equipment_rejection_test.go](../../server/internal/world/equipment_rejection_test.go), [experience_integration_test.go](../../server/internal/world/experience_integration_test.go), [experience_test.go](../../server/internal/world/experience_test.go), [fall_damage_test.go](../../server/internal/world/fall_damage_test.go), [firecracker_test.go](../../server/internal/world/firecracker_test.go), [firethorn_test.go](../../server/internal/world/firethorn_test.go), [forge_quote_test.go](../../server/internal/world/forge_quote_test.go), [forge_rules_test.go](../../server/internal/world/forge_rules_test.go), [free_mall_test.go](../../server/internal/world/free_mall_test.go), [gem_safety_test.go](../../server/internal/world/gem_safety_test.go), [gm_erase_test.go](../../server/internal/world/gm_erase_test.go), [gm_level_test.go](../../server/internal/world/gm_level_test.go), [gm_map_test.go](../../server/internal/world/gm_map_test.go), [gm_set_stats_test.go](../../server/internal/world/gm_set_stats_test.go), [gm_test.go](../../server/internal/world/gm_test.go), [grb_gm_integration_test.go](../../server/internal/world/grb_gm_integration_test.go), [grb_integration_test.go](../../server/internal/world/grb_integration_test.go), [group_invite_test.go](../../server/internal/world/group_invite_test.go), [guild_house_shop_integration_test.go](../../server/internal/world/guild_house_shop_integration_test.go), [guild_integration_test.go](../../server/internal/world/guild_integration_test.go), [guild_shop_session_test.go](../../server/internal/world/guild_shop_session_test.go), [guildhouse_test.go](../../server/internal/world/guildhouse_test.go), [healing_delta_test.go](../../server/internal/world/healing_delta_test.go), [healthassist_test.go](../../server/internal/world/healthassist_test.go), [idle_variation_test.go](../../server/internal/world/idle_variation_test.go), [inspect_test.go](../../server/internal/world/inspect_test.go), [inventory_operation_test.go](../../server/internal/world/inventory_operation_test.go), [isolation_test.go](../../server/internal/world/isolation_test.go), [item_shortcuts_test.go](../../server/internal/world/item_shortcuts_test.go), [itemboxes_test.go](../../server/internal/world/itemboxes_test.go), [jump_motion_regression_test.go](../../server/internal/world/jump_motion_regression_test.go), [killcount_test.go](../../server/internal/world/killcount_test.go), [ladders_test.go](../../server/internal/world/ladders_test.go), [lapis_debuff_test.go](../../server/internal/world/lapis_debuff_test.go), [lapis_mob_test.go](../../server/internal/world/lapis_mob_test.go), [loot_test.go](../../server/internal/world/loot_test.go), [mailbox_test.go](../../server/internal/world/mailbox_test.go), [map_rules_test.go](../../server/internal/world/map_rules_test.go), [mapitems_test.go](../../server/internal/world/mapitems_test.go), [miss_feedback_test.go](../../server/internal/world/miss_feedback_test.go), [mob_ai_leak_test.go](../../server/internal/world/mob_ai_leak_test.go), [mob_ai_test.go](../../server/internal/world/mob_ai_test.go), [mob_hop_test.go](../../server/internal/world/mob_hop_test.go), [mob_movement_modes_test.go](../../server/internal/world/mob_movement_modes_test.go), [mob_navigation_test.go](../../server/internal/world/mob_navigation_test.go), [mob_quest_drop_test.go](../../server/internal/world/mob_quest_drop_test.go), [mob_respawn_test.go](../../server/internal/world/mob_respawn_test.go), [mob_sacrifice_test.go](../../server/internal/world/mob_sacrifice_test.go), [myshop_integration_test.go](../../server/internal/world/myshop_integration_test.go), [myshop_test.go](../../server/internal/world/myshop_test.go), [notices_test.go](../../server/internal/world/notices_test.go), [npc_guard_test.go](../../server/internal/world/npc_guard_test.go), [npc_probe_test.go](../../server/internal/world/npc_probe_test.go), [npc_skill_repairs_test.go](../../server/internal/world/npc_skill_repairs_test.go), [oj_limits_test.go](../../server/internal/world/oj_limits_test.go), [oxygen_test.go](../../server/internal/world/oxygen_test.go), [party_global_test.go](../../server/internal/world/party_global_test.go), [passives_test.go](../../server/internal/world/passives_test.go), [periodic_healing_test.go](../../server/internal/world/periodic_healing_test.go), [persistence_audit_test.go](../../server/internal/world/persistence_audit_test.go), [phase_test.go](../../server/internal/world/phase_test.go), [player_feedback_test.go](../../server/internal/world/player_feedback_test.go), [player_forms_test.go](../../server/internal/world/player_forms_test.go), [player_movement_test.go](../../server/internal/world/player_movement_test.go), [player_speed_test.go](../../server/internal/world/player_speed_test.go), [player_state_fixes_test.go](../../server/internal/world/player_state_fixes_test.go), [portal_bounds_test.go](../../server/internal/world/portal_bounds_test.go), [potential_test.go](../../server/internal/world/potential_test.go), [previous_skill_test.go](../../server/internal/world/previous_skill_test.go), [protocol_layout_test.go](../../server/internal/world/protocol_layout_test.go), [pvp_test.go](../../server/internal/world/pvp_test.go), [pvpreward_test.go](../../server/internal/world/pvpreward_test.go), [quest_integration_test.go](../../server/internal/world/quest_integration_test.go), [quest_item_integration_test.go](../../server/internal/world/quest_item_integration_test.go), [quest_map_test.go](../../server/internal/world/quest_map_test.go), [quest_requirements_integration_test.go](../../server/internal/world/quest_requirements_integration_test.go), [raid_chat_test.go](../../server/internal/world/raid_chat_test.go), [raid_skill_test.go](../../server/internal/world/raid_skill_test.go), [rebirth_test.go](../../server/internal/world/rebirth_test.go), [recreation_runes_test.go](../../server/internal/world/recreation_runes_test.go), [reflect_test.go](../../server/internal/world/reflect_test.go), [relic_boot_integration_test.go](../../server/internal/world/relic_boot_integration_test.go), [relic_config_test.go](../../server/internal/world/relic_config_test.go), [relics_test.go](../../server/internal/world/relics_test.go), [revive_on_exit_test.go](../../server/internal/world/revive_on_exit_test.go), [rules_test.go](../../server/internal/world/rules_test.go), [runtime_test.go](../../server/internal/world/runtime_test.go), [sacrifice_test.go](../../server/internal/world/sacrifice_test.go), [safezones_test.go](../../server/internal/world/safezones_test.go), [shop_sell_test.go](../../server/internal/world/shop_sell_test.go), [skill_cadence_test.go](../../server/internal/world/skill_cadence_test.go), [skill_dash_test.go](../../server/internal/world/skill_dash_test.go), [skill_failure_test.go](../../server/internal/world/skill_failure_test.go), [skill_range_test.go](../../server/internal/world/skill_range_test.go), [soul_burn_test.go](../../server/internal/world/soul_burn_test.go), [stack_counts_test.go](../../server/internal/world/stack_counts_test.go), [status_items_test.go](../../server/internal/world/status_items_test.go), [summon_rune_test.go](../../server/internal/world/summon_rune_test.go), [svnav_bench_test.go](../../server/internal/world/svnav_bench_test.go), [svnav_test.go](../../server/internal/world/svnav_test.go), [target_effects_test.go](../../server/internal/world/target_effects_test.go), [taunt_test.go](../../server/internal/world/taunt_test.go), [teleport_rune_integration_test.go](../../server/internal/world/teleport_rune_integration_test.go), [teleport_stone_test.go](../../server/internal/world/teleport_stone_test.go), [trap_test.go](../../server/internal/world/trap_test.go), [utility_items_test.go](../../server/internal/world/utility_items_test.go), [vehicle_test.go](../../server/internal/world/vehicle_test.go), [visibility_test.go](../../server/internal/world/visibility_test.go), [worldcal_test.go](../../server/internal/world/worldcal_test.go), [worlddrops_test.go](../../server/internal/world/worlddrops_test.go).
+Tests: [absorption_skill_test.go](../../server/internal/world/absorption_skill_test.go), [absorption_test.go](../../server/internal/world/absorption_test.go), [attack_movement_test.go](../../server/internal/world/attack_movement_test.go), [attack_speed_test.go](../../server/internal/world/attack_speed_test.go), [auction_test.go](../../server/internal/world/auction_test.go), [blessing_lifecycle_test.go](../../server/internal/world/blessing_lifecycle_test.go), [bots_integration_test.go](../../server/internal/world/bots_integration_test.go), [bots_test.go](../../server/internal/world/bots_test.go), [change_sex_test.go](../../server/internal/world/change_sex_test.go), [character_enchant_test.go](../../server/internal/world/character_enchant_test.go), [chat_items_test.go](../../server/internal/world/chat_items_test.go), [chat_test.go](../../server/internal/world/chat_test.go), [cloak_fits_test.go](../../server/internal/world/cloak_fits_test.go), [combat_integration_test.go](../../server/internal/world/combat_integration_test.go), [combatformula_test.go](../../server/internal/world/combatformula_test.go), [cooldown_reduction_test.go](../../server/internal/world/cooldown_reduction_test.go), [degeneration_test.go](../../server/internal/world/degeneration_test.go), [detection_test.go](../../server/internal/world/detection_test.go), [drop_oj_limits_integration_test.go](../../server/internal/world/drop_oj_limits_integration_test.go), [drop_oj_limits_test.go](../../server/internal/world/drop_oj_limits_test.go), [drops_test.go](../../server/internal/world/drops_test.go), [durability_test.go](../../server/internal/world/durability_test.go), [elements_test.go](../../server/internal/world/elements_test.go), [emblem_test.go](../../server/internal/world/emblem_test.go), [enchant_ini_test.go](../../server/internal/world/enchant_ini_test.go), [equipment_rejection_test.go](../../server/internal/world/equipment_rejection_test.go), [experience_integration_test.go](../../server/internal/world/experience_integration_test.go), [experience_test.go](../../server/internal/world/experience_test.go), [fall_damage_test.go](../../server/internal/world/fall_damage_test.go), [firecracker_test.go](../../server/internal/world/firecracker_test.go), [firethorn_test.go](../../server/internal/world/firethorn_test.go), [forge_quote_test.go](../../server/internal/world/forge_quote_test.go), [forge_rules_test.go](../../server/internal/world/forge_rules_test.go), [free_mall_test.go](../../server/internal/world/free_mall_test.go), [gem_safety_test.go](../../server/internal/world/gem_safety_test.go), [gm_erase_test.go](../../server/internal/world/gm_erase_test.go), [gm_level_test.go](../../server/internal/world/gm_level_test.go), [gm_map_test.go](../../server/internal/world/gm_map_test.go), [gm_set_stats_test.go](../../server/internal/world/gm_set_stats_test.go), [gm_test.go](../../server/internal/world/gm_test.go), [grb_gm_integration_test.go](../../server/internal/world/grb_gm_integration_test.go), [grb_integration_test.go](../../server/internal/world/grb_integration_test.go), [group_invite_test.go](../../server/internal/world/group_invite_test.go), [guild_house_shop_integration_test.go](../../server/internal/world/guild_house_shop_integration_test.go), [guild_integration_test.go](../../server/internal/world/guild_integration_test.go), [guild_shop_session_test.go](../../server/internal/world/guild_shop_session_test.go), [guildhouse_test.go](../../server/internal/world/guildhouse_test.go), [healing_delta_test.go](../../server/internal/world/healing_delta_test.go), [healthassist_test.go](../../server/internal/world/healthassist_test.go), [idle_variation_test.go](../../server/internal/world/idle_variation_test.go), [inspect_test.go](../../server/internal/world/inspect_test.go), [inventory_operation_test.go](../../server/internal/world/inventory_operation_test.go), [isolation_test.go](../../server/internal/world/isolation_test.go), [item_shortcuts_test.go](../../server/internal/world/item_shortcuts_test.go), [itemboxes_test.go](../../server/internal/world/itemboxes_test.go), [killcount_test.go](../../server/internal/world/killcount_test.go), [lapis_debuff_test.go](../../server/internal/world/lapis_debuff_test.go), [lapis_mob_test.go](../../server/internal/world/lapis_mob_test.go), [loot_test.go](../../server/internal/world/loot_test.go), [mailbox_test.go](../../server/internal/world/mailbox_test.go), [map_rules_test.go](../../server/internal/world/map_rules_test.go), [mapitems_test.go](../../server/internal/world/mapitems_test.go), [miss_feedback_test.go](../../server/internal/world/miss_feedback_test.go), [mob_ai_leak_test.go](../../server/internal/world/mob_ai_leak_test.go), [mob_ai_test.go](../../server/internal/world/mob_ai_test.go), [mob_hop_test.go](../../server/internal/world/mob_hop_test.go), [mob_navigation_test.go](../../server/internal/world/mob_navigation_test.go), [mob_quest_drop_test.go](../../server/internal/world/mob_quest_drop_test.go), [mob_respawn_test.go](../../server/internal/world/mob_respawn_test.go), [mob_sacrifice_test.go](../../server/internal/world/mob_sacrifice_test.go), [myshop_integration_test.go](../../server/internal/world/myshop_integration_test.go), [myshop_test.go](../../server/internal/world/myshop_test.go), [notices_test.go](../../server/internal/world/notices_test.go), [npc_guard_test.go](../../server/internal/world/npc_guard_test.go), [npc_probe_test.go](../../server/internal/world/npc_probe_test.go), [npc_skill_repairs_test.go](../../server/internal/world/npc_skill_repairs_test.go), [oj_limits_test.go](../../server/internal/world/oj_limits_test.go), [oxygen_test.go](../../server/internal/world/oxygen_test.go), [party_global_test.go](../../server/internal/world/party_global_test.go), [passives_test.go](../../server/internal/world/passives_test.go), [periodic_healing_test.go](../../server/internal/world/periodic_healing_test.go), [persistence_audit_test.go](../../server/internal/world/persistence_audit_test.go), [phase_test.go](../../server/internal/world/phase_test.go), [player_feedback_test.go](../../server/internal/world/player_feedback_test.go), [player_forms_test.go](../../server/internal/world/player_forms_test.go), [player_movement_test.go](../../server/internal/world/player_movement_test.go), [player_speed_test.go](../../server/internal/world/player_speed_test.go), [player_state_fixes_test.go](../../server/internal/world/player_state_fixes_test.go), [portal_bounds_test.go](../../server/internal/world/portal_bounds_test.go), [potential_test.go](../../server/internal/world/potential_test.go), [previous_skill_test.go](../../server/internal/world/previous_skill_test.go), [protocol_layout_test.go](../../server/internal/world/protocol_layout_test.go), [pvp_test.go](../../server/internal/world/pvp_test.go), [pvpreward_test.go](../../server/internal/world/pvpreward_test.go), [quest_integration_test.go](../../server/internal/world/quest_integration_test.go), [quest_item_integration_test.go](../../server/internal/world/quest_item_integration_test.go), [quest_map_test.go](../../server/internal/world/quest_map_test.go), [quest_requirements_integration_test.go](../../server/internal/world/quest_requirements_integration_test.go), [raid_chat_test.go](../../server/internal/world/raid_chat_test.go), [raid_skill_test.go](../../server/internal/world/raid_skill_test.go), [rebirth_test.go](../../server/internal/world/rebirth_test.go), [recreation_runes_test.go](../../server/internal/world/recreation_runes_test.go), [reflect_test.go](../../server/internal/world/reflect_test.go), [relic_boot_integration_test.go](../../server/internal/world/relic_boot_integration_test.go), [relic_config_test.go](../../server/internal/world/relic_config_test.go), [relics_test.go](../../server/internal/world/relics_test.go), [revive_on_exit_test.go](../../server/internal/world/revive_on_exit_test.go), [rules_test.go](../../server/internal/world/rules_test.go), [runtime_test.go](../../server/internal/world/runtime_test.go), [sacrifice_test.go](../../server/internal/world/sacrifice_test.go), [safezones_test.go](../../server/internal/world/safezones_test.go), [shop_sell_test.go](../../server/internal/world/shop_sell_test.go), [skill_cadence_test.go](../../server/internal/world/skill_cadence_test.go), [skill_dash_test.go](../../server/internal/world/skill_dash_test.go), [skill_range_test.go](../../server/internal/world/skill_range_test.go), [soul_burn_test.go](../../server/internal/world/soul_burn_test.go), [stack_counts_test.go](../../server/internal/world/stack_counts_test.go), [status_items_test.go](../../server/internal/world/status_items_test.go), [summon_rune_test.go](../../server/internal/world/summon_rune_test.go), [svnav_test.go](../../server/internal/world/svnav_test.go), [target_effects_test.go](../../server/internal/world/target_effects_test.go), [taunt_test.go](../../server/internal/world/taunt_test.go), [teleport_rune_integration_test.go](../../server/internal/world/teleport_rune_integration_test.go), [teleport_stone_test.go](../../server/internal/world/teleport_stone_test.go), [trap_test.go](../../server/internal/world/trap_test.go), [utility_items_test.go](../../server/internal/world/utility_items_test.go), [vehicle_test.go](../../server/internal/world/vehicle_test.go), [visibility_test.go](../../server/internal/world/visibility_test.go), [worldcal_test.go](../../server/internal/world/worldcal_test.go), [worlddrops_test.go](../../server/internal/world/worlddrops_test.go).
 
 ### abilities.go
 
@@ -28,12 +28,12 @@ Direct GX dependencies: `internal/skillchance`, `server/internal/db`.
 
 [server/internal/world/attack_movement.go](../../server/internal/world/attack_movement.go#L1)
 
-Direct GX dependencies: `internal/attackspeed`, `internal/proto`.
+Direct GX dependencies: `internal/attackspeed`, `internal/mapgeometry`, `internal/proto`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`attackMovementAllowed`](../../server/internal/world/attack_movement.go#L12)<br>`func (s *Session) attackMovementAllowed() bool` | Local patch: attacks and spell casts are allowed in the air. GX required ground support, which the original client never did; it also froze jump mobility. Only the attacker is checked. |
-| [`commitAttackStop`](../../server/internal/world/attack_movement.go#L18)<br>`func (s *Session) commitAttackStop(now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`attackMovementAllowed`](../../server/internal/world/attack_movement.go#L13)<br>`func (s *Session) attackMovementAllowed() bool` | Local patch: attacks and spell casts are allowed in the air. GX required ground support, which the original client never did; it also froze jump mobility. Only the attacker is checked. |
+| [`commitAttackStop`](../../server/internal/world/attack_movement.go#L19)<br>`func (s *Session) commitAttackStop(now time.Time)` | See the source definition and the subsystem ownership contract. |
 
 ### auction.go
 
@@ -116,14 +116,14 @@ Direct GX dependencies: `internal/mapgeometry`, `internal/proto`, `server/intern
 | [`botMeleeSpacing`](../../server/internal/world/bots.go#L23)<br>`const botMeleeSpacing = 2.15` | See the source definition and the subsystem ownership contract. |
 | [`worldBot`](../../server/internal/world/bots.go#L25)<br>`type worldBot` | See the source definition and the subsystem ownership contract. |
 | [`worldBotArena`](../../server/internal/world/bots.go#L39)<br>`type worldBotArena` | See the source definition and the subsystem ownership contract. |
-| [`worldBots`](../../server/internal/world/bots.go#L47)<br>`var worldBots struct { 	sync.Mutex 	nextID uint32 	arena  *worldBotArena }` | See the source definition and the subsystem ownership contract. |
-| [`gmBots`](../../server/internal/world/bots.go#L53)<br>`func (s *Session) gmBots(args []string) error` | See the source definition and the subsystem ownership contract. |
-| [`separatedBotHome`](../../server/internal/world/bots.go#L140)<br>`func separatedBotHome(g *mapgeometry.Geometry, x, y, z float32, homes []mapgeometry.Position) (mapgeometry.Position, bool)` | When terrain blocks a formation point, look for a nearby spot before opening any connections. Sending blocked bots back to the GM stacks them. |
-| [`botEquipment`](../../server/internal/world/bots.go#L171)<br>`func botEquipment(defs *db.Defs) (bySlot [8][]*db.ItemDef)` | See the source definition and the subsystem ownership contract. |
-| [`equip`](../../server/internal/world/bots.go#L187)<br>`func (b *worldBot) equip(defs *db.Defs, gear [8][]*db.ItemDef)` | See the source definition and the subsystem ownership contract. |
-| [`advance`](../../server/internal/world/bots.go#L213)<br>`func (a *worldBotArena) advance(i int, now time.Time)` | See the source definition and the subsystem ownership contract. |
-| [`applyRequest`](../../server/internal/world/bots.go#L303)<br>`func (a *worldBotArena) applyRequest(i int, payload []byte, target int, now time.Time)` | See the source definition and the subsystem ownership contract. |
-| [`resolveAttack`](../../server/internal/world/bots.go#L356)<br>`func (a *worldBotArena) resolveAttack(i, target int, skill *db.SkillDef, now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`worldBots`](../../server/internal/world/bots.go#L46)<br>`var worldBots struct { 	sync.Mutex 	nextID uint32 	arena  *worldBotArena }` | See the source definition and the subsystem ownership contract. |
+| [`gmBots`](../../server/internal/world/bots.go#L52)<br>`func (s *Session) gmBots(args []string) error` | See the source definition and the subsystem ownership contract. |
+| [`separatedBotHome`](../../server/internal/world/bots.go#L135)<br>`func separatedBotHome(x, y, z float32, homes []mapgeometry.Position) (mapgeometry.Position, bool)` | separatedBotHome keeps formation points apart; bots stand at the GM's height and the client places them on its floor. |
+| [`botEquipment`](../../server/internal/world/bots.go#L160)<br>`func botEquipment(defs *db.Defs) (bySlot [8][]*db.ItemDef)` | See the source definition and the subsystem ownership contract. |
+| [`equip`](../../server/internal/world/bots.go#L176)<br>`func (b *worldBot) equip(defs *db.Defs, gear [8][]*db.ItemDef)` | See the source definition and the subsystem ownership contract. |
+| [`advance`](../../server/internal/world/bots.go#L202)<br>`func (a *worldBotArena) advance(i int, now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`applyRequest`](../../server/internal/world/bots.go#L292)<br>`func (a *worldBotArena) applyRequest(i int, payload []byte, target int, now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`resolveAttack`](../../server/internal/world/bots.go#L345)<br>`func (a *worldBotArena) resolveAttack(i, target int, skill *db.SkillDef, now time.Time)` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -147,7 +147,6 @@ type worldBot struct {
 type worldBotArena struct {
 	failed   bool
 	owner    uint32
-	geometry *mapgeometry.Geometry
 	bots     []worldBot
 	visible  map[*ConnectedPlayer]*botObserver
 }
@@ -631,9 +630,9 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`dispatch`](../../server/internal/world/dispatch.go#L12)<br>`func (s *Session) dispatch(op packet.Opcode, p []byte)` | dispatch is the protocol adapter. Application methods own validation and state changes; guarded storage operations own persistence and durability. |
-| [`phaseAllows`](../../server/internal/world/dispatch.go#L309)<br>`func (s *Session) phaseAllows(op packet.Opcode) bool` | Phase admission is enforced before reaching application handlers. Character management cannot replace an actor that is already registered in the world. |
-| [`economicOpcode`](../../server/internal/world/dispatch.go#L326)<br>`func economicOpcode(op packet.Opcode) bool` | See the source definition and the subsystem ownership contract. |
+| [`dispatch`](../../server/internal/world/dispatch.go#L14)<br>`func (s *Session) dispatch(op packet.Opcode, p []byte)` | dispatch is the protocol adapter. Application methods own validation and state changes; guarded storage operations own persistence and durability. |
+| [`phaseAllows`](../../server/internal/world/dispatch.go#L312)<br>`func (s *Session) phaseAllows(op packet.Opcode) bool` | Phase admission is enforced before reaching application handlers. Character management cannot replace an actor that is already registered in the world. |
+| [`economicOpcode`](../../server/internal/world/dispatch.go#L329)<br>`func economicOpcode(op packet.Opcode) bool` | See the source definition and the subsystem ownership contract. |
 
 ### drops.go
 
@@ -654,9 +653,8 @@ Direct GX dependencies: `internal/catalogfiles`, `internal/mapgeometry`, `intern
 | [`rollWorldDrops`](../../server/internal/world/drops.go#L127)<br>`func rollWorldDrops(level uint16, roll func(uint64) uint64, drop func(worlddrops.Rule))` | See the source definition and the subsystem ownership contract. |
 | [`dropPosition`](../../server/internal/world/drops.go#L140)<br>`func dropPosition(x, z float32) (float32, float32)` | dropPosition scatters a drop within half a unit along each horizontal axis. |
 | [`mobDropPosition`](../../server/internal/world/drops.go#L146)<br>`func mobDropPosition(mob *MapMob) (x, y, z float32)` | mobDropPosition keeps CMob::GetDropPosRand's scatter around the monster and uses its authoritative height to select the floor. |
-| [`floorMobDrop`](../../server/internal/world/drops.go#L162)<br>`func floorMobDrop(g *mapgeometry.Geometry, origin, candidate mapgeometry.Position) mapgeometry.Position` | See the source definition and the subsystem ownership contract. |
-| [`rollMobDrops`](../../server/internal/world/drops.go#L183)<br>`func rollMobDrops(mapID uint16, mob *MapMob, ownerID, killerID uint32, party []*ConnectedPlayer, log logPrinter) []MapItem` | rollMobDrops rolls one kill's loot, registers it on the map and returns the new map items.  With two or more party members in range, the gold is split evenly among them instead of dropped (at least 1 each). |
-| [`newDroppedItem`](../../server/internal/world/drops.go#L251)<br>`func newDroppedItem(def *db.ItemDef) db.Item` | See the source definition and the subsystem ownership contract. |
+| [`rollMobDrops`](../../server/internal/world/drops.go#L160)<br>`func rollMobDrops(mapID uint16, mob *MapMob, ownerID, killerID uint32, party []*ConnectedPlayer, log logPrinter) []MapItem` | rollMobDrops rolls one kill's loot, registers it on the map and returns the new map items.  With two or more party members in range, the gold is split evenly among them instead of dropped (at least 1 each). |
+| [`newDroppedItem`](../../server/internal/world/drops.go#L228)<br>`func newDroppedItem(def *db.ItemDef) db.Item` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -855,136 +853,137 @@ type enchantRulesConfig struct {
 
 [server/internal/world/entities.go](../../server/internal/world/entities.go#L1)
 
-Direct GX dependencies: `internal/mapnav`, `internal/npcquest`, `internal/proto`, `server/ai`, `server/internal/db`, `server/internal/packet`.
+Direct GX dependencies: `internal/npcquest`, `internal/proto`, `server/ai`, `server/internal/db`, `server/internal/packet`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`VisibilityCellSize`](../../server/internal/world/entities.go#L20)<br>`const VisibilityCellSize = 40` | Visibility and combat radii, matching the real server's cell view model. |
-| [`ViewportRadius`](../../server/internal/world/entities.go#L21)<br>`const ViewportRadius = 120.0` | Visibility and combat radii, matching the real server's cell view model. |
-| [`CombatRadius`](../../server/internal/world/entities.go#L22)<br>`const CombatRadius = BroadcastRadius` | Visibility and combat radii, matching the real server's cell view model. CZone::PSendView |
-| [`MobAttackRange`](../../server/internal/world/entities.go#L23)<br>`const MobAttackRange = 3.0` | Visibility and combat radii, matching the real server's cell view model. |
-| [`MobAttackInterval`](../../server/internal/world/entities.go#L24)<br>`const MobAttackInterval = 2500 * time.Millisecond` | Visibility and combat radii, matching the real server's cell view model. |
-| [`mobMotionRun`](../../server/internal/world/entities.go#L26)<br>`const mobMotionRun = 1` | Visibility and combat radii, matching the real server's cell view model. |
-| [`mobMotionWalk`](../../server/internal/world/entities.go#L27)<br>`const mobMotionWalk = 0` | Visibility and combat radii, matching the real server's cell view model. |
-| [`NpcPatrolPoint`](../../server/internal/world/entities.go#L30)<br>`type NpcPatrolPoint` | See the source definition and the subsystem ownership contract. |
-| [`MapNpc`](../../server/internal/world/entities.go#L35)<br>`type MapNpc` | See the source definition and the subsystem ownership contract. |
-| [`MobArea`](../../server/internal/world/entities.go#L54)<br>`type MobArea` | See the source definition and the subsystem ownership contract. |
-| [`normalized`](../../server/internal/world/entities.go#L56)<br>`func (a MobArea) normalized() MobArea` | See the source definition and the subsystem ownership contract. |
-| [`clampX`](../../server/internal/world/entities.go#L59)<br>`func (a MobArea) clampX(x float32) float32` | See the source definition and the subsystem ownership contract. |
-| [`clampZ`](../../server/internal/world/entities.go#L60)<br>`func (a MobArea) clampZ(z float32) float32` | See the source definition and the subsystem ownership contract. |
-| [`contains`](../../server/internal/world/entities.go#L61)<br>`func (a MobArea) contains(x, z float32) bool` | See the source definition and the subsystem ownership contract. |
-| [`MapMob`](../../server/internal/world/entities.go#L65)<br>`type MapMob` | See the source definition and the subsystem ownership contract. |
-| [`MapPortal`](../../server/internal/world/entities.go#L125)<br>`type MapPortal` | See the source definition and the subsystem ownership contract. |
-| [`Contains`](../../server/internal/world/entities.go#L136)<br>`func (p *MapPortal) Contains(x, y, z float32) bool` | See the source definition and the subsystem ownership contract. |
-| [`IsOpen`](../../server/internal/world/entities.go#L143)<br>`func (p *MapPortal) IsOpen() bool` | See the source definition and the subsystem ownership contract. |
-| [`AllowsFaction`](../../server/internal/world/entities.go#L144)<br>`func (p *MapPortal) AllowsFaction(f uint8) bool` | See the source definition and the subsystem ownership contract. |
-| [`AllowsLevel`](../../server/internal/world/entities.go#L153)<br>`func (p *MapPortal) AllowsLevel(level uint16) bool` | See the source definition and the subsystem ownership contract. |
-| [`MapSpawnArea`](../../server/internal/world/entities.go#L157)<br>`type MapSpawnArea` | MapSpawnArea is one stMapBind of the svmap: a rebirth group of boxes. Faction is its type: 1 light, 2 fury, 0 and 3 both. |
-| [`SpawnBox`](../../server/internal/world/entities.go#L162)<br>`type SpawnBox` | See the source definition and the subsystem ownership contract. |
-| [`distanceSq`](../../server/internal/world/entities.go#L169)<br>`func (a *MapSpawnArea) distanceSq(x, z float32) float32` | distanceSq is measured, as CMap::GetBindPos does, to the lower corner of the group's first box. |
-| [`allowsFaction`](../../server/internal/world/entities.go#L173)<br>`func (a *MapSpawnArea) allowsFaction(f uint8) bool` | See the source definition and the subsystem ownership contract. |
-| [`RandomPoint`](../../server/internal/world/entities.go#L187)<br>`func (a *MapSpawnArea) RandomPoint() (x, y, z float32)` | RandomPoint is GetBindPos's pick: a random box of the group and a random whole-unit offset inside it, 0.9 above its floor. |
-| [`MapEntities`](../../server/internal/world/entities.go#L199)<br>`type MapEntities` | MapEntities is one map's NPCs, mobs, portals and spawn areas. |
-| [`mapShard`](../../server/internal/world/entities.go#L206)<br>`type mapShard` | See the source definition and the subsystem ownership contract. |
-| [`mapGrid`](../../server/internal/world/entities.go#L223)<br>`type mapGrid` | See the source definition and the subsystem ownership contract. |
-| [`shard`](../../server/internal/world/entities.go#L228)<br>`func shard(mapID uint16) *mapShard` | See the source definition and the subsystem ownership contract. |
-| [`shardIDs`](../../server/internal/world/entities.go#L239)<br>`func shardIDs() []uint16` | See the source definition and the subsystem ownership contract. |
-| [`cloneMob`](../../server/internal/world/entities.go#L249)<br>`func cloneMob(m *MapMob) MapMob` | See the source definition and the subsystem ownership contract. |
-| [`snapshotAt`](../../server/internal/world/entities.go#L264)<br>`func (m *MapMob) snapshotAt(now time.Time) MapMob` | See the source definition and the subsystem ownership contract. |
-| [`EntitiesOnMap`](../../server/internal/world/entities.go#L272)<br>`func EntitiesOnMap(mapID uint16) MapEntities` | EntitiesOnMap returns a copy of a map's entities. |
-| [`RegisterMapGrid`](../../server/internal/world/entities.go#L285)<br>`func RegisterMapGrid(mapID uint16, size uint32, mask []byte)` | See the source definition and the subsystem ownership contract. |
-| [`mapSize`](../../server/internal/world/entities.go#L292)<br>`func mapSize(mapID uint16) (float32, bool)` | mapSize is the svmap's side length. |
-| [`hasGrid`](../../server/internal/world/entities.go#L299)<br>`func hasGrid(mapID uint16) bool` | See the source definition and the subsystem ownership contract. |
-| [`abs32`](../../server/internal/world/entities.go#L306)<br>`func abs32(v float32) float32` | See the source definition and the subsystem ownership contract. |
-| [`DistanceXZ`](../../server/internal/world/entities.go#L308)<br>`func DistanceXZ(ax, az, bx, bz float32) float32` | See the source definition and the subsystem ownership contract. |
-| [`cell`](../../server/internal/world/entities.go#L313)<br>`type cell` | See the source definition and the subsystem ownership contract. |
-| [`coordCell`](../../server/internal/world/entities.go#L315)<br>`func coordCell(v float32, size float32) int32` | See the source definition and the subsystem ownership contract. |
-| [`cellFor`](../../server/internal/world/entities.go#L322)<br>`func cellFor(x, z float32) cell` | See the source definition and the subsystem ownership contract. |
-| [`isNeighborCell`](../../server/internal/world/entities.go#L327)<br>`func isNeighborCell(a, b cell) bool` | isNeighborCell is the 5x5 view window. |
-| [`EntitiesNear`](../../server/internal/world/entities.go#L339)<br>`func EntitiesNear(mapID uint16, x, z float32) MapEntities` | EntitiesNear returns the entities in the 5x5 cell window around (x, z). |
-| [`EntitiesInView`](../../server/internal/world/entities.go#L345)<br>`func EntitiesInView(mapID uint16, viewer cell) MapEntities` | EntitiesInView returns the NPCs and the visible mobs whose cell is in the 5x5 window around the viewer's cell. |
-| [`IsMapWalkable`](../../server/internal/world/entities.go#L373)<br>`func IsMapWalkable(mapID uint16, x, z float32) bool` | See the source definition and the subsystem ownership contract. |
-| [`walkableInMask`](../../server/internal/world/entities.go#L383)<br>`func walkableInMask(size uint32, mask []byte, x, z float32) bool` | See the source definition and the subsystem ownership contract. |
-| [`MobByID`](../../server/internal/world/entities.go#L402)<br>`func MobByID(mapID uint16, id uint32) (MapMob, bool)` | See the source definition and the subsystem ownership contract. |
-| [`MobDamageResult`](../../server/internal/world/entities.go#L414)<br>`type MobDamageResult` | See the source definition and the subsystem ownership contract. |
-| [`DamageMob`](../../server/internal/world/entities.go#L424)<br>`func DamageMob(mapID uint16, id uint32, damage uint32) (MobDamageResult, bool)` | DamageMob applies damage unless the mob is dead or resetting home. |
-| [`DamageMobFrom`](../../server/internal/world/entities.go#L427)<br>`func DamageMobFrom(mapID uint16, id uint32, damage, attacker uint32) (MobDamageResult, bool)` | See the source definition and the subsystem ownership contract. |
-| [`PlayerCombatSnapshot`](../../server/internal/world/entities.go#L471)<br>`type PlayerCombatSnapshot` | See the source definition and the subsystem ownership contract. |
-| [`MobAttackAction`](../../server/internal/world/entities.go#L486)<br>`type MobAttackAction` | See the source definition and the subsystem ownership contract. |
-| [`mapPacket`](../../server/internal/world/entities.go#L497)<br>`type mapPacket` | mapPacket is a packet to broadcast near (x, z) on a map. |
-| [`MobCombatTick`](../../server/internal/world/entities.go#L503)<br>`type MobCombatTick` | See the source definition and the subsystem ownership contract. |
-| [`viewerBuckets`](../../server/internal/world/entities.go#L509)<br>`type viewerBuckets` | See the source definition and the subsystem ownership contract. |
-| [`bucketViewers`](../../server/internal/world/entities.go#L511)<br>`func bucketViewers(viewers [][2]float32) viewerBuckets` | See the source definition and the subsystem ownership contract. |
-| [`nearAny`](../../server/internal/world/entities.go#L520)<br>`func (b viewerBuckets) nearAny(x, z float32, radius float32) bool` | See the source definition and the subsystem ownership contract. |
-| [`TickMobRespawns`](../../server/internal/world/entities.go#L538)<br>`func TickMobRespawns(viewersByMap map[uint16][][2]float32, maxPerMap int) []entityMove` | TickMobRespawns revives due mobs at a fresh position in their area. |
-| [`stepPatrol`](../../server/internal/world/entities.go#L611)<br>`func (n *MapNpc) stepPatrol(now time.Time, mapID uint16) bool` | CNpc::UpdateMove pauses at each waypoint and reverses at route endpoints. |
-| [`mobGroup`](../../server/internal/world/entities.go#L658)<br>`type mobGroup` | mobGroup is stMobRespawn: an svmap area entry of Count mobs. The first corpse removal from a full group starts its timer (RespawnTime, +-60 min for Attackspecial3 >= 9, CZone::UpdateMobDeath); CZone::UpdateMobRespawn then brings back one mob each time the timer runs out, at a random spot of the area, restarting the timer. |
-| [`died`](../../server/internal/world/entities.go#L664)<br>`func (m *MapMob) died(now time.Time)` | died books a death (shard lock held). |
-| [`removeCorpse`](../../server/internal/world/entities.go#L682)<br>`func (m *MapMob) removeCorpse(now time.Time)` | removeCorpse books the native UpdateMobDeath removal (shard lock held). Group counts include corpses until this point; later deaths cannot start another timer while the group is still being replenished. |
-| [`respawnSpot`](../../server/internal/world/entities.go#L703)<br>`func (m *MapMob) respawnSpot(mapID uint16) (float32, float32, bool)` | respawnSpot is UpdateMobRespawn's position: lower + rand(width) on each axis; ok false when it is not walkable (the next update tries again). |
-| [`relocate`](../../server/internal/world/entities.go#L719)<br>`func (n *MapNpc) relocate(mapID uint16, motion uint8) entityMove` | See the source definition and the subsystem ownership contract. |
-| [`mobCorpseDelay`](../../server/internal/world/entities.go#L727)<br>`const mobCorpseDelay = 5 * time.Second` | mobCorpseDelay is CMob::Damage's death tick: the corpse stays 5 s. |
-| [`visible`](../../server/internal/world/entities.go#L730)<br>`func (m *MapMob) visible() bool` | visibleMob: alive, or dead with its corpse still shown. |
-| [`TickMobCorpses`](../../server/internal/world/entities.go#L734)<br>`func TickMobCorpses() []entityMove` | TickMobCorpses is CZone::UpdateMobDeath: corpses older than 5 s leave the view (0x0602). |
-| [`SetMobAggro`](../../server/internal/world/entities.go#L757)<br>`func SetMobAggro(mapID uint16, id, characterID uint32)` | SetMobAggro is CMob::SetTarget for a player's hit: an idle mob takes the attacker as its target. The ledger grows through AddMobAggro, with the original amount (hitAggro): the attacker's REC times ten plus the skill's Arrow, whatever the damage. CMob::AttackAI later turns to the top of the ledger (ReTargetByAggro). |
-| [`AddMobAggro`](../../server/internal/world/entities.go#L759)<br>`func AddMobAggro(mapID uint16, id, characterID uint32, amount int64)` | See the source definition and the subsystem ownership contract. |
-| [`ForceMobTarget`](../../server/internal/world/entities.go#L778)<br>`func ForceMobTarget(mapID uint16, id, characterID uint32)` | ForceMobTarget is CMob::SetTarget(user, true): the mob turns to the user at once; the next ReTargetByAggro may still pick whoever has more aggro. |
-| [`ClearMobAggro`](../../server/internal/world/entities.go#L792)<br>`func ClearMobAggro(mapID uint16, id, killedUser uint32)` | ClearMobAggro is CMob::Attack after killing its target: back to idle (status 0) with the dead user's aggro gone; UpdateIdle walks it home when it is more than 10 units away. |
-| [`mobLeash`](../../server/internal/world/entities.go#L808)<br>`const mobLeash = 45.0` | Mob combat as CMob::UpdateIdle / UpdateAttack / Chase / ReturnHome run it. target farther than this from home or from the mob |
-| [`mobHomeDone`](../../server/internal/world/entities.go#L809)<br>`const mobHomeDone = 10.0` | Mob combat as CMob::UpdateIdle / UpdateAttack / Chase / ReturnHome run it. ReturnHome completes within 10 units of home |
-| [`TickMobCombat`](../../server/internal/world/entities.go#L813)<br>`func TickMobCombat(players []PlayerCombatSnapshot, maxPerMap int) MobCombatTick` | TickMobCombat advances targeting, attacks, chasing and returning home. |
-| [`tickMobCombat`](../../server/internal/world/entities.go#L817)<br>`func tickMobCombat(now time.Time, players []PlayerCombatSnapshot, maxPerMap int) MobCombatTick` | See the source definition and the subsystem ownership contract. |
-| [`liveTarget`](../../server/internal/world/entities.go#L890)<br>`func (m *MapMob) liveTarget(players []PlayerCombatSnapshot) *PlayerCombatSnapshot` | See the source definition and the subsystem ownership contract. |
-| [`dropTarget`](../../server/internal/world/entities.go#L903)<br>`func (m *MapMob) dropTarget(home bool)` | dropTarget: status 0 (idle) or 3 (return home). |
-| [`findTarget`](../../server/internal/world/entities.go#L910)<br>`func (m *MapMob) findTarget(now time.Time, players []PlayerCombatSnapshot, extended bool) *PlayerCombatSnapshot` | findTarget picks the first eligible nearby user within the mob’s ChaseRange. |
-| [`targetWeakest`](../../server/internal/world/entities.go#L938)<br>`func (m *MapMob) targetWeakest(players []PlayerCombatSnapshot) *PlayerCombatSnapshot` | targetWeakest is CMob::FindAttackUserMinHP over the damage ledger. |
-| [`retargetByAggro`](../../server/internal/world/entities.go#L954)<br>`func (m *MapMob) retargetByAggro(players []PlayerCombatSnapshot)` | retargetByAggro is CMob::ReTargetByAggro: the living attacker on the map with the most aggro. |
-| [`stepChase`](../../server/internal/world/entities.go#L969)<br>`func (m *MapMob) stepChase(now time.Time, mapID uint16, t *PlayerCombatSnapshot, d float32, mods *mobMods, tick *MobCombatTick) bool` | stepChase advances toward the target, stopping just inside attack reach. |
-| [`stepHome`](../../server/internal/world/entities.go#L1024)<br>`func (m *MapMob) stepHome(now time.Time, mapID uint16, mods *mobMods, tick *MobCombatTick) bool` | stepHome runs toward the spawn and clears effects and aggro on arrival. CMob::ReturnHome sends movement mode 1 with the chase step and time. |
-| [`AddEntities`](../../server/internal/world/entities.go#L1070)<br>`func AddEntities(mapID uint16, e MapEntities)` | See the source definition and the subsystem ownership contract. |
-| [`FindNearestSpawnArea`](../../server/internal/world/entities.go#L1094)<br>`func FindNearestSpawnArea(mapID uint16, faction uint8, x, z float32) (MapSpawnArea, bool)` | FindNearestSpawnArea is CMap::GetBindPos's group choice: the nearest non-empty group open to the faction; when none is, the first group (the original's index stays 0), and ok is false only if that group is empty. |
-| [`FindPortalByIndex`](../../server/internal/world/entities.go#L1111)<br>`func FindPortalByIndex(mapID uint16, index uint8) (MapPortal, bool)` | See the source definition and the subsystem ownership contract. |
-| [`FindPortalAt`](../../server/internal/world/entities.go#L1120)<br>`func FindPortalAt(mapID uint16, x, y, z float32) (MapPortal, bool)` | See the source definition and the subsystem ownership contract. |
-| [`NewPatrolNpc`](../../server/internal/world/entities.go#L1137)<br>`func NewPatrolNpc(npcType uint8, typeID uint16, points []NpcPatrolPoint) (MapNpc, bool)` | See the source definition and the subsystem ownership contract. |
-| [`NewStaticMob`](../../server/internal/world/entities.go#L1148)<br>`func NewStaticMob(def *db.MobDef, mobID uint16, x, z float32, area *MobArea, respawnSeconds uint64) MapMob` | NewStaticMob builds a mob from its definition; respawn 0 never respawns. |
-| [`pickRespawnPosition`](../../server/internal/world/entities.go#L1169)<br>`func (m *MapMob) pickRespawnPosition(mapID uint16) (float32, float32)` | See the source definition and the subsystem ownership contract. |
-| [`mobSpeedOffsets`](../../server/internal/world/entities.go#L1192)<br>`var mobSpeedOffsets` | mobSpeedOffsets are the original move-speed step offsets (0x00542538); mobs start at speed 2 (no offset). |
-| [`mobHomeRadius`](../../server/internal/world/entities.go#L1194)<br>`const mobHomeRadius = 10.0` | See the source definition and the subsystem ownership contract. |
-| [`advanceRoam`](../../server/internal/world/entities.go#L1199)<br>`func (m *MapMob) advanceRoam(now time.Time, mapID uint16, tick *MobCombatTick)` | advanceRoam is the idle state's wander (update_mob_ai_idle): every 10 s + NormalTime + up to 30 s, a step of NormalStep + 0..4 units in a random direction, staying within 10 units of home. |
-| [`chaseStep`](../../server/internal/world/entities.go#L1233)<br>`func (m *MapMob) chaseStep(mods *mobMods) float32` | chaseStep is the maximum path segment for a chase or return home. |
-| [`attackReach`](../../server/internal/world/entities.go#L1242)<br>`func (m *MapMob) attackReach() float32` | attackReach is the native Size + Attackrange + 0.3. |
-| [`mobAttackAnimation`](../../server/internal/world/entities.go#L1250)<br>`const mobAttackAnimation = time.Second` | mobAttackAnimation caps how long a mob holds still while an attack plays. |
-| [`later`](../../server/internal/world/entities.go#L1252)<br>`func later(a, b time.Time) time.Time` | See the source definition and the subsystem ownership contract. |
-| [`mobAttackIdle`](../../server/internal/world/entities.go#L1261)<br>`const mobAttackIdle = 2500 * time.Millisecond` | mobAttackIdle is AttackAI's wait when no slot is ready (2500 ms plus g_ConstMobAttackSpeed, 0 at normal speed). |
-| [`pickAttackSlot`](../../server/internal/world/entities.go#L1266)<br>`func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, float32) bool, rollSpell func() bool) (slotIndex uint8, found, declinedSpell bool)` | pickAttackSlot keeps CMob::AttackAI's slot order and eligibility checks. GX draws once per decision for routine spells. A declined spell remains ready and the mob can still choose a basic or conditional attack. |
-| [`useSlot`](../../server/internal/world/entities.go#L1323)<br>`func (m *MapMob) useSlot(slot uint8, now time.Time) []byte` | useSlot starts a slot's cooldown and the next attack time. A mob heal skill (TypeEffect 2) applies at once and returns its HP packet. |
-| [`attackSpeedFactor`](../../server/internal/world/entities.go#L1343)<br>`func (m *MapMob) attackSpeedFactor() float32` | See the source definition and the subsystem ownership contract. |
-| [`movable`](../../server/internal/world/entities.go#L1351)<br>`func (m *MapMob) movable() bool` | movable: not stunned, asleep or stopped. |
-| [`attackInterval`](../../server/internal/world/entities.go#L1356)<br>`func (m *MapMob) attackInterval() time.Duration` | See the source definition and the subsystem ownership contract. |
-| [`roamWalkable`](../../server/internal/world/entities.go#L1363)<br>`func roamWalkable(mapID uint16, x, z float32, a MobArea) bool` | See the source definition and the subsystem ownership contract. |
-| [`buildNpcEnter`](../../server/internal/world/entities.go#L1369)<br>`func buildNpcEnter(n *MapNpc) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildNpcLeave`](../../server/internal/world/entities.go#L1384)<br>`func buildNpcLeave(id uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildNpcMove`](../../server/internal/world/entities.go#L1390)<br>`func buildNpcMove(n *MapNpc, motion uint8) []byte` | See the source definition and the subsystem ownership contract. |
-| [`wireHeightKnown`](../../server/internal/world/entities.go#L1400)<br>`func (m *MapMob) wireHeightKnown() bool` | See the source definition and the subsystem ownership contract. |
-| [`buildMobEnter`](../../server/internal/world/entities.go#L1404)<br>`func buildMobEnter(m *MapMob, isNew bool) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobMove`](../../server/internal/world/entities.go#L1426)<br>`func buildMobMove(m *MapMob, motion uint8) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobLeave`](../../server/internal/world/entities.go#L1446)<br>`func buildMobLeave(id uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobTargetHP`](../../server/internal/world/entities.go#L1453)<br>`func buildMobTargetHP(m *MapMob) []byte` | buildMobTargetHP (0x0305): mob id, HP (client reader 0x0058f2d0). |
-| [`buildMobState`](../../server/internal/world/entities.go#L1461)<br>`func buildMobState(m *MapMob) []byte` | buildMobState (0x0304): mob id, HP, attack speed, move speed. |
-| [`buildCharacterMobAttack`](../../server/internal/world/entities.go#L1471)<br>`func buildCharacterMobAttack(characterID, mobID uint32, result uint8, damage uint16) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobAttackCharacter`](../../server/internal/world/entities.go#L1482)<br>`func buildMobAttackCharacter(result uint8, mobID, characterID uint32, damage uint16) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildCharacterDeath`](../../server/internal/world/entities.go#L1493)<br>`func buildCharacterDeath(characterID uint32, deathType uint8, killerID uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildCharacterDeathState`](../../server/internal/world/entities.go#L1501)<br>`func buildCharacterDeathState(characterID uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildCharacterReviveInit`](../../server/internal/world/entities.go#L1509)<br>`func buildCharacterReviveInit(characterID uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildCharacterResurrect`](../../server/internal/world/entities.go#L1517)<br>`func buildCharacterResurrect(characterID uint32, kind uint8, exp uint32, x, y, z float32) []byte` | buildCharacterResurrect (0x0551) is CUser::Rebirth's packet: id, kind (1 in place, 4 bind point, 5 party leader), current exp, position. |
-| [`buildCharacterReviveHitpoints`](../../server/internal/world/entities.go#L1528)<br>`func buildCharacterReviveHitpoints(characterID, hp, mp, sp uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobDeath`](../../server/internal/world/entities.go#L1537)<br>`func buildMobDeath(mobID, killerID uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`deathPositionPacket`](../../server/internal/world/entities.go#L1541)<br>`func (m *MapMob) deathPositionPacket() []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobDeathBy`](../../server/internal/world/entities.go#L1548)<br>`func buildMobDeathBy(mobID, killerID uint32, deathType uint8) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobPeriodicDamage`](../../server/internal/world/entities.go#L1556)<br>`func buildMobPeriodicDamage(mobID uint32, skillID uint16, level uint8, hp, sp, mp uint16) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildMobCurrentHP`](../../server/internal/world/entities.go#L1567)<br>`func buildMobCurrentHP(mobID, hp uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`HealMob`](../../server/internal/world/entities.go#L1575)<br>`func HealMob(mapID uint16, id, amount uint32) (MapMob, uint32, bool)` | HealMob restores HP to a living mob (a drain's heal); returns the mob. |
-| [`recordLootDamage`](../../server/internal/world/entities.go#L1591)<br>`func (m *MapMob) recordLootDamage(id, damage uint32)` | recordLootDamage books damage against the attacker for the loot owner. |
+| [`VisibilityCellSize`](../../server/internal/world/entities.go#L19)<br>`const VisibilityCellSize = 40` | Visibility and combat radii, matching the real server's cell view model. |
+| [`ViewportRadius`](../../server/internal/world/entities.go#L20)<br>`const ViewportRadius = 120.0` | Visibility and combat radii, matching the real server's cell view model. |
+| [`CombatRadius`](../../server/internal/world/entities.go#L21)<br>`const CombatRadius = BroadcastRadius` | Visibility and combat radii, matching the real server's cell view model. CZone::PSendView |
+| [`MobAttackRange`](../../server/internal/world/entities.go#L22)<br>`const MobAttackRange = 3.0` | Visibility and combat radii, matching the real server's cell view model. |
+| [`MobAttackInterval`](../../server/internal/world/entities.go#L23)<br>`const MobAttackInterval = 2500 * time.Millisecond` | Visibility and combat radii, matching the real server's cell view model. |
+| [`mobMotionRun`](../../server/internal/world/entities.go#L25)<br>`const mobMotionRun = 1` | Visibility and combat radii, matching the real server's cell view model. |
+| [`mobMotionWalk`](../../server/internal/world/entities.go#L26)<br>`const mobMotionWalk = 0` | Visibility and combat radii, matching the real server's cell view model. |
+| [`NpcPatrolPoint`](../../server/internal/world/entities.go#L29)<br>`type NpcPatrolPoint` | See the source definition and the subsystem ownership contract. |
+| [`MapNpc`](../../server/internal/world/entities.go#L34)<br>`type MapNpc` | See the source definition and the subsystem ownership contract. |
+| [`MobArea`](../../server/internal/world/entities.go#L53)<br>`type MobArea` | See the source definition and the subsystem ownership contract. |
+| [`normalized`](../../server/internal/world/entities.go#L55)<br>`func (a MobArea) normalized() MobArea` | See the source definition and the subsystem ownership contract. |
+| [`clampX`](../../server/internal/world/entities.go#L58)<br>`func (a MobArea) clampX(x float32) float32` | See the source definition and the subsystem ownership contract. |
+| [`clampZ`](../../server/internal/world/entities.go#L59)<br>`func (a MobArea) clampZ(z float32) float32` | See the source definition and the subsystem ownership contract. |
+| [`contains`](../../server/internal/world/entities.go#L60)<br>`func (a MobArea) contains(x, z float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`MapMob`](../../server/internal/world/entities.go#L64)<br>`type MapMob` | See the source definition and the subsystem ownership contract. |
+| [`MapPortal`](../../server/internal/world/entities.go#L124)<br>`type MapPortal` | See the source definition and the subsystem ownership contract. |
+| [`Contains`](../../server/internal/world/entities.go#L135)<br>`func (p *MapPortal) Contains(x, y, z float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`IsOpen`](../../server/internal/world/entities.go#L142)<br>`func (p *MapPortal) IsOpen() bool` | See the source definition and the subsystem ownership contract. |
+| [`AllowsFaction`](../../server/internal/world/entities.go#L143)<br>`func (p *MapPortal) AllowsFaction(f uint8) bool` | See the source definition and the subsystem ownership contract. |
+| [`AllowsLevel`](../../server/internal/world/entities.go#L152)<br>`func (p *MapPortal) AllowsLevel(level uint16) bool` | See the source definition and the subsystem ownership contract. |
+| [`MapSpawnArea`](../../server/internal/world/entities.go#L156)<br>`type MapSpawnArea` | MapSpawnArea is one stMapBind of the svmap: a rebirth group of boxes. Faction is its type: 1 light, 2 fury, 0 and 3 both. |
+| [`SpawnBox`](../../server/internal/world/entities.go#L161)<br>`type SpawnBox` | See the source definition and the subsystem ownership contract. |
+| [`distanceSq`](../../server/internal/world/entities.go#L168)<br>`func (a *MapSpawnArea) distanceSq(x, z float32) float32` | distanceSq is measured, as CMap::GetBindPos does, to the lower corner of the group's first box. |
+| [`allowsFaction`](../../server/internal/world/entities.go#L172)<br>`func (a *MapSpawnArea) allowsFaction(f uint8) bool` | See the source definition and the subsystem ownership contract. |
+| [`RandomPoint`](../../server/internal/world/entities.go#L186)<br>`func (a *MapSpawnArea) RandomPoint() (x, y, z float32)` | RandomPoint is GetBindPos's pick: a random box of the group and a random whole-unit offset inside it, 0.9 above its floor. |
+| [`MapEntities`](../../server/internal/world/entities.go#L198)<br>`type MapEntities` | MapEntities is one map's NPCs, mobs, portals and spawn areas. |
+| [`mapShard`](../../server/internal/world/entities.go#L205)<br>`type mapShard` | See the source definition and the subsystem ownership contract. |
+| [`mapGrid`](../../server/internal/world/entities.go#L222)<br>`type mapGrid` | See the source definition and the subsystem ownership contract. |
+| [`shard`](../../server/internal/world/entities.go#L227)<br>`func shard(mapID uint16) *mapShard` | See the source definition and the subsystem ownership contract. |
+| [`shardIDs`](../../server/internal/world/entities.go#L238)<br>`func shardIDs() []uint16` | See the source definition and the subsystem ownership contract. |
+| [`cloneMob`](../../server/internal/world/entities.go#L248)<br>`func cloneMob(m *MapMob) MapMob` | See the source definition and the subsystem ownership contract. |
+| [`snapshotAt`](../../server/internal/world/entities.go#L263)<br>`func (m *MapMob) snapshotAt(now time.Time) MapMob` | See the source definition and the subsystem ownership contract. |
+| [`EntitiesOnMap`](../../server/internal/world/entities.go#L271)<br>`func EntitiesOnMap(mapID uint16) MapEntities` | EntitiesOnMap returns a copy of a map's entities. |
+| [`RegisterMapGrid`](../../server/internal/world/entities.go#L284)<br>`func RegisterMapGrid(mapID uint16, size uint32, mask []byte)` | See the source definition and the subsystem ownership contract. |
+| [`mapSize`](../../server/internal/world/entities.go#L291)<br>`func mapSize(mapID uint16) (float32, bool)` | mapSize is the svmap's side length. |
+| [`hasGrid`](../../server/internal/world/entities.go#L298)<br>`func hasGrid(mapID uint16) bool` | See the source definition and the subsystem ownership contract. |
+| [`abs32`](../../server/internal/world/entities.go#L305)<br>`func abs32(v float32) float32` | See the source definition and the subsystem ownership contract. |
+| [`DistanceXZ`](../../server/internal/world/entities.go#L307)<br>`func DistanceXZ(ax, az, bx, bz float32) float32` | See the source definition and the subsystem ownership contract. |
+| [`cell`](../../server/internal/world/entities.go#L312)<br>`type cell` | See the source definition and the subsystem ownership contract. |
+| [`coordCell`](../../server/internal/world/entities.go#L314)<br>`func coordCell(v float32, size float32) int32` | See the source definition and the subsystem ownership contract. |
+| [`cellFor`](../../server/internal/world/entities.go#L321)<br>`func cellFor(x, z float32) cell` | See the source definition and the subsystem ownership contract. |
+| [`isNeighborCell`](../../server/internal/world/entities.go#L326)<br>`func isNeighborCell(a, b cell) bool` | isNeighborCell is the 5x5 view window. |
+| [`EntitiesNear`](../../server/internal/world/entities.go#L338)<br>`func EntitiesNear(mapID uint16, x, z float32) MapEntities` | EntitiesNear returns the entities in the 5x5 cell window around (x, z). |
+| [`EntitiesInView`](../../server/internal/world/entities.go#L344)<br>`func EntitiesInView(mapID uint16, viewer cell) MapEntities` | EntitiesInView returns the NPCs and the visible mobs whose cell is in the 5x5 window around the viewer's cell. |
+| [`IsMapWalkable`](../../server/internal/world/entities.go#L372)<br>`func IsMapWalkable(mapID uint16, x, z float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`walkableInMask`](../../server/internal/world/entities.go#L382)<br>`func walkableInMask(size uint32, mask []byte, x, z float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`MobByID`](../../server/internal/world/entities.go#L401)<br>`func MobByID(mapID uint16, id uint32) (MapMob, bool)` | See the source definition and the subsystem ownership contract. |
+| [`MobDamageResult`](../../server/internal/world/entities.go#L413)<br>`type MobDamageResult` | See the source definition and the subsystem ownership contract. |
+| [`DamageMob`](../../server/internal/world/entities.go#L423)<br>`func DamageMob(mapID uint16, id uint32, damage uint32) (MobDamageResult, bool)` | DamageMob applies damage unless the mob is dead or resetting home. |
+| [`DamageMobFrom`](../../server/internal/world/entities.go#L426)<br>`func DamageMobFrom(mapID uint16, id uint32, damage, attacker uint32) (MobDamageResult, bool)` | See the source definition and the subsystem ownership contract. |
+| [`PlayerCombatSnapshot`](../../server/internal/world/entities.go#L470)<br>`type PlayerCombatSnapshot` | See the source definition and the subsystem ownership contract. |
+| [`MobAttackAction`](../../server/internal/world/entities.go#L485)<br>`type MobAttackAction` | See the source definition and the subsystem ownership contract. |
+| [`mapPacket`](../../server/internal/world/entities.go#L496)<br>`type mapPacket` | mapPacket is a packet to broadcast near (x, z) on a map. |
+| [`MobCombatTick`](../../server/internal/world/entities.go#L502)<br>`type MobCombatTick` | See the source definition and the subsystem ownership contract. |
+| [`viewerBuckets`](../../server/internal/world/entities.go#L508)<br>`type viewerBuckets` | See the source definition and the subsystem ownership contract. |
+| [`bucketViewers`](../../server/internal/world/entities.go#L510)<br>`func bucketViewers(viewers [][2]float32) viewerBuckets` | See the source definition and the subsystem ownership contract. |
+| [`nearAny`](../../server/internal/world/entities.go#L519)<br>`func (b viewerBuckets) nearAny(x, z float32, radius float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`TickMobRespawns`](../../server/internal/world/entities.go#L537)<br>`func TickMobRespawns(viewersByMap map[uint16][][2]float32, maxPerMap int) []entityMove` | TickMobRespawns revives due mobs at a fresh position in their area. |
+| [`stepPatrol`](../../server/internal/world/entities.go#L610)<br>`func (n *MapNpc) stepPatrol(now time.Time, mapID uint16) bool` | CNpc::UpdateMove pauses at each waypoint and reverses at route endpoints. |
+| [`mobGroup`](../../server/internal/world/entities.go#L657)<br>`type mobGroup` | mobGroup is stMobRespawn: an svmap area entry of Count mobs. The first corpse removal from a full group starts its timer (RespawnTime, +-60 min for Attackspecial3 >= 9, CZone::UpdateMobDeath); CZone::UpdateMobRespawn then brings back one mob each time the timer runs out, at a random spot of the area, restarting the timer. |
+| [`died`](../../server/internal/world/entities.go#L663)<br>`func (m *MapMob) died(now time.Time)` | died books a death (shard lock held). |
+| [`removeCorpse`](../../server/internal/world/entities.go#L681)<br>`func (m *MapMob) removeCorpse(now time.Time)` | removeCorpse books the native UpdateMobDeath removal (shard lock held). Group counts include corpses until this point; later deaths cannot start another timer while the group is still being replenished. |
+| [`respawnSpot`](../../server/internal/world/entities.go#L702)<br>`func (m *MapMob) respawnSpot(mapID uint16) (float32, float32, bool)` | respawnSpot is UpdateMobRespawn's position: lower + rand(width) on each axis; ok false when it is not walkable (the next update tries again). |
+| [`relocate`](../../server/internal/world/entities.go#L718)<br>`func (n *MapNpc) relocate(mapID uint16, motion uint8) entityMove` | See the source definition and the subsystem ownership contract. |
+| [`mobCorpseDelay`](../../server/internal/world/entities.go#L726)<br>`const mobCorpseDelay = 5 * time.Second` | mobCorpseDelay is CMob::Damage's death tick: the corpse stays 5 s. |
+| [`visible`](../../server/internal/world/entities.go#L729)<br>`func (m *MapMob) visible() bool` | visibleMob: alive, or dead with its corpse still shown. |
+| [`TickMobCorpses`](../../server/internal/world/entities.go#L733)<br>`func TickMobCorpses() []entityMove` | TickMobCorpses is CZone::UpdateMobDeath: corpses older than 5 s leave the view (0x0602). |
+| [`SetMobAggro`](../../server/internal/world/entities.go#L756)<br>`func SetMobAggro(mapID uint16, id, characterID uint32)` | SetMobAggro is CMob::SetTarget for a player's hit: an idle mob takes the attacker as its target. The ledger grows through AddMobAggro, with the original amount (hitAggro): the attacker's REC times ten plus the skill's Arrow, whatever the damage. CMob::AttackAI later turns to the top of the ledger (ReTargetByAggro). |
+| [`AddMobAggro`](../../server/internal/world/entities.go#L758)<br>`func AddMobAggro(mapID uint16, id, characterID uint32, amount int64)` | See the source definition and the subsystem ownership contract. |
+| [`ForceMobTarget`](../../server/internal/world/entities.go#L777)<br>`func ForceMobTarget(mapID uint16, id, characterID uint32)` | ForceMobTarget is CMob::SetTarget(user, true): the mob turns to the user at once; the next ReTargetByAggro may still pick whoever has more aggro. |
+| [`ClearMobAggro`](../../server/internal/world/entities.go#L791)<br>`func ClearMobAggro(mapID uint16, id, killedUser uint32)` | ClearMobAggro is CMob::Attack after killing its target: back to idle (status 0) with the dead user's aggro gone; UpdateIdle walks it home when it is more than 10 units away. |
+| [`mobLeash`](../../server/internal/world/entities.go#L807)<br>`const mobLeash = 45.0` | Mob combat as CMob::UpdateIdle / UpdateAttack / Chase / ReturnHome run it. target farther than this from home or from the mob |
+| [`mobHomeDone`](../../server/internal/world/entities.go#L808)<br>`const mobHomeDone = 10.0` | Mob combat as CMob::UpdateIdle / UpdateAttack / Chase / ReturnHome run it. ReturnHome completes within 10 units of home |
+| [`TickMobCombat`](../../server/internal/world/entities.go#L812)<br>`func TickMobCombat(players []PlayerCombatSnapshot, maxPerMap int) MobCombatTick` | TickMobCombat advances targeting, attacks, chasing and returning home. |
+| [`tickMobCombat`](../../server/internal/world/entities.go#L816)<br>`func tickMobCombat(now time.Time, players []PlayerCombatSnapshot, maxPerMap int) MobCombatTick` | See the source definition and the subsystem ownership contract. |
+| [`liveTarget`](../../server/internal/world/entities.go#L889)<br>`func (m *MapMob) liveTarget(players []PlayerCombatSnapshot) *PlayerCombatSnapshot` | See the source definition and the subsystem ownership contract. |
+| [`dropTarget`](../../server/internal/world/entities.go#L902)<br>`func (m *MapMob) dropTarget(home bool)` | dropTarget: status 0 (idle) or 3 (return home). |
+| [`findTarget`](../../server/internal/world/entities.go#L909)<br>`func (m *MapMob) findTarget(now time.Time, players []PlayerCombatSnapshot, extended bool) *PlayerCombatSnapshot` | findTarget picks the first eligible nearby user within the mob’s ChaseRange. |
+| [`targetWeakest`](../../server/internal/world/entities.go#L937)<br>`func (m *MapMob) targetWeakest(players []PlayerCombatSnapshot) *PlayerCombatSnapshot` | targetWeakest is CMob::FindAttackUserMinHP over the damage ledger. |
+| [`retargetByAggro`](../../server/internal/world/entities.go#L953)<br>`func (m *MapMob) retargetByAggro(players []PlayerCombatSnapshot)` | retargetByAggro is CMob::ReTargetByAggro: the living attacker on the map with the most aggro. |
+| [`stepChase`](../../server/internal/world/entities.go#L968)<br>`func (m *MapMob) stepChase(now time.Time, mapID uint16, t *PlayerCombatSnapshot, d float32, mods *mobMods, tick *MobCombatTick) bool` | stepChase advances toward the target, stopping just inside attack reach. |
+| [`stepHome`](../../server/internal/world/entities.go#L1017)<br>`func (m *MapMob) stepHome(now time.Time, mapID uint16, mods *mobMods, tick *MobCombatTick) bool` | stepHome runs toward the spawn and clears effects and aggro on arrival. CMob::ReturnHome sends movement mode 1 with the chase step and time. |
+| [`AddEntities`](../../server/internal/world/entities.go#L1063)<br>`func AddEntities(mapID uint16, e MapEntities)` | See the source definition and the subsystem ownership contract. |
+| [`FindNearestSpawnArea`](../../server/internal/world/entities.go#L1087)<br>`func FindNearestSpawnArea(mapID uint16, faction uint8, x, z float32) (MapSpawnArea, bool)` | FindNearestSpawnArea is CMap::GetBindPos's group choice: the nearest non-empty group open to the faction; when none is, the first group (the original's index stays 0), and ok is false only if that group is empty. |
+| [`FindPortalByIndex`](../../server/internal/world/entities.go#L1104)<br>`func FindPortalByIndex(mapID uint16, index uint8) (MapPortal, bool)` | See the source definition and the subsystem ownership contract. |
+| [`FindPortalAt`](../../server/internal/world/entities.go#L1113)<br>`func FindPortalAt(mapID uint16, x, y, z float32) (MapPortal, bool)` | See the source definition and the subsystem ownership contract. |
+| [`NewPatrolNpc`](../../server/internal/world/entities.go#L1130)<br>`func NewPatrolNpc(npcType uint8, typeID uint16, points []NpcPatrolPoint) (MapNpc, bool)` | See the source definition and the subsystem ownership contract. |
+| [`NewStaticMob`](../../server/internal/world/entities.go#L1141)<br>`func NewStaticMob(def *db.MobDef, mobID uint16, x, z float32, area *MobArea, respawnSeconds uint64) MapMob` | NewStaticMob builds a mob from its definition; respawn 0 never respawns. |
+| [`pickRespawnPosition`](../../server/internal/world/entities.go#L1162)<br>`func (m *MapMob) pickRespawnPosition(mapID uint16) (float32, float32)` | See the source definition and the subsystem ownership contract. |
+| [`mobSpeedOffsets`](../../server/internal/world/entities.go#L1185)<br>`var mobSpeedOffsets` | mobSpeedOffsets are the original move-speed step offsets (0x00542538); mobs start at speed 2 (no offset). |
+| [`mobHomeRadius`](../../server/internal/world/entities.go#L1187)<br>`const mobHomeRadius = 10.0` | See the source definition and the subsystem ownership contract. |
+| [`advanceRoam`](../../server/internal/world/entities.go#L1192)<br>`func (m *MapMob) advanceRoam(now time.Time, mapID uint16, tick *MobCombatTick)` | advanceRoam is the idle state's wander (update_mob_ai_idle): every 10 s + NormalTime + up to 30 s, a step of NormalStep + 0..4 units in a random direction, staying within 10 units of home. |
+| [`chaseStep`](../../server/internal/world/entities.go#L1226)<br>`func (m *MapMob) chaseStep(mods *mobMods) float32` | chaseStep is the maximum path segment for a chase or return home. |
+| [`attackReach`](../../server/internal/world/entities.go#L1235)<br>`func (m *MapMob) attackReach() float32` | attackReach is the native Size + Attackrange + 0.3. |
+| [`mobAttackAnimation`](../../server/internal/world/entities.go#L1243)<br>`const mobAttackAnimation = time.Second` | mobAttackAnimation caps how long a mob holds still while an attack plays. |
+| [`later`](../../server/internal/world/entities.go#L1245)<br>`func later(a, b time.Time) time.Time` | See the source definition and the subsystem ownership contract. |
+| [`mobAttackIdle`](../../server/internal/world/entities.go#L1254)<br>`const mobAttackIdle = 2500 * time.Millisecond` | mobAttackIdle is AttackAI's wait when no slot is ready (2500 ms plus g_ConstMobAttackSpeed, 0 at normal speed). |
+| [`pickAttackSlot`](../../server/internal/world/entities.go#L1259)<br>`func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, float32) bool, rollSpell func() bool) (slotIndex uint8, found, declinedSpell bool)` | pickAttackSlot keeps CMob::AttackAI's slot order and eligibility checks. GX draws once per decision for routine spells. A declined spell remains ready and the mob can still choose a basic or conditional attack. |
+| [`useSlot`](../../server/internal/world/entities.go#L1316)<br>`func (m *MapMob) useSlot(slot uint8, now time.Time) []byte` | useSlot starts a slot's cooldown and the next attack time. A mob heal skill (TypeEffect 2) applies at once and returns its HP packet. |
+| [`attackSpeedFactor`](../../server/internal/world/entities.go#L1336)<br>`func (m *MapMob) attackSpeedFactor() float32` | See the source definition and the subsystem ownership contract. |
+| [`movable`](../../server/internal/world/entities.go#L1344)<br>`func (m *MapMob) movable() bool` | movable: not stunned, asleep or stopped. |
+| [`attackInterval`](../../server/internal/world/entities.go#L1349)<br>`func (m *MapMob) attackInterval() time.Duration` | See the source definition and the subsystem ownership contract. |
+| [`roamWalkable`](../../server/internal/world/entities.go#L1356)<br>`func roamWalkable(mapID uint16, x, z float32, a MobArea) bool` | See the source definition and the subsystem ownership contract. |
+| [`buildNpcEnter`](../../server/internal/world/entities.go#L1362)<br>`func buildNpcEnter(n *MapNpc) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildNpcLeave`](../../server/internal/world/entities.go#L1377)<br>`func buildNpcLeave(id uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildNpcMove`](../../server/internal/world/entities.go#L1383)<br>`func buildNpcMove(n *MapNpc, motion uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`wireHeightKnown`](../../server/internal/world/entities.go#L1393)<br>`func (m *MapMob) wireHeightKnown() bool` | See the source definition and the subsystem ownership contract. |
+| [`buildMobEnter`](../../server/internal/world/entities.go#L1397)<br>`func buildMobEnter(m *MapMob, isNew bool) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobMove`](../../server/internal/world/entities.go#L1419)<br>`func buildMobMove(m *MapMob, motion uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobLeave`](../../server/internal/world/entities.go#L1439)<br>`func buildMobLeave(id uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobTargetHP`](../../server/internal/world/entities.go#L1446)<br>`func buildMobTargetHP(m *MapMob) []byte` | buildMobTargetHP (0x0305): mob id, HP (client reader 0x0058f2d0). |
+| [`buildMobState`](../../server/internal/world/entities.go#L1454)<br>`func buildMobState(m *MapMob) []byte` | buildMobState (0x0304): mob id, HP, attack speed, move speed. |
+| [`buildCharacterMobAttack`](../../server/internal/world/entities.go#L1464)<br>`func buildCharacterMobAttack(characterID, mobID uint32, result uint8, damage uint16) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobAttackCharacter`](../../server/internal/world/entities.go#L1475)<br>`func buildMobAttackCharacter(result uint8, mobID, characterID uint32, damage uint16) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildCharacterDeath`](../../server/internal/world/entities.go#L1486)<br>`func buildCharacterDeath(characterID uint32, deathType uint8, killerID uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildCharacterDeathState`](../../server/internal/world/entities.go#L1494)<br>`func buildCharacterDeathState(characterID uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildCharacterReviveInit`](../../server/internal/world/entities.go#L1502)<br>`func buildCharacterReviveInit(characterID uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildCharacterResurrect`](../../server/internal/world/entities.go#L1510)<br>`func buildCharacterResurrect(characterID uint32, kind uint8, exp uint32, x, y, z float32) []byte` | buildCharacterResurrect (0x0551) is CUser::Rebirth's packet: id, kind (1 in place, 4 bind point, 5 party leader), current exp, position. |
+| [`buildCharacterReviveHitpoints`](../../server/internal/world/entities.go#L1521)<br>`func buildCharacterReviveHitpoints(characterID, hp, mp, sp uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobDeath`](../../server/internal/world/entities.go#L1530)<br>`func buildMobDeath(mobID, killerID uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`deathPositionPacket`](../../server/internal/world/entities.go#L1534)<br>`func (m *MapMob) deathPositionPacket() []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobDeathBy`](../../server/internal/world/entities.go#L1541)<br>`func buildMobDeathBy(mobID, killerID uint32, deathType uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobPeriodicDamage`](../../server/internal/world/entities.go#L1549)<br>`func buildMobPeriodicDamage(mobID uint32, skillID uint16, level uint8, hp, sp, mp uint16) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildMobCurrentHP`](../../server/internal/world/entities.go#L1560)<br>`func buildMobCurrentHP(mobID, hp uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`HealMob`](../../server/internal/world/entities.go#L1568)<br>`func HealMob(mapID uint16, id, amount uint32) (MapMob, uint32, bool)` | HealMob restores HP to a living mob (a drain's heal); returns the mob. |
+| [`recordLootDamage`](../../server/internal/world/entities.go#L1584)<br>`func (m *MapMob) recordLootDamage(id, damage uint32)` | recordLootDamage books damage against the attacker for the loot owner. |
+| [`MapSize`](../../server/internal/world/entities.go#L1598)<br>`func MapSize(mapID uint16) (float32, bool)` | MapSize is the registered size of a map's .svmap grid. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -1037,12 +1036,12 @@ type MapMob struct {
 	Level            uint16
 	PosX, PosY, PosZ float32
 	nav              *mobNav
-	navPath          []mapnav.Point
+	navPath          []navPoint
 	svRoute          svRoute
-	navGoal          mapnav.Point
+	navGoal          navPoint
 	navRefresh       time.Time
 	// Pos is the destination while a movement segment is in progress.
-	moveFrom             mapnav.Point
+	moveFrom             navPoint
 	moveStart            time.Time
 	moveDuration         time.Duration
 	moveMotion           uint8
@@ -1441,13 +1440,13 @@ Direct GX dependencies: `internal/gm`, `internal/proto`, `server/internal/db`, `
 | [`gmGiveItem`](../../server/internal/world/gm.go#L313)<br>`func (s *Session) gmGiveItem(itemType, id uint8, quantity int) error` | See the source definition and the subsystem ownership contract. |
 | [`gmSpawnPositions`](../../server/internal/world/gm.go#L338)<br>`func gmSpawnPositions(mapID uint16, x, z float32, count int, entities *MapEntities) ([][2]float32, error)` | Spawn positions form expanding rings; occupied points and blocked cells are rejected, including entities created by earlier commands. |
 | [`gmSpawn`](../../server/internal/world/gm.go#L387)<br>`func (s *Session) gmSpawn(id uint16, count int, npcType uint8) error` | See the source definition and the subsystem ownership contract. |
-| [`gmMove`](../../server/internal/world/gm.go#L464)<br>`func (s *Session) gmMove(mapID uint16) error` | See the source definition and the subsystem ownership contract. |
-| [`gmSetUsage`](../../server/internal/world/gm.go#L548)<br>`const gmSetUsage = "usage: /set money&#124;kill&#124;str&#124;dex&#124;rec&#124;int&#124;wis&#124;luc&#124;statpoint&#124;skillpoint&#124;level amount"` | See the source definition and the subsystem ownership contract. |
-| [`gmSet`](../../server/internal/world/gm.go#L551)<br>`func (s *Session) gmSet(args []string) error` | gmSet changes only the issuing character. Claimed rewards remain claimed. |
-| [`gmBless`](../../server/internal/world/gm.go#L643)<br>`func (s *Session) gmBless()` | gmCure clears all debuffs and cooldowns and restores HP, MP and SP. gmBless raises the GM's country to the top kill-count tier through CWorld::AddKillCount, activating the goddess blessing at once. It does nothing while either country already holds a blessing. |
-| [`discardLog`](../../server/internal/world/gm.go#L662)<br>`type discardLog` | See the source definition and the subsystem ownership contract. |
-| [`Printf`](../../server/internal/world/gm.go#L664)<br>`func (discardLog) Printf(string, ...any)` | See the source definition and the subsystem ownership contract. |
-| [`gmCure`](../../server/internal/world/gm.go#L666)<br>`func (s *Session) gmCure() error` | See the source definition and the subsystem ownership contract. |
+| [`gmMove`](../../server/internal/world/gm.go#L455)<br>`func (s *Session) gmMove(mapID uint16) error` | See the source definition and the subsystem ownership contract. |
+| [`gmSetUsage`](../../server/internal/world/gm.go#L539)<br>`const gmSetUsage = "usage: /set money&#124;kill&#124;str&#124;dex&#124;rec&#124;int&#124;wis&#124;luc&#124;statpoint&#124;skillpoint&#124;level amount"` | See the source definition and the subsystem ownership contract. |
+| [`gmSet`](../../server/internal/world/gm.go#L542)<br>`func (s *Session) gmSet(args []string) error` | gmSet changes only the issuing character. Claimed rewards remain claimed. |
+| [`gmBless`](../../server/internal/world/gm.go#L634)<br>`func (s *Session) gmBless()` | gmCure clears all debuffs and cooldowns and restores HP, MP and SP. gmBless raises the GM's country to the top kill-count tier through CWorld::AddKillCount, activating the goddess blessing at once. It does nothing while either country already holds a blessing. |
+| [`discardLog`](../../server/internal/world/gm.go#L653)<br>`type discardLog` | See the source definition and the subsystem ownership contract. |
+| [`Printf`](../../server/internal/world/gm.go#L655)<br>`func (discardLog) Printf(string, ...any)` | See the source definition and the subsystem ownership contract. |
+| [`gmCure`](../../server/internal/world/gm.go#L657)<br>`func (s *Session) gmCure() error` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -1486,14 +1485,13 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`.
 
 [server/internal/world/gm_map.go](../../server/internal/world/gm_map.go#L1)
 
-Direct GX dependencies: `internal/mapgeometry`, `internal/mapnav`, `internal/proto`.
+Direct GX dependencies: `internal/mapgeometry`, `internal/proto`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`handleGMMapTeleport`](../../server/internal/world/gm_map.go#L12)<br>`func (s *Session) handleGMMapTeleport(p []byte)` | See the source definition and the subsystem ownership contract. |
-| [`gmMapTeleport`](../../server/internal/world/gm_map.go#L33)<br>`func (s *Session) gmMapTeleport(mapID uint16, u, v float32) error` | See the source definition and the subsystem ownership contract. |
-| [`exactMapDestination`](../../server/internal/world/gm_map.go#L77)<br>`func exactMapDestination(g *mapgeometry.Geometry, x, hint, z float32) (mapgeometry.Position, bool)` | See the source definition and the subsystem ownership contract. |
-| [`nearbyMapDestination`](../../server/internal/world/gm_map.go#L94)<br>`func nearbyMapDestination(nav *mapnav.Map, g *mapgeometry.Geometry, mapID uint16, size, x, hint, z float32) (mapgeometry.Position, bool)` | Prefer the exact click, then the nearest navmesh projection. If its player body is obstructed, search bounded expanding rings; never accept a floorless point, a blocked mask cell, or coordinates outside the destination map. |
+| [`handleGMMapTeleport`](../../server/internal/world/gm_map.go#L11)<br>`func (s *Session) handleGMMapTeleport(p []byte)` | See the source definition and the subsystem ownership contract. |
+| [`gmMapTeleport`](../../server/internal/world/gm_map.go#L32)<br>`func (s *Session) gmMapTeleport(mapID uint16, u, v float32) error` | See the source definition and the subsystem ownership contract. |
+| [`nearbyMapDestination`](../../server/internal/world/gm_map.go#L71)<br>`func nearbyMapDestination(mapID uint16, size, x, hint, z float32) (mapgeometry.Position, bool)` | nearbyMapDestination prefers the exact click, then the nearest walkable .svmap tile within 32 units. |
 
 ### gm_travel.go
 
@@ -1505,9 +1503,9 @@ Direct GX dependencies: `internal/mapgeometry`, `internal/mapnav`, `internal/pro
 | [`queueForcedTeleport`](../../server/internal/world/gm_travel.go#L13)<br>`func (p *ConnectedPlayer) queueForcedTeleport(f forcedTeleport)` | See the source definition and the subsystem ownership contract. |
 | [`takeForcedTeleport`](../../server/internal/world/gm_travel.go#L19)<br>`func (p *ConnectedPlayer) takeForcedTeleport() *forcedTeleport` | See the source definition and the subsystem ownership contract. |
 | [`tickForcedTeleport`](../../server/internal/world/gm_travel.go#L29)<br>`func (s *Session) tickForcedTeleport()` | tickForcedTeleport carries out a GM's /asummon on this user: no consumable, no cast and no confirmation. |
-| [`gmTarget`](../../server/internal/world/gm_travel.go#L51)<br>`func (s *Session) gmTarget(name string, mustBeAlive bool) (*ConnectedPlayer, error)` | gmTarget finds the character a GM command names. |
-| [`gmGoTo`](../../server/internal/world/gm_travel.go#L64)<br>`func (s *Session) gmGoTo(name string) error` | gmGoTo is /amove: the movement rune without the item or the cast, to where another character is (dead or alive), on any map. |
-| [`gmBring`](../../server/internal/world/gm_travel.go#L88)<br>`func (s *Session) gmBring(name string) error` | gmBring is /asummon: the summon rune without the item, the cast or the confirmation; the character is taken to the GM at once. |
+| [`gmTarget`](../../server/internal/world/gm_travel.go#L46)<br>`func (s *Session) gmTarget(name string, mustBeAlive bool) (*ConnectedPlayer, error)` | gmTarget finds the character a GM command names. |
+| [`gmGoTo`](../../server/internal/world/gm_travel.go#L59)<br>`func (s *Session) gmGoTo(name string) error` | gmGoTo is /amove: the movement rune without the item or the cast, to where another character is (dead or alive), on any map. |
+| [`gmBring`](../../server/internal/world/gm_travel.go#L78)<br>`func (s *Session) gmBring(name string) error` | gmBring is /asummon: the summon rune without the item, the cast or the confirmation; the character is taken to the GM at once. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -1942,9 +1940,9 @@ Direct GX dependencies: `server/internal/db`.
 | [`init`](../../server/internal/world/instance.go#L34)<br>`func init()` | See the source definition and the subsystem ownership contract. |
 | [`mapCreateType`](../../server/internal/world/instance.go#L37)<br>`func mapCreateType(zone uint16) string` | mapCreateType is the Map.ini CreateType of a zone's map ("" if none). |
 | [`createInstance`](../../server/internal/world/instance.go#L45)<br>`func createInstance(mapID uint16, owner uint32) (uint16, error)` | createInstance builds a fresh copy of mapID from its svmap. |
-| [`destroyInstance`](../../server/internal/world/instance.go#L91)<br>`func destroyInstance(zone uint16)` | destroyInstance drops an (empty) instance's entities and grid. |
-| [`instanceZones`](../../server/internal/world/instance.go#L112)<br>`func instanceZones(mapID uint16) []uint16` | instanceZones lists the live instances of mapID. |
-| [`instanceOwnerOf`](../../server/internal/world/instance.go#L125)<br>`func instanceOwnerOf(zone uint16) uint32` | instanceOwnerOf is the owner id (guild, party) an instance was created for. |
+| [`destroyInstance`](../../server/internal/world/instance.go#L86)<br>`func destroyInstance(zone uint16)` | destroyInstance drops an (empty) instance's entities and grid. |
+| [`instanceZones`](../../server/internal/world/instance.go#L107)<br>`func instanceZones(mapID uint16) []uint16` | instanceZones lists the live instances of mapID. |
+| [`instanceOwnerOf`](../../server/internal/world/instance.go#L120)<br>`func instanceOwnerOf(zone uint16) uint32` | instanceOwnerOf is the owner id (guild, party) an instance was created for. |
 
 ### inventory.go
 
@@ -1978,21 +1976,21 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal
 | [`consumeOne`](../../server/internal/world/inventory.go#L224)<br>`func (s *Session) consumeOne(i int) (db.Item, error)` | consumeOne decrements the item at index i by one, persisting it. |
 | [`cooldownForReqIg`](../../server/internal/world/inventory.go#L255)<br>`func cooldownForReqIg(reqIg uint8) time.Duration` | See the source definition and the subsystem ownership contract. |
 | [`handleUseItem`](../../server/internal/world/inventory.go#L261)<br>`func (s *Session) handleUseItem(p []byte)` | handleUseItem (0x050A): bag, slot. |
-| [`healDelta`](../../server/internal/world/inventory.go#L450)<br>`func (s *Session) healDelta(hp, mp, sp uint32) (uint32, uint32, uint32)` | healDelta raises effective HP/MP/SP by up to the given amounts, applied to the durable absolute fields. Returns the actual amounts gained. |
-| [`spendDelta`](../../server/internal/world/inventory.go#L461)<br>`func (s *Session) spendDelta(mp, sp uint32)` | spendDelta lowers effective MP/SP by the given amounts (as deltas). |
-| [`handleChangeAppearance`](../../server/internal/world/inventory.go#L469)<br>`func (s *Session) handleChangeAppearance(p []byte)` | handleChangeAppearance (0x0226): bag, slot, hair, face, height, sex. |
-| [`genderRestrictedEquipment`](../../server/internal/world/inventory.go#L517)<br>`func (s *Session) genderRestrictedEquipment() bool` | genderRestrictedEquipment follows CUser::PacketMaininterface case 0x226: the sex stone is refused while any of the 13 equipment slots holds a sex-only item (Special 64 or 65), whatever sex was requested. |
-| [`broadcastNear`](../../server/internal/world/inventory.go#L532)<br>`func (s *Session) broadcastNear(frame []byte, label string, includeSelf bool)` | broadcastNear sends to viewers within the viewport that may see this character; includeSelf also echoes it to this session. |
-| [`handleDropItem`](../../server/internal/world/inventory.go#L542)<br>`func (s *Session) handleDropItem(p []byte)` | handleDropItem (0x0206): bag, slot, count. |
-| [`equipmentChanged`](../../server/internal/world/inventory.go#L595)<br>`func (s *Session) equipmentChanged(slots []uint8)` | equipmentChanged pushes 0x0507 for the slots to self and viewers. |
-| [`mobGoldBonus`](../../server/internal/world/inventory.go#L610)<br>`func (s *Session) mobGoldBonus(amount uint32) uint32` | mobGoldBonus applies the dedicated mob-gold ability. |
-| [`handlePickupItem`](../../server/internal/world/inventory.go#L623)<br>`func (s *Session) handlePickupItem(p []byte)` | handlePickupItem (0x0205): map item id. |
-| [`moveItem`](../../server/internal/world/inventory.go#L697)<br>`func (s *Session) moveItem(srcBag, srcSlot, destBag, destSlot uint8) (frame []byte, ok bool)` | moveItem performs an inventory move/swap/merge and returns the 0x0204. |
-| [`planMoveItem`](../../server/internal/world/inventory.go#L703)<br>`func (s *Session) planMoveItem(srcBag, srcSlot, destBag, destSlot uint8) ([]byte, bool)` | See the source definition and the subsystem ownership contract. |
-| [`handleItemBagToBag`](../../server/internal/world/inventory.go#L757)<br>`func (s *Session) handleItemBagToBag(p []byte)` | handleItemBagToBag (0x0204): src bag/slot, dest bag/slot. |
-| [`equipAllowed`](../../server/internal/world/inventory.go#L807)<br>`func (s *Session) equipAllowed(srcBag, srcSlot, destBag, destSlot uint8) bool` | equipAllowed checks both directions of a move that touches the equipment bag. |
-| [`equipmentMoveFailure`](../../server/internal/world/inventory.go#L812)<br>`func (s *Session) equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot uint8) (db.Item, string)` | See the source definition and the subsystem ownership contract. |
-| [`planGiveItem`](../../server/internal/world/inventory.go#L838)<br>`func planGiveItem(items *[]db.Item, tpl *db.Item, count, maxStack uint16) (packets [][]byte, left uint16)` | planGiveItem uses the native placement/stacking rules on a private copy. It allocates identifiers but performs no writes or network operations. |
+| [`healDelta`](../../server/internal/world/inventory.go#L454)<br>`func (s *Session) healDelta(hp, mp, sp uint32) (uint32, uint32, uint32)` | healDelta raises effective HP/MP/SP by up to the given amounts, applied to the durable absolute fields. Returns the actual amounts gained. |
+| [`spendDelta`](../../server/internal/world/inventory.go#L465)<br>`func (s *Session) spendDelta(mp, sp uint32)` | spendDelta lowers effective MP/SP by the given amounts (as deltas). |
+| [`handleChangeAppearance`](../../server/internal/world/inventory.go#L473)<br>`func (s *Session) handleChangeAppearance(p []byte)` | handleChangeAppearance (0x0226): bag, slot, hair, face, height, sex. |
+| [`genderRestrictedEquipment`](../../server/internal/world/inventory.go#L521)<br>`func (s *Session) genderRestrictedEquipment() bool` | genderRestrictedEquipment follows CUser::PacketMaininterface case 0x226: the sex stone is refused while any of the 13 equipment slots holds a sex-only item (Special 64 or 65), whatever sex was requested. |
+| [`broadcastNear`](../../server/internal/world/inventory.go#L536)<br>`func (s *Session) broadcastNear(frame []byte, label string, includeSelf bool)` | broadcastNear sends to viewers within the viewport that may see this character; includeSelf also echoes it to this session. |
+| [`handleDropItem`](../../server/internal/world/inventory.go#L546)<br>`func (s *Session) handleDropItem(p []byte)` | handleDropItem (0x0206): bag, slot, count. |
+| [`equipmentChanged`](../../server/internal/world/inventory.go#L599)<br>`func (s *Session) equipmentChanged(slots []uint8)` | equipmentChanged pushes 0x0507 for the slots to self and viewers. |
+| [`mobGoldBonus`](../../server/internal/world/inventory.go#L614)<br>`func (s *Session) mobGoldBonus(amount uint32) uint32` | mobGoldBonus applies the dedicated mob-gold ability. |
+| [`handlePickupItem`](../../server/internal/world/inventory.go#L627)<br>`func (s *Session) handlePickupItem(p []byte)` | handlePickupItem (0x0205): map item id. |
+| [`moveItem`](../../server/internal/world/inventory.go#L701)<br>`func (s *Session) moveItem(srcBag, srcSlot, destBag, destSlot uint8) (frame []byte, ok bool)` | moveItem performs an inventory move/swap/merge and returns the 0x0204. |
+| [`planMoveItem`](../../server/internal/world/inventory.go#L707)<br>`func (s *Session) planMoveItem(srcBag, srcSlot, destBag, destSlot uint8) ([]byte, bool)` | See the source definition and the subsystem ownership contract. |
+| [`handleItemBagToBag`](../../server/internal/world/inventory.go#L761)<br>`func (s *Session) handleItemBagToBag(p []byte)` | handleItemBagToBag (0x0204): src bag/slot, dest bag/slot. |
+| [`equipAllowed`](../../server/internal/world/inventory.go#L811)<br>`func (s *Session) equipAllowed(srcBag, srcSlot, destBag, destSlot uint8) bool` | equipAllowed checks both directions of a move that touches the equipment bag. |
+| [`equipmentMoveFailure`](../../server/internal/world/inventory.go#L816)<br>`func (s *Session) equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot uint8) (db.Item, string)` | See the source definition and the subsystem ownership contract. |
+| [`planGiveItem`](../../server/internal/world/inventory.go#L842)<br>`func planGiveItem(items *[]db.Item, tpl *db.Item, count, maxStack uint16) (packets [][]byte, left uint16)` | planGiveItem uses the native placement/stacking rules on a private copy. It allocates identifiers but performs no writes or network operations. |
 
 ### inventory_operation.go
 
@@ -2207,10 +2205,23 @@ Direct GX dependencies: `internal/mapgeometry`, `internal/proto`, `server/intern
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`buildLadderState`](../../server/internal/world/ladders.go#L11)<br>`func buildLadderState(id uint32, index uint16, mode uint8) []byte` | See the source definition and the subsystem ownership contract. |
-| [`notifyLadder`](../../server/internal/world/ladders.go#L18)<br>`func (s *Session) notifyLadder()` | See the source definition and the subsystem ownership contract. |
-| [`handleLadder`](../../server/internal/world/ladders.go#L36)<br>`func (s *Session) handleLadder(p []byte)` | See the source definition and the subsystem ownership contract. |
-| [`advanceLadder`](../../server/internal/world/ladders.go#L107)<br>`func (s *Session) advanceLadder(now time.Time, dt float32)` | See the source definition and the subsystem ownership contract. |
+| [`serverLadder`](../../server/internal/world/ladders.go#L15)<br>`type serverLadder` | serverLadder is the climb the client announced. The client owns the climb itself; World only checks it stays beside the native ladder placement and relays the state to viewers. |
+| [`buildLadderState`](../../server/internal/world/ladders.go#L21)<br>`func buildLadderState(id uint32, index uint16, mode uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`notifyLadder`](../../server/internal/world/ladders.go#L29)<br>`func (s *Session) notifyLadder()` | See the source definition and the subsystem ownership contract. |
+| [`nearLadder`](../../server/internal/world/ladders.go#L49)<br>`func (s *Session) nearLadder(index int, x, y, z float32) bool` | nearLadder bounds a climbing position by the native ladder placement. |
+| [`handleLadder`](../../server/internal/world/ladders.go#L62)<br>`func (s *Session) handleLadder(p []byte)` | See the source definition and the subsystem ownership contract. |
+
+<details><summary>Type definitions and owned fields</summary>
+
+```go
+type serverLadder struct {
+	Active bool
+	Index  int
+	Mode   uint8
+}
+```
+
+</details>
 
 ### linked_bosses.go
 
@@ -2367,38 +2378,38 @@ type expiredItem struct {
 
 [server/internal/world/mob_ai.go](../../server/internal/world/mob_ai.go#L1)
 
-Direct GX dependencies: `internal/mapnav`, `server/ai`, `server/internal/config`, `server/internal/db`.
+Direct GX dependencies: `server/ai`, `server/internal/config`, `server/internal/db`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`mobAIProgram`](../../server/internal/world/mob_ai.go#L21)<br>`var mobAIProgram atomic.Pointer[ai.Program]` | All AI decisions enter Lua. This adapter supplies authoritative world primitives under the shard lock; cross-controller operations are deferred. |
-| [`mobAIClock`](../../server/internal/world/mob_ai.go#L22)<br>`var mobAIClock` | See the source definition and the subsystem ownership contract. |
-| [`loadMobAI`](../../server/internal/world/mob_ai.go#L24)<br>`func loadMobAI() error` | See the source definition and the subsystem ownership contract. |
-| [`aiProgram`](../../server/internal/world/mob_ai.go#L45)<br>`func aiProgram() (*ai.Program, error)` | See the source definition and the subsystem ownership contract. |
-| [`mobAIState`](../../server/internal/world/mob_ai.go#L52)<br>`type mobAIState` | See the source definition and the subsystem ownership contract. |
-| [`mobAIUpdateDue`](../../server/internal/world/mob_ai.go#L78)<br>`func (m *MapMob) mobAIUpdateDue(now time.Time) bool` | The native zone scheduler runs UpdateIdle every 1000 ms (0x407646, 0x40766d). FSM cases advance there, even while the mob is in combat. |
-| [`resetAI`](../../server/internal/world/mob_ai.go#L89)<br>`func (m *MapMob) resetAI()` | See the source definition and the subsystem ownership contract. |
-| [`ensureAI`](../../server/internal/world/mob_ai.go#L98)<br>`func (m *MapMob) ensureAI(h *mobAIHost) bool` | See the source definition and the subsystem ownership contract. |
-| [`failAI`](../../server/internal/world/mob_ai.go#L133)<br>`func (m *MapMob) failAI(err error)` | See the source definition and the subsystem ownership contract. |
-| [`event`](../../server/internal/world/mob_ai.go#L138)<br>`func (h *mobAIHost) event(name string, args ...any) bool` | See the source definition and the subsystem ownership contract. |
-| [`notifyTarget`](../../server/internal/world/mob_ai.go#L149)<br>`func (h *mobAIHost) notifyTarget()` | See the source definition and the subsystem ownership contract. |
-| [`mobAIHost`](../../server/internal/world/mob_ai.go#L159)<br>`type mobAIHost` | See the source definition and the subsystem ownership contract. |
-| [`queue`](../../server/internal/world/mob_ai.go#L168)<br>`func (h *mobAIHost) queue(kind string, id uint16, count int, x, z float32, mode int) error` | See the source definition and the subsystem ownership contract. |
-| [`aiNumber`](../../server/internal/world/mob_ai.go#L193)<br>`func aiNumber(args []any, i int) float64` | See the source definition and the subsystem ownership contract. |
-| [`aiBool`](../../server/internal/world/mob_ai.go#L209)<br>`func aiBool(args []any, i int) bool` | See the source definition and the subsystem ownership contract. |
-| [`Call`](../../server/internal/world/mob_ai.go#L218)<br>`func (h *mobAIHost) Call(name string, args []any) (any, error)` | See the source definition and the subsystem ownership contract. |
-| [`heal`](../../server/internal/world/mob_ai.go#L545)<br>`func (h *mobAIHost) heal(amount uint32)` | See the source definition and the subsystem ownership contract. |
-| [`refreshTarget`](../../server/internal/world/mob_ai.go#L556)<br>`func (h *mobAIHost) refreshTarget()` | See the source definition and the subsystem ownership contract. |
-| [`recruit`](../../server/internal/world/mob_ai.go#L582)<br>`func (h *mobAIHost) recruit(user uint32, x, z, radius float32, kind string)` | See the source definition and the subsystem ownership contract. |
-| [`selectDirection`](../../server/internal/world/mob_ai.go#L606)<br>`func (h *mobAIHost) selectDirection(extra float32)` | See the source definition and the subsystem ownership contract. |
-| [`moveSelected`](../../server/internal/world/mob_ai.go#L617)<br>`func (h *mobAIHost) moveSelected(run bool)` | See the source definition and the subsystem ownership contract. |
-| [`attack`](../../server/internal/world/mob_ai.go#L652)<br>`func (h *mobAIHost) attack(stationary bool)` | See the source definition and the subsystem ownership contract. |
-| [`skill`](../../server/internal/world/mob_ai.go#L710)<br>`func (h *mobAIHost) skill(id uint16)` | See the source definition and the subsystem ownership contract. |
-| [`mobAICommand`](../../server/internal/world/mob_ai.go#L746)<br>`type mobAICommand` | See the source definition and the subsystem ownership contract. |
-| [`runMobAICommands`](../../server/internal/world/mob_ai.go#L759)<br>`func runMobAICommands(tick *MobCombatTick)` | See the source definition and the subsystem ownership contract. |
-| [`isSacraGuard`](../../server/internal/world/mob_ai.go#L881)<br>`func isSacraGuard(m *MapMob) bool` | Sacra's first-floor bosses each send the portal update on death. The summoned encounter pair must both be defeated in this instance. |
-| [`hasLivingSacraGuard`](../../server/internal/world/mob_ai.go#L885)<br>`func hasLivingSacraGuard(mobs []MapMob) bool` | See the source definition and the subsystem ownership contract. |
-| [`recordMobAIMiss`](../../server/internal/world/mob_ai.go#L894)<br>`func recordMobAIMiss(mapID uint16, id, user uint32)` | See the source definition and the subsystem ownership contract. |
+| [`mobAIProgram`](../../server/internal/world/mob_ai.go#L20)<br>`var mobAIProgram atomic.Pointer[ai.Program]` | All AI decisions enter Lua. This adapter supplies authoritative world primitives under the shard lock; cross-controller operations are deferred. |
+| [`mobAIClock`](../../server/internal/world/mob_ai.go#L21)<br>`var mobAIClock` | See the source definition and the subsystem ownership contract. |
+| [`loadMobAI`](../../server/internal/world/mob_ai.go#L23)<br>`func loadMobAI() error` | See the source definition and the subsystem ownership contract. |
+| [`aiProgram`](../../server/internal/world/mob_ai.go#L44)<br>`func aiProgram() (*ai.Program, error)` | See the source definition and the subsystem ownership contract. |
+| [`mobAIState`](../../server/internal/world/mob_ai.go#L51)<br>`type mobAIState` | See the source definition and the subsystem ownership contract. |
+| [`mobAIUpdateDue`](../../server/internal/world/mob_ai.go#L77)<br>`func (m *MapMob) mobAIUpdateDue(now time.Time) bool` | The native zone scheduler runs UpdateIdle every 1000 ms (0x407646, 0x40766d). FSM cases advance there, even while the mob is in combat. |
+| [`resetAI`](../../server/internal/world/mob_ai.go#L88)<br>`func (m *MapMob) resetAI()` | See the source definition and the subsystem ownership contract. |
+| [`ensureAI`](../../server/internal/world/mob_ai.go#L97)<br>`func (m *MapMob) ensureAI(h *mobAIHost) bool` | See the source definition and the subsystem ownership contract. |
+| [`failAI`](../../server/internal/world/mob_ai.go#L132)<br>`func (m *MapMob) failAI(err error)` | See the source definition and the subsystem ownership contract. |
+| [`event`](../../server/internal/world/mob_ai.go#L137)<br>`func (h *mobAIHost) event(name string, args ...any) bool` | See the source definition and the subsystem ownership contract. |
+| [`notifyTarget`](../../server/internal/world/mob_ai.go#L148)<br>`func (h *mobAIHost) notifyTarget()` | See the source definition and the subsystem ownership contract. |
+| [`mobAIHost`](../../server/internal/world/mob_ai.go#L158)<br>`type mobAIHost` | See the source definition and the subsystem ownership contract. |
+| [`queue`](../../server/internal/world/mob_ai.go#L167)<br>`func (h *mobAIHost) queue(kind string, id uint16, count int, x, z float32, mode int) error` | See the source definition and the subsystem ownership contract. |
+| [`aiNumber`](../../server/internal/world/mob_ai.go#L192)<br>`func aiNumber(args []any, i int) float64` | See the source definition and the subsystem ownership contract. |
+| [`aiBool`](../../server/internal/world/mob_ai.go#L208)<br>`func aiBool(args []any, i int) bool` | See the source definition and the subsystem ownership contract. |
+| [`Call`](../../server/internal/world/mob_ai.go#L217)<br>`func (h *mobAIHost) Call(name string, args []any) (any, error)` | See the source definition and the subsystem ownership contract. |
+| [`heal`](../../server/internal/world/mob_ai.go#L544)<br>`func (h *mobAIHost) heal(amount uint32)` | See the source definition and the subsystem ownership contract. |
+| [`refreshTarget`](../../server/internal/world/mob_ai.go#L555)<br>`func (h *mobAIHost) refreshTarget()` | See the source definition and the subsystem ownership contract. |
+| [`recruit`](../../server/internal/world/mob_ai.go#L581)<br>`func (h *mobAIHost) recruit(user uint32, x, z, radius float32, kind string)` | See the source definition and the subsystem ownership contract. |
+| [`selectDirection`](../../server/internal/world/mob_ai.go#L605)<br>`func (h *mobAIHost) selectDirection(extra float32)` | See the source definition and the subsystem ownership contract. |
+| [`moveSelected`](../../server/internal/world/mob_ai.go#L616)<br>`func (h *mobAIHost) moveSelected(run bool)` | See the source definition and the subsystem ownership contract. |
+| [`attack`](../../server/internal/world/mob_ai.go#L651)<br>`func (h *mobAIHost) attack(stationary bool)` | See the source definition and the subsystem ownership contract. |
+| [`skill`](../../server/internal/world/mob_ai.go#L709)<br>`func (h *mobAIHost) skill(id uint16)` | See the source definition and the subsystem ownership contract. |
+| [`mobAICommand`](../../server/internal/world/mob_ai.go#L745)<br>`type mobAICommand` | See the source definition and the subsystem ownership contract. |
+| [`runMobAICommands`](../../server/internal/world/mob_ai.go#L758)<br>`func runMobAICommands(tick *MobCombatTick)` | See the source definition and the subsystem ownership contract. |
+| [`isSacraGuard`](../../server/internal/world/mob_ai.go#L878)<br>`func isSacraGuard(m *MapMob) bool` | Sacra's first-floor bosses each send the portal update on death. The summoned encounter pair must both be defeated in this instance. |
+| [`hasLivingSacraGuard`](../../server/internal/world/mob_ai.go#L882)<br>`func hasLivingSacraGuard(mobs []MapMob) bool` | See the source definition and the subsystem ownership contract. |
+| [`recordMobAIMiss`](../../server/internal/world/mob_ai.go#L891)<br>`func recordMobAIMiss(mapID uint16, id, user uint32)` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -2421,7 +2432,7 @@ type mobAIState struct {
 	battleType                                   int
 	element                                      uint8
 	elementSet                                   bool
-	selected                                     mapnav.Point
+	selected                                     navPoint
 	selectedValid, fixed, arrived                bool
 	fixedRun                                     bool
 	escapeX, escapeY, escapeZ                    float32
@@ -2473,61 +2484,42 @@ Direct GX dependencies: `internal/catalogfiles`, `server/internal/packet`.
 
 [server/internal/world/mob_navigation.go](../../server/internal/world/mob_navigation.go#L1)
 
-Direct GX dependencies: `internal/mapgeometry`, `internal/mapnav`, `internal/movespeed`, `server/internal/config`.
+Direct GX dependencies: `internal/movespeed`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`mobNavigationCache`](../../server/internal/world/mob_navigation.go#L17)<br>`type mobNavigationCache` | See the source definition and the subsystem ownership contract. |
-| [`mobNavigation`](../../server/internal/world/mob_navigation.go#L25)<br>`var mobNavigation mobNavigationCache` | See the source definition and the subsystem ownership contract. |
-| [`dungeonMobNavigation`](../../server/internal/world/mob_navigation.go#L25)<br>`var dungeonMobNavigation mobNavigationCache` | See the source definition and the subsystem ownership contract. |
-| [`loadMobNavigation`](../../server/internal/world/mob_navigation.go#L27)<br>`func loadMobNavigation(mapID uint16) (*mapnav.Map, error)` | See the source definition and the subsystem ownership contract. |
-| [`loadDungeonMobNavigation`](../../server/internal/world/mob_navigation.go#L31)<br>`func loadDungeonMobNavigation(id uint16) (*mapnav.Map, error)` | See the source definition and the subsystem ownership contract. |
-| [`load`](../../server/internal/world/mob_navigation.go#L35)<br>`func (cache *mobNavigationCache) load(id uint16, directory string, playerLadders bool) (*mapnav.Map, error)` | See the source definition and the subsystem ownership contract. |
-| [`point`](../../server/internal/world/mob_navigation.go#L88)<br>`func (m *MapMob) point() mapnav.Point` | See the source definition and the subsystem ownership contract. |
-| [`setPoint`](../../server/internal/world/mob_navigation.go#L89)<br>`func (m *MapMob) setPoint(p mapnav.Point)` | See the source definition and the subsystem ownership contract. |
-| [`usesDungeonMobNavigation`](../../server/internal/world/mob_navigation.go#L91)<br>`func usesDungeonMobNavigation(nav *mapnav.Map, id uint16) bool` | See the source definition and the subsystem ownership contract. |
-| [`placeOnNavigation`](../../server/internal/world/mob_navigation.go#L95)<br>`func (m *MapMob) placeOnNavigation(nav *mapnav.Map, mapID uint16) bool` | See the source definition and the subsystem ownership contract. |
-| [`setMobGround`](../../server/internal/world/mob_navigation.go#L177)<br>`func (m *MapMob) setMobGround(p mapnav.Point)` | See the source definition and the subsystem ownership contract. |
-| [`placeOnSvmap`](../../server/internal/world/mob_navigation.go#L186)<br>`func (m *MapMob) placeOnSvmap(nav *mapnav.Map, mapID uint16) bool` | placeOnSvmap keeps the svmap spawn X/Z, as ps_game.exe does, and only resolves the floor height that GX movement packets carry. |
-| [`svmapGround`](../../server/internal/world/mob_navigation.go#L213)<br>`func (n *mobNav) svmapGround(p mapnav.Point, previous float32) float32` | svmapGround follows the floor nearest the previous height. |
-| [`svmapChaseGoal`](../../server/internal/world/mob_navigation.go#L231)<br>`func (m *MapMob) svmapChaseGoal(mapID uint16, goal mapnav.Point) (mapnav.Point, bool)` | svmapChaseGoal handles a target standing on a blocked tile like the blocked-target arm of CMob::Chase 0x4a6de0: the mob walks to the last free tile of the line toward the target when the target is within attack reach of it, and gives up when it already stands there or the target is farther. |
-| [`svmapHomeGoal`](../../server/internal/world/mob_navigation.go#L260)<br>`func (m *MapMob) svmapHomeGoal(mapID uint16, home mapnav.Point) mapnav.Point` | svmapHomeGoal retraces the chase trail while home is out of line, as CMob::ReturnHome 004a7670 pops ChasePathList before falling back to A*. |
-| [`svmapNavigate`](../../server/internal/world/mob_navigation.go#L281)<br>`func (m *MapMob) svmapNavigate(mapID uint16, goal mapnav.Point, step float32) (mapnav.Point, bool)` | svmapNavigate moves over the .svmap mask like CMob::Chase/ReturnHome. |
-| [`mobSpawnHasExit`](../../server/internal/world/mob_navigation.go#L294)<br>`func (m *MapMob) mobSpawnHasExit(nav *mapnav.Map, mapID uint16, spawn mapnav.Point) bool` | See the source definition and the subsystem ownership contract. |
-| [`navigate`](../../server/internal/world/mob_navigation.go#L310)<br>`func (m *MapMob) navigate(now time.Time, mapID uint16, goal mapnav.Point, step float32) (mapnav.Point, bool)` | See the source definition and the subsystem ownership contract. |
-| [`targetDistance`](../../server/internal/world/mob_navigation.go#L351)<br>`func (m *MapMob) targetDistance(t *PlayerCombatSnapshot) float32` | Combat reach uses the horizontal plane. Height still comes from the map when the mob moves along its walkable surface. |
-| [`mobNav`](../../server/internal/world/mob_navigation.go#L357)<br>`type mobNav` | Mobs retain a lightweight map reference. The decoded geometry cache is bounded instead of keeping every world map resident merely because it has spawns. |
-| [`allowsXZ`](../../server/internal/world/mob_navigation.go#L364)<br>`func (n *mobNav) allowsXZ(mapID uint16, x, z float32) bool` | See the source definition and the subsystem ownership contract. |
-| [`movementMap`](../../server/internal/world/mob_navigation.go#L376)<br>`func (n *mobNav) movementMap() (*mapnav.Map, error)` | See the source definition and the subsystem ownership contract. |
-| [`Path`](../../server/internal/world/mob_navigation.go#L383)<br>`func (n *mobNav) Path(a, b mapnav.Point) ([]mapnav.Point, bool)` | See the source definition and the subsystem ownership contract. |
-| [`Step`](../../server/internal/world/mob_navigation.go#L390)<br>`func (n *mobNav) Step(a mapnav.Point, path []mapnav.Point, d float32, walkable func(float32, float32) bool) (mapnav.Point, float32, int, bool)` | See the source definition and the subsystem ownership contract. |
-| [`placeRespawn`](../../server/internal/world/mob_navigation.go#L397)<br>`func (m *MapMob) placeRespawn(mapID uint16) bool` | See the source definition and the subsystem ownership contract. |
-| [`mobNavigationTick`](../../server/internal/world/mob_navigation.go#L403)<br>`const mobNavigationTick = 50 * time.Millisecond` | Corner arrivals need a finer scheduler than the legacy half-second sweep. |
-| [`movingAt`](../../server/internal/world/mob_navigation.go#L405)<br>`func (m *MapMob) movingAt(now time.Time) bool` | See the source definition and the subsystem ownership contract. |
-| [`positionAt`](../../server/internal/world/mob_navigation.go#L409)<br>`func (m *MapMob) positionAt(now time.Time) mapnav.Point` | See the source definition and the subsystem ownership contract. |
-| [`moveTo`](../../server/internal/world/mob_navigation.go#L434)<br>`func (m *MapMob) moveTo(mapID uint16, now time.Time, to mapnav.Point, motion uint8) entityMove` | See the source definition and the subsystem ownership contract. |
-| [`stopMovePacket`](../../server/internal/world/mob_navigation.go#L466)<br>`func (m *MapMob) stopMovePacket(mapID uint16) entityMove` | stopMovePacket syncs the interrupted walk when combat starts in place. |
-| [`refreshMoveSpeed`](../../server/internal/world/mob_navigation.go#L476)<br>`func (m *MapMob) refreshMoveSpeed(mapID uint16, now time.Time, tick *MobCombatTick)` | The original client reads the current speed index every frame. Update the active segment from its current position so World and the client keep the same destination and arrival time when a speed effect changes. |
-| [`appearance`](../../server/internal/world/mob_navigation.go#L482)<br>`func (m *MapMob) appearance(now time.Time, fresh bool) (enter, move []byte)` | See the source definition and the subsystem ownership contract. |
+| [`navPoint`](../../server/internal/world/mob_navigation.go#L11)<br>`type navPoint` | navPoint is a world position (x, y, z). |
+| [`navDistance`](../../server/internal/world/mob_navigation.go#L13)<br>`func navDistance(a, b navPoint) float32` | See the source definition and the subsystem ownership contract. |
+| [`point`](../../server/internal/world/mob_navigation.go#L18)<br>`func (m *MapMob) point() navPoint` | See the source definition and the subsystem ownership contract. |
+| [`setPoint`](../../server/internal/world/mob_navigation.go#L19)<br>`func (m *MapMob) setPoint(p navPoint)` | See the source definition and the subsystem ownership contract. |
+| [`placeOnNavigation`](../../server/internal/world/mob_navigation.go#L24)<br>`func (m *MapMob) placeOnNavigation(mapID uint16) bool` | placeOnNavigation keeps the svmap spawn X/Z, as ps_game.exe does. World holds no floor geometry: the height stays the spawn's, and mobs are sent without it so the client places them on its floor. |
+| [`setMobGround`](../../server/internal/world/mob_navigation.go#L41)<br>`func (m *MapMob) setMobGround(p navPoint)` | See the source definition and the subsystem ownership contract. |
+| [`svmapChaseGoal`](../../server/internal/world/mob_navigation.go#L52)<br>`func (m *MapMob) svmapChaseGoal(mapID uint16, goal navPoint) (navPoint, bool)` | svmapChaseGoal handles a target standing on a blocked tile like the blocked-target arm of CMob::Chase 0x4a6de0: the mob walks to the last free tile of the line toward the target when the target is within attack reach of it, and gives up when it already stands there or the target is farther. |
+| [`svmapHomeGoal`](../../server/internal/world/mob_navigation.go#L81)<br>`func (m *MapMob) svmapHomeGoal(mapID uint16, home navPoint) navPoint` | svmapHomeGoal retraces the chase trail while home is out of line, as CMob::ReturnHome 004a7670 pops ChasePathList before falling back to A*. |
+| [`svmapNavigate`](../../server/internal/world/mob_navigation.go#L102)<br>`func (m *MapMob) svmapNavigate(mapID uint16, goal navPoint, step float32) (navPoint, bool)` | svmapNavigate moves over the .svmap mask like CMob::Chase/ReturnHome. |
+| [`navigate`](../../server/internal/world/mob_navigation.go#L115)<br>`func (m *MapMob) navigate(now time.Time, mapID uint16, goal navPoint, step float32) (navPoint, bool)` | See the source definition and the subsystem ownership contract. |
+| [`targetDistance`](../../server/internal/world/mob_navigation.go#L121)<br>`func (m *MapMob) targetDistance(t *PlayerCombatSnapshot) float32` | Combat reach uses the horizontal plane. Height still comes from the map when the mob moves along its walkable surface. |
+| [`mobNav`](../../server/internal/world/mob_navigation.go#L126)<br>`type mobNav` | mobNav marks a mob moving over its map's .svmap mask. |
+| [`allowsXZ`](../../server/internal/world/mob_navigation.go#L131)<br>`func (n *mobNav) allowsXZ(mapID uint16, x, z float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`placeRespawn`](../../server/internal/world/mob_navigation.go#L133)<br>`func (m *MapMob) placeRespawn(mapID uint16) bool` | See the source definition and the subsystem ownership contract. |
+| [`mobNavigationTick`](../../server/internal/world/mob_navigation.go#L136)<br>`const mobNavigationTick = 50 * time.Millisecond` | Corner arrivals need a finer scheduler than the legacy half-second sweep. |
+| [`movingAt`](../../server/internal/world/mob_navigation.go#L138)<br>`func (m *MapMob) movingAt(now time.Time) bool` | See the source definition and the subsystem ownership contract. |
+| [`positionAt`](../../server/internal/world/mob_navigation.go#L142)<br>`func (m *MapMob) positionAt(now time.Time) navPoint` | See the source definition and the subsystem ownership contract. |
+| [`moveTo`](../../server/internal/world/mob_navigation.go#L154)<br>`func (m *MapMob) moveTo(mapID uint16, now time.Time, to navPoint, motion uint8) entityMove` | See the source definition and the subsystem ownership contract. |
+| [`stopMovePacket`](../../server/internal/world/mob_navigation.go#L186)<br>`func (m *MapMob) stopMovePacket(mapID uint16) entityMove` | stopMovePacket syncs the interrupted walk when combat starts in place. |
+| [`refreshMoveSpeed`](../../server/internal/world/mob_navigation.go#L196)<br>`func (m *MapMob) refreshMoveSpeed(mapID uint16, now time.Time, tick *MobCombatTick)` | The original client reads the current speed index every frame. Update the active segment from its current position so World and the client keep the same destination and arrival time when a speed effect changes. |
+| [`appearance`](../../server/internal/world/mob_navigation.go#L202)<br>`func (m *MapMob) appearance(now time.Time, fresh bool) (enter, move []byte)` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
 ```go
-type mobNavigationCache struct {
-	sync.Mutex
-	maps      map[uint16]*mapnav.Map
-	directory string
-	used      map[uint16]time.Time
-	missing   map[uint16]bool
-}
+type navPoint [3]float32
 ```
 
 ```go
 type mobNav struct {
-	id      uint16
-	terrain *mapgeometry.Geometry
-	dungeon bool
-	grid    bool // .svmap mask navigation
+	id   uint16
+	grid bool
 }
 ```
 
@@ -2627,16 +2619,16 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal
 | [`savePosition`](../../server/internal/world/movement.go#L42)<br>`func (s *Session) savePosition()` | savePosition persists the character (usp_Save_Char_Info_E). |
 | [`syncPlayer`](../../server/internal/world/movement.go#L54)<br>`func (s *Session) syncPlayer()` | See the source definition and the subsystem ownership contract. |
 | [`applyTeleport`](../../server/internal/world/movement.go#L63)<br>`func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmDirect ...bool) bool` | applyTeleport is the single path for every teleport (portals, town, resurrection): moves the character, persists it, acks the client, introduces it to viewers at the destination and refreshes visibility. |
-| [`handleCharacterMove`](../../server/internal/world/movement.go#L155)<br>`func (s *Session) handleCharacterMove(p []byte)` | handleCharacterMove (0x0501): motion:u8, direction:u16, x, y, z:f32. |
-| [`handleEnteredPortal`](../../server/internal/world/movement.go#L233)<br>`func (s *Session) handleEnteredPortal(index uint8)` | See the source definition and the subsystem ownership contract. |
-| [`isTownCommand`](../../server/internal/world/movement.go#L252)<br>`func isTownCommand(message string) bool` | See the source definition and the subsystem ownership contract. |
-| [`executeTown`](../../server/internal/world/movement.go#L259)<br>`func (s *Session) executeTown()` | executeTown moves the character to the nearest faction spawn area on its map (also the escape hatch while dead). |
-| [`deathExpPercent`](../../server/internal/world/movement.go#L283)<br>`const deathExpPercent = 5` | deathExpPercent is CUser::Death's drop without protection (deathExpLoss). |
-| [`expDrop`](../../server/internal/world/movement.go#L287)<br>`func expDrop(ch *db.Character, percent int, faction uint8) uint32` | expDrop is CUser::ExpDrop (0x0045ad50): above level 10, percent of the level's exp span, never below the level's start. |
-| [`returnToTownDelay`](../../server/internal/world/movement.go#L307)<br>`const returnToTownDelay = 10 * time.Second` | returnToTownDelay is 0x0556's tick + 10000 (CUser::PacketPC). |
-| [`handleReturnToTown`](../../server/internal/world/movement.go#L311)<br>`func (s *Session) handleReturnToTown()` | handleReturnToTown (0x0556): alive and with no move pending, the user is moved to its bind point 10 s later (UpdateResetPosition, type 0). |
-| [`cancelMove`](../../server/internal/world/movement.go#L320)<br>`func (s *Session) cancelMove()` | cancelMove is CUser::CancleMove for the type-0 move: moving, attacking, casting or being hit drops it without a reply. |
-| [`tickReturnToTown`](../../server/internal/world/movement.go#L322)<br>`func (s *Session) tickReturnToTown()` | See the source definition and the subsystem ownership contract. |
+| [`handleCharacterMove`](../../server/internal/world/movement.go#L148)<br>`func (s *Session) handleCharacterMove(p []byte)` | handleCharacterMove (0x0501): motion:u8, direction:u16, x, y, z:f32. |
+| [`handleEnteredPortal`](../../server/internal/world/movement.go#L226)<br>`func (s *Session) handleEnteredPortal(index uint8)` | See the source definition and the subsystem ownership contract. |
+| [`isTownCommand`](../../server/internal/world/movement.go#L245)<br>`func isTownCommand(message string) bool` | See the source definition and the subsystem ownership contract. |
+| [`executeTown`](../../server/internal/world/movement.go#L252)<br>`func (s *Session) executeTown()` | executeTown moves the character to the nearest faction spawn area on its map (also the escape hatch while dead). |
+| [`deathExpPercent`](../../server/internal/world/movement.go#L276)<br>`const deathExpPercent = 5` | deathExpPercent is CUser::Death's drop without protection (deathExpLoss). |
+| [`expDrop`](../../server/internal/world/movement.go#L280)<br>`func expDrop(ch *db.Character, percent int, faction uint8) uint32` | expDrop is CUser::ExpDrop (0x0045ad50): above level 10, percent of the level's exp span, never below the level's start. |
+| [`returnToTownDelay`](../../server/internal/world/movement.go#L300)<br>`const returnToTownDelay = 10 * time.Second` | returnToTownDelay is 0x0556's tick + 10000 (CUser::PacketPC). |
+| [`handleReturnToTown`](../../server/internal/world/movement.go#L304)<br>`func (s *Session) handleReturnToTown()` | handleReturnToTown (0x0556): alive and with no move pending, the user is moved to its bind point 10 s later (UpdateResetPosition, type 0). |
+| [`cancelMove`](../../server/internal/world/movement.go#L313)<br>`func (s *Session) cancelMove()` | cancelMove is CUser::CancleMove for the type-0 move: moving, attacking, casting or being hit drops it without a reply. |
+| [`tickReturnToTown`](../../server/internal/world/movement.go#L315)<br>`func (s *Session) tickReturnToTown()` | See the source definition and the subsystem ownership contract. |
 
 ### movement_rune.go
 
@@ -2790,31 +2782,30 @@ type scheduledNotice struct {
 
 [server/internal/world/npc_guard.go](../../server/internal/world/npc_guard.go#L1)
 
-Direct GX dependencies: `internal/mapnav`, `server/internal/packet`.
+Direct GX dependencies: `server/internal/packet`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`npcTypeGuard`](../../server/internal/world/npc_guard.go#L12)<br>`const npcTypeGuard = 8` | See the source definition and the subsystem ownership contract. |
-| [`guardSight`](../../server/internal/world/npc_guard.go#L13)<br>`const guardSight = 20` | See the source definition and the subsystem ownership contract. |
-| [`guardLeash`](../../server/internal/world/npc_guard.go#L14)<br>`const guardLeash = 30` | See the source definition and the subsystem ownership contract. |
-| [`guardContact`](../../server/internal/world/npc_guard.go#L15)<br>`const guardContact = 3` | See the source definition and the subsystem ownership contract. |
-| [`deathTypeGuard`](../../server/internal/world/npc_guard.go#L16)<br>`const deathTypeGuard = 3` | See the source definition and the subsystem ownership contract. |
-| [`guardTarget`](../../server/internal/world/npc_guard.go#L19)<br>`type guardTarget` | See the source definition and the subsystem ownership contract. |
-| [`npcGuardStrike`](../../server/internal/world/npc_guard.go#L24)<br>`type npcGuardStrike` | See the source definition and the subsystem ownership contract. |
-| [`npcTick`](../../server/internal/world/npc_guard.go#L33)<br>`type npcTick` | See the source definition and the subsystem ownership contract. |
-| [`tickNpcs`](../../server/internal/world/npc_guard.go#L38)<br>`func tickNpcs(now time.Time, players []PlayerCombatSnapshot, limit int) npcTick` | See the source definition and the subsystem ownership contract. |
-| [`point`](../../server/internal/world/npc_guard.go#L81)<br>`func (n *MapNpc) point() mapnav.Point` | See the source definition and the subsystem ownership contract. |
-| [`findGuardTarget`](../../server/internal/world/npc_guard.go#L85)<br>`func (n *MapNpc) findGuardTarget(now time.Time, s *mapShard, players []PlayerCombatSnapshot, country uint8, home NpcPatrolPoint, locked guardTarget) (guardTarget, mapnav.Point, *MapMob)` | See the source definition and the subsystem ownership contract. |
-| [`guardInterval`](../../server/internal/world/npc_guard.go#L126)<br>`func guardInterval(def *npcDef) time.Duration` | See the source definition and the subsystem ownership contract. |
-| [`updateGuard`](../../server/internal/world/npc_guard.go#L133)<br>`func (n *MapNpc) updateGuard(now time.Time, mapID uint16, s *mapShard, players []PlayerCombatSnapshot, out *npcTick) bool` | See the source definition and the subsystem ownership contract. |
-| [`guardChase`](../../server/internal/world/npc_guard.go#L174)<br>`func (n *MapNpc) guardChase(now time.Time, mapID uint16, s *mapShard, def *npcDef, home NpcPatrolPoint, target guardTarget, goal mapnav.Point, mob *MapMob, out *npcTick) bool` | See the source definition and the subsystem ownership contract. |
-| [`guardMove`](../../server/internal/world/npc_guard.go#L200)<br>`func (n *MapNpc) guardMove(now time.Time, mapID uint16, nav *mapnav.Map, def *npcDef, goal mapnav.Point, reach float32, out *npcTick) bool` | See the source definition and the subsystem ownership contract. |
-| [`npcDirection`](../../server/internal/world/npc_guard.go#L254)<br>`func npcDirection(dx, dz float32) uint16` | npcDirection is the 0x0E01 angle in whole degrees: the client turns it into the heading (-sin, cos) of angle*pi/180 (Game.exe 0x5659a0). |
-| [`buildNpcAttack`](../../server/internal/world/npc_guard.go#L262)<br>`func buildNpcAttack(npcID, target uint32, mob bool, hp uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`dispatchNpcStrike`](../../server/internal/world/npc_guard.go#L275)<br>`func dispatchNpcStrike(hit npcGuardStrike, log logPrinter)` | See the source definition and the subsystem ownership contract. |
-| [`applyGuardStrike`](../../server/internal/world/npc_guard.go#L290)<br>`func (s *Session) applyGuardStrike(hit npcGuardStrike) bool` | The session owns player death. Revalidate map and contact after crossing its mailbox so a teleport cannot apply a stale strike to a new position. |
-| [`guardSees`](../../server/internal/world/npc_guard.go#L325)<br>`func guardSees(mapID uint16, nav *mapnav.Map, a, b mapnav.Point) bool` | guardSees is CMap::EnableLine 0042ade0 under svmap navigation. |
-| [`svmapGuardGround`](../../server/internal/world/npc_guard.go#L332)<br>`func svmapGuardGround(nav *mapnav.Map, p mapnav.Point, previous float32) float32` | See the source definition and the subsystem ownership contract. |
+| [`npcTypeGuard`](../../server/internal/world/npc_guard.go#L11)<br>`const npcTypeGuard = 8` | See the source definition and the subsystem ownership contract. |
+| [`guardSight`](../../server/internal/world/npc_guard.go#L12)<br>`const guardSight = 20` | See the source definition and the subsystem ownership contract. |
+| [`guardLeash`](../../server/internal/world/npc_guard.go#L13)<br>`const guardLeash = 30` | See the source definition and the subsystem ownership contract. |
+| [`guardContact`](../../server/internal/world/npc_guard.go#L14)<br>`const guardContact = 3` | See the source definition and the subsystem ownership contract. |
+| [`deathTypeGuard`](../../server/internal/world/npc_guard.go#L15)<br>`const deathTypeGuard = 3` | See the source definition and the subsystem ownership contract. |
+| [`guardTarget`](../../server/internal/world/npc_guard.go#L18)<br>`type guardTarget` | See the source definition and the subsystem ownership contract. |
+| [`npcGuardStrike`](../../server/internal/world/npc_guard.go#L23)<br>`type npcGuardStrike` | See the source definition and the subsystem ownership contract. |
+| [`npcTick`](../../server/internal/world/npc_guard.go#L32)<br>`type npcTick` | See the source definition and the subsystem ownership contract. |
+| [`tickNpcs`](../../server/internal/world/npc_guard.go#L37)<br>`func tickNpcs(now time.Time, players []PlayerCombatSnapshot, limit int) npcTick` | See the source definition and the subsystem ownership contract. |
+| [`point`](../../server/internal/world/npc_guard.go#L80)<br>`func (n *MapNpc) point() navPoint` | See the source definition and the subsystem ownership contract. |
+| [`findGuardTarget`](../../server/internal/world/npc_guard.go#L84)<br>`func (n *MapNpc) findGuardTarget(now time.Time, s *mapShard, players []PlayerCombatSnapshot, country uint8, home NpcPatrolPoint, locked guardTarget) (guardTarget, navPoint, *MapMob)` | See the source definition and the subsystem ownership contract. |
+| [`guardInterval`](../../server/internal/world/npc_guard.go#L125)<br>`func guardInterval(def *npcDef) time.Duration` | See the source definition and the subsystem ownership contract. |
+| [`updateGuard`](../../server/internal/world/npc_guard.go#L132)<br>`func (n *MapNpc) updateGuard(now time.Time, mapID uint16, s *mapShard, players []PlayerCombatSnapshot, out *npcTick) bool` | See the source definition and the subsystem ownership contract. |
+| [`guardChase`](../../server/internal/world/npc_guard.go#L172)<br>`func (n *MapNpc) guardChase(now time.Time, mapID uint16, s *mapShard, def *npcDef, home NpcPatrolPoint, target guardTarget, goal navPoint, mob *MapMob, out *npcTick) bool` | See the source definition and the subsystem ownership contract. |
+| [`guardMove`](../../server/internal/world/npc_guard.go#L194)<br>`func (n *MapNpc) guardMove(now time.Time, mapID uint16, def *npcDef, goal navPoint, reach float32, out *npcTick) bool` | See the source definition and the subsystem ownership contract. |
+| [`npcDirection`](../../server/internal/world/npc_guard.go#L239)<br>`func npcDirection(dx, dz float32) uint16` | npcDirection is the 0x0E01 angle in whole degrees: the client turns it into the heading (-sin, cos) of angle*pi/180 (Game.exe 0x5659a0). |
+| [`buildNpcAttack`](../../server/internal/world/npc_guard.go#L247)<br>`func buildNpcAttack(npcID, target uint32, mob bool, hp uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`dispatchNpcStrike`](../../server/internal/world/npc_guard.go#L260)<br>`func dispatchNpcStrike(hit npcGuardStrike, log logPrinter)` | See the source definition and the subsystem ownership contract. |
+| [`applyGuardStrike`](../../server/internal/world/npc_guard.go#L275)<br>`func (s *Session) applyGuardStrike(hit npcGuardStrike) bool` | The session owns player death. Revalidate map and contact after crossing its mailbox so a teleport cannot apply a stale strike to a new position. |
+| [`guardSees`](../../server/internal/world/npc_guard.go#L311)<br>`func guardSees(mapID uint16, a, b navPoint) bool` | guardSees is CMap::EnableLine 0042ade0 under svmap navigation. guardSees follows the .svmap line of sight. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -2869,10 +2860,10 @@ Direct GX dependencies: `internal/catalogfiles`, `internal/npcquest`, `internal/
 | [`planShopBuy`](../../server/internal/world/npcquest.go#L142)<br>`func (s *Session) planShopBuy(p []byte)` | See the source definition and the subsystem ownership contract. |
 | [`buildGatekeeperResult`](../../server/internal/world/npcquest.go#L224)<br>`func buildGatekeeperResult(ok bool, money uint32) []byte` | See the source definition and the subsystem ownership contract. |
 | [`handleGatekeeper`](../../server/internal/world/npcquest.go#L234)<br>`func (s *Session) handleGatekeeper(p []byte)` | handleGatekeeper (0x020C): npc id, destination 0-2. A gatekeeper of the character's faction (or neutral) within 30 units moves it for the destination's fee. |
-| [`npcUseMu`](../../server/internal/world/npcquest.go#L302)<br>`var npcUseMu sync.Mutex` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
-| [`npcUsers`](../../server/internal/world/npcquest.go#L303)<br>`var npcUsers` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
-| [`useNpc`](../../server/internal/world/npcquest.go#L306)<br>`func (s *Session) useNpc(id uint32)` | See the source definition and the subsystem ownership contract. |
-| [`npcInUse`](../../server/internal/world/npcquest.go#L330)<br>`func npcInUse(id uint32) bool` | See the source definition and the subsystem ownership contract. |
+| [`npcUseMu`](../../server/internal/world/npcquest.go#L291)<br>`var npcUseMu sync.Mutex` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
+| [`npcUsers`](../../server/internal/world/npcquest.go#L292)<br>`var npcUsers` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
+| [`useNpc`](../../server/internal/world/npcquest.go#L295)<br>`func (s *Session) useNpc(id uint32)` | See the source definition and the subsystem ownership contract. |
+| [`npcInUse`](../../server/internal/world/npcquest.go#L319)<br>`func npcInUse(id uint32) bool` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -3128,42 +3119,52 @@ Direct GX dependencies: `internal/mapgeometry`, `internal/movespeed`, `internal/
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`playerMovement`](../../server/internal/world/player_movement.go#L15)<br>`type playerMovement` | See the source definition and the subsystem ownership contract. |
-| [`playerGeometry`](../../server/internal/world/player_movement.go#L35)<br>`func (s *Session) playerGeometry(mapID uint16) (*mapgeometry.Geometry, error)` | See the source definition and the subsystem ownership contract. |
-| [`initPlayerMovement`](../../server/internal/world/player_movement.go#L52)<br>`func (s *Session) initPlayerMovement(now time.Time) error` | See the source definition and the subsystem ownership contract. |
-| [`movementSpeed`](../../server/internal/world/player_movement.go#L78)<br>`func (s *Session) movementSpeed() float32` | See the source definition and the subsystem ownership contract. |
-| [`startMovementJump`](../../server/internal/world/player_movement.go#L92)<br>`func (s *Session) startMovementJump(now time.Time) bool` | See the source definition and the subsystem ownership contract. |
-| [`advancePlayerVertical`](../../server/internal/world/player_movement.go#L115)<br>`func (s *Session) advancePlayerVertical(now time.Time) bool` | advancePlayerVertical uses server time and geometry. Client Y is never an integration input; a fake jump flag cannot grant another impulse in mid-air. |
-| [`recoverPlayerHeight`](../../server/internal/world/player_movement.go#L230)<br>`func (s *Session) recoverPlayerHeight() bool` | Recover only from server-simulated positions. A client height sample cannot request a free teleport. |
-| [`tickPlayerMovement`](../../server/internal/world/player_movement.go#L247)<br>`func (s *Session) tickPlayerMovement(now time.Time)` | See the source definition and the subsystem ownership contract. |
-| [`commitMovement`](../../server/internal/world/player_movement.go#L283)<br>`func (s *Session) commitMovement()` | See the source definition and the subsystem ownership contract. |
-| [`correctMovement`](../../server/internal/world/player_movement.go#L288)<br>`func (s *Session) correctMovement(reason string)` | See the source definition and the subsystem ownership contract. |
-| [`heightRecovery`](../../server/internal/world/player_movement.go#L307)<br>`const heightRecovery = "height recovery"` | See the source definition and the subsystem ownership contract. |
-| [`validatePlayerMovement`](../../server/internal/world/player_movement.go#L309)<br>`func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, direction uint16, now time.Time) (bool, string)` | See the source definition and the subsystem ownership contract. |
-| [`sendPhysicsClock`](../../server/internal/world/player_movement.go#L516)<br>`func (s *Session) sendPhysicsClock()` | See the source definition and the subsystem ownership contract. |
-| [`groundTrustedDestination`](../../server/internal/world/player_movement.go#L528)<br>`func (s *Session) groundTrustedDestination(x, y, z float32) (mapgeometry.Position, bool)` | groundTrustedDestination normalizes a server-authored same-map relocation. A live selected session always has geometry; unselected sessions have none. |
+| [`playerMovement`](../../server/internal/world/player_movement.go#L20)<br>`type playerMovement` | Player locomotion is owned by the client: World holds no map geometry and does not simulate collision, ladders or gravity. It accepts the reported position within general limits (finite values, map bounds, height envelope, horizontal speed and vertical rise) and corrects only those violations. Fall damage, drowning and Stinger stay server rules, evaluated on the accepted positions. |
+| [`waterSurfaceSwim`](../../server/internal/world/player_movement.go#L43)<br>`const waterSurfaceSwim = float32(-1.5)` | Water covers every map at Y = 0; below this a character is under water (swimming pose at -1.5). |
+| [`underwaterY`](../../server/internal/world/player_movement.go#L44)<br>`const underwaterY = float32(-1.6)` | See the source definition and the subsystem ownership contract. |
+| [`maxJumpRise`](../../server/internal/world/player_movement.go#L47)<br>`const maxJumpRise = float32(1.8)` | The GX jump integrates 9 + jumpFall with jumpFall from -2.98 growing by 2.8 per second: about 1.41 units of rise. Margin covers frame rounding. |
+| [`slopeRisePerUnit`](../../server/internal/world/player_movement.go#L49)<br>`const slopeRisePerUnit = float32(1.5)` | Walking may climb slopes and small steps. |
+| [`stepRise`](../../server/internal/world/player_movement.go#L50)<br>`const stepRise = float32(.5)` | See the source definition and the subsystem ownership contract. |
+| [`minPlayerHeight`](../../server/internal/world/player_movement.go#L52)<br>`const minPlayerHeight = float32(-256)` | Height envelope of the EP5 terrain encoding plus model clearance. |
+| [`maxPlayerHeight`](../../server/internal/world/player_movement.go#L53)<br>`const maxPlayerHeight = float32(2048)` | See the source definition and the subsystem ownership contract. |
+| [`fallSlope`](../../server/internal/world/player_movement.go#L56)<br>`const fallSlope = float32(1.2)` | A descent steeper than this ratio over horizontal travel counts as falling for fall damage; walking down slopes does not. |
+| [`underwater`](../../server/internal/world/player_movement.go#L59)<br>`func underwater(y float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`validPlayerHeight`](../../server/internal/world/player_movement.go#L60)<br>`func validPlayerHeight(y float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`initPlayerMovement`](../../server/internal/world/player_movement.go#L64)<br>`func (s *Session) initPlayerMovement(now time.Time) error` | See the source definition and the subsystem ownership contract. |
+| [`movementSpeed`](../../server/internal/world/player_movement.go#L82)<br>`func (s *Session) movementSpeed() float32` | See the source definition and the subsystem ownership contract. |
+| [`startMovementJump`](../../server/internal/world/player_movement.go#L97)<br>`func (s *Session) startMovementJump(now time.Time) bool` | See the source definition and the subsystem ownership contract. |
+| [`recoverPlayerHeight`](../../server/internal/world/player_movement.go#L116)<br>`func (s *Session) recoverPlayerHeight() bool` | recoverPlayerHeight returns a character outside the height envelope to its birth position. |
+| [`tickPlayerMovement`](../../server/internal/world/player_movement.go#L132)<br>`func (s *Session) tickPlayerMovement(now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`commitMovement`](../../server/internal/world/player_movement.go#L136)<br>`func (s *Session) commitMovement()` | See the source definition and the subsystem ownership contract. |
+| [`correctMovement`](../../server/internal/world/player_movement.go#L142)<br>`func (s *Session) correctMovement(reason string)` | See the source definition and the subsystem ownership contract. |
+| [`heightRecovery`](../../server/internal/world/player_movement.go#L161)<br>`const heightRecovery = "height recovery"` | See the source definition and the subsystem ownership contract. |
+| [`trackFall`](../../server/internal/world/player_movement.go#L165)<br>`func (s *Session) trackFall(old, next mapgeometry.Position, horizontal float64)` | trackFall measures a fall on accepted positions: the peak while airborne and the landing height when the descent stops. |
+| [`validatePlayerMovement`](../../server/internal/world/player_movement.go#L187)<br>`func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, direction uint16, now time.Time) (bool, string)` | See the source definition and the subsystem ownership contract. |
+| [`segmentDistance`](../../server/internal/world/player_movement.go#L325)<br>`func segmentDistance(a, b mapgeometry.Position, x, z float32) float64` | See the source definition and the subsystem ownership contract. |
+| [`sendPhysicsClock`](../../server/internal/world/player_movement.go#L336)<br>`func (s *Session) sendPhysicsClock()` | See the source definition and the subsystem ownership contract. |
+| [`groundTrustedDestination`](../../server/internal/world/player_movement.go#L348)<br>`func (s *Session) groundTrustedDestination(x, y, z float32) (mapgeometry.Position, bool)` | groundTrustedDestination keeps a server-authored relocation as given; the client places the character on its floor. |
 
 <details><summary>Type definitions and owned fields</summary>
 
 ```go
 type playerMovement struct {
-	ladder                         mapgeometry.LadderMotion
-	ladderAt                       time.Time
-	ladderRetryAt                  time.Time
-	slope                          mapgeometry.SlopeMotion
-	geometry                       *mapgeometry.Geometry
-	mapID                          uint16
-	pos                            mapgeometry.Position
-	at, packetAt, budgetAt, jumpAt time.Time
-	credit                         float64
-	speedCorrectionPending         bool
-	jumping                        bool
-	jumpFall, fall, waterFall      float32
-	idleSince                      time.Time
-	motion                         uint8
-	direction                      uint16
-	fallPeak                       float32
-	fallTracking, fallReady        bool
+	ladder                 serverLadder
+	mapID                  uint16
+	pos                    mapgeometry.Position
+	ready                  bool
+	packetAt, budgetAt     time.Time
+	jumpAt                 time.Time
+	credit                 float64
+	speedCorrectionPending bool
+	jumping                bool
+	jumpBase               float32
+	idleSince              time.Time
+	motion                 uint8
+	direction              uint16
+	fallPeak               float32
+	falling                bool
+	dashFrom, dashTo       mapgeometry.Position
+	dashUntil              time.Time
 }
 ```
 
@@ -3498,25 +3499,28 @@ Direct GX dependencies: `internal/textwire`, `server/internal/packet`.
 | [`resultByte`](../../server/internal/world/protocol.go#L33)<br>`func resultByte(ok bool) uint8` | See the source definition and the subsystem ownership contract. |
 | [`buildCreateCharacterResult`](../../server/internal/world/protocol.go#L41)<br>`func buildCreateCharacterResult(ok bool) []byte` | buildCreateCharacterResult: one byte, 0 ok, 1 failure ("name in use"). |
 | [`buildCharResult`](../../server/internal/world/protocol.go#L47)<br>`func buildCharResult(op packet.Opcode, ok bool, characterID uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildRenameResult`](../../server/internal/world/protocol.go#L55)<br>`func buildRenameResult(ok bool) []byte` | buildRenameResult uses the inverted convention: 1 ok, 0 failure. |
-| [`buildWorldDay`](../../server/internal/world/protocol.go#L61)<br>`func buildWorldDay() []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildKillCountUpdate`](../../server/internal/world/protocol.go#L67)<br>`func buildKillCountUpdate(index uint8, value uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildZeroCount`](../../server/internal/world/protocol.go#L74)<br>`func buildZeroCount(op packet.Opcode) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildBlessInit`](../../server/internal/world/protocol.go#L80)<br>`func buildBlessInit(faction uint8) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildAccountPoints`](../../server/internal/world/protocol.go#L88)<br>`func buildAccountPoints(points uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildCashPoints`](../../server/internal/world/protocol.go#L95)<br>`func buildCashPoints(points uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildPing`](../../server/internal/world/protocol.go#L101)<br>`func buildPing() []byte` | See the source definition and the subsystem ownership contract. |
-| [`decodeText`](../../server/internal/world/protocol.go#L108)<br>`func decodeText(b []byte) string` | GX chat uses UTF-8; legacy original ANSI packets remain readable. |
-| [`encodeText`](../../server/internal/world/protocol.go#L109)<br>`func encodeText(s string) []byte` | See the source definition and the subsystem ownership contract. |
-| [`maxChatMessageLen`](../../server/internal/world/protocol.go#L111)<br>`const maxChatMessageLen = 127` | See the source definition and the subsystem ownership contract. |
-| [`errChat`](../../server/internal/world/protocol.go#L113)<br>`var errChat` | See the source definition and the subsystem ownership contract. |
-| [`readChatMessage`](../../server/internal/world/protocol.go#L116)<br>`func readChatMessage(payload []byte) (string, error)` | readChatMessage parses length:u8 (including the terminator) + text. |
-| [`writeChatText`](../../server/internal/world/protocol.go#L134)<br>`func writeChatText(w *packet.Writer, message string)` | See the source definition and the subsystem ownership contract. |
-| [`buildChatByID`](../../server/internal/world/protocol.go#L144)<br>`func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildChatNormal`](../../server/internal/world/protocol.go#L151)<br>`func buildChatNormal(characterID uint32, message string) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildChatByName`](../../server/internal/world/protocol.go#L155)<br>`func buildChatByName(op packet.Opcode, sender, message string) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildChatError`](../../server/internal/world/protocol.go#L166)<br>`func buildChatError(result uint8) []byte` | See the source definition and the subsystem ownership contract. |
-| [`isChatOpcode`](../../server/internal/world/protocol.go#L172)<br>`func isChatOpcode(op packet.Opcode) bool` | See the source definition and the subsystem ownership contract. |
+| [`renameOK`](../../server/internal/world/protocol.go#L58)<br>`const renameOK = 1` | Rename results read by the character select at 0x46c1aa: 1 ok, 2 name in use (SysMsg 5046), 3 rejected (SysMsg 5041). Any other value leaves the native client waiting until its 30 s timeout. |
+| [`renameNameUsed`](../../server/internal/world/protocol.go#L59)<br>`const renameNameUsed = 2` | Rename results read by the character select at 0x46c1aa: 1 ok, 2 name in use (SysMsg 5046), 3 rejected (SysMsg 5041). Any other value leaves the native client waiting until its 30 s timeout. |
+| [`renameRejected`](../../server/internal/world/protocol.go#L60)<br>`const renameRejected = 3` | Rename results read by the character select at 0x46c1aa: 1 ok, 2 name in use (SysMsg 5046), 3 rejected (SysMsg 5041). Any other value leaves the native client waiting until its 30 s timeout. |
+| [`buildRenameResult`](../../server/internal/world/protocol.go#L63)<br>`func buildRenameResult(result uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildWorldDay`](../../server/internal/world/protocol.go#L69)<br>`func buildWorldDay() []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildKillCountUpdate`](../../server/internal/world/protocol.go#L75)<br>`func buildKillCountUpdate(index uint8, value uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildZeroCount`](../../server/internal/world/protocol.go#L82)<br>`func buildZeroCount(op packet.Opcode) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildBlessInit`](../../server/internal/world/protocol.go#L88)<br>`func buildBlessInit(faction uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildAccountPoints`](../../server/internal/world/protocol.go#L96)<br>`func buildAccountPoints(points uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildCashPoints`](../../server/internal/world/protocol.go#L103)<br>`func buildCashPoints(points uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildPing`](../../server/internal/world/protocol.go#L109)<br>`func buildPing() []byte` | See the source definition and the subsystem ownership contract. |
+| [`decodeText`](../../server/internal/world/protocol.go#L116)<br>`func decodeText(b []byte) string` | GX chat uses UTF-8; legacy original ANSI packets remain readable. |
+| [`encodeText`](../../server/internal/world/protocol.go#L117)<br>`func encodeText(s string) []byte` | See the source definition and the subsystem ownership contract. |
+| [`maxChatMessageLen`](../../server/internal/world/protocol.go#L119)<br>`const maxChatMessageLen = 127` | See the source definition and the subsystem ownership contract. |
+| [`errChat`](../../server/internal/world/protocol.go#L121)<br>`var errChat` | See the source definition and the subsystem ownership contract. |
+| [`readChatMessage`](../../server/internal/world/protocol.go#L124)<br>`func readChatMessage(payload []byte) (string, error)` | readChatMessage parses length:u8 (including the terminator) + text. |
+| [`writeChatText`](../../server/internal/world/protocol.go#L142)<br>`func writeChatText(w *packet.Writer, message string)` | See the source definition and the subsystem ownership contract. |
+| [`buildChatByID`](../../server/internal/world/protocol.go#L152)<br>`func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildChatNormal`](../../server/internal/world/protocol.go#L159)<br>`func buildChatNormal(characterID uint32, message string) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildChatByName`](../../server/internal/world/protocol.go#L163)<br>`func buildChatByName(op packet.Opcode, sender, message string) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildChatError`](../../server/internal/world/protocol.go#L174)<br>`func buildChatError(result uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`isChatOpcode`](../../server/internal/world/protocol.go#L180)<br>`func isChatOpcode(op packet.Opcode) bool` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -4116,26 +4120,26 @@ Direct GX dependencies: `server/internal/db`, `server/internal/logx`, `server/in
 | [`LoadRelics`](../../server/internal/world/relics.go#L102)<br>`func LoadRelics(log *logx.Logger) error` | LoadRelics restores the existing Keeps table, then populates primary maps. No schema/seed rewrite and no synthetic character/quest/kill credit occurs. |
 | [`allocateEventActor`](../../server/internal/world/relics.go#L182)<br>`func allocateEventActor(s *mapShard, mapID uint16, r *relic, b *linkedBoss, g *eventSpawn, principal bool) *eventActor` | See the source definition and the subsystem ownership contract. |
 | [`spawnEventActor`](../../server/internal/world/relics.go#L191)<br>`func spawnEventActor(s *mapShard, a *eventActor, id uint16, pos [3]float32, now time.Time) bool` | See the source definition and the subsystem ownership contract. |
-| [`removeEventActor`](../../server/internal/world/relics.go#L233)<br>`func removeEventActor(s *mapShard, a *eventActor)` | See the source definition and the subsystem ownership contract. |
-| [`eventSpawnPosition`](../../server/internal/world/relics.go#L243)<br>`func eventSpawnPosition(mapID uint16, g *eventSpawn) ([3]float32, bool)` | See the source definition and the subsystem ownership contract. |
-| [`populateEventSpawn`](../../server/internal/world/relics.go#L261)<br>`func populateEventSpawn(s *mapShard, g *eventSpawn, stage int, now time.Time)` | See the source definition and the subsystem ownership contract. |
-| [`spawnRelicLocked`](../../server/internal/world/relics.go#L276)<br>`func spawnRelicLocked(s *mapShard, r *relic, now time.Time)` | See the source definition and the subsystem ownership contract. |
-| [`tickEventSpawn`](../../server/internal/world/relics.go#L286)<br>`func tickEventSpawn(s *mapShard, g *eventSpawn, stage int, now time.Time)` | See the source definition and the subsystem ownership contract. |
-| [`eventMobDestroyed`](../../server/internal/world/relics.go#L305)<br>`func eventMobDestroyed(killer *ConnectedPlayer, mapID uint16, m *MapMob, log logPrinter)` | eventMobDestroyed receives the already resolved single mob death, including DoTs. It removes dependent populations immediately; controller ticks never depend on nearby players and cannot resurrect a stale guard generation. |
-| [`commitRelicCapture`](../../server/internal/world/relics.go#L361)<br>`func commitRelicCapture(r *relic, out *[]eventPublication, log logPrinter) *relicCapture` | See the source definition and the subsystem ownership contract. |
-| [`scoreRelicCapture`](../../server/internal/world/relics.go#L386)<br>`func scoreRelicCapture(c relicCapture, log logPrinter)` | See the source definition and the subsystem ownership contract. |
-| [`syncEventVisibility`](../../server/internal/world/relics.go#L398)<br>`func syncEventVisibility(mapID uint16)` | See the source definition and the subsystem ownership contract. |
-| [`TickRelics`](../../server/internal/world/relics.go#L435)<br>`func TickRelics(now time.Time, log logPrinter)` | TickRelics runs independently of map viewers. The mutex also serializes captures/reset/portal changes; packet transmission follows the lock release. |
-| [`ResetRelics`](../../server/internal/world/relics.go#L495)<br>`func ResetRelics(now time.Time, log logPrinter)` | ResetRelics is the blessing-activation reset: configured base ownership, guards removed, no capture scoring/notices, then a ten-minute spawn delay. |
-| [`relicListFor`](../../server/internal/world/relics.go#L551)<br>`func relicListFor(mapID uint16) [][]byte` | See the source definition and the subsystem ownership contract. |
-| [`sendRelicList`](../../server/internal/world/relics.go#L585)<br>`func (s *Session) sendRelicList()` | See the source definition and the subsystem ownership contract. |
-| [`stationary`](../../server/internal/world/relics.go#L590)<br>`func (m *MapMob) stationary() bool` | See the source definition and the subsystem ownership contract. |
-| [`mobFriendly`](../../server/internal/world/relics.go#L593)<br>`func mobFriendly(def *db.MobDef, faction uint8) bool` | See the source definition and the subsystem ownership contract. |
-| [`eventDamageEntry`](../../server/internal/world/relics.go#L599)<br>`type eventDamageEntry` | Managed principals always use the original fair-combat damage owner, even when another player landed the final hit. Aggro cannot substitute for damage. |
-| [`recordEventDamage`](../../server/internal/world/relics.go#L604)<br>`func (m *MapMob) recordEventDamage(id, damage uint32)` | See the source definition and the subsystem ownership contract. |
-| [`eventDamageWinner`](../../server/internal/world/relics.go#L616)<br>`func eventDamageWinner(m *MapMob) uint32` | See the source definition and the subsystem ownership contract. |
-| [`eventCreditedPlayer`](../../server/internal/world/relics.go#L625)<br>`func eventCreditedPlayer(last *ConnectedPlayer, mapID uint16, m *MapMob) *ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`mobDeathCredit`](../../server/internal/world/relics.go#L640)<br>`func mobDeathCredit(m *MapMob, last uint32) uint32` | See the source definition and the subsystem ownership contract. |
+| [`removeEventActor`](../../server/internal/world/relics.go#L229)<br>`func removeEventActor(s *mapShard, a *eventActor)` | See the source definition and the subsystem ownership contract. |
+| [`eventSpawnPosition`](../../server/internal/world/relics.go#L239)<br>`func eventSpawnPosition(mapID uint16, g *eventSpawn) ([3]float32, bool)` | See the source definition and the subsystem ownership contract. |
+| [`populateEventSpawn`](../../server/internal/world/relics.go#L257)<br>`func populateEventSpawn(s *mapShard, g *eventSpawn, stage int, now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`spawnRelicLocked`](../../server/internal/world/relics.go#L272)<br>`func spawnRelicLocked(s *mapShard, r *relic, now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`tickEventSpawn`](../../server/internal/world/relics.go#L282)<br>`func tickEventSpawn(s *mapShard, g *eventSpawn, stage int, now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`eventMobDestroyed`](../../server/internal/world/relics.go#L301)<br>`func eventMobDestroyed(killer *ConnectedPlayer, mapID uint16, m *MapMob, log logPrinter)` | eventMobDestroyed receives the already resolved single mob death, including DoTs. It removes dependent populations immediately; controller ticks never depend on nearby players and cannot resurrect a stale guard generation. |
+| [`commitRelicCapture`](../../server/internal/world/relics.go#L357)<br>`func commitRelicCapture(r *relic, out *[]eventPublication, log logPrinter) *relicCapture` | See the source definition and the subsystem ownership contract. |
+| [`scoreRelicCapture`](../../server/internal/world/relics.go#L382)<br>`func scoreRelicCapture(c relicCapture, log logPrinter)` | See the source definition and the subsystem ownership contract. |
+| [`syncEventVisibility`](../../server/internal/world/relics.go#L394)<br>`func syncEventVisibility(mapID uint16)` | See the source definition and the subsystem ownership contract. |
+| [`TickRelics`](../../server/internal/world/relics.go#L431)<br>`func TickRelics(now time.Time, log logPrinter)` | TickRelics runs independently of map viewers. The mutex also serializes captures/reset/portal changes; packet transmission follows the lock release. |
+| [`ResetRelics`](../../server/internal/world/relics.go#L491)<br>`func ResetRelics(now time.Time, log logPrinter)` | ResetRelics is the blessing-activation reset: configured base ownership, guards removed, no capture scoring/notices, then a ten-minute spawn delay. |
+| [`relicListFor`](../../server/internal/world/relics.go#L547)<br>`func relicListFor(mapID uint16) [][]byte` | See the source definition and the subsystem ownership contract. |
+| [`sendRelicList`](../../server/internal/world/relics.go#L581)<br>`func (s *Session) sendRelicList()` | See the source definition and the subsystem ownership contract. |
+| [`stationary`](../../server/internal/world/relics.go#L586)<br>`func (m *MapMob) stationary() bool` | See the source definition and the subsystem ownership contract. |
+| [`mobFriendly`](../../server/internal/world/relics.go#L589)<br>`func mobFriendly(def *db.MobDef, faction uint8) bool` | See the source definition and the subsystem ownership contract. |
+| [`eventDamageEntry`](../../server/internal/world/relics.go#L595)<br>`type eventDamageEntry` | Managed principals always use the original fair-combat damage owner, even when another player landed the final hit. Aggro cannot substitute for damage. |
+| [`recordEventDamage`](../../server/internal/world/relics.go#L600)<br>`func (m *MapMob) recordEventDamage(id, damage uint32)` | See the source definition and the subsystem ownership contract. |
+| [`eventDamageWinner`](../../server/internal/world/relics.go#L612)<br>`func eventDamageWinner(m *MapMob) uint32` | See the source definition and the subsystem ownership contract. |
+| [`eventCreditedPlayer`](../../server/internal/world/relics.go#L621)<br>`func eventCreditedPlayer(last *ConnectedPlayer, mapID uint16, m *MapMob) *ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`mobDeathCredit`](../../server/internal/world/relics.go#L636)<br>`func mobDeathCredit(m *MapMob, last uint32) uint32` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -4259,35 +4263,38 @@ Direct GX dependencies: `internal/proto`, `internal/skilltiming`, `server/intern
 | [`recoveryInterval`](../../server/internal/world/session.go#L26)<br>`const recoveryInterval = 5 * time.Second` | See the source definition and the subsystem ownership contract. |
 | [`characterListSize`](../../server/internal/world/session.go#L27)<br>`const characterListSize = MaxCharacterSlots` | See the source definition and the subsystem ownership contract. |
 | [`Session`](../../server/internal/world/session.go#L32)<br>`type Session` | Session is one client connection. Its loop owns its fields under stateMu. A paired trade may also update them while holding both sessions' state locks. |
-| [`acquireAccount`](../../server/internal/world/session.go#L149)<br>`func acquireAccount(uid uint32, id int64) bool` | See the source definition and the subsystem ownership contract. |
-| [`releaseAccount`](../../server/internal/world/session.go#L167)<br>`func releaseAccount(uid uint32, id int64)` | See the source definition and the subsystem ownership contract. |
-| [`Serve`](../../server/internal/world/session.go#L178)<br>`func Serve(conn net.Conn, logger *logx.Logger, log *logx.Tag) error` | Serve runs one client connection until it closes. |
-| [`processInput`](../../server/internal/world/session.go#L215)<br>`func (s *Session) processInput(n int, buf []byte, frames *netx.Frames) error` | processInput never holds the session lock while waiting for socket input. |
-| [`close`](../../server/internal/world/session.go#L265)<br>`func (s *Session) close()` | close persists the active character and releases the account. |
-| [`leaveWorld`](../../server/internal/world/session.go#L278)<br>`func (s *Session) leaveWorld(disconnect bool) bool` | leaveWorld saves and unregisters the active character. |
-| [`send`](../../server/internal/world/session.go#L309)<br>`func (s *Session) send(frame []byte, label string)` | send writes a frame to this client: AES-CTR until the initial character state, the stateless expanded XOR afterwards. |
-| [`equipment`](../../server/internal/world/session.go#L331)<br>`func (s *Session) equipment() EquipmentStats` | See the source definition and the subsystem ownership contract. |
-| [`stats`](../../server/internal/world/session.go#L356)<br>`func (s *Session) stats() CharacterStats` | See the source definition and the subsystem ownership contract. |
-| [`sendStatPackets`](../../server/internal/world/session.go#L364)<br>`func (s *Session) sendStatPackets()` | See the source definition and the subsystem ownership contract. |
-| [`drainRewards`](../../server/internal/world/session.go#L377)<br>`func (s *Session) drainRewards(p *ConnectedPlayer)` | drainRewards applies bounded, coalesced rewards before normal simulation or logout. Aggregation keeps individual scaling/rounding and caps unchanged. |
-| [`normalize`](../../server/internal/world/session.go#L428)<br>`func normalize(ch *db.Character)` | normalize derives the base pools from StatusDefs (Chars only stores the current HP/MP/SP). Effective clamping waits for equipment and buffs. |
-| [`tick`](../../server/internal/world/session.go#L435)<br>`func (s *Session) tick(idle bool)` | tick runs the per-iteration work: mailboxes, buffs, regen, casts and the auto-attack swing. |
-| [`applyTradeRefresh`](../../server/internal/world/session.go#L523)<br>`func (s *Session) applyTradeRefresh(r *tradeRefresh)` | See the source definition and the subsystem ownership contract. |
-| [`recoveryTick`](../../server/internal/world/session.go#L548)<br>`func (s *Session) recoveryTick()` | recoveryTick is CUser::UpdateRecover every 5 seconds: the mode seen at the previous tick decides the amount (0 sitting: 5% of each maximum plus the sitting abilities' percent plus the flat sitting recovery; 1 standing: the flat standing recovery; 2 in combat: the flat in-combat recovery), then the mode for the next tick is taken (in combat, else sitting or standing). Viewers get 0x0505 (absolute pools) and the character 0x0521. |
-| [`inCombat`](../../server/internal/world/session.go#L594)<br>`func (s *Session) inCombat() bool` | inCombat approximates the original attack mode: swinging, or a hit given or taken within the last recovery interval. |
-| [`deadGated`](../../server/internal/world/session.go#L599)<br>`func deadGated(op packet.Opcode) bool` | deadGated lists the inputs ignored while dead (revive is 0x0553). |
-| [`frame`](../../server/internal/world/session.go#L608)<br>`func (s *Session) frame(f []byte) error` | See the source definition and the subsystem ownership contract. |
-| [`handshake`](../../server/internal/world/session.go#L632)<br>`func (s *Session) handshake(f []byte) error` | See the source definition and the subsystem ownership contract. |
-| [`sendCharacterSelect`](../../server/internal/world/session.go#L673)<br>`func (s *Session) sendCharacterSelect()` | See the source definition and the subsystem ownership contract. |
-| [`logErr`](../../server/internal/world/session.go#L695)<br>`func (s *Session) logErr(what string, err error)` | See the source definition and the subsystem ownership contract. |
-| [`handleCreateCharacter`](../../server/internal/world/session.go#L702)<br>`func (s *Session) handleCreateCharacter(p []byte)` | See the source definition and the subsystem ownership contract. |
-| [`createCharacter`](../../server/internal/world/session.go#L711)<br>`func (s *Session) createCharacter(nc db.NewCharacter)` | See the source definition and the subsystem ownership contract. |
-| [`handleRename`](../../server/internal/world/session.go#L757)<br>`func (s *Session) handleRename(p []byte)` | See the source definition and the subsystem ownership contract. |
-| [`selectCharacter`](../../server/internal/world/session.go#L778)<br>`func (s *Session) selectCharacter(id uint32)` | See the source definition and the subsystem ownership contract. |
-| [`sendInitialState`](../../server/internal/world/session.go#L917)<br>`func (s *Session) sendInitialState(st *CharacterStats)` | sendInitialState is the captured character-select sequence; afterwards the server->client direction switches to the expanded XOR scheme. |
-| [`handleMapLoaded`](../../server/internal/world/session.go#L970)<br>`func (s *Session) handleMapLoaded()` | handleMapLoaded (0x0201 from the client): send the map state, register the player and exchange visibility with nearby players. |
-| [`handleMotion`](../../server/internal/world/session.go#L1021)<br>`func (s *Session) handleMotion(p []byte)` | handleMotion (0x0506): sit/stand persist; other motions are one-shot. The sender gets its own echo, which the client needs to play it. |
-| [`handleLogout`](../../server/internal/world/session.go#L1068)<br>`func (s *Session) handleLogout()` | handleLogout (0x0107) returns to character select on the same connection; the account stays held. |
+| [`acquireAccount`](../../server/internal/world/session.go#L150)<br>`func acquireAccount(uid uint32, id int64) bool` | See the source definition and the subsystem ownership contract. |
+| [`releaseAccount`](../../server/internal/world/session.go#L168)<br>`func releaseAccount(uid uint32, id int64)` | See the source definition and the subsystem ownership contract. |
+| [`Serve`](../../server/internal/world/session.go#L179)<br>`func Serve(conn net.Conn, logger *logx.Logger, log *logx.Tag) error` | Serve runs one client connection until it closes. |
+| [`processInput`](../../server/internal/world/session.go#L216)<br>`func (s *Session) processInput(n int, buf []byte, frames *netx.Frames) error` | processInput never holds the session lock while waiting for socket input. |
+| [`close`](../../server/internal/world/session.go#L266)<br>`func (s *Session) close()` | close persists the active character and releases the account. |
+| [`leaveWorld`](../../server/internal/world/session.go#L279)<br>`func (s *Session) leaveWorld(disconnect bool) bool` | leaveWorld saves and unregisters the active character. |
+| [`send`](../../server/internal/world/session.go#L310)<br>`func (s *Session) send(frame []byte, label string)` | send writes a frame to this client: AES-CTR until the initial character state, the stateless expanded XOR afterwards. |
+| [`equipment`](../../server/internal/world/session.go#L332)<br>`func (s *Session) equipment() EquipmentStats` | See the source definition and the subsystem ownership contract. |
+| [`stats`](../../server/internal/world/session.go#L357)<br>`func (s *Session) stats() CharacterStats` | See the source definition and the subsystem ownership contract. |
+| [`sendStatPackets`](../../server/internal/world/session.go#L365)<br>`func (s *Session) sendStatPackets()` | See the source definition and the subsystem ownership contract. |
+| [`drainRewards`](../../server/internal/world/session.go#L378)<br>`func (s *Session) drainRewards(p *ConnectedPlayer)` | drainRewards applies bounded, coalesced rewards before normal simulation or logout. Aggregation keeps individual scaling/rounding and caps unchanged. |
+| [`normalize`](../../server/internal/world/session.go#L429)<br>`func normalize(ch *db.Character)` | normalize derives the base pools from StatusDefs (Chars only stores the current HP/MP/SP). Effective clamping waits for equipment and buffs. |
+| [`tick`](../../server/internal/world/session.go#L436)<br>`func (s *Session) tick(idle bool)` | tick runs the per-iteration work: mailboxes, buffs, regen, casts and the auto-attack swing. |
+| [`applyTradeRefresh`](../../server/internal/world/session.go#L528)<br>`func (s *Session) applyTradeRefresh(r *tradeRefresh)` | See the source definition and the subsystem ownership contract. |
+| [`recoveryTick`](../../server/internal/world/session.go#L553)<br>`func (s *Session) recoveryTick()` | recoveryTick is CUser::UpdateRecover every 5 seconds: the mode seen at the previous tick decides the amount (0 sitting: 5% of each maximum plus the sitting abilities' percent plus the flat sitting recovery; 1 standing: the flat standing recovery; 2 in combat: the flat in-combat recovery), then the mode for the next tick is taken (in combat, else sitting or standing). Viewers get 0x0505 (absolute pools) and the character 0x0521. |
+| [`inCombat`](../../server/internal/world/session.go#L599)<br>`func (s *Session) inCombat() bool` | inCombat approximates the original attack mode: swinging, or a hit given or taken within the last recovery interval. |
+| [`deadGated`](../../server/internal/world/session.go#L604)<br>`func deadGated(op packet.Opcode) bool` | deadGated lists the inputs ignored while dead (revive is 0x0553). |
+| [`frame`](../../server/internal/world/session.go#L613)<br>`func (s *Session) frame(f []byte) error` | See the source definition and the subsystem ownership contract. |
+| [`handshake`](../../server/internal/world/session.go#L637)<br>`func (s *Session) handshake(f []byte) error` | See the source definition and the subsystem ownership contract. |
+| [`sendCharacterSelect`](../../server/internal/world/session.go#L678)<br>`func (s *Session) sendCharacterSelect()` | See the source definition and the subsystem ownership contract. |
+| [`logErr`](../../server/internal/world/session.go#L700)<br>`func (s *Session) logErr(what string, err error)` | See the source definition and the subsystem ownership contract. |
+| [`handleCreateCharacter`](../../server/internal/world/session.go#L707)<br>`func (s *Session) handleCreateCharacter(p []byte)` | See the source definition and the subsystem ownership contract. |
+| [`createCharacter`](../../server/internal/world/session.go#L716)<br>`func (s *Session) createCharacter(nc db.NewCharacter)` | See the source definition and the subsystem ownership contract. |
+| [`handleRename`](../../server/internal/world/session.go#L762)<br>`func (s *Session) handleRename(p []byte)` | See the source definition and the subsystem ownership contract. |
+| [`validRename`](../../server/internal/world/session.go#L796)<br>`func validRename(name string) bool` | validRename mirrors the client checks at 0x46b520 and 0x532690: at least three bytes, no leading space, and only letters, digits, space, '-', '.' or '_'. The column holds up to 18 bytes. |
+| [`selectCharacter`](../../server/internal/world/session.go#L809)<br>`func (s *Session) selectCharacter(id uint32)` | See the source definition and the subsystem ownership contract. |
+| [`sendInitialState`](../../server/internal/world/session.go#L947)<br>`func (s *Session) sendInitialState(st *CharacterStats)` | sendInitialState is the captured character-select sequence; afterwards the server->client direction switches to the expanded XOR scheme. |
+| [`handleMapLoaded`](../../server/internal/world/session.go#L1000)<br>`func (s *Session) handleMapLoaded()` | handleMapLoaded (0x0201 from the client): send the map state, register the player and exchange visibility with nearby players. |
+| [`handleMotion`](../../server/internal/world/session.go#L1051)<br>`func (s *Session) handleMotion(p []byte)` | handleMotion (0x0506): sit/stand persist; other motions are one-shot. The sender gets its own echo, which the client needs to play it. |
+| [`logoutDelay`](../../server/internal/world/session.go#L1102)<br>`const logoutDelay = 5 * time.Second` | handleLogout (0x0107) returns to character select on the same connection; the account stays held. logoutDelay is the wait between 0x0107 from a seated character and the return to the character screen. The native client counts 10 s (0x4fcd70); GX uses 5 s. Standing, moving, attacking, casting or using an item cancels it. |
+| [`requestLogout`](../../server/internal/world/session.go#L1104)<br>`func (s *Session) requestLogout()` | See the source definition and the subsystem ownership contract. |
+| [`handleLogout`](../../server/internal/world/session.go#L1114)<br>`func (s *Session) handleLogout()` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -4346,6 +4353,7 @@ type Session struct {
 	isAdmin           bool
 
 	characters []db.Character
+	logoutAt   time.Time // pending 0x0107, see requestLogout
 	char       *db.Character
 	items      []db.Item
 	stored     []db.Item
@@ -4421,26 +4429,26 @@ Direct GX dependencies: `internal/mapgeometry`, `internal/proto`, `internal/skil
 | Declaration | Responsibility / source comment |
 |---|---|
 | [`beginStinger`](../../server/internal/world/skill_dash.go#L15)<br>`func (s *Session) beginStinger(def *db.SkillDef, destination [3]float32) bool` | Stinger is a bounded server-authored sweep, never a client speed allowance. The selected target is captured once, as in the original result handler. |
-| [`tickStinger`](../../server/internal/world/skill_dash.go#L44)<br>`func (s *Session) tickStinger() bool` | See the source definition and the subsystem ownership contract. |
-| [`buildSkillDash`](../../server/internal/world/skill_dash.go#L86)<br>`func buildSkillDash(d proto.SkillDash) []byte` | See the source definition and the subsystem ownership contract. |
+| [`tickStinger`](../../server/internal/world/skill_dash.go#L40)<br>`func (s *Session) tickStinger() bool` | tickStinger advances the announced segment for viewers. The client stops on its own collision; its next sample is accepted anywhere on the segment. |
+| [`buildSkillDash`](../../server/internal/world/skill_dash.go#L83)<br>`func buildSkillDash(d proto.SkillDash) []byte` | See the source definition and the subsystem ownership contract. |
 
 ### skill_range.go
 
 [server/internal/world/skill_range.go](../../server/internal/world/skill_range.go#L1)
 
-Direct GX dependencies: `internal/mapgeometry`, `internal/proto`, `internal/skillrange`, `server/internal/db`, `server/internal/packet`.
+Direct GX dependencies: `internal/proto`, `internal/skillrange`, `server/internal/db`, `server/internal/packet`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`skillLineClear`](../../server/internal/world/skill_range.go#L11)<br>`func (s *Session) skillLineClear(a, b skillrange.Position) bool` | See the source definition and the subsystem ownership contract. |
-| [`skillTargetReach`](../../server/internal/world/skill_range.go#L16)<br>`func (s *Session) skillTargetReach(p skillrange.Position, base, size float32, completed bool) bool` | See the source definition and the subsystem ownership contract. |
-| [`mobSkillReach`](../../server/internal/world/skill_range.go#L24)<br>`func (s *Session) mobSkillReach(m *MapMob, def *db.SkillDef, completed bool) bool` | See the source definition and the subsystem ownership contract. |
-| [`userSkillReach`](../../server/internal/world/skill_range.go#L31)<br>`func (s *Session) userSkillReach(p *ConnectedPlayer, def *db.SkillDef, completed bool) bool` | See the source definition and the subsystem ownership contract. |
-| [`skillAreaContains`](../../server/internal/world/skill_range.go#L38)<br>`func (s *Session) skillAreaContains(center, target skillrange.Position, radius float32) bool` | See the source definition and the subsystem ownership contract. |
-| [`sendSkillRangeFailure`](../../server/internal/world/skill_range.go#L42)<br>`func (s *Session) sendSkillRangeFailure(k db.CharacterSkill, target ...skillrange.Position)` | See the source definition and the subsystem ownership contract. |
-| [`sendSkillMessage`](../../server/internal/world/skill_range.go#L50)<br>`func (s *Session) sendSkillMessage(skillID, message uint16)` | See the source definition and the subsystem ownership contract. |
-| [`sendUserSkillRangeFailure`](../../server/internal/world/skill_range.go#L56)<br>`func (s *Session) sendUserSkillRangeFailure(k db.CharacterSkill, p *ConnectedPlayer)` | See the source definition and the subsystem ownership contract. |
-| [`sendMobSkillRangeFailure`](../../server/internal/world/skill_range.go#L64)<br>`func (s *Session) sendMobSkillRangeFailure(k db.CharacterSkill, m *MapMob)` | See the source definition and the subsystem ownership contract. |
+| [`skillLineClear`](../../server/internal/world/skill_range.go#L10)<br>`func (s *Session) skillLineClear(a, b skillrange.Position) bool` | See the source definition and the subsystem ownership contract. |
+| [`skillTargetReach`](../../server/internal/world/skill_range.go#L15)<br>`func (s *Session) skillTargetReach(p skillrange.Position, base, size float32, completed bool) bool` | See the source definition and the subsystem ownership contract. |
+| [`mobSkillReach`](../../server/internal/world/skill_range.go#L23)<br>`func (s *Session) mobSkillReach(m *MapMob, def *db.SkillDef, completed bool) bool` | See the source definition and the subsystem ownership contract. |
+| [`userSkillReach`](../../server/internal/world/skill_range.go#L30)<br>`func (s *Session) userSkillReach(p *ConnectedPlayer, def *db.SkillDef, completed bool) bool` | See the source definition and the subsystem ownership contract. |
+| [`skillAreaContains`](../../server/internal/world/skill_range.go#L37)<br>`func (s *Session) skillAreaContains(center, target skillrange.Position, radius float32) bool` | See the source definition and the subsystem ownership contract. |
+| [`sendSkillRangeFailure`](../../server/internal/world/skill_range.go#L41)<br>`func (s *Session) sendSkillRangeFailure(k db.CharacterSkill, target ...skillrange.Position)` | See the source definition and the subsystem ownership contract. |
+| [`sendSkillMessage`](../../server/internal/world/skill_range.go#L49)<br>`func (s *Session) sendSkillMessage(skillID, message uint16)` | See the source definition and the subsystem ownership contract. |
+| [`sendUserSkillRangeFailure`](../../server/internal/world/skill_range.go#L55)<br>`func (s *Session) sendUserSkillRangeFailure(k db.CharacterSkill, p *ConnectedPlayer)` | See the source definition and the subsystem ownership contract. |
+| [`sendMobSkillRangeFailure`](../../server/internal/world/skill_range.go#L63)<br>`func (s *Session) sendMobSkillRangeFailure(k db.CharacterSkill, m *MapMob)` | See the source definition and the subsystem ownership contract. |
 
 ### skillattack.go
 
@@ -4732,32 +4740,32 @@ type partySummonOffer struct {
 
 [server/internal/world/svmap.go](../../server/internal/world/svmap.go#L1)
 
-Direct GX dependencies: `internal/mapnav`, `server/internal/config`, `server/internal/db`, `server/internal/logx`.
+Direct GX dependencies: `server/internal/config`, `server/internal/db`, `server/internal/logx`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`svmapReader`](../../server/internal/world/svmap.go#L22)<br>`type svmapReader` | See the source definition and the subsystem ownership contract. |
-| [`errShortSvmap`](../../server/internal/world/svmap.go#L27)<br>`var errShortSvmap` | See the source definition and the subsystem ownership contract. |
-| [`take`](../../server/internal/world/svmap.go#L29)<br>`func (r *svmapReader) take(n int) ([]byte, error)` | See the source definition and the subsystem ownership contract. |
-| [`i32`](../../server/internal/world/svmap.go#L38)<br>`func (r *svmapReader) i32() (int32, error)` | See the source definition and the subsystem ownership contract. |
-| [`u32`](../../server/internal/world/svmap.go#L46)<br>`func (r *svmapReader) u32() (uint32, error)` | See the source definition and the subsystem ownership contract. |
-| [`u16`](../../server/internal/world/svmap.go#L51)<br>`func (r *svmapReader) u16() (uint16, error)` | See the source definition and the subsystem ownership contract. |
-| [`f32`](../../server/internal/world/svmap.go#L59)<br>`func (r *svmapReader) f32() (float32, error)` | See the source definition and the subsystem ownership contract. |
-| [`vec3`](../../server/internal/world/svmap.go#L64)<br>`type vec3` | See the source definition and the subsystem ownership contract. |
-| [`vec3`](../../server/internal/world/svmap.go#L66)<br>`func (r *svmapReader) vec3() (vec3, error)` | See the source definition and the subsystem ownership contract. |
-| [`count`](../../server/internal/world/svmap.go#L79)<br>`func (r *svmapReader) count(label string) (int, error)` | See the source definition and the subsystem ownership contract. |
-| [`svmapLoad`](../../server/internal/world/svmap.go#L90)<br>`type svmapLoad` | See the source definition and the subsystem ownership contract. |
-| [`mapDataDir`](../../server/internal/world/svmap.go#L97)<br>`func mapDataDir() string` | See the source definition and the subsystem ownership contract. |
-| [`ensureMapDataDir`](../../server/internal/world/svmap.go#L99)<br>`func ensureMapDataDir() error` | See the source definition and the subsystem ownership contract. |
-| [`LoadSvmaps`](../../server/internal/world/svmap.go#L112)<br>`func LoadSvmaps(log *logx.Logger) error` | LoadSvmaps loads every data/maps/<id>.svmap into the world. |
-| [`loadSvmapFile`](../../server/internal/world/svmap.go#L200)<br>`func loadSvmapFile(mapID uint16, path string, defs *db.Defs) (svmapLoad, error)` | See the source definition and the subsystem ownership contract. |
-| [`readMonsterAreas`](../../server/internal/world/svmap.go#L253)<br>`func readMonsterAreas(r *svmapReader, mapSize uint32, mask []byte, defs *db.Defs) ([]MapMob, error)` | See the source definition and the subsystem ownership contract. |
-| [`positionInArea`](../../server/internal/world/svmap.go#L309)<br>`func positionInArea(lower, upper vec3, index, mapSize uint32, mask []byte) vec3` | See the source definition and the subsystem ownership contract. |
-| [`areaCandidate`](../../server/internal/world/svmap.go#L319)<br>`func areaCandidate(lower, upper vec3, index uint32) vec3` | See the source definition and the subsystem ownership contract. |
-| [`readNpcs`](../../server/internal/world/svmap.go#L325)<br>`func readNpcs(r *svmapReader) ([]MapNpc, error)` | See the source definition and the subsystem ownership contract. |
-| [`yawToAngle`](../../server/internal/world/svmap.go#L369)<br>`func yawToAngle(yaw float32) uint16` | yawToAngle is the client's conversion: degrees = -yaw*180/pi in [0, 360). |
-| [`readPortals`](../../server/internal/world/svmap.go#L380)<br>`func readPortals(r *svmapReader) ([]MapPortal, error)` | See the source definition and the subsystem ownership contract. |
-| [`readSpawnAreas`](../../server/internal/world/svmap.go#L423)<br>`func readSpawnAreas(r *svmapReader) ([]MapSpawnArea, error)` | readSpawnAreas reads the rebirth groups as CMap::LoadMap does: per group count, type, an unused word, then count boxes (lower, upper). |
+| [`svmapReader`](../../server/internal/world/svmap.go#L21)<br>`type svmapReader` | See the source definition and the subsystem ownership contract. |
+| [`errShortSvmap`](../../server/internal/world/svmap.go#L26)<br>`var errShortSvmap` | See the source definition and the subsystem ownership contract. |
+| [`take`](../../server/internal/world/svmap.go#L28)<br>`func (r *svmapReader) take(n int) ([]byte, error)` | See the source definition and the subsystem ownership contract. |
+| [`i32`](../../server/internal/world/svmap.go#L37)<br>`func (r *svmapReader) i32() (int32, error)` | See the source definition and the subsystem ownership contract. |
+| [`u32`](../../server/internal/world/svmap.go#L45)<br>`func (r *svmapReader) u32() (uint32, error)` | See the source definition and the subsystem ownership contract. |
+| [`u16`](../../server/internal/world/svmap.go#L50)<br>`func (r *svmapReader) u16() (uint16, error)` | See the source definition and the subsystem ownership contract. |
+| [`f32`](../../server/internal/world/svmap.go#L58)<br>`func (r *svmapReader) f32() (float32, error)` | See the source definition and the subsystem ownership contract. |
+| [`vec3`](../../server/internal/world/svmap.go#L63)<br>`type vec3` | See the source definition and the subsystem ownership contract. |
+| [`vec3`](../../server/internal/world/svmap.go#L65)<br>`func (r *svmapReader) vec3() (vec3, error)` | See the source definition and the subsystem ownership contract. |
+| [`count`](../../server/internal/world/svmap.go#L78)<br>`func (r *svmapReader) count(label string) (int, error)` | See the source definition and the subsystem ownership contract. |
+| [`svmapLoad`](../../server/internal/world/svmap.go#L89)<br>`type svmapLoad` | See the source definition and the subsystem ownership contract. |
+| [`mapDataDir`](../../server/internal/world/svmap.go#L96)<br>`func mapDataDir() string` | See the source definition and the subsystem ownership contract. |
+| [`ensureMapDataDir`](../../server/internal/world/svmap.go#L98)<br>`func ensureMapDataDir() error` | See the source definition and the subsystem ownership contract. |
+| [`LoadSvmaps`](../../server/internal/world/svmap.go#L111)<br>`func LoadSvmaps(log *logx.Logger) error` | LoadSvmaps loads every data/maps/<id>.svmap into the world. |
+| [`loadSvmapFile`](../../server/internal/world/svmap.go#L169)<br>`func loadSvmapFile(mapID uint16, path string, defs *db.Defs) (svmapLoad, error)` | See the source definition and the subsystem ownership contract. |
+| [`readMonsterAreas`](../../server/internal/world/svmap.go#L222)<br>`func readMonsterAreas(r *svmapReader, mapSize uint32, mask []byte, defs *db.Defs) ([]MapMob, error)` | See the source definition and the subsystem ownership contract. |
+| [`positionInArea`](../../server/internal/world/svmap.go#L278)<br>`func positionInArea(lower, upper vec3, index, mapSize uint32, mask []byte) vec3` | See the source definition and the subsystem ownership contract. |
+| [`areaCandidate`](../../server/internal/world/svmap.go#L288)<br>`func areaCandidate(lower, upper vec3, index uint32) vec3` | See the source definition and the subsystem ownership contract. |
+| [`readNpcs`](../../server/internal/world/svmap.go#L294)<br>`func readNpcs(r *svmapReader) ([]MapNpc, error)` | See the source definition and the subsystem ownership contract. |
+| [`yawToAngle`](../../server/internal/world/svmap.go#L338)<br>`func yawToAngle(yaw float32) uint16` | yawToAngle is the client's conversion: degrees = -yaw*180/pi in [0, 360). |
+| [`readPortals`](../../server/internal/world/svmap.go#L349)<br>`func readPortals(r *svmapReader) ([]MapPortal, error)` | See the source definition and the subsystem ownership contract. |
+| [`readSpawnAreas`](../../server/internal/world/svmap.go#L392)<br>`func readSpawnAreas(r *svmapReader) ([]MapSpawnArea, error)` | readSpawnAreas reads the rebirth groups as CMap::LoadMap does: per group count, type, an unused word, then count boxes (lower, upper). |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -4939,10 +4947,10 @@ Direct GX dependencies: `internal/catalogfiles`, `server/internal/db`.
 | [`canCastTeleportRune`](../../server/internal/world/teleport_rune.go#L38)<br>`func (s *Session) canCastTeleportRune() bool` | See the source definition and the subsystem ownership contract. |
 | [`activeGuildHouse`](../../server/internal/world/teleport_rune.go#L50)<br>`func (s *Session) activeGuildHouse() uint32` | See the source definition and the subsystem ownership contract. |
 | [`resolveTeleportRune`](../../server/internal/world/teleport_rune.go#L64)<br>`func (s *Session) resolveTeleportRune(index int16) (uint16, [3]float32, uint32, string)` | A configured house destination automatically requires the user's own operational house, regardless of which item references the destination. |
-| [`refuseTeleportRune`](../../server/internal/world/teleport_rune.go#L96)<br>`func (s *Session) refuseTeleportRune(message string)` | See the source definition and the subsystem ownership contract. |
-| [`beginTeleportRune`](../../server/internal/world/teleport_rune.go#L103)<br>`func (s *Session) beginTeleportRune(i int, def *db.ItemDef)` | See the source definition and the subsystem ownership contract. |
-| [`cancelTeleportRune`](../../server/internal/world/teleport_rune.go#L123)<br>`func (s *Session) cancelTeleportRune()` | See the source definition and the subsystem ownership contract. |
-| [`tickTeleportRune`](../../server/internal/world/teleport_rune.go#L134)<br>`func (s *Session) tickTeleportRune(now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`refuseTeleportRune`](../../server/internal/world/teleport_rune.go#L88)<br>`func (s *Session) refuseTeleportRune(message string)` | See the source definition and the subsystem ownership contract. |
+| [`beginTeleportRune`](../../server/internal/world/teleport_rune.go#L95)<br>`func (s *Session) beginTeleportRune(i int, def *db.ItemDef)` | See the source definition and the subsystem ownership contract. |
+| [`cancelTeleportRune`](../../server/internal/world/teleport_rune.go#L115)<br>`func (s *Session) cancelTeleportRune()` | See the source definition and the subsystem ownership contract. |
+| [`tickTeleportRune`](../../server/internal/world/teleport_rune.go#L126)<br>`func (s *Session) tickTeleportRune(now time.Time)` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -4977,8 +4985,8 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal
 | [`teleportPortalAllowed`](../../server/internal/world/teleport_stone.go#L97)<br>`func (s *Session) teleportPortalAllowed(target uint16) bool` | See the source definition and the subsystem ownership contract. |
 | [`handleTeleportStone`](../../server/internal/world/teleport_stone.go#L122)<br>`func (s *Session) handleTeleportStone(p []byte)` | See the source definition and the subsystem ownership contract. |
 | [`resolveTeleportStone`](../../server/internal/world/teleport_stone.go#L137)<br>`func (s *Session) resolveTeleportStone(action, slot uint8, complete bool)` | See the source definition and the subsystem ownership contract. |
-| [`commitTeleportItem`](../../server/internal/world/teleport_stone.go#L210)<br>`func (s *Session) commitTeleportItem(i int, mapID uint16, dest [3]float32) (db.Item, error)` | commitTeleportItem saves the destination and consumption in one transaction. The caller has already resolved instance ownership and physical ground. |
-| [`teleportStoneDueling`](../../server/internal/world/teleport_stone.go#L233)<br>`func (s *Session) teleportStoneDueling() bool` | A recorded point cannot be used to leave a wager or an active match. |
+| [`commitTeleportItem`](../../server/internal/world/teleport_stone.go#L200)<br>`func (s *Session) commitTeleportItem(i int, mapID uint16, dest [3]float32) (db.Item, error)` | commitTeleportItem saves the destination and consumption in one transaction. The caller has already resolved instance ownership and physical ground. |
+| [`teleportStoneDueling`](../../server/internal/world/teleport_stone.go#L223)<br>`func (s *Session) teleportStoneDueling() bool` | A recorded point cannot be used to leave a wager or an active match. |
 
 <details><summary>Type definitions and owned fields</summary>
 

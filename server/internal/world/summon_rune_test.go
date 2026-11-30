@@ -5,8 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/collision"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 )
@@ -92,16 +90,8 @@ func TestMovementRuneGoesToAPartyMemberDeadOrAlive(t *testing.T) {
 			delete(mapConfig.Zones, mapID)
 		}
 	})
-	floor := func() *mapgeometry.Geometry {
-		g := &mapgeometry.Geometry{}
-		g.Reindex()
-		h := float64(float32(10) - mapgeometry.FootSkin)
-		g.Add(collision.Triangle{{0, h, 0}, {0, h, 1000}, {1000, h, 0}})
-		g.Add(collision.Triangle{{1000, h, 1000}, {1000, h, 0}, {0, h, 1000}})
-		return g
-	}
 	user.char.PosX, user.char.PosY, user.char.PosZ = 100, 10, 100
-	user.movement = playerMovement{geometry: floor(), mapID: mapID}
+	user.movement = playerMovement{mapID: mapID}
 	friend, _ := gmWireSession(t, *user.char, false)
 	friend.char.ID, friend.char.Name = user.char.ID+800, "RuneFriend"
 	friend.char.PosX, friend.char.PosY, friend.char.PosZ = 600, 10, 450

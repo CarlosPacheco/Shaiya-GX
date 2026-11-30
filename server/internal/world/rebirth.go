@@ -145,8 +145,8 @@ func (s *Session) rebirth(mapID uint16, x, y, z float32, kind uint8, restore boo
 		if x != ch.PosX || y != ch.PosY || z != ch.PosZ {
 			s.clearView(true)
 			ch.PosX, ch.PosY, ch.PosZ = x, y, z
-			if s.movement.geometry != nil {
-				s.movement.at = time.Time{}
+			if s.movement.ready {
+				s.movement.ready = false
 				_ = s.initPlayerMovement(time.Now())
 			}
 			if s.player != nil {

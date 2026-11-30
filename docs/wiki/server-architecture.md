@@ -41,7 +41,6 @@ flowchart TD
 | `server/cmd/gx_console` | Terminal start/stop plus account/password and certificate commands |
 | `server/cmd/gx_login` | Credential authentication, server list and login-to-world handoff |
 | `server/cmd/gx_world` | Authoritative simulation and gameplay sessions |
-| `server/cmd/gx_mapbuild` | Offline collision/navigation generation; not a live service |
 | `server/internal` | Private runtime packages; all SQL is behind `db` |
 | `server/ai` | Lua program/actor runtime and embedded/default encounter catalog |
 | `server/data` | Shipped development seed, manifests and server content |

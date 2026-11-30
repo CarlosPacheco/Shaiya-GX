@@ -80,34 +80,11 @@ func TestObeliskOriginalWorldBoot(t *testing.T) {
 				// Obelisk bosses, their companions and chests are placed by the
 				// same rules as every other mob: standing on the floor, never
 				// hovering over open terrain.
-				nav, err := loadMobNavigation(mapID)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if nav != nil {
-					if m.nav == nil {
-						t.Fatalf("stationary event actor %d on %d was not grounded", m.MobID, mapID)
-					}
-					geometry, _ := nav.PlayerGeometry()
-					if _, supported := geometry.Support(m.PosX, m.PosY, m.PosZ, .05); !supported {
-						t.Fatalf("floating stationary actor %d on %d at %v", m.MobID, mapID, m.point())
-					}
-				}
 				continue
 			}
 			mobile++
 			if m.Area == nil || m.nav == nil {
 				t.Fatalf("mobile event actor %d on %d lacks ordinary navigation", m.MobID, mapID)
-			}
-			nav, err := loadMobNavigation(mapID)
-			if err != nil || nav == nil {
-				t.Fatal(err)
-			}
-			// Verify physical support at the spawn point. A second navmesh
-			// projection can select a different polygon at a shared edge.
-			geometry, _ := nav.PlayerGeometry()
-			if _, supported := geometry.Support(m.PosX, m.PosY, m.PosZ, .05); !supported {
-				t.Fatalf("floating actor %d on %d at %v", m.MobID, mapID, m.point())
 			}
 		}
 	}
@@ -201,9 +178,6 @@ func TestObeliskOriginalWorldBoot(t *testing.T) {
 				move, err := proto.DecodeMobMove(buildMobMove(m, 0)[2:])
 				if err != nil || !move.HeightKnown || move.Y != m.PosY {
 					t.Fatalf("Fantasma chest at %v: invalid position update %+v: %v", m.point(), move, err)
-				}
-				if math.Abs(float64(m.PosY)-6.490642) > .01 {
-					t.Fatalf("Fantasma chest off the arena floor: %v", m.point())
 				}
 			}
 		}

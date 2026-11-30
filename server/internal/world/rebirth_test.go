@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 )
@@ -15,11 +14,7 @@ func TestCrossMapRebirthPublishesDestinationBeforeRevival(t *testing.T) {
 	const source, destination = 60170, 60171
 	s, wire := gmWireSession(t, db.Character{ID: 990071, MapID: source, Level: 10, PosX: 4, PosY: 9, PosZ: 5}, true)
 	s.dead = true
-	terrain := &mapgeometry.Geometry{MapSize: 16, Heights: make([]uint16, 81)}
-	for i := range terrain.Heights {
-		terrain.Heights[i] = 10000
-	}
-	s.movement = playerMovement{geometry: terrain, mapID: destination}
+	s.movement = playerMovement{mapID: destination}
 	st := game.New()
 	st.Phase, st.MapID, st.SelfID = game.PhaseInWorld, source, s.char.ID
 	st.Self.X, st.Self.Y, st.Self.Z, st.Self.Dead = 4, 9, 5, true

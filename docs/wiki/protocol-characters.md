@@ -106,7 +106,7 @@ func buildCharacterListSlot(ch *db.Character, items []db.Item) []byte {
 
 <details><summary>DecodeCharacterSlot — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L159)
+[Source definition](../../internal/proto/world.go#L168)
 
 **Field operations in source order** — `r.U8()` → `r.U32()` → `r.U32()` → `r.U16()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U16()` → `r.U8()` → `r.U8()` → `r.Fixed(19)` → `r.Bool()` → `r.Bool()`.
 
@@ -197,7 +197,7 @@ Creates a character in an account slot and returns the creation result.
 
 Declarations: [packet.CreateCharacter](../../server/internal/packet/packet.go#L22), [proto.CreateCharacter](../../internal/proto/opcodes.go#L10).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L53)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L56)
 
 **S→C serializers:** [buildCreateCharacterResult (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L41)
 
@@ -255,7 +255,7 @@ type NewCharacter struct {
 
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L194)
+[Source definition](../../internal/proto/world.go#L203)
 
 **Field operations in source order** — `r.U8()`.
 
@@ -267,7 +267,7 @@ func DecodeU8(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(); return 
 
 <details><summary>handleCreateCharacter — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L702)
+[Source definition](../../server/internal/world/session.go#L707)
 
 ```go
 func (s *Session) handleCreateCharacter(p []byte) {
@@ -284,9 +284,9 @@ func (s *Session) handleCreateCharacter(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:53</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:56</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L53)
+[Source branch](../../server/internal/world/dispatch.go#L56)
 
 ```go
 case packet.CreateCharacter:
@@ -342,7 +342,7 @@ Declarations: [packet.DeleteCharacter](../../server/internal/packet/packet.go#L2
 
 Source notes: Request charId:u32; response result:u8 (0=ok), charId:u32. Soft delete, restorable for 2 hours.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L55)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L58)
 
 **S→C serializers:** [buildCharResult (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L47)
 
@@ -371,7 +371,7 @@ func buildCharResult(op packet.Opcode, ok bool, characterID uint32) []byte {
 
 <details><summary>idPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L39)
+[Source definition](../../internal/proto/world.go#L48)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -387,7 +387,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeIDResult — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L187)
+[Source definition](../../internal/proto/world.go#L196)
 
 **Field operations in source order** — `r.U8()` → `r.U32()`.
 
@@ -410,7 +410,7 @@ type IDResult struct {
 
 <details><summary>DeleteCharacterPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L48)
+[Source definition](../../internal/proto/world.go#L57)
 
 ```go
 func DeleteCharacterPacket(id uint32) []byte { return idPacket(DeleteCharacter, id) }
@@ -420,9 +420,9 @@ func DeleteCharacterPacket(id uint32) []byte { return idPacket(DeleteCharacter, 
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:55</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:58</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L55)
+[Source branch](../../server/internal/world/dispatch.go#L58)
 
 ```go
 case packet.DeleteCharacter:
@@ -490,7 +490,7 @@ Selects an account character, then starts the world-entry sequence on success.
 
 Declarations: [packet.SelectCharacter](../../server/internal/packet/packet.go#L26), [proto.SelectCharacter](../../internal/proto/opcodes.go#L12).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L71)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L74)
 
 **S→C serializers:** [buildCharResult (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L47)
 
@@ -519,7 +519,7 @@ func buildCharResult(op packet.Opcode, ok bool, characterID uint32) []byte {
 
 <details><summary>idPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L39)
+[Source definition](../../internal/proto/world.go#L48)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -535,7 +535,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeIDResult — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L187)
+[Source definition](../../internal/proto/world.go#L196)
 
 **Field operations in source order** — `r.U8()` → `r.U32()`.
 
@@ -558,9 +558,9 @@ type IDResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:71</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:74</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L71)
+[Source branch](../../server/internal/world/dispatch.go#L74)
 
 ```go
 case packet.SelectCharacter:
@@ -713,7 +713,7 @@ func buildCharacterDetails(ch *db.Character, s *CharacterStats) []byte {
 
 <details><summary>DecodeDetails — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L210)
+[Source definition](../../internal/proto/world.go#L219)
 
 **Field operations in source order** — `r.U16()` → `r.U16()` → `r.U32()` → `r.U32()` → `r.U32()` → `r.U16()` → `r.U32()` → `r.U32()` → `r.U32()` → `r.U32()` → `r.F32()` → `r.F32()` → `r.F32()` → `r.U32()` → `r.U32()` → `r.U32()` → `r.U32()` → `r.Fixed(25)`.
 
@@ -790,7 +790,7 @@ Declarations: [packet.CharacterItems](../../server/internal/packet/packet.go#L32
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildInventoryPackets (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L17), [buildZeroCount (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L74)
+**S→C serializers:** [buildInventoryPackets (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L17), [buildZeroCount (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L82)
 
 **Client receive paths:** [questMapInventoryChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L48), [Apply (internal/game/state.go)](../../internal/game/state.go#L1005), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L22)
 
@@ -835,7 +835,7 @@ func buildInventoryPackets(items []db.Item) [][]byte {
 
 <details><summary>buildZeroCount — server/internal/world/protocol.go</summary>
 
-[Source definition](../../server/internal/world/protocol.go#L74)
+[Source definition](../../server/internal/world/protocol.go#L82)
 
 **Field operations in source order** — `w.U8(0)`.
 
@@ -942,7 +942,7 @@ Leaves the current character session and returns the client to character selecti
 
 Declarations: [packet.Logout](../../server/internal/packet/packet.go#L33), [proto.Logout](../../internal/proto/opcodes.go#L17).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L302)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L305)
 
 **S→C serializers:** [buildLeaveWorldAck (server/internal/world/character.go)](../../server/internal/world/character.go#L543)
 
@@ -970,7 +970,7 @@ func buildLeaveWorldAck(characterID uint32) []byte {
 
 <details><summary>LogoutPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L59)
+[Source definition](../../internal/proto/world.go#L68)
 
 ```go
 func LogoutPacket() []byte    { return NewWriter(Logout).Bytes() }
@@ -980,13 +980,13 @@ func LogoutPacket() []byte    { return NewWriter(Logout).Bytes() }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:302</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:305</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L302)
+[Source branch](../../server/internal/world/dispatch.go#L305)
 
 ```go
 case packet.Logout:
-		s.handleLogout()
+		s.requestLogout()
 ```
 
 </details>
@@ -1035,8 +1035,12 @@ if op == proto.Logout {
 ```go
 if ev.Op == proto.Logout && a.state.Phase == game.PhaseCharSelect {
 		a.playerFeedback = a.playerFeedback[:0]
-		if a.menuPending && a.menuIntent == ui.MenuExit {
+		if a.menuPending && a.menuIntent == ui.MenuExit || a.relog.active && a.relog.intent == ui.MenuExit {
 			a.Quit = true
+		}
+		a.relog, a.rename.seen = relogState{}, 0
+		if a.relogMessage != nil {
+			a.relogMessage.Visible = false
 		}
 		a.menuOpen, a.menuPending = false, false
 		a.loading = mapLoading{}
@@ -1173,11 +1177,11 @@ Sends the account faction during character selection. The request body contains 
 
 Declarations: [packet.AccountFaction](../../server/internal/packet/packet.go#L35), [proto.AccountFaction](../../internal/proto/opcodes.go#L19).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L40)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L43)
 
 **S→C serializers:** [buildAccountFaction (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L24)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1110), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L148)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1110), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L152)
 
 ### Wire layouts and validation
 
@@ -1218,7 +1222,7 @@ func FactionPacket(faction uint8) []byte {
 
 <details><summary>DecodeFaction — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L135)
+[Source definition](../../internal/proto/world.go#L144)
 
 **Field operations in source order** — `r.U8()` → `r.U8()`.
 
@@ -1239,9 +1243,9 @@ type Faction struct{ Faction uint8 }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:40</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:43</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L40)
+[Source branch](../../server/internal/world/dispatch.go#L43)
 
 ```go
 case packet.AccountFaction:
@@ -1282,9 +1286,9 @@ case proto.AccountFaction:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:148</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:152</summary>
 
-[Source branch](../../internal/app/world_packets.go#L148)
+[Source branch](../../internal/app/world_packets.go#L152)
 
 ```go
 if ev.Op == proto.AccountFaction && a.factionUI != nil {
@@ -1419,11 +1423,11 @@ Loads the saved skill bar and accepts updates to its bindings.
 
 Declarations: [packet.CharacterSkillBar](../../server/internal/packet/packet.go#L37), [proto.CharacterSkillBar](../../internal/proto/opcodes.go#L21).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L229)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L232)
 
 **S→C serializers:** [buildCharacterSkillBar (server/internal/world/skills.go)](../../server/internal/world/skills.go#L65)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L777), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L226)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L777), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L231)
 
 ### Wire layouts and validation
 
@@ -1550,9 +1554,9 @@ func (s *Session) handleSkillBar(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:229</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:232</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L229)
+[Source branch](../../server/internal/world/dispatch.go#L232)
 
 ```go
 case packet.CharacterSkillBar:
@@ -1578,9 +1582,9 @@ case proto.CharacterSkillBar:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:226</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:231</summary>
 
-[Source branch](../../internal/app/world_packets.go#L226)
+[Source branch](../../internal/app/world_packets.go#L231)
 
 ```go
 if proto.Op(p) == proto.CharacterSkillBar && a.screen == screenWorld {
@@ -1600,9 +1604,9 @@ Declarations: [packet.RenameCharacter](../../server/internal/packet/packet.go#L3
 
 Source notes: Request charId:u32, newName; response result:u8 with 1 = ok, 0 = fail.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L69)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L72)
 
-**S→C serializers:** [buildRenameResult (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L55)
+**S→C serializers:** [buildRenameResult (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L63)
 
 **Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1612,15 +1616,32 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildRenameResult — server/internal/world/protocol.go</summary>
 
-[Source definition](../../server/internal/world/protocol.go#L55)
+[Source definition](../../server/internal/world/protocol.go#L63)
 
-**Field operations in source order** — `w.Bool(ok)`.
+**Field operations in source order** — `w.U8(result)`.
 
 ```go
-func buildRenameResult(ok bool) []byte {
+func buildRenameResult(result uint8) []byte {
 	w := packet.New(packet.RenameCharacter)
-	w.Bool(ok)
+	w.U8(result)
 	return w.MustFinish()
+}
+```
+
+</details>
+
+<details><summary>RenameCharacterPacket — internal/proto/world.go</summary>
+
+[Source definition](../../internal/proto/world.go#L41)
+
+**Field operations in source order** — `w.U32(id)` → `w.Fixed(name, 21, true)`.
+
+```go
+func RenameCharacterPacket(id uint32, name string) []byte {
+	w := NewWriter(RenameCharacter)
+	w.U32(id)
+	w.Fixed(name, 21, true)
+	return w.Bytes()
 }
 ```
 
@@ -1628,7 +1649,7 @@ func buildRenameResult(ok bool) []byte {
 
 <details><summary>handleRename — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L757)
+[Source definition](../../server/internal/world/session.go#L762)
 
 **Field operations in source order** — `packet.U32(p[2:])`.
 
@@ -1639,19 +1660,29 @@ func (s *Session) handleRename(p []byte) {
 	}
 	id, _ := packet.U32(p[2:])
 	name := packet.FixedText(p[6:])
-	ok := false
-	if strings.TrimSpace(name) != "" {
-		if taken, err := db.NameTaken(name); err == nil && !taken {
-			for _, c := range s.characters {
-				if c.ID == id && c.RenamePending {
-					ok, err = db.RenameCharacter(s.accountID, id, c.Name, name)
-					s.logErr("rename character", err)
-				}
-			}
+	result := uint8(renameRejected)
+	for i := range s.characters {
+		c := &s.characters[i]
+		if c.ID != id || !c.RenamePending || !validRename(name) {
+			continue
+		}
+		taken, err := db.NameTaken(name)
+		s.logErr("rename name check", err)
+		if err != nil {
+			break
+		}
+		if taken {
+			result = renameNameUsed
+			break
+		}
+		ok, err := db.RenameCharacter(s.accountID, id, c.Name, name)
+		s.logErr("rename character", err)
+		if ok {
+			c.Name, c.RenamePending, result = name, false, renameOK
 		}
 	}
-	s.log.Printf("GX Server World rename character id=%d name=%q ok=%t", id, name, ok)
-	s.send(buildRenameResult(ok), "0x010E rename character")
+	s.log.Printf("GX Server World rename character id=%d name=%q result=%d", id, name, result)
+	s.send(buildRenameResult(result), "0x010E rename character")
 }
 ```
 
@@ -1659,9 +1690,9 @@ func (s *Session) handleRename(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:69</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:72</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L69)
+[Source branch](../../server/internal/world/dispatch.go#L72)
 
 ```go
 case packet.RenameCharacter:
@@ -1680,7 +1711,7 @@ Declarations: [packet.RestoreCharacter](../../server/internal/packet/packet.go#L
 
 Source notes: Same shape as DeleteCharacter.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L62)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L65)
 
 **S→C serializers:** [buildCharResult (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L47)
 
@@ -1709,7 +1740,7 @@ func buildCharResult(op packet.Opcode, ok bool, characterID uint32) []byte {
 
 <details><summary>idPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L39)
+[Source definition](../../internal/proto/world.go#L48)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -1725,7 +1756,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeIDResult — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L187)
+[Source definition](../../internal/proto/world.go#L196)
 
 **Field operations in source order** — `r.U8()` → `r.U32()`.
 
@@ -1748,7 +1779,7 @@ type IDResult struct {
 
 <details><summary>RestoreCharacterPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L51)
+[Source definition](../../internal/proto/world.go#L60)
 
 ```go
 func RestoreCharacterPacket(id uint32) []byte { return idPacket(RestoreCharacter, id) }
@@ -1758,9 +1789,9 @@ func RestoreCharacterPacket(id uint32) []byte { return idPacket(RestoreCharacter
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:62</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:65</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L62)
+[Source branch](../../server/internal/world/dispatch.go#L65)
 
 ```go
 case packet.RestoreCharacter:

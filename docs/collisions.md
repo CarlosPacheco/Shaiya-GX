@@ -2,7 +2,9 @@
 
 The local development client predicts movement against the original EP5 world
 collision geometry. `/cview` lets a GM inspect the same surfaces in game.
-GX Server now enforces player movement against the same original geometry and owns mob height/navigation. Client coordinates are prediction inputs, never proof of a valid path.
+GX Server holds no map geometry: the client owns player collision, and World
+checks reported positions against general limits only (see
+[locomotion authority](mob-navigation.md#player-locomotion)).
 
 ## Recovered construction rules
 
@@ -162,25 +164,6 @@ position persistence. Published gx-v0.1.9 includes native Linux and Windows buil
 checks. The full collision/gameplay probes described here ran on Linux; native
 Windows packaging and startup do not establish complete gameplay parity.
 
-The server uses versioned resources generated from the same authored sources,
-checks their hashes, limits horizontal travel using server time, and integrates
-vertical motion itself. Walkable slope and step rules prevent horizontal wall
-sliding from granting height. Missing player physics blocks map entry with a
-diagnostic instead of silently enabling unchecked movement. Personal database
-and client asset files are not changed by generation or isolated tests.
-
-See [authoritative ground navigation](mob-navigation.md) for player/mob
-ownership, protocol, regeneration commands for current and future maps, and
-remaining content limitations.
-
-
-### Existing generated geometry
-
-Corrected bakes record `animation_rules: 1` in their manifest. Geometry format
-and collision-construction revision remain compatible; old generated files can
-still contain the former VANI boxes and MANI solids. Rebuild affected maps with
-`gx_mapbuild` before using those resources with the corrected client. The local
-68-map audit found 26 affected maps; both navigation and player physics were
-regenerated and checked, including all four map15 rollers. The older pinned
-geometry download predates this correction; building from loose assets applies
-the current rules. Generated assets remain outside source history.
+World limits horizontal travel using server time and bounds vertical rise
+without geometry; see [locomotion authority](mob-navigation.md) for the
+limits and the server rules evaluated on accepted positions.

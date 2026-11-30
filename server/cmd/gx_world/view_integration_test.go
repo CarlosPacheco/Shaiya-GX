@@ -55,7 +55,8 @@ func TestViewAgainstSQLite(t *testing.T) {
 	enter(&users[0])
 	enter(&users[1])
 	waitFor := func(c *client, want packet.Opcode, id uint32) bool {
-		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); {
+		// Logout completes after the 5 s seated countdown.
+		for end := time.Now().Add(9 * time.Second); time.Now().Before(end); {
 			p := c.read(time.Second)
 			if p != nil && op(p) == want {
 				if got, _ := packet.U32(p[2:]); got == id {

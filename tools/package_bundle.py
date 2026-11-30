@@ -13,11 +13,9 @@ import tempfile
 import zipfile
 
 from cash_path import existing_cash_path
-from fetch_server_geometry import read_manifests, validate as validate_geometry, validate_dungeon_mobs
 from font_pack import remove_readmes, validate
 from gx_ini import FILTER_TEMPLATE
 from item_sdata import RETIRED_STACK_CSV, reconcile_stack_limits
-from release_geometry import verify_sources, verify_tag
 
 ARCHIVES = ('gx-client-linux-amd64.tar.gz', 'gx-client-windows-amd64.tar.gz',
             'gx-server-linux-amd64.tar.gz', 'gx-server-windows-amd64.tar.gz')
@@ -69,7 +67,7 @@ def verify_cash_copies(client_data, server_data):
         raise ValueError('server ProductList database is missing')
 
 
-def prepare(archives, data, output, *, require_pin=False):
+def prepare(archives, data, output):
     if output.exists():
         raise ValueError('output already exists; choose a new folder')
     if data is not None and (not data.is_dir() or output.is_relative_to(data)):
@@ -135,13 +133,6 @@ def prepare(archives, data, output, *, require_pin=False):
             manifest.unlink()
             merge(source, server)
         server_data = server / 'data'
-        if require_pin or data is not None:
-            geometry = server_data / 'geometry'
-            catalog, manifests = validate_geometry(geometry) if require_pin else read_manifests(geometry)
-            client_data = client / 'data' if data is not None else None
-            verify_sources(catalog, manifests, server_data / 'maps', client_data)
-            if require_pin:
-                validate_dungeon_mobs(geometry / 'mob-dungeons')
         if data is not None:
             verify_cash_copies(client / 'data', server_data)
             changes = reconcile_stack_limits(client / 'data', server_data / 'rapture.sqlite')
@@ -167,13 +158,10 @@ def main():
     data_source.add_argument('--data', type=Path)
     data_source.add_argument('--without-data', action='store_true', help='Keep client game resources separate; include only packaged fonts')
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--tag', help='Require the public release tag and its pinned geometry')
     args = parser.parse_args()
     try:
-        if args.tag is not None:
-            verify_tag(args.tag)
         data = args.data.resolve() if args.data is not None else None
-        prepare(args.archives.resolve(), data, args.output.resolve(), require_pin=args.tag is not None)
+        prepare(args.archives.resolve(), data, args.output.resolve())
     except (ValueError, OSError) as error:
         parser.exit(1, f'{error}\n')
 

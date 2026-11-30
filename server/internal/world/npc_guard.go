@@ -4,7 +4,6 @@ import (
 	"math"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
 
@@ -78,13 +77,13 @@ func tickNpcs(now time.Time, players []PlayerCombatSnapshot, limit int) npcTick 
 	return out
 }
 
-func (n *MapNpc) point() mapnav.Point {
-	return mapnav.Point{n.PosX, n.PosY, n.PosZ}
+func (n *MapNpc) point() navPoint {
+	return navPoint{n.PosX, n.PosY, n.PosZ}
 }
 
-func (n *MapNpc) findGuardTarget(now time.Time, s *mapShard, players []PlayerCombatSnapshot, country uint8, home NpcPatrolPoint, locked guardTarget) (guardTarget, mapnav.Point, *MapMob) {
+func (n *MapNpc) findGuardTarget(now time.Time, s *mapShard, players []PlayerCombatSnapshot, country uint8, home NpcPatrolPoint, locked guardTarget) (guardTarget, navPoint, *MapMob) {
 	var target guardTarget
-	var point mapnav.Point
+	var point navPoint
 	var mob *MapMob
 	best := float32(guardSight)
 	if locked.id != 0 {
@@ -99,7 +98,7 @@ func (n *MapNpc) findGuardTarget(now time.Time, s *mapShard, players []PlayerCom
 		if d > best || d == best && target.id != 0 && candidate.id >= target.id {
 			return false
 		}
-		target, point, best = candidate, mapnav.Point{x, y, z}, d
+		target, point, best = candidate, navPoint{x, y, z}, d
 		return true
 	}
 	for _, p := range players {
@@ -139,7 +138,7 @@ func (n *MapNpc) updateGuard(now time.Time, mapID uint16, s *mapShard, players [
 		return true
 	}
 	home := n.patrol[n.patrolIndex]
-	point := mapnav.Point{home.X, home.Y, home.Z}
+	point := navPoint{home.X, home.Y, home.Z}
 	if !n.guardReturning {
 		target, goal, mob := n.findGuardTarget(now, s, players, def.Country, home, n.guardTarget)
 		if target.id != 0 {
@@ -163,24 +162,19 @@ func (n *MapNpc) updateGuard(now time.Time, mapID uint16, s *mapShard, players [
 		n.guardReturning = false
 		return false
 	}
-	nav, err := loadMobNavigation(mapID)
-	if err != nil || !n.guardMove(now, mapID, nav, def, point, 0, out) {
+	if !n.guardMove(now, mapID, def, point, 0, out) {
 		n.guardReturning = false
 		n.guardReady = now.Add(3 * time.Second)
 	}
 	return true
 }
 
-func (n *MapNpc) guardChase(now time.Time, mapID uint16, s *mapShard, def *npcDef, home NpcPatrolPoint, target guardTarget, goal mapnav.Point, mob *MapMob, out *npcTick) bool {
+func (n *MapNpc) guardChase(now time.Time, mapID uint16, s *mapShard, def *npcDef, home NpcPatrolPoint, target guardTarget, goal navPoint, mob *MapMob, out *npcTick) bool {
 	if DistanceXZ(n.PosX, n.PosZ, home.X, home.Z) > guardLeash {
 		return false
 	}
-	nav, err := loadMobNavigation(mapID)
-	if err != nil {
-		return false
-	}
 	reach := float32(guardContact)
-	if mapnav.Distance(n.point(), goal) <= reach && guardSees(mapID, nav, n.point(), goal) {
+	if navDistance(n.point(), goal) <= reach && guardSees(mapID, n.point(), goal) {
 		hit := npcGuardStrike{mapID: mapID, guardID: n.ID, target: target, x: n.PosX, y: n.PosY, z: n.PosZ}
 		n.guardTarget, n.guardReturning = guardTarget{}, true
 		n.guardReady = now.Add(time.Second)
@@ -194,20 +188,20 @@ func (n *MapNpc) guardChase(now time.Time, mapID uint16, s *mapShard, def *npcDe
 		out.strikes = append(out.strikes, hit)
 		return true
 	}
-	return n.guardMove(now, mapID, nav, def, goal, reach, out)
+	return n.guardMove(now, mapID, def, goal, reach, out)
 }
 
-func (n *MapNpc) guardMove(now time.Time, mapID uint16, nav *mapnav.Map, def *npcDef, goal mapnav.Point, reach float32, out *npcTick) bool {
+func (n *MapNpc) guardMove(now time.Time, mapID uint16, def *npcDef, goal navPoint, reach float32, out *npcTick) bool {
 	pos := n.point()
-	dist := mapnav.Distance(pos, goal)
+	dist := navDistance(pos, goal)
 	step := float32(def.MoveDistance)
 	if step <= 0 {
 		step = 16 // Stationary guards retain a pursuit gait.
 	}
 	length := min(step, max(dist-reach*.75, .05))
 	var travelled float32
-	var next mapnav.Point
-	if g, ok := gridFor(mapID); ok && svmapNavigationEnabled {
+	var next navPoint
+	if g, ok := gridFor(mapID); ok {
 		if dist <= .01 {
 			return false
 		}
@@ -217,16 +211,7 @@ func (n *MapNpc) guardMove(now time.Time, mapID uint16, nav *mapnav.Map, def *np
 			return false
 		}
 		travelled = DistanceXZ(pos[0], pos[2], next[0], next[2])
-		next[1] = svmapGuardGround(nav, next, pos[1])
-	} else if nav != nil {
-		path, ok := nav.Path(pos, goal)
-		if !ok {
-			return false
-		}
-		next, travelled, _, ok = nav.Step(pos, path, length, func(x, z float32) bool { return IsMapWalkable(mapID, x, z) })
-		if !ok {
-			return false
-		}
+		next[1] = pos[1]
 	} else {
 		if dist <= .01 {
 			return false
@@ -290,7 +275,7 @@ func dispatchNpcStrike(hit npcGuardStrike, log logPrinter) {
 func (s *Session) applyGuardStrike(hit npcGuardStrike) bool {
 	ch := s.char
 	if ch == nil || s.dead || ch.MapID != hit.mapID ||
-		mapnav.Distance(mapnav.Point{ch.PosX, ch.PosY, ch.PosZ}, mapnav.Point{hit.x, hit.y, hit.z}) > guardContact {
+		navDistance(navPoint{ch.PosX, ch.PosY, ch.PosZ}, navPoint{hit.x, hit.y, hit.z}) > guardContact {
 		return false
 	}
 	damage := s.stats().CurrentHP
@@ -322,24 +307,10 @@ func (s *Session) applyGuardStrike(hit npcGuardStrike) bool {
 }
 
 // guardSees is CMap::EnableLine 0042ade0 under svmap navigation.
-func guardSees(mapID uint16, nav *mapnav.Map, a, b mapnav.Point) bool {
-	if g, ok := gridFor(mapID); ok && svmapNavigationEnabled {
+// guardSees follows the .svmap line of sight.
+func guardSees(mapID uint16, a, b navPoint) bool {
+	if g, ok := gridFor(mapID); ok {
 		return g.enableLine(tileOf(a[0], a[2]), tileOf(b[0], b[2]), nil)
 	}
-	return nav == nil || nav.Visible(a, b)
-}
-
-func svmapGuardGround(nav *mapnav.Map, p mapnav.Point, previous float32) float32 {
-	if nav == nil {
-		return previous
-	}
-	if t := nav.Terrain(); t != nil {
-		return t.Height(p[0], p[2])
-	}
-	if g, ok := nav.PlayerGeometry(); ok {
-		if y, found := g.Support(p[0], previous, p[2], 3); found {
-			return y
-		}
-	}
-	return previous
+	return true
 }

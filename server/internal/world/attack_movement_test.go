@@ -26,7 +26,7 @@ func TestAttackStopBlocksMovementButNotJumpGravity(t *testing.T) {
 		t.Fatal("attack stop prevented stationary jump")
 	}
 	oldY := s.char.PosY
-	_, _ = s.validatePlayerMovement(x+1, oldY, z, 4|proto.MotionFlag80, 0, now.Add(450*time.Millisecond))
+	_, _ = s.validatePlayerMovement(x+1, oldY+.5, z, 4|proto.MotionFlag80, 0, now.Add(450*time.Millisecond))
 	if s.char.PosX != x || s.char.PosY <= oldY {
 		t.Fatal("attack stop froze vertical motion or allowed XZ")
 	}
@@ -46,7 +46,7 @@ func TestAttackStopBlocksMovementButNotJumpGravity(t *testing.T) {
 	if !s.attackMovementAllowed() {
 		t.Fatal("local patch: a stationary airborne sample must not block the attack")
 	}
-	s.advancePlayerVertical(now.Add(1600 * time.Millisecond))
+	_, _ = s.validatePlayerMovement(s.char.PosX, .05, s.char.PosZ, 0, 0, now.Add(1600*time.Millisecond))
 	if !s.attackMovementAllowed() {
 		t.Fatal("landing did not allow a new attack")
 	}
@@ -60,7 +60,7 @@ func TestAirborneAttackStopsJumpDrift(t *testing.T) {
 		t.Fatal("jump refused")
 	}
 	now = now.Add(100 * time.Millisecond)
-	s.advancePlayerVertical(now)
+	s.validatePlayerMovement(s.char.PosX, s.char.PosY+.6, s.char.PosZ, 4|proto.MotionFlag80, 0, now)
 	if !s.attackMovementAllowed() {
 		t.Fatal("airborne attack refused")
 	}
@@ -69,7 +69,7 @@ func TestAirborneAttackStopsJumpDrift(t *testing.T) {
 		t.Fatalf("airborne attack did not commit the 800 ms stop: %v", s.attackMoveUntil)
 	}
 	x, z, y := s.char.PosX, s.char.PosZ, s.movement.pos[1]
-	ok, why := s.validatePlayerMovement(x+.3, s.char.PosY, z, 4|proto.MotionFlag80, 0, now.Add(20*time.Millisecond))
+	ok, why := s.validatePlayerMovement(x+.3, s.char.PosY+.3, z, 4|proto.MotionFlag80, 0, now.Add(20*time.Millisecond))
 	if !ok || why != "movement paused by attack" {
 		t.Fatalf("the airborne stop did not reject movement: ok=%v why=%q", ok, why)
 	}

@@ -115,16 +115,7 @@ func (s *Session) tickMovementRune(now time.Time) {
 	}
 	ch := target.Snapshot()
 	pos := [3]float32{ch.PosX, ch.PosY, ch.PosZ}
-	g, err := s.playerGeometry(ch.MapID)
-	if err != nil {
-		s.summonResult("You cannot move to that location.")
-		return
-	}
-	dest, ok := g.Spawn(pos)
-	if !ok {
-		s.summonResult("The destination is not at a safe location.")
-		return
-	}
+	dest := pos
 	s.cancelMove()
 	s.cast, s.autoAttack = nil, false
 	s.applyTeleport(ch.MapID, dest[0], dest[1], dest[2], "movement rune")

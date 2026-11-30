@@ -6,10 +6,7 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/attackspeed"
-	"github.com/Spelunkern/Shaiya-GX/internal/collision"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
-	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -18,13 +15,8 @@ func spellCastRangeFixture(t *testing.T) (*Session, *db.SkillDef, *mapShard) {
 	t.Helper()
 	s, _ := forgeRuleSession(t)
 	s.char.MapID, s.char.PosX, s.char.PosY, s.char.PosZ = 60044, 0, 0, 0
-	g := &mapgeometry.Geometry{}
-	g.Reindex()
-	for _, tri := range collision.BlockerBox(collision.Vec{-100, -2, -100}, collision.Vec{100, 0, 100}, 0) {
-		g.Add(tri)
-	}
-	s.movement.geometry = g
-	s.movement.mapID = s.char.MapID
+	s.movement = playerMovement{}
+	_ = s.initPlayerMovement(time.Now())
 	d := &db.SkillDef{SkillID: 64001, SkillLevel: 1, TypeEffect: typeEffectAttack, TypeDetail: detailAttack, TargetType: 3, AttackRange: 10, ReadyTime: 4, ResetTimeSeconds: 5, SuccessType: 1, SuccessValue: 100, DamageHP: 10}
 	defs := db.MustDefs()
 	defs.Skills = map[db.SkillKey]*db.SkillDef{{SkillID: d.SkillID, Level: 1}: d}
@@ -73,34 +65,6 @@ func TestPreparedSpellValidatesLaunchWithoutReleaseDistanceLimit(t *testing.T) {
 		t.Fatal("prepared release was not honored")
 	}
 }
-func TestSpellReleaseAndAreaRejectWallsAndDifferentFloors(t *testing.T) {
-	s, d, sh := spellCastRangeFixture(t)
-	s.handleUseSkill(packet.SkillUse, proto.UseSkillPacket(1, 64001, false))
-	if s.cast == nil {
-		t.Fatal("valid cast failed")
-	}
-	for _, tri := range collision.BlockerBox(collision.Vec{4, -1, -2}, collision.Vec{5, 3, 2}, 0) {
-		s.movement.geometry.Add(tri)
-	}
-	s.cast.readyAt = time.Now().Add(-time.Second)
-	s.processPendingCast()
-	if len(s.skillCooldowns) != 0 {
-		t.Fatal("cast passed through new obstruction")
-	}
-	sh.mu.Lock()
-	mob := sh.entities.Mobs[0]
-	sh.mu.Unlock()
-	if s.mobSkillReach(&mob, d, false) {
-		t.Fatal("obstructed start accepted")
-	}
-	if s.skillAreaContains(skillrange.Position{}, skillrange.Position{10, 0, 0}, 20) {
-		t.Fatal("area passed through wall")
-	}
-	if s.skillAreaContains(skillrange.Position{}, skillrange.Position{0, 21, 0}, 20) {
-		t.Fatal("area radius ignored height")
-	}
-}
-
 func TestUserSpellReachUsesCurrentCasterAndTarget(t *testing.T) {
 	s, d, _ := spellCastRangeFixture(t)
 	p := &ConnectedPlayer{character: db.Character{PosX: 14}}

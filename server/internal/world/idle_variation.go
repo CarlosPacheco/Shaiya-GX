@@ -13,11 +13,11 @@ const idleVariationInterval = 10 * time.Second
 
 func (s *Session) tickIdleVariation(now time.Time) {
 	m := &s.movement
-	if s.player == nil || m.geometry == nil || s.dead || s.mounted || s.autoAttack ||
+	if s.player == nil || !m.ready || m.falling || s.dead || s.mounted || s.autoAttack ||
 		s.cast != nil || s.dash != nil || now.Before(s.attackMoveUntil) ||
 		m.motion != 0 || m.jumping || m.ladder.Active || s.player.IsSitting() ||
 		s.player.vehicleState().State != proto.VehicleOff || s.cannotAct() ||
-		m.pos[1] <= -1.5 && m.geometry.DeepWater(m.pos) || !m.geometry.Supported(m.pos) {
+		m.pos[1] <= waterSurfaceSwim {
 		m.idleSince = time.Time{}
 		return
 	}

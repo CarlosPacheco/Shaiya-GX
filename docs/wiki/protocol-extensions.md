@@ -232,7 +232,7 @@ Declarations: [packet.GXForgeQuote](../../server/internal/packet/packet.go#L341)
 
 Source notes: GXForgeQuote is a read-only preview; execution still validates live inventory.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L296)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L299)
 
 **S→C serializers:** [handleForgeQuote (server/internal/world/forge_quote.go)](../../server/internal/world/forge_quote.go#L105)
 
@@ -361,9 +361,9 @@ type ForgeQuote struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:296</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:299</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L296)
+[Source branch](../../server/internal/world/dispatch.go#L299)
 
 ```go
 case packet.GXForgeQuote:
@@ -467,11 +467,11 @@ case proto.GXQuestNPCs:
 
 Introduces a monster through GX's extended spawn format.
 
-Declarations: [proto.GXMobEnter](../../internal/proto/world.go#L257).
+Declarations: [proto.GXMobEnter](../../internal/proto/world.go#L266).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1404)
+**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1397)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L126), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
 
@@ -481,7 +481,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobEnter — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1404)
+[Source definition](../../server/internal/world/entities.go#L1397)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.Bool(isNew)` → `w.U16(m.MobID)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U8(m.def.Country)` → `w.Bool(heightKnown)`.
 
@@ -513,7 +513,7 @@ func buildMobEnter(m *MapMob, isNew bool) []byte {
 
 <details><summary>DecodeMobEnter — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L272)
+[Source definition](../../internal/proto/world.go#L281)
 
 **Field operations in source order** — `r.U32()` → `r.Bool()` → `r.U16()` → `r.F32()` → `binary.LittleEndian.Uint16(p[:2])` → `r.F32()` → `r.F32()` → `r.U8()` → `r.U8()`.
 
@@ -650,11 +650,11 @@ case proto.MobEnter, proto.GXMobEnter:
 
 Updates monster movement through GX's extended format.
 
-Declarations: [proto.GXMobMove](../../internal/proto/world.go#L258).
+Declarations: [proto.GXMobMove](../../internal/proto/world.go#L267).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1426)
+**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1419)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L132), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
 
@@ -664,7 +664,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobMove — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1426)
+[Source definition](../../server/internal/world/entities.go#L1419)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.U8(motion)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U32(uint32(m.moveDuration / time.Millisecond))`.
 
@@ -694,7 +694,7 @@ func buildMobMove(m *MapMob, motion uint8) []byte {
 
 <details><summary>DecodeMobMove — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L304)
+[Source definition](../../internal/proto/world.go#L313)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.F32()` → `binary.LittleEndian.Uint16(p[:2])` → `r.F32()` → `r.F32()` → `r.U32()`.
 
@@ -810,11 +810,11 @@ case proto.MobMove, proto.GXMobMove, proto.MobSpeed, proto.TargetMobGetState:
 
 Synchronizes the GX physics clock used for prediction.
 
-Declarations: [proto.GXPhysicsClock](../../internal/proto/world.go#L255).
+Declarations: [proto.GXPhysicsClock](../../internal/proto/world.go#L264).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [sendPhysicsClock (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L516)
+**S→C serializers:** [sendPhysicsClock (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L336)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1261), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L244)
 
@@ -824,7 +824,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>sendPhysicsClock — server/internal/world/player_movement.go</summary>
 
-[Source definition](../../server/internal/world/player_movement.go#L516)
+[Source definition](../../server/internal/world/player_movement.go#L336)
 
 **Field operations in source order** — `w.U16(realMap(s.char.MapID))` → `w.U64(math.Float64bits(mapgeometry.PhysicsSeconds()))`.
 
@@ -889,7 +889,7 @@ Declarations: [proto.GXPlayerCorrection](../../internal/proto/player_physics.go#
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [correctMovement (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L288)
+**S→C serializers:** [correctMovement (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L142)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1251), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L270)
 
@@ -899,9 +899,9 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>correctMovement — server/internal/world/player_movement.go</summary>
 
-[Source definition](../../server/internal/world/player_movement.go#L288)
+[Source definition](../../server/internal/world/player_movement.go#L142)
 
-**Field operations in source order** — `w.U32(s.char.ID)` → `w.F32(s.char.PosX)` → `w.F32(s.char.PosY)` → `w.F32(s.char.PosZ)` → `w.U8(m.motion)` → `w.U16(m.direction)` → `w.Bool(m.jumping)` → `w.F32(m.jumpFall)` → `w.F32(m.fall)` → `w.F32(m.slope.Frames)`.
+**Field operations in source order** — `w.U32(s.char.ID)` → `w.F32(s.char.PosX)` → `w.F32(s.char.PosY)` → `w.F32(s.char.PosZ)` → `w.U8(m.motion)` → `w.U16(m.direction)` → `w.Bool(m.jumping)` → `w.F32(-2.98)` → `w.F32(-2.98)` → `w.F32(0)`.
 
 ```go
 func (s *Session) correctMovement(reason string) {
@@ -917,9 +917,9 @@ func (s *Session) correctMovement(reason string) {
 	w.U8(m.motion)
 	w.U16(m.direction)
 	w.Bool(m.jumping)
-	w.F32(m.jumpFall)
-	w.F32(m.fall)
-	w.F32(m.slope.Frames)
+	w.F32(-2.98)
+	w.F32(-2.98)
+	w.F32(0)
 	s.send(w.MustFinish(), "movement correction: "+reason)
 }
 ```
@@ -1061,7 +1061,7 @@ Declarations: [proto.GXGMMapTeleport](../../internal/proto/gm_map.go#L10).
 
 Source notes: GXGMMapTeleport requests an exact map-image coordinate. The server owns Y.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L294)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L297)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1114,9 +1114,9 @@ func DecodeGMMapTeleport(p []byte) (mapID uint16, u, v float32, err error) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:294</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:297</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L294)
+[Source branch](../../server/internal/world/dispatch.go#L297)
 
 ```go
 case 0x7F09:
@@ -1504,9 +1504,9 @@ Declarations: [proto.GXLadder](../../internal/proto/ladder.go#L7).
 
 Source notes: GXLadder is additive. Requests contain guide index + mode; notifications also identify the actor. Native movement positions and flags retain their layouts.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L36)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39)
 
-**S→C serializers:** [buildLadderState (server/internal/world/ladders.go)](../../server/internal/world/ladders.go#L11)
+**S→C serializers:** [buildLadderState (server/internal/world/ladders.go)](../../server/internal/world/ladders.go#L21)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L894), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L258)
 
@@ -1516,7 +1516,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLadderState — server/internal/world/ladders.go</summary>
 
-[Source definition](../../server/internal/world/ladders.go#L11)
+[Source definition](../../server/internal/world/ladders.go#L21)
 
 **Field operations in source order** — `w.U32(id)` → `w.U16(index)` → `w.U8(mode)`.
 
@@ -1583,7 +1583,7 @@ type LadderState struct {
 
 <details><summary>handleLadder — server/internal/world/ladders.go</summary>
 
-[Source definition](../../server/internal/world/ladders.go#L36)
+[Source definition](../../server/internal/world/ladders.go#L62)
 
 ```go
 func (s *Session) handleLadder(p []byte) {
@@ -1599,54 +1599,32 @@ func (s *Session) handleLadder(p []byte) {
 	if err := s.initPlayerMovement(now); err != nil {
 		return
 	}
-	if s.advancePlayerVertical(now) {
-		return
-	}
-	s.commitMovement()
 	m := &s.movement
 	if mode == mapgeometry.LadderDetach {
 		m.ladder.Active = false
 		m.motion = 0
-		m.ladderRetryAt = now.Add(350 * time.Millisecond)
+		m.fallPeak = m.pos[1]
 		s.notifyLadder()
 		return
 	}
-	if s.dead || s.mounted || s.player != nil && s.player.IsSitting() || s.movementSpeed() == 0 {
+	if s.dead || s.mounted || s.player != nil && s.player.IsSitting() || s.movementSpeed() == 0 ||
+		!s.nearLadder(index, m.pos[0], m.pos[1], m.pos[2]) {
 		m.ladder.Active = false
-		s.notifyLadder()
-		s.correctMovement("ladder unavailable")
-		return
-	}
-	if !m.ladder.Active && now.Before(m.ladderRetryAt) {
 		s.notifyLadder()
 		return
 	}
 	if !m.ladder.Active || m.ladder.Index != index {
-		angle := float64(m.direction) / 65536 * 2 * math.Pi
-		facing := mapgeometry.Position{float32(math.Sin(angle)), 0, float32(math.Cos(angle))}
-		state, pos, ok := m.geometry.AttachLadder(m.pos, facing, index, mode)
-		if !ok {
-			m.ladder.Active = false
-			s.notifyLadder()
-			s.correctMovement("not beside ladder")
-			return
-		}
-		m.ladder, m.pos = state, pos
-		normal := m.geometry.Ladders[index].Normal
+		ladders := mapgeometry.NativeLadders(realMap(s.char.MapID))
+		normal := ladders[index].Normal
 		m.direction = uint16(int(math.Atan2(-float64(normal[0]), -float64(normal[2])) * 65536 / (2 * math.Pi)))
-		m.jumping = false
-		m.fallTracking = false
-		m.fallReady = true
-		m.fall = -2.98
+		m.jumping, m.falling = false, false
 		s.cancelMove()
 		s.autoAttack = false
 	}
 	if now.Before(s.attackMoveUntil) {
 		mode = mapgeometry.LadderHold
 	}
-	m.ladder.Mode = mode
-	m.ladderAt = now
-	m.at = now
+	m.ladder = serverLadder{Active: true, Index: index, Mode: mode}
 	m.motion = 0
 	if mode == mapgeometry.LadderUp {
 		m.motion = 1
@@ -1654,7 +1632,6 @@ func (s *Session) handleLadder(p []byte) {
 	if mode == mapgeometry.LadderDown {
 		m.motion = 2
 	}
-	s.commitMovement()
 	s.notifyLadder()
 }
 ```
@@ -1663,9 +1640,9 @@ func (s *Session) handleLadder(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:36</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L36)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case packet.Opcode(proto.GXLadder):
@@ -1721,7 +1698,7 @@ Source notes: GXSkillFailure supplies a native SysMsg ID without inventing nativ
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [sendSkillMessage (server/internal/world/skill_range.go)](../../server/internal/world/skill_range.go#L50)
+**S→C serializers:** [sendSkillMessage (server/internal/world/skill_range.go)](../../server/internal/world/skill_range.go#L49)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L888), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L84), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L19), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L98), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L256)
 
@@ -1731,7 +1708,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>sendSkillMessage — server/internal/world/skill_range.go</summary>
 
-[Source definition](../../server/internal/world/skill_range.go#L50)
+[Source definition](../../server/internal/world/skill_range.go#L49)
 
 **Field operations in source order** — `w.U16(skillID)` → `w.U16(message)`.
 
@@ -1851,7 +1828,7 @@ Declarations: [proto.GXTargetEffectsQuery](../../internal/proto/target_effects.g
 
 Source notes: GX requests a selected target's native snapshot; no native request is claimed.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L32)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L35)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1906,9 +1883,9 @@ func (s *Session) handleTargetEffects(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:32</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:35</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L32)
+[Source branch](../../server/internal/world/dispatch.go#L35)
 
 ```go
 case packet.Opcode(proto.GXTargetEffectsQuery):
@@ -2115,7 +2092,7 @@ Source notes: GXSkillDash is a server-authored Stinger trajectory. Native skill 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildSkillDash (server/internal/world/skill_dash.go)](../../server/internal/world/skill_dash.go#L86)
+**S→C serializers:** [buildSkillDash (server/internal/world/skill_dash.go)](../../server/internal/world/skill_dash.go#L83)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1245), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L265)
 
@@ -2125,7 +2102,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildSkillDash — server/internal/world/skill_dash.go</summary>
 
-[Source definition](../../server/internal/world/skill_dash.go#L86)
+[Source definition](../../server/internal/world/skill_dash.go#L83)
 
 **Field operations in source order** — `w.Bytes(raw[2:])`.
 
@@ -2486,11 +2463,11 @@ Requests or reports a teleport stone operation.
 
 Declarations: [proto.GXTeleportStone](../../internal/proto/teleport_stone.go#L4).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L83)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L86)
 
 **S→C serializers:** [sendTeleportStone (server/internal/world/teleport_stone.go)](../../server/internal/world/teleport_stone.go#L51)
 
-**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L186)
+**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L190)
 
 ### Wire layouts and validation
 
@@ -2606,9 +2583,9 @@ func (s *Session) handleTeleportStone(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:83</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:86</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L83)
+[Source branch](../../server/internal/world/dispatch.go#L86)
 
 ```go
 case packet.Opcode(proto.GXTeleportStone):
@@ -2617,9 +2594,9 @@ case packet.Opcode(proto.GXTeleportStone):
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:186</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:190</summary>
 
-[Source branch](../../internal/app/world_packets.go#L186)
+[Source branch](../../internal/app/world_packets.go#L190)
 
 ```go
 if ev.Op == proto.GXTeleportStone {
@@ -2637,11 +2614,11 @@ Requests or reports a summon rune operation.
 
 Declarations: [proto.GXSummonRune](../../internal/proto/summon_rune.go#L4).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L81)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L84)
 
 **S→C serializers:** [summonResult (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L58), [publishSummonCast (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L65), [tickPartySummon (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L134)
 
-**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L189)
+**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L193)
 
 ### Wire layouts and validation
 
@@ -2901,16 +2878,7 @@ func (s *Session) handleSummonRune(p []byte) {
 		s.summonResult("This summon is no longer available.")
 		return
 	}
-	g, err := s.playerGeometry(ch.MapID)
-	if err != nil {
-		s.summonResult("This summon is no longer available.")
-		return
-	}
-	dest, valid := g.Spawn([3]float32{ch.PosX, ch.PosY, ch.PosZ})
-	if !valid {
-		s.summonResult("The summoner is not at a safe location.")
-		return
-	}
+	dest := [3]float32{ch.PosX, ch.PosY, ch.PosZ}
 	s.cancelMove()
 	s.cast, s.autoAttack = nil, false
 	s.applyTeleport(ch.MapID, dest[0], dest[1], dest[2], "party summon")
@@ -2921,9 +2889,9 @@ func (s *Session) handleSummonRune(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:81</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:84</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L81)
+[Source branch](../../server/internal/world/dispatch.go#L84)
 
 ```go
 case packet.Opcode(proto.GXSummonRune):
@@ -2932,9 +2900,9 @@ case packet.Opcode(proto.GXSummonRune):
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:189</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:193</summary>
 
-[Source branch](../../internal/app/world_packets.go#L189)
+[Source branch](../../internal/app/world_packets.go#L193)
 
 ```go
 if ev.Op == proto.GXSummonRune || ev.Op == proto.UserLeave {
@@ -2954,7 +2922,7 @@ Declarations: [packet.GXPartyInviteName](../../server/internal/packet/packet.go#
 
 Source notes: GXPartyInviteName is the global /party <name> invitation request. GXPartyInviteName is the GX /party <name> request: the party invitation of 0x0B09 without the proximity or same-map requirement. The target still receives the native 0x0B09 prompt.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L128)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L131)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3003,9 +2971,9 @@ func (s *Session) handlePartyInviteGlobal(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:128</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:131</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L128)
+[Source branch](../../server/internal/world/dispatch.go#L131)
 
 ```go
 case packet.GXPartyInviteName:
@@ -3815,7 +3783,7 @@ Source notes: GXItemCooldownReset clears the recipient’s item and mount cooldo
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [gmCure (server/internal/world/gm.go)](../../server/internal/world/gm.go#L666)
+**S→C serializers:** [gmCure (server/internal/world/gm.go)](../../server/internal/world/gm.go#L657)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L254), [confirmedItems (internal/app/item_cooldowns.go)](../../internal/app/item_cooldowns.go#L60)
 
@@ -3825,7 +3793,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>gmCure — server/internal/world/gm.go</summary>
 
-[Source definition](../../server/internal/world/gm.go#L666)
+[Source definition](../../server/internal/world/gm.go#L657)
 
 ```go
 func (s *Session) gmCure() error {
@@ -3891,7 +3859,7 @@ Carries GX Auction House requests and server responses distinguished by subcomma
 
 Declarations: [proto.GXAuction](../../internal/proto/auction.go#L8).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L34)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L37)
 
 **S→C serializers:** [auctionReply (server/internal/world/auction.go)](../../server/internal/world/auction.go#L28)
 
@@ -3956,9 +3924,9 @@ func DecodeAuction(p []byte, limit int, value any) error {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:34</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:37</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L34)
+[Source branch](../../server/internal/world/dispatch.go#L37)
 
 ```go
 case packet.Opcode(proto.GXAuction):
@@ -4359,7 +4327,7 @@ Requests the cast of a GX evolution skill.
 
 Declarations: [proto.GXEvolutionCast](../../internal/proto/player_forms.go#L8).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L28)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L31)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -4499,9 +4467,9 @@ func (s *Session) handleEvolutionCast(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:28</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:31</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L28)
+[Source branch](../../server/internal/world/dispatch.go#L31)
 
 ```go
 case packet.Opcode(proto.GXEvolutionCast):
@@ -5038,7 +5006,7 @@ Declarations: [proto.GXPartyAssist](../../internal/proto/party_assist.go#L4).
 
 Source notes: GXPartyAssist shares selected targets with nearby members of the same group.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L30)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L33)
 
 **S→C serializers:** [handlePartyAssist (server/internal/world/party_assist.go)](../../server/internal/world/party_assist.go#L8)
 
@@ -5140,9 +5108,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:30</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:33</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L30)
+[Source branch](../../server/internal/world/dispatch.go#L33)
 
 ```go
 case packet.Opcode(proto.GXPartyAssist):

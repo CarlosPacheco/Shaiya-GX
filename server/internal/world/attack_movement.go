@@ -2,6 +2,7 @@ package world
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/attackspeed"
+	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"time"
 )
@@ -11,8 +12,8 @@ import (
 // mobility. Only the attacker is checked.
 func (s *Session) attackMovementAllowed() bool {
 	m := &s.movement
-	return m.jumping || m.ladder.Active || m.geometry == nil || m.geometry.Supported(m.pos) ||
-		m.pos[1] <= -1.5 && m.geometry.DeepWater(m.pos)
+	_ = m
+	return true
 }
 
 func (s *Session) commitAttackStop(now time.Time) {
@@ -21,7 +22,7 @@ func (s *Session) commitAttackStop(now time.Time) {
 	// place while the swing or cast animation plays, exactly like on the ground.
 	s.attackMoveUntil = now.Add(attackspeed.MovementPauseMilliseconds * time.Millisecond)
 	if m.ladder.Active {
-		m.ladder.Mode = 1
+		m.ladder.Mode = mapgeometry.LadderHold
 		s.notifyLadder()
 	}
 	m.credit = 0

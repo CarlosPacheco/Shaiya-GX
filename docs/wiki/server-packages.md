@@ -15,7 +15,6 @@ how the contracts fit together.
 | `server/cmd/gx_login` | `run`, `handle`, `client.frame`; config, crypto, password/db, session, netx, controlplane | 30 s login lifetime, 5 s writes, single-use ticket after successful credentials; no world simulation |
 | `server/cmd/gx_world` | `run`; db, world, config, netx, controlplane | Acquire one-world lease, load required state before accepting, drain sessions before storage close; startup failures return nonzero |
 | `server/cmd/gx_console` | Interactive console or `admin.Run(args)` | Terminal lifecycle control; account create/password and `tls-init` are local operator actions |
-| `server/cmd/gx_mapbuild` | Offline generator using archive/world/mapnav/mapgeometry | Reads local client resources, writes server navigation and collision; `-mob-dungeons-only` builds the separate structural dungeon catalog |
 
 ## Infrastructure packages
 
@@ -240,7 +239,7 @@ client/server math or wire layouts; server authority does not move to the client
 | `internal/element`, `internal/forgecost` | Element matrix and original crafting cost rules |
 | `internal/skillrange`, `internal/skilltiming`, `internal/pvprank` | Skill reach/timing and PvP thresholds/reward metadata |
 | `internal/gm` | GX role/extension definitions |
-| `internal/mapgeometry`, `internal/mapnav` | Collision/navigation products and authoritative queries |
+| `internal/mapgeometry` | Native ladder catalog and physics clock (client collision lives here too) |
 | `internal/data/archive`, `internal/data/world`, `internal/data/sdata` | Offline import/content readers; no proprietary data is embedded by documenting them |
 
 ## Tools and verification

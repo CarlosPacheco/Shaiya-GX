@@ -10,7 +10,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/server/ai"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/config"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
@@ -67,7 +66,7 @@ type mobAIState struct {
 	battleType                                   int
 	element                                      uint8
 	elementSet                                   bool
-	selected                                     mapnav.Point
+	selected                                     navPoint
 	selectedValid, fixed, arrived                bool
 	fixedRun                                     bool
 	escapeX, escapeY, escapeZ                    float32
@@ -506,7 +505,7 @@ func (h *mobAIHost) Call(name string, args []any) (any, error) {
 			}
 		}
 		if best != nil {
-			o.selected = mapnav.Point{best.PosX, best.PosY, best.PosZ}
+			o.selected = navPoint{best.PosX, best.PosY, best.PosZ}
 			o.selectedValid = true
 			o.arrived = false
 		}
@@ -518,7 +517,7 @@ func (h *mobAIHost) Call(name string, args []any) (any, error) {
 			return nil, fmt.Errorf("invalid movement mode")
 		}
 		o.fixedRun = n(0) == 1
-		o.selected = mapnav.Point{float32(n(1)), m.PosY, float32(n(2))}
+		o.selected = navPoint{float32(n(1)), m.PosY, float32(n(2))}
 		o.selectedValid = true
 		o.fixed = true
 		o.arrived = false
@@ -610,7 +609,7 @@ func (h *mobAIHost) selectDirection(extra float32) {
 	if m.def != nil {
 		length = float32(m.def.NormalStep) + extra
 	}
-	m.lua.selected = mapnav.Point{m.PosX + float32(math.Sin(angle))*length, m.PosY, m.PosZ + float32(math.Cos(angle))*length}
+	m.lua.selected = navPoint{m.PosX + float32(math.Sin(angle))*length, m.PosY, m.PosZ + float32(math.Cos(angle))*length}
 	m.lua.selectedValid = true
 	m.lua.arrived = false
 }
@@ -632,7 +631,7 @@ func (h *mobAIHost) moveSelected(run bool) {
 	if !run && m.def != nil {
 		step = min(max(float32(m.def.NormalStep), 1), d)
 	}
-	next := mapnav.Point{m.PosX + (goal[0]-m.PosX)/d*step, m.PosY, m.PosZ + (goal[2]-m.PosZ)/d*step}
+	next := navPoint{m.PosX + (goal[0]-m.PosX)/d*step, m.PosY, m.PosZ + (goal[2]-m.PosZ)/d*step}
 	if m.nav != nil {
 		var ok bool
 		next, ok = m.navigate(h.now, h.mapID, goal, step)
@@ -811,10 +810,8 @@ func runMobAICommands(tick *MobCombatTick) {
 					m.resetAI()
 					m.PosY = cmd.y
 					m.homeY = cmd.y
-					if nav, e := loadMobNavigation(mapID); e == nil && nav != nil {
-						if !m.placeOnNavigation(nav, mapID) {
-							continue
-						}
+					if !m.placeOnNavigation(mapID) {
+						continue
 					}
 					reused := false
 					for i := range s.entities.Mobs {

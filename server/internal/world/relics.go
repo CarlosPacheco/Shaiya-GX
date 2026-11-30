@@ -205,11 +205,7 @@ func spawnEventActor(s *mapShard, a *eventActor, id uint16, pos [3]float32, now 
 	// floor chosen by their authored height, so they neither float above open
 	// terrain nor sink to the floor of a dungeon. Where no floor accepts the
 	// spot, a stationary actor keeps its authored position instead of vanishing.
-	nav, err := loadMobNavigation(a.mapID)
-	if err != nil {
-		return false
-	}
-	placed := nav == nil || m.placeOnNavigation(nav, a.mapID)
+	placed := m.placeOnNavigation(a.mapID)
 	if !placed {
 		if !m.stationary() {
 			return false

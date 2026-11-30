@@ -242,7 +242,7 @@ func (s *Session) tickVehicle(now time.Time) {
 		}
 		ch := driver.Snapshot()
 		s.char.PosX, s.char.PosY, s.char.PosZ, s.char.Dir = ch.PosX, ch.PosY, ch.PosZ, ch.Dir
-		s.movement.geometry = nil
+		s.movement.ready = false
 		s.syncPlayer()
 		s.positionDirty = true
 		s.send(buildCharacterMove(s.char, 0, uint16(ch.Dir)), "passenger follows vehicle")

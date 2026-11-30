@@ -27,7 +27,7 @@ Declarations: [packet.AccountPoints](../../server/internal/packet/packet.go#L203
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildAccountPoints (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L88)
+**S→C serializers:** [buildAccountPoints (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L96)
 
 **Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -37,7 +37,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildAccountPoints — server/internal/world/protocol.go</summary>
 
-[Source definition](../../server/internal/world/protocol.go#L88)
+[Source definition](../../server/internal/world/protocol.go#L96)
 
 **Field operations in source order** — `w.U32(points)` → `w.U8(0)`.
 
@@ -60,7 +60,7 @@ Purchases an Item Mall product with account points and returns the purchase resu
 
 Declarations: [packet.PointBuy](../../server/internal/packet/packet.go#L204), [proto.PointBuy](../../internal/proto/opcodes.go#L191).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L288)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L291)
 
 **S→C serializers:** [buildPointBuyResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L28)
 
@@ -241,9 +241,9 @@ func (s *Session) handlePointBuy(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:288</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:291</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L288)
+[Source branch](../../server/internal/world/dispatch.go#L291)
 
 ```go
 case packet.PointBuy:
@@ -309,7 +309,7 @@ Sends an Item Mall gift to a recipient and reports the outcome.
 
 Declarations: [packet.PointGiftSend](../../server/internal/packet/packet.go#L205), [proto.PointGiftSend](../../internal/proto/opcodes.go#L192).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L290)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L293)
 
 **S→C serializers:** [buildGiftSendResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L43)
 
@@ -448,9 +448,9 @@ func (s *Session) handleGiftSend(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:290</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:293</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L290)
+[Source branch](../../server/internal/world/dispatch.go#L293)
 
 ```go
 case packet.PointGiftSend:
@@ -516,9 +516,9 @@ Queries or updates the Item Mall account points display.
 
 Declarations: [packet.CashPoint](../../server/internal/packet/packet.go#L208), [proto.CashPoint](../../internal/proto/opcodes.go#L195).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L298)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L301)
 
-**S→C serializers:** [buildCashPoints (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L95)
+**S→C serializers:** [buildCashPoints (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L103)
 
 **Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L25), [Apply (internal/game/state.go)](../../internal/game/state.go#L657)
 
@@ -528,7 +528,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCashPoints — server/internal/world/protocol.go</summary>
 
-[Source definition](../../server/internal/world/protocol.go#L95)
+[Source definition](../../server/internal/world/protocol.go#L103)
 
 **Field operations in source order** — `w.U32(points)`.
 
@@ -554,7 +554,7 @@ func MallPointsPacket() []byte { return NewWriter(CashPoint).Bytes() }
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L197)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -566,9 +566,9 @@ func DecodeU32(p []byte) (uint32, error) { r := NewReader(p); v := r.U32(); retu
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:298</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:301</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L298)
+[Source branch](../../server/internal/world/dispatch.go#L301)
 
 ```go
 case packet.CashPoint:
@@ -728,7 +728,7 @@ Requests claiming a stored Item Mall item and returns the claim result.
 
 Declarations: [packet.PointStoredItemGet](../../server/internal/packet/packet.go#L207), [proto.PointStoredItemGet](../../internal/proto/opcodes.go#L194).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L292)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L295)
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
 
@@ -841,9 +841,9 @@ func (s *Session) handleGiftClaim(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:292</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:295</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L292)
+[Source branch](../../server/internal/world/dispatch.go#L295)
 
 ```go
 case packet.PointStoredItemGet:

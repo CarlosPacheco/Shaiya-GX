@@ -265,8 +265,8 @@ func (s *Session) lifeSkill(l *pendingLifeSkill) {
 	s.refillPools()
 	s.dead, s.rebirthAt, s.rebirthParty = false, time.Time{}, false
 	ch.PosX, ch.PosY, ch.PosZ = p[0], p[1], p[2]
-	if s.movement.geometry != nil {
-		s.movement.at = time.Time{}
+	if s.movement.ready {
+		s.movement.ready = false
 		_ = s.initPlayerMovement(time.Now())
 	}
 	if s.player != nil {

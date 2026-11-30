@@ -82,15 +82,7 @@ func (s *Session) resolveTeleportRune(index int16) (uint16, [3]float32, uint32, 
 	default:
 		return 0, [3]float32{}, 0, "This destination is unavailable."
 	}
-	g, err := s.playerGeometry(d.MapID)
-	if err != nil {
-		return 0, [3]float32{}, 0, "This destination is unavailable."
-	}
-	dest, valid := g.Spawn([3]float32{d.X, d.Y, d.Z})
-	if !valid {
-		return 0, [3]float32{}, 0, "This destination has no stable ground."
-	}
-	return d.MapID, dest, guildID, ""
+	return d.MapID, [3]float32{d.X, d.Y, d.Z}, guildID, ""
 }
 
 func (s *Session) refuseTeleportRune(message string) {

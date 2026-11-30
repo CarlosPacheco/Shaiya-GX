@@ -88,16 +88,9 @@ class BinaryOnlyBundleTests(unittest.TestCase):
                     (source/'build').mkdir();(source/'data').mkdir()
                     (source/'build'/('gx_world.exe' if windows else 'gx_world')).write_bytes(b'native server')
                     (source/'data/rapture.sqlite').write_bytes(database.read_bytes())
-                    geometry = source/'data/geometry'
                     maps = source/'data/maps'
-                    geometry.mkdir()
                     maps.mkdir()
-                    mask = maps/'1.svmap'
-                    mask.write_bytes(b'original walk mask')
-                    (geometry/'catalog.json').write_text(json.dumps({'version': 1, 'maps': [1]}))
-                    sources = {'world/1.wld': hashlib.sha256(b'original world').hexdigest(),
-                               'server/maps/1.svmap': digest(mask)}
-                    (geometry/'1.manifest.json').write_text(json.dumps({'map_id': 1, 'sources': sources}))
+                    (maps/'1.svmap').write_bytes(b'original walk mask')
                     record={'files':{p.relative_to(source).as_posix():digest(p) for p in source.rglob('*') if p.is_file()}}
                     (source/'package.manifest.json').write_text(json.dumps(record))
                 if name.endswith('.zip'):
@@ -150,8 +143,3 @@ class BinaryOnlyBundleTests(unittest.TestCase):
             packaged = root/'with-data/Client/data/Item/Item.SData'
             self.assertEqual(packaged.read_bytes(), old_item[:-1] + bytes((255,)))
             self.assertFalse(any(p.name.casefold() == RETIRED_STACK_CSV for p in (root/'with-data').rglob('*')))
-            (data/'World/1.WLD').write_bytes(b'different world')
-            stale_output = root/'stale-data'
-            with patch('package_bundle.validate'), self.assertRaisesRegex(ValueError, 'world/1.wld'):
-                prepare(archives, data, stale_output)
-            self.assertFalse(stale_output.exists())

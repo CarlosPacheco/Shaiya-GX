@@ -19,9 +19,8 @@ Read [first run](../docs/quickstart.md), [build instructions](../docs/building.m
 
 GM role and the six server-authorized commands are documented in [GM controls](../docs/gm.md).
 
-Ground navigation uses generated `data/geometry/` alongside the original
-`data/maps/` files. See [mob navigation](../docs/mob-navigation.md) for the
-offline generation step, compatibility and map-content diagnostics.
+Mobs move over the original `data/maps/` walk masks; World holds no map
+geometry. See [locomotion authority](../docs/mob-navigation.md).
 
 The [common GX Wiki server reference](https://github.com/Spelunkern/Shaiya-GX/wiki/Server-Architecture)
 documents the complete server structure, every package, SQLite transactions,

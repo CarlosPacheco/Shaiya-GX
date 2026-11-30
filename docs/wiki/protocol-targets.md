@@ -186,9 +186,9 @@ Queries a selected mob's current state and returns its targeting snapshot.
 
 Declarations: [packet.TargetMobGetState](../../server/internal/packet/packet.go#L81), [proto.TargetMobGetState](../../internal/proto/opcodes.go#L65).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L276)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L279)
 
-**S→C serializers:** [buildMobState (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1461)
+**S→C serializers:** [buildMobState (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1454)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1017), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
 
@@ -198,7 +198,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobState — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1461)
+[Source definition](../../server/internal/world/entities.go#L1454)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.I32(int32(min(m.CurrentHP, math.MaxInt32)))` → `w.U8(mods.attackSpeedIndex())` → `w.U8(mods.moveSpeedIndex())`.
 
@@ -218,7 +218,7 @@ func buildMobState(m *MapMob) []byte {
 
 <details><summary>idPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L39)
+[Source definition](../../internal/proto/world.go#L48)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -264,9 +264,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:276</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:279</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L276)
+[Source branch](../../server/internal/world/dispatch.go#L279)
 
 ```go
 case packet.TargetMobHpUpdate, packet.TargetMobGetState:
@@ -329,9 +329,9 @@ Requests HP for a runtime mob ID. The world replies with the mob's current HP if
 
 Declarations: [packet.TargetMobHpUpdate](../../server/internal/packet/packet.go#L82), [proto.TargetMobHpUpdate](../../internal/proto/opcodes.go#L66).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L276)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L279)
 
-**S→C serializers:** [buildMobTargetHP (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1453)
+**S→C serializers:** [buildMobTargetHP (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1446)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1069)
 
@@ -341,7 +341,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobTargetHP — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1453)
+[Source definition](../../server/internal/world/entities.go#L1446)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.I32(int32(min(m.CurrentHP, math.MaxInt32)))`.
 
@@ -381,9 +381,9 @@ type MobHealth struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:276</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:279</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L276)
+[Source branch](../../server/internal/world/dispatch.go#L279)
 
 ```go
 case packet.TargetMobHpUpdate, packet.TargetMobGetState:
@@ -429,7 +429,7 @@ Requests inspection of another character and returns the permitted equipment dat
 
 Declarations: [packet.InspectEquipment](../../server/internal/packet/packet.go#L83), [proto.InspectEquipment](../../internal/proto/inspect.go#L5).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L274)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L277)
 
 **S→C serializers:** [buildInspectEquipment (server/internal/world/inspect.go)](../../server/internal/world/inspect.go#L49)
 
@@ -590,9 +590,9 @@ func (s *Session) handleInspectEquipment(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:274</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:277</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L274)
+[Source branch](../../server/internal/world/dispatch.go#L277)
 
 ```go
 case packet.InspectEquipment:
@@ -622,7 +622,7 @@ Disables the current server auto-attack when the client clears its target. The d
 
 Declarations: [packet.TargetClear](../../server/internal/packet/packet.go#L84), [proto.TargetClear](../../internal/proto/opcodes.go#L67).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L231)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L234)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -630,9 +630,9 @@ Declarations: [packet.TargetClear](../../server/internal/packet/packet.go#L84), 
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:231</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:234</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L231)
+[Source branch](../../server/internal/world/dispatch.go#L234)
 
 ```go
 case packet.AutoAttackStop, packet.TargetClear:
@@ -1133,7 +1133,7 @@ func buildMapRemoveItem(id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L197)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -1181,7 +1181,7 @@ Declarations: [packet.WorldDay](../../server/internal/packet/packet.go#L99), [pr
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildWorldDay (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L61)
+**S→C serializers:** [buildWorldDay (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L69)
 
 **Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1191,7 +1191,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildWorldDay — server/internal/world/protocol.go</summary>
 
-[Source definition](../../server/internal/world/protocol.go#L61)
+[Source definition](../../server/internal/world/protocol.go#L69)
 
 **Field operations in source order** — `w.U32(worldDay())`.
 
@@ -1215,7 +1215,7 @@ Declarations: [packet.CharacterReviveInit](../../server/internal/packet/packet.g
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterReviveInit (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1509)
+**S→C serializers:** [buildCharacterReviveInit (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1502)
 
 **Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1225,7 +1225,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterReviveInit — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1509)
+[Source definition](../../server/internal/world/entities.go#L1502)
 
 **Field operations in source order** — `w.U32(characterID)`.
 

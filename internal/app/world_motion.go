@@ -305,7 +305,12 @@ func (a *App) confirmedPosition(p []byte) {
 		}
 		v.slope.Frames = 0
 		v.clearVisualCorrection()
-		v.place(render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z})
+		pos := render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z}
+		if proto.Op(p) != proto.CharacterMove && v.world != nil {
+			pos = v.world.EntryPosition(pos)
+			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
+		}
+		v.place(pos)
 		v.combatHeading = render.V3{}
 		v.approachTarget = 0
 		v.snapRenderedCamera()

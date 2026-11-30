@@ -16,22 +16,16 @@ func (s *Session) beginStinger(def *db.SkillDef, destination [3]float32) bool {
 	if def.SkillID != 56 {
 		return true
 	}
-	if s.initPlayerMovement(time.Now()) != nil || s.dead || s.char.CurrentHP == 0 || s.movement.jumping || s.movement.ladder.Active || s.movement.geometry.DeepWater(s.movement.pos) {
+	if s.initPlayerMovement(time.Now()) != nil || s.dead || s.char.CurrentHP == 0 || s.movement.jumping || s.movement.ladder.Active || underwater(s.movement.pos[1]) {
 		return false
 	}
 	from := s.movement.pos
-	to, ok := s.movement.geometry.Spawn(mapgeometry.Position(destination))
-	if !ok {
+	to := mapgeometry.Position(destination)
+	if !validPlayerHeight(to[1]) || math.Abs(float64(to[1]-from[1])) > float64(maxJumpRise)*2 {
 		s.sendSkillMessage(def.SkillID, 458)
 		return false
 	}
-	delta := mapgeometry.Position{to[0] - from[0], to[1] - from[1], to[2] - from[2]}
-	end, _ := s.movement.geometry.MoveFeet(from, delta)
-	if math.Hypot(float64(end[0]-to[0]), float64(end[2]-to[2])) > .12 || math.Abs(float64(end[1]-to[1])) > .12 {
-		s.sendSkillMessage(def.SkillID, 458)
-		return false
-	}
-	d := proto.SkillDash{Source: s.char.ID, From: [3]float32(from), To: [3]float32(end), Started: mapgeometry.PhysicsSeconds(), Contact: skilltiming.StingerContact(s.char.Race, s.char.Gender)}
+	d := proto.SkillDash{Source: s.char.ID, From: [3]float32(from), To: [3]float32(to), Started: mapgeometry.PhysicsSeconds(), Contact: skilltiming.StingerContact(s.char.Race, s.char.Gender)}
 	if d.Distance() > proto.MaxSkillDashDistance {
 		return false
 	}
@@ -41,26 +35,25 @@ func (s *Session) beginStinger(def *db.SkillDef, destination [3]float32) bool {
 	return true
 }
 
+// tickStinger advances the announced segment for viewers. The client stops
+// on its own collision; its next sample is accepted anywhere on the segment.
 func (s *Session) tickStinger() bool {
 	d := s.dash
 	if d == nil {
 		return false
 	}
-	if s.char == nil || s.dead || s.char.CurrentHP == 0 || s.ridingVehicle() || s.movement.geometry == nil {
+	if s.char == nil || s.dead || s.char.CurrentHP == 0 || s.ridingVehicle() {
 		s.dash = nil
 		return false
 	}
 	elapsed := mapgeometry.PhysicsSeconds() - d.Started
-	want := mapgeometry.Position(d.Position(elapsed))
+	next := mapgeometry.Position(d.Position(elapsed))
 	old := s.movement.pos
-	delta := mapgeometry.Position{want[0] - old[0], want[1] - old[1], want[2] - old[2]}
-	next, hit := s.movement.geometry.MoveFeet(old, delta)
 	s.movement.pos = next
 	if s.recoverPlayerHeight() {
 		return true
 	}
-	s.movement.at = time.Now()
-	s.movement.budgetAt = s.movement.at
+	s.movement.budgetAt = time.Now()
 	s.movement.credit = 0
 	s.commitMovement()
 	s.positionDirty = true
@@ -72,12 +65,16 @@ func (s *Session) tickStinger() bool {
 		s.duelCheckMove()
 		s.sendToViewers(buildCharacterMove(s.char, 0, s.movement.direction), "Stinger movement")
 	}
-	if s.cannotAct() || hit && math.Hypot(float64(next[0]-want[0]), float64(next[2]-want[2])) > .05 || elapsed >= d.Duration() {
+	if s.cannotAct() || elapsed >= d.Duration() {
 		s.dash = nil
-		stopped := proto.SkillDash{Source: s.char.ID, From: [3]float32(next), To: [3]float32(next), Started: mapgeometry.PhysicsSeconds(), Contact: 10, Stopped: true}
-		s.broadcastNear(buildSkillDash(stopped), "Stinger stopped", true)
-		s.movement.packetAt = time.Now()
-		s.correctMovement("Stinger complete")
+		if elapsed < d.Duration() {
+			stopped := proto.SkillDash{Source: s.char.ID, From: [3]float32(next), To: [3]float32(next), Started: mapgeometry.PhysicsSeconds(), Contact: 10, Stopped: true}
+			s.broadcastNear(buildSkillDash(stopped), "Stinger stopped", true)
+		}
+		m := &s.movement
+		m.dashFrom, m.dashTo, m.dashUntil = mapgeometry.Position(d.From), next, time.Now().Add(2*time.Second)
+		m.packetAt = time.Now()
+		m.fallPeak = next[1]
 		s.sendToViewers(buildCharacterMove(s.char, 0, s.movement.direction), "Stinger complete")
 	}
 	return true

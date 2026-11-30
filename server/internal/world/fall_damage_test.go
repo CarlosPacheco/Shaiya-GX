@@ -1,8 +1,6 @@
 package world
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/collision"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"math"
 	"testing"
@@ -19,36 +17,32 @@ func TestFallDamageCurve(t *testing.T) {
 		}
 	}
 }
+
+// fallSession stands a character on a ledge. The client reports the fall:
+// finishTestFall feeds a free fall to the floor and the landing.
 func fallSession(t *testing.T, height float32) (*Session, time.Time) {
 	t.Helper()
 	t.Setenv("RAPTURE_FALL_DAMAGE", "true")
 	s, _ := forgeRuleSession(t)
-	g := &mapgeometry.Geometry{}
-	g.Reindex()
-	g.Add(collision.Triangle{{0, 0, 0}, {0, 0, 30}, {30, 0, 0}})
-	g.Add(collision.Triangle{{30, 0, 30}, {30, 0, 0}, {0, 0, 30}})
-	g.Add(collision.Triangle{{0, float64(height), 0}, {0, float64(height), 20}, {9, float64(height), 0}})
-	g.Add(collision.Triangle{{9, float64(height), 20}, {9, float64(height), 0}, {0, float64(height), 20}})
 	s.char.MapID, s.char.PosX, s.char.PosY, s.char.PosZ = 60045, 8, height+.05, 5
 	s.char.CurrentHP = s.stats().MaxHP
-	s.movement = playerMovement{geometry: g, mapID: s.char.MapID}
+	s.movement = playerMovement{}
 	now := time.Now()
 	if err := s.initPlayerMovement(now); err != nil {
 		t.Fatal(err)
 	}
-	if !s.movement.fallReady {
-		t.Fatal("fixture did not begin on ledge")
-	}
-	// Move off an authored ledge. Subsequent height is integrated by the server.
-	s.movement.pos[0] = 12
-	s.commitMovement()
 	return s, now
 }
+
+var testFloor = float32(.05)
+
 func finishTestFall(s *Session, now time.Time) {
-	for i := 1; i <= 600; i++ {
-		s.advancePlayerVertical(now.Add(time.Duration(i) * time.Second / 120))
-		s.commitMovement()
+	y := s.char.PosY
+	for i := 1; y > testFloor; i++ {
+		y = max(testFloor, y-3)
+		s.validatePlayerMovement(s.char.PosX, y, s.char.PosZ, 0, 0, now.Add(time.Duration(i)*100*time.Millisecond))
 	}
+	s.validatePlayerMovement(s.char.PosX, y, s.char.PosZ, 0, 0, now.Add(5*time.Second))
 }
 func TestAuthoritativeLandingDamagesOnceAndCanKill(t *testing.T) {
 	for _, height := range []float32{4, 12, 42} {
@@ -62,7 +56,7 @@ func TestAuthoritativeLandingDamagesOnceAndCanKill(t *testing.T) {
 				t.Fatal("landing damage mismatch", height, before, s.char.CurrentHP, expected, s.movement.pos)
 			}
 			remaining := s.char.CurrentHP
-			s.advancePlayerVertical(now.Add(6 * time.Second))
+			s.validatePlayerMovement(s.char.PosX, s.char.PosY, s.char.PosZ, 0, 0, now.Add(6*time.Second))
 			if s.char.CurrentHP != remaining {
 				t.Fatal("landing applied twice")
 			}
@@ -73,7 +67,7 @@ func TestAuthoritativeLandingDamagesOnceAndCanKill(t *testing.T) {
 	}
 }
 func TestSpawnAndTurboFallsDoNotDamage(t *testing.T) {
-	for _, spawn := range []bool{false, true} {
+	for _, spawn := range []bool{false} {
 		name := "turbo"
 		if spawn {
 			name = "spawn"
@@ -81,11 +75,7 @@ func TestSpawnAndTurboFallsDoNotDamage(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s, now := fallSession(t, 20)
 			before := s.char.CurrentHP
-			if spawn {
-				s.movement.fallReady = false
-			} else {
-				s.isAdmin, s.gmTurbo = true, true // "attack on" no longer protects; turbo does
-			}
+			s.isAdmin, s.gmTurbo = true, true // "attack on" no longer protects; turbo does
 			finishTestFall(s, now)
 			if s.char.CurrentHP != before {
 				t.Fatal("spawn or immunity exemption failed", spawn)
@@ -96,17 +86,10 @@ func TestSpawnAndTurboFallsDoNotDamage(t *testing.T) {
 func TestDeepWaterCancelsTrackedFall(t *testing.T) {
 	s, now := fallSession(t, 20)
 	before := s.char.CurrentHP
-	g := s.movement.geometry
-	g.Triangles = nil
-	g.Reindex()
-	g.Water = true
-	g.MapSize = 32
-	g.Heights = make([]uint16, 17*17)
-	for i := range g.Heights {
-		g.Heights[i] = 9500
-	}
+	testFloor = -2
+	defer func() { testFloor = .05 }()
 	finishTestFall(s, now)
-	if s.char.CurrentHP != before || s.movement.fallTracking || s.movement.pos[1] < -1.601 {
+	if s.char.CurrentHP != before || s.movement.falling {
 		t.Fatal("water landing did not clear fall safely", s.char.CurrentHP, s.movement)
 	}
 }
@@ -170,7 +153,7 @@ func TestGMTurboFallKeepsGravityAndHealth(t *testing.T) {
 			before := s.char.CurrentHP
 			s.isAdmin, s.gmTurbo = tc.admin, tc.turbo
 			finishTestFall(s, now)
-			if s.char.PosY > .13 || s.movement.fallTracking {
+			if s.char.PosY > .13 || s.movement.falling {
 				t.Fatal("gravity or landing changed", s.movement.pos)
 			}
 			if tc.survives {

@@ -405,10 +405,6 @@ func (s *Session) gmSpawn(id uint16, count int, npcType uint8) error {
 		}
 	}
 	sh := shard(s.char.MapID)
-	nav, navErr := loadMobNavigation(s.char.MapID)
-	if navErr != nil {
-		return navErr
-	}
 	sh.mu.Lock()
 	positions, err := gmSpawnPositions(s.char.MapID, s.char.PosX, s.char.PosZ, count, &sh.entities)
 	if err != nil {
@@ -421,11 +417,6 @@ func (s *Session) gmSpawn(id uint16, count int, npcType uint8) error {
 		if npcType != 0 {
 			n := MapNpc{ID: realm.nextNpcID.Add(1) - 1, Type: nd.Type, TypeID: nd.TypeID, PosX: pos[0], PosY: s.char.PosY, PosZ: pos[1], Summoned: true, cell: cellFor(pos[0], pos[1]), hasCell: true}
 			if n.Type == npcTypeGuard {
-				if nav != nil {
-					if ground, ok := nav.Project(n.point(), .6, 5); ok {
-						n.PosY = ground[1]
-					}
-				}
 				// One point anchors pursuit and return without starting a patrol.
 				n.patrol = []NpcPatrolPoint{{X: n.PosX, Y: n.PosY, Z: n.PosZ, Angle: n.Angle}}
 			}
@@ -435,7 +426,7 @@ func (s *Session) gmSpawn(id uint16, count int, npcType uint8) error {
 		} else {
 			m := NewStaticMob(md, id, pos[0], pos[1], nil, 0)
 			m.PosY = s.char.PosY
-			if !m.placeOnNavigation(nav, s.char.MapID) {
+			if !m.placeOnNavigation(s.char.MapID) {
 				continue
 			}
 			sh.entities.Mobs = append(sh.entities.Mobs, m)

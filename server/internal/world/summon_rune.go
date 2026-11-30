@@ -210,16 +210,7 @@ func (s *Session) handleSummonRune(p []byte) {
 		s.summonResult("This summon is no longer available.")
 		return
 	}
-	g, err := s.playerGeometry(ch.MapID)
-	if err != nil {
-		s.summonResult("This summon is no longer available.")
-		return
-	}
-	dest, valid := g.Spawn([3]float32{ch.PosX, ch.PosY, ch.PosZ})
-	if !valid {
-		s.summonResult("The summoner is not at a safe location.")
-		return
-	}
+	dest := [3]float32{ch.PosX, ch.PosY, ch.PosZ}
 	s.cancelMove()
 	s.cast, s.autoAttack = nil, false
 	s.applyTeleport(ch.MapID, dest[0], dest[1], dest[2], "party summon")

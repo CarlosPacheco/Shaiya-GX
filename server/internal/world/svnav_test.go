@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 )
 
@@ -186,19 +185,19 @@ func TestSvmapChaseTowardTargetOnBlockedTile(t *testing.T) {
 	def := &db.MobDef{Size: 1, ChaseStep: 2, ChaseTimeMS: 500}
 	def.Attacks[0].Range = 2
 	m := MapMob{def: def, nav: &mobNav{id: id, grid: true}}
-	m.setPoint(mapnav.Point{10.5, 0, 10.5})
+	m.setPoint(navPoint{10.5, 0, 10.5})
 	// Target 1.5 units into the wall: within size+range+0.3 of tile 29.
-	goal, ok := m.svmapChaseGoal(id, mapnav.Point{30.5, 0, 10.5})
+	goal, ok := m.svmapChaseGoal(id, navPoint{30.5, 0, 10.5})
 	if !ok || goal[0] != 29.5 || goal[2] != 10.5 {
 		t.Fatalf("near target: goal %v ok %v", goal, ok)
 	}
 	// Target deep in the wall: give up.
-	if _, ok := m.svmapChaseGoal(id, mapnav.Point{40.5, 0, 10.5}); ok {
+	if _, ok := m.svmapChaseGoal(id, navPoint{40.5, 0, 10.5}); ok {
 		t.Fatal("chased a target out of reach of the last free tile")
 	}
 	// Already on the last free tile: give up.
-	m.setPoint(mapnav.Point{29.5, 0, 10.5})
-	if _, ok := m.svmapChaseGoal(id, mapnav.Point{30.5, 0, 10.5}); ok {
+	m.setPoint(navPoint{29.5, 0, 10.5})
+	if _, ok := m.svmapChaseGoal(id, navPoint{30.5, 0, 10.5}); ok {
 		t.Fatal("kept chasing from the last free tile")
 	}
 }

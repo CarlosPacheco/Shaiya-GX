@@ -94,17 +94,10 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		}
 		mapID = zone
 	}
-	g, err := s.playerGeometry(mapID)
-	if err != nil {
-		s.log.Printf("GX Server teleport refused: %v", err)
+	if !validPlayerHeight(y) {
+		s.log.Printf("GX Server teleport refused: height %.1f outside the envelope", y)
 		return false
 	}
-	destination, valid := g.Spawn([3]float32{x, y, z})
-	if !valid || !g.ValidPlayerHeight(destination[1]) {
-		s.log.Printf("GX Server teleport refused: map %d has no physical floor at destination", mapID)
-		return false
-	}
-	x, y, z = destination[0], destination[1], destination[2]
 	changedZone := mapID != ch.MapID
 	changedMap := changedZone && realMap(mapID) != realMap(ch.MapID)
 	if changedZone && s.player != nil {
@@ -120,7 +113,7 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 	// The client keeps its entities when 0x020B names the same map.
 	s.clearView(!changedMap)
 	ch.MapID, ch.PosX, ch.PosY, ch.PosZ = mapID, x, y, z
-	s.movement = playerMovement{geometry: g, mapID: mapID, ladder: s.movement.ladder}
+	s.movement = playerMovement{mapID: mapID, ladder: s.movement.ladder}
 	if err := s.initPlayerMovement(time.Now()); err != nil {
 		return false
 	}

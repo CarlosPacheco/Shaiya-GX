@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapnav"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 )
@@ -58,7 +57,7 @@ func TestMobAttackWaitsForFirstChaseAndChecksRetargetedReach(t *testing.T) {
 	m.nextAttackAt = time.Time{}
 	h.players[1].PosX = 106
 	h.attack(false)
-	if len(h.tick.Moves) != 1 || m.positionAt(h.now) != (mapnav.Point{100, 0, 100}) || !m.movingAt(h.now) {
+	if len(h.tick.Moves) != 1 || m.positionAt(h.now) != (navPoint{100, 0, 100}) || !m.movingAt(h.now) {
 		t.Fatalf("first chase did not start from spawn: %+v", h.tick.Moves)
 	}
 	arrival := h.now.Add(m.moveDuration)
@@ -90,7 +89,7 @@ func TestMobAttacksUseHorizontalReach(t *testing.T) {
 			db.MustDefs().NPCSkills = map[db.SkillKey]*db.SkillDef{
 				{SkillID: skillID, Level: 1}: {TypeEffect: 1, AttackRange: 3},
 			}
-			h.mob.nav = &mobNav{dungeon: true}
+			h.mob.nav = &mobNav{}
 			h.players[0].PosX, h.players[0].PosY = tc.x, tc.y
 			h.mob.AggroTarget = h.players[0].CharacterID
 			h.attack(true)
@@ -437,7 +436,7 @@ func TestMobInterruptsIdleWalkOnFirstCombatTick(t *testing.T) {
 			m.def.NormalStep, m.def.NormalTimeMS = 10, 20000
 			h.players[0].PosX = tc.targetX
 			h.players[0].Cell = cellFor(tc.targetX, h.players[0].PosZ)
-			m.moveTo(h.mapID, time.Now().Add(-2*time.Second), mapnav.Point{112, 0, 100}, mobMotionWalk)
+			m.moveTo(h.mapID, time.Now().Add(-2*time.Second), navPoint{112, 0, 100}, mobMotionWalk)
 			if !m.movingAt(time.Now()) || !m.idleWalk {
 				t.Fatal("fixture has no active idle walk")
 			}

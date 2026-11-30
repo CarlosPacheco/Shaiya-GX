@@ -5476,6 +5476,15 @@ func CreateCharacterPacket(c NewCharacter) []byte {
 ```
 
 ```go
+func RenameCharacterPacket(id uint32, name string) []byte {
+	w := NewWriter(RenameCharacter)
+	w.U32(id)
+	w.Fixed(name, 21, true)
+	return w.Bytes()
+}
+```
+
+```go
 func idPacket(op Opcode, id uint32) []byte {
 	w := NewWriter(op)
 	w.U32(id)
