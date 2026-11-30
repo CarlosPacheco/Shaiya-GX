@@ -7,9 +7,16 @@ import (
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
+
+const LayoutObjectLadders = 20
+
+func IsLayoutObjectTool(kind int) bool {
+	return kind >= 11 && kind <= 18 || kind == LayoutObjectLadders
+}
 
 func (a *App) visitLayoutObjects(visit func(int, layoutRegion)) {
 	w := a.wv.world.WLD
@@ -34,6 +41,10 @@ func (a *App) visitLayoutObjects(visit func(int, layoutRegion)) {
 	case 18:
 		for i, entry := range w.Dungeons.Instances {
 			show(i, layoutFileName(w.Dungeons.Assets, entry.Asset), render.V3(entry.Pos))
+		}
+	case LayoutObjectLadders:
+		for i, entry := range w.Objects.Instances {
+			show(i, layoutFileName(w.Objects.Assets, entry.Asset), render.V3(entry.Pos))
 		}
 	default:
 		group := [...]world.Group{w.Shapes, w.Buildings, w.Trees, w.Grass, w.VaniA, w.VaniB}[a.editorRegionKind-11]
@@ -95,7 +106,7 @@ func (a *App) LoadLayoutObjectPreview(kind int, name, animation string) error {
 	a.editorObjectDungeon.Close()
 	a.editorObjectDungeon = nil
 	a.editorObjectVani, a.editorObjectModel, a.editorObjectMani = nil, nil, world.Mani{}
-	if kind < 11 || kind > 18 || name == "" {
+	if !IsLayoutObjectTool(kind) || name == "" {
 		return nil
 	}
 	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
@@ -119,7 +130,9 @@ func (a *App) LoadLayoutObjectPreview(kind int, name, animation string) error {
 		return fmt.Errorf("invalid model filename")
 	}
 	dir := "Building"
-	if kind != 17 {
+	if kind == LayoutObjectLadders {
+		dir = "Object"
+	} else if kind != 17 {
 		dir = [...]string{"Shape", "Building", "Tree", "Grass"}[kind-11]
 	} else if animation != "" {
 		animation = path.Base(strings.ReplaceAll(animation, `\`, "/"))
@@ -183,4 +196,36 @@ func (a *App) drawLayoutObjectPreview() {
 			a.scene3d.DrawVisibleWorldModel(part.Mesh, part.Tex, transform, render.NativeWorldAlphaRef(part.Alpha))
 		}
 	}
+}
+
+// appendLadderFace marks the forward face and draws an arrow pointing toward
+// the approach side so the orientation is visible even from an oblique angle.
+func appendLadderFace(vertices []render.DebugLineVertex, transform render.M4, low, high render.V3) []render.DebugLineVertex {
+	inst := world.Instance{Pos: world.Vec3(transform[12:15]), Fwd: world.Vec3(transform[8:11]), Up: world.Vec3(transform[4:7])}
+	ladder, ok := mapgeometry.LadderFromBounds(inst, world.Vec3(low), world.Vec3(high))
+	if !ok {
+		return vertices
+	}
+	normal := render.V3(ladder.Normal)
+	right := render.V3{normal[2], 0, -normal[0]}.Scale(ladder.Width)
+	offset := normal.Scale((high[2]-low[2])/2 + .08)
+	bottom, top := render.V3(ladder.Bottom).Add(offset), render.V3(ladder.Top).Add(offset)
+	color := [4]float32{.15, 1, .28, 1}
+	line := func(start, end render.V3) {
+		vertices = append(vertices, render.DebugLineVertex{Position: start, Color: color},
+			render.DebugLineVertex{Position: end, Color: color})
+	}
+	line(bottom.Sub(right), top.Sub(right))
+	line(bottom.Add(right), top.Add(right))
+	for i := range 5 {
+		center := bottom.Add(top.Sub(bottom).Scale(float32(i) / 4))
+		line(center.Sub(right), center.Add(right))
+	}
+	center := bottom.Add(top.Sub(bottom).Scale(.5))
+	tip := center.Add(normal.Scale(1.2))
+	back := tip.Sub(normal.Scale(.35))
+	line(center, tip)
+	line(tip, back.Add(right.Norm().Scale(.25)))
+	line(tip, back.Sub(right.Norm().Scale(.25)))
+	return vertices
 }

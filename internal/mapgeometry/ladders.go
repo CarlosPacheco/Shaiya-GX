@@ -74,20 +74,27 @@ func BuildLadders(read func(string) ([]byte, error), layout *world.WLD) ([]Ladde
 				}
 			}
 		}
-		// Native Objects also contains non-climbable trigger boxes.
-		if high[1]-low[1] < 2 || high[1]-low[1] < high[0]-low[0] {
-			continue
+		if ladder, ok := LadderFromBounds(inst, low, high); ok {
+			result = append(result, ladder)
 		}
-		matrix := Basis(inst.Pos, inst.Fwd, inst.Up)
-		bottom := Point(world.Vec3{(low[0] + high[0]) / 2, low[1], (low[2] + high[2]) / 2}, matrix)
-		top := Point(world.Vec3{(low[0] + high[0]) / 2, high[1], (low[2] + high[2]) / 2}, matrix)
-		normal := norm(world.Vec3{inst.Fwd[0], 0, inst.Fwd[2]})
-		if top[1]-bottom[1] < 2 || normal == (world.Vec3{}) {
-			continue
-		}
-		result = append(result, Ladder{Bottom: pv(bottom), Top: pv(top), Normal: Position(normal), Width: max(.4, (high[0]-low[0])/2)})
 	}
 	return result, nil
+}
+
+// LadderFromBounds derives the climb guide from the authored transform and model extents.
+func LadderFromBounds(inst world.Instance, low, high world.Vec3) (Ladder, bool) {
+	// Native Objects also contains non-climbable trigger boxes.
+	if high[1]-low[1] < 2 || high[1]-low[1] < high[0]-low[0] {
+		return Ladder{}, false
+	}
+	matrix := Basis(inst.Pos, inst.Fwd, inst.Up)
+	bottom := Point(world.Vec3{(low[0] + high[0]) / 2, low[1], (low[2] + high[2]) / 2}, matrix)
+	top := Point(world.Vec3{(low[0] + high[0]) / 2, high[1], (low[2] + high[2]) / 2}, matrix)
+	normal := norm(world.Vec3{inst.Fwd[0], 0, inst.Fwd[2]})
+	if top[1]-bottom[1] < 2 || normal == (world.Vec3{}) {
+		return Ladder{}, false
+	}
+	return Ladder{Bottom: pv(bottom), Top: pv(top), Normal: Position(normal), Width: max(.4, (high[0]-low[0])/2)}, true
 }
 
 type LadderMotion struct {

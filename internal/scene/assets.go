@@ -135,13 +135,14 @@ type Part struct {
 }
 
 type Model struct {
-	occluders    [][3]render.V3
-	lodErrors    [2]float32
-	lodAvailable [2]bool
-	colliders    []world.CollisionMesh
-	center       render.V3
-	radius       float32
-	Parts        []Part
+	occluders          [][3]render.V3
+	lodErrors          [2]float32
+	lodAvailable       [2]bool
+	colliders          []world.CollisionMesh
+	center             render.V3
+	radius             float32
+	Parts              []Part
+	BoundMin, BoundMax render.V3
 }
 
 // SMOD loads a static model; textures come from Entity/Texture.
@@ -224,6 +225,7 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 	if len(m.occluders) > 32 {
 		m.occluders = append([][3]render.V3(nil), m.occluders[:32]...)
 	}
+	m.BoundMin, m.BoundMax = lo, hi
 	m.center = lo.Add(hi).Scale(.5)
 	m.radius = hi.Sub(lo).Len() * .5
 	s.models[key] = m

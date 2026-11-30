@@ -75,7 +75,7 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 		if a.editorPortalBox != nil {
 			visit(a.editorRegionIndex, layoutRegion{box: *a.editorPortalBox, label: "Placement"})
 		}
-	case 11, 12, 13, 14, 15, 16, 17, 18:
+	case 11, 12, 13, 14, 15, 16, 17, 18, LayoutObjectLadders:
 		a.visitLayoutObjects(visit)
 	}
 }
@@ -173,6 +173,11 @@ func (a *App) drawLayoutRegions() {
 			}
 		}
 	})
+	if a.editorRegionKind == LayoutObjectLadders && a.editorObjectModel != nil {
+		for _, transform := range a.editorObjectTransforms {
+			vertices = appendLadderFace(vertices, transform, a.editorObjectModel.BoundMin, a.editorObjectModel.BoundMax)
+		}
+	}
 	vertices = a.appendLayoutPatrol(vertices)
 	a.collisionVertices = vertices
 	a.collisionLines.Draw(a.scene3d, vertices)

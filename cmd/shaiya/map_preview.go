@@ -131,7 +131,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		input := cameraInput()
 		down := input.cancel || window.GetKey(glfw.KeyEscape) == glfw.Press
 		if down && !escape {
-			if portalMode >= 2 && toolKind >= 10 && toolKind <= 18 {
+			if portalMode >= 2 && (toolKind == 10 || app.IsLayoutObjectTool(toolKind)) {
 				fmt.Printf("GX_STUDIO_ASSET_CANCEL %d %d\n", toolKind, portalToken)
 				portalMode = 0
 				placement = placementAdjustment{}
@@ -211,7 +211,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 						lo[0] < hi[0] && lo[1] < hi[1] && lo[2] < hi[2] {
 						portalMode, portalToken, portalLo, portalHi = mode, token, lo, hi
 					}
-					if kind >= 11 && kind <= 18 && mode == 5 && (n == 23 || kind == 17 && n == 24) && sequence >= 1 && sequence <= 128 {
+					if app.IsLayoutObjectTool(kind) && mode == 5 && (n == 23 || kind == 17 && n == 24) && sequence >= 1 && sequence <= 128 {
 						if radius, err := strconv.ParseFloat(library, 64); err == nil && radius >= .5 && radius <= 100 {
 							portalMode, portalToken = mode, token
 							objectCount, objectRadius, objectStagger = sequence, radius, stagger != 0 && sequence > 1
@@ -270,7 +270,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		view.PlaceLayoutEffectPreview(render.V3{}, effectForward, effectUp, false)
 		view.SetLayoutObjectPoints(nil)
 		view.SetLayoutObjectTransforms(nil, effectForward, effectUp, 0, false)
-		if portalMode >= 2 && toolKind >= 10 && toolKind <= 18 {
+		if portalMode >= 2 && (toolKind == 10 || app.IsLayoutObjectTool(toolKind)) {
 			placement.update(input.placement, dt)
 		}
 		w, h := window.GetFramebufferSize()
