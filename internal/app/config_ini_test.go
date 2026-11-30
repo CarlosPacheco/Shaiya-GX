@@ -1,0 +1,48 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/ui"
+)
+
+func TestConfigINIRoundTripsEveryOption(t *testing.T) {
+	s := ui.DefaultClientSettings()
+	s.DisplayMode.Width, s.DisplayMode.Height = 1360, 768
+	s.Music, s.Effects, s.Ambient = .25, .5, 0
+	s.Details, s.VisualDistance, s.Glow = 0, 1, 2
+	s.HideCloak, s.SwapMouse, s.BannedWords, s.VSync = true, true, true, false
+	s.ChatRows = [2]int{13, 10}
+	s.Spare[3] = true
+	s.Bindings[4] = 65
+	raw := encodeConfigINI(s)
+	for _, want := range []string{"[VIDEO]\r\nSIZE_X=1360", "TEXTURE=LOW", "RANGE=MIDDLE", "CLOAK=FALSE", "VOL_BGM=25", "INV_MOUSE=TRUE", "[KEYS]"} {
+		if !strings.Contains(string(raw), want) {
+			t.Fatalf("missing %q in\n%s", want, raw)
+		}
+	}
+	got, err := decodeConfigINI(raw)
+	if err != nil || got != s {
+		t.Fatalf("round trip changed settings: %v\n%+v\n%+v", err, got, s)
+	}
+}
+
+func TestConfigINIMigratesSettingsJSON(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("APPDATA", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
+	legacy, _ := settingsPath()
+	os.MkdirAll(filepath.Dir(legacy), 0700)
+	os.WriteFile(legacy, []byte(`{"Music":0.5,"HideHelmet":true}`), 0600)
+	a := inputApp()
+	a.cfg.RememberLayout = true
+	a.loadClientSettings()
+	raw, err := os.ReadFile(filepath.Join(dir, "CONFIG.INI"))
+	if err != nil || !strings.Contains(string(raw), "VOL_BGM=50") || !strings.Contains(string(raw), "HELMET=FALSE") {
+		t.Fatalf("settings.json not migrated: %v\n%s", err, raw)
+	}
+}

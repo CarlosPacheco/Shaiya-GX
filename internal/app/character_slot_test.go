@@ -12,6 +12,7 @@ import (
 func TestRememberCharacterSlotAcrossLogins(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
 	t.Setenv("AppData", dir)
 	cfg := Config{LoginAddr: "localhost:31000", WorldPort: 31010}
 	path := characterSlotPath(cfg, 1, 42)

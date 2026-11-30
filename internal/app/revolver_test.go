@@ -12,6 +12,7 @@ import (
 func TestRevolverPageControlsAndProfile(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
 	t.Setenv("APPDATA", dir)
 	a := inputApp()
 	a.state.SelfID = 12
@@ -170,6 +171,7 @@ func TestRevolverReleasesCancelledOrRejectedOrder(t *testing.T) {
 func TestRevolverCompactDropsPersistAcrossReload(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
 	t.Setenv("APPDATA", dir)
 	a := inputApp()
 	a.state.SelfID = 42
@@ -196,6 +198,7 @@ func TestRevolverCompactDropsPersistAcrossReload(t *testing.T) {
 func TestRevolverControlHitsMatchVerticalArtwork(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
 	t.Setenv("APPDATA", dir)
 	a := inputApp()
 	a.state.SelfID = 12

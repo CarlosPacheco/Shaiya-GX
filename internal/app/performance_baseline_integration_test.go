@@ -71,6 +71,7 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	defer runtime.UnlockOSThread()
 	settingsDir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", settingsDir)
+	t.Setenv("GX_CONFIG_DIR", settingsDir)
 	if runtime.GOOS == "windows" {
 		t.Setenv("APPDATA", settingsDir)
 	}

@@ -53,7 +53,9 @@ Press **H** to toggle white catalog IDs. Monster IDs appear on nameplates alread
 
 Inventory (I), Status (T), Skills (K) and Actions (B) open independently through either hotkeys or the bottom bar. Opening one keeps the others visible. New frames use free horizontal space when possible; manually positioned frames keep their layout. Overlapping personal panels route clicks, title dragging and Escape in their drawing order: Status, Actions, Skills, Inventory. Escape closes one panel at a time. A visible message box, such as the guild house Etin confirmation, takes presses on its area before any window behind it can start a drag.
 
-Options remains nonmodal: opening it preserves keyboard movement and automatic travel. Pointer gestures belong to the window where they started. Logout confirmations remain modal and await the server response.
+Options remains nonmodal: opening it preserves keyboard movement and automatic travel. Pointer gestures belong to the window where they started. Characters and Exit sit the character and show the native countdown window (5 seconds); standing up or Cancel aborts it.
+
+Options are saved in `CONFIG.INI` beside the executable, as in the original client. Options with an original key keep its section and name (`[VIDEO]`, `[SOUND]`, `[USER]`, `[INTERFACE]`); GX-only options are in `[GX]` and key bindings in `[KEYS]`. Volumes are percentages. A former `settings.json` in the user configuration folder is migrated on the first start.
 
 Click a binding in **Keys** or **Extra Hotkey**, press its new key and confirm with OK. Press Escape to cancel a pending assignment. **User Option → Invert Mouse** exchanges the two mouse buttons. Click walkable terrain or a model surface to move there while keeping the selected target. **F12** and **Print Screen** save a PNG in the `screenshot` directory next to the executable. The capture is written in the background, and the system chat shows the filename once it is saved.
 

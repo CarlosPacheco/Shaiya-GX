@@ -71,6 +71,7 @@ func TestWindowDragOwnsMotionReleaseAndRespectsClose(t *testing.T) {
 func TestUILayoutPersistsAcrossAppAndPreservesCaptureDefaults(t *testing.T) {
 	testConfigDir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", testConfigDir)
+	t.Setenv("GX_CONFIG_DIR", testConfigDir)
 	t.Setenv("APPDATA", testConfigDir)
 	a := inputApp()
 	a.cfg.RememberLayout = true

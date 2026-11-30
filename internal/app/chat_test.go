@@ -17,6 +17,7 @@ import (
 func TestChatStartsInNormalWithLegacyTradeSettings(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
 	t.Setenv("APPDATA", dir)
 	path, err := settingsPath()
 	if err != nil {

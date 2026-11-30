@@ -60,6 +60,7 @@ func TestDisplayDropdownConsumesEnterBeforeChat(t *testing.T) {
 func TestDisplaySettingsPersistAndExplicitWindowOverrides(t *testing.T) {
 	configDir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", configDir)
+	t.Setenv("GX_CONFIG_DIR", configDir)
 	t.Setenv("APPDATA", configDir)
 	mode := platform.DisplayMode{Width: 800, Height: 600}
 	a := inputApp()
@@ -88,6 +89,7 @@ func TestDisplaySettingsPersistAndExplicitWindowOverrides(t *testing.T) {
 func TestWindowedChoicesMigrateAndPersist(t *testing.T) {
 	configDir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", configDir)
+	t.Setenv("GX_CONFIG_DIR", configDir)
 	t.Setenv("APPDATA", configDir)
 	for _, mode := range []platform.DisplayMode{{Width: 1600, Height: 900, Kind: platform.DisplayWindowed}, {Width: 1280, Height: 720}} {
 		a := inputApp()

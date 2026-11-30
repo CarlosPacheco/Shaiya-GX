@@ -11,6 +11,7 @@ import (
 func TestSoundSettingsMigrateAndPersist(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
 	t.Setenv("APPDATA", dir)
 	p, err := settingsPath()
 	if err != nil {

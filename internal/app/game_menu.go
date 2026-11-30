@@ -216,6 +216,7 @@ func (a *App) applyClientSettings() {
 	}
 }
 
+// settingsPath is the former settings.json, read once to migrate it.
 func settingsPath() (string, error) {
 	dir, err := os.UserConfigDir()
 	return filepath.Join(dir, "shaiya-go", "settings.json"), err
@@ -225,17 +226,9 @@ func (a *App) loadClientSettings() {
 	if !a.cfg.RememberLayout || a.gameMenu == nil {
 		return
 	}
-	path, err := settingsPath()
-	var data []byte
-	if err == nil {
-		data, err = os.ReadFile(path)
-	}
+	value, migrated, err := readClientSettings()
 	if errors.Is(err, os.ErrNotExist) {
 		return
-	}
-	value := ui.DefaultClientSettings()
-	if err == nil {
-		err = json.Unmarshal(data, &value)
 	}
 	if err != nil {
 		log.Printf("load settings: %v", err)
@@ -252,36 +245,60 @@ func (a *App) loadClientSettings() {
 	a.gameMenu.Settings = value
 	a.applyClientSettings()
 	a.applyDisplaySettings()
+	if migrated {
+		a.saveClientSettings()
+	}
+}
+
+// readClientSettings reads CONFIG.INI, or the former settings.json when the
+// INI does not exist yet (migrated reports that case).
+func readClientSettings() (value ui.ClientSettings, migrated bool, err error) {
+	path, err := configINIPath()
+	if err != nil {
+		return value, false, err
+	}
+	data, err := os.ReadFile(path)
+	if err == nil {
+		value, err = decodeConfigINI(data)
+		return value, false, err
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return value, false, err
+	}
+	legacy, e := settingsPath()
+	if e != nil {
+		return value, false, err
+	}
+	data, err = os.ReadFile(legacy)
+	if err != nil {
+		return value, false, err
+	}
+	value = ui.DefaultClientSettings()
+	err = json.Unmarshal(data, &value)
+	return value, true, err
 }
 
 func (a *App) saveClientSettings() {
 	if !a.cfg.RememberLayout {
 		return
 	}
-	path, err := settingsPath()
+	path, err := configINIPath()
 	if err == nil {
-		err = os.MkdirAll(filepath.Dir(path), 0700)
-	}
-	if err == nil {
-		var data []byte
 		value := a.clientSettings()
 		if a.gameMenu != nil {
 			value = a.gameMenu.SavedSettings()
 		}
-		data, err = json.Marshal(value)
+		var file *os.File
+		file, err = os.CreateTemp(filepath.Dir(path), ".config-*")
 		if err == nil {
-			var file *os.File
-			file, err = os.CreateTemp(filepath.Dir(path), ".settings-*")
+			defer os.Remove(file.Name())
+			_, err = file.Write(encodeConfigINI(value))
+			closeErr := file.Close()
 			if err == nil {
-				defer os.Remove(file.Name())
-				_, err = file.Write(data)
-				closeErr := file.Close()
-				if err == nil {
-					err = closeErr
-				}
-				if err == nil {
-					err = os.Rename(file.Name(), path)
-				}
+				err = closeErr
+			}
+			if err == nil {
+				err = os.Rename(file.Name(), path)
 			}
 		}
 	}

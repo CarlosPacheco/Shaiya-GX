@@ -22,6 +22,7 @@ func TestAAAppliesAfterRestartGL(t *testing.T) {
 	defer runtime.UnlockOSThread()
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
 	t.Setenv("APPDATA", dir)
 	win, e := platform.Open(platform.Config{Width: 960, Height: 600, Hidden: true})
 	if e != nil {
