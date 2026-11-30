@@ -228,6 +228,8 @@ func (a *App) loadClientSettings() {
 	}
 	value, migrated, err := readClientSettings()
 	if errors.Is(err, os.ErrNotExist) {
+		// No CONFIG.INI yet: start from the defaults and write them.
+		a.saveClientSettings()
 		return
 	}
 	if err != nil {

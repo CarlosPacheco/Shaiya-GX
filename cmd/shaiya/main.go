@@ -86,6 +86,9 @@ func clientMain() (code int) {
 		return 1
 	}
 	diagnostics.data(*dataDir)
+	if abs, err := filepath.Abs(*dataDir); err == nil {
+		app.SetClientFolder(filepath.Dir(abs))
+	}
 	if *mapPreview != "" {
 		interactive = false
 		if err := runMapPreview(*dataDir, *mapPreview, *mapStem, *width, *height, graphics, *mapEmbed, uintptr(*mapParent)); err != nil {

@@ -46,3 +46,21 @@ func TestConfigINIMigratesSettingsJSON(t *testing.T) {
 		t.Fatalf("settings.json not migrated: %v\n%s", err, raw)
 	}
 }
+
+func TestConfigINIIsCreatedWithDefaults(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("APPDATA", dir)
+	t.Setenv("GX_CONFIG_DIR", dir)
+	a := inputApp()
+	a.cfg.RememberLayout = true
+	a.loadClientSettings()
+	raw, err := os.ReadFile(filepath.Join(dir, "CONFIG.INI"))
+	if err != nil {
+		t.Fatal("CONFIG.INI was not created:", err)
+	}
+	got, err := decodeConfigINI(raw)
+	if err != nil || got != a.clientSettings() {
+		t.Fatalf("written defaults do not load back: %v", err)
+	}
+}

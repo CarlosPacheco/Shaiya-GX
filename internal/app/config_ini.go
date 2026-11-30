@@ -12,15 +12,25 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
-// CONFIG.INI sits beside the game executable, as in the original client.
+// CONFIG.INI sits in the client folder, beside the data folder and normally
+// the executable, as in the original client.
 // Options with an original key keep its section and name ([VIDEO], [SOUND],
 // [USER], [INTERFACE]); GX-only options live in [GX] and key bindings in
 // [KEYS]. GX_CONFIG_DIR overrides the folder (tests, portable layouts).
 const configININame = "CONFIG.INI"
 
+var clientFolder string
+
+// SetClientFolder names the folder holding the data folder; CONFIG.INI is
+// written there. Without it the executable's folder is used.
+func SetClientFolder(dir string) { clientFolder = dir }
+
 func configINIPath() (string, error) {
 	if dir := os.Getenv("GX_CONFIG_DIR"); dir != "" {
 		return filepath.Join(dir, configININame), nil
+	}
+	if clientFolder != "" {
+		return filepath.Join(clientFolder, configININame), nil
 	}
 	exe, err := os.Executable()
 	if err != nil {
