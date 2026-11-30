@@ -24,6 +24,9 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 	if a.updateAccountMessage(in, w, h) {
 		return
 	}
+	if a.updateCharacterRename(in, w, h) {
+		return
+	}
 	if a.state.Phase == game.PhaseCharSelect && !a.creating {
 		if a.menuOpen {
 			// The options window is not modal here: pointer input outside it
@@ -72,6 +75,9 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 		action := a.chars.Update(in, w, h, dt)
 		if action != ui.CharNone {
 			a.playUI()
+		}
+		if a.chars.SlotClicked >= 0 && action != ui.CharStart {
+			a.openCharacterRename(a.chars.Chars[a.chars.SlotClicked])
 		}
 		switch action {
 		case ui.CharOptions:

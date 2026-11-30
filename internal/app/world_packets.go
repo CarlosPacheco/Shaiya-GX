@@ -194,6 +194,7 @@ func (a *App) applyWorldPacket(p []byte) {
 	a.confirmedPickup(p)
 	a.confirmedMall(p)
 	a.confirmedAccount(p)
+	a.confirmedRename(p)
 	a.confirmedQuest(p)
 	if a.inventory.selected {
 		if _, ok := a.state.Inventory[a.inventory.source]; !ok {

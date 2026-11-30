@@ -51,10 +51,18 @@ func buildCharResult(op packet.Opcode, ok bool, characterID uint32) []byte {
 	return w.MustFinish()
 }
 
-// buildRenameResult uses the inverted convention: 1 ok, 0 failure.
-func buildRenameResult(ok bool) []byte {
+// Rename results read by the character select at 0x46c1aa: 1 ok, 2 name in
+// use (SysMsg 5046), 3 rejected (SysMsg 5041). Any other value leaves the
+// native client waiting until its 30 s timeout.
+const (
+	renameOK       = 1
+	renameNameUsed = 2
+	renameRejected = 3
+)
+
+func buildRenameResult(result uint8) []byte {
 	w := packet.New(packet.RenameCharacter)
-	w.Bool(ok)
+	w.U8(result)
 	return w.MustFinish()
 }
 

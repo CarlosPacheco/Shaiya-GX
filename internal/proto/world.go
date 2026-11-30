@@ -36,6 +36,15 @@ func CreateCharacterPacket(c NewCharacter) []byte {
 	return w.Bytes()
 }
 
+// RenameCharacterPacket is writer 0x59c1e0: opcode 0x010E, character ID and
+// the new name in 21 bytes (27 bytes in all).
+func RenameCharacterPacket(id uint32, name string) []byte {
+	w := NewWriter(RenameCharacter)
+	w.U32(id)
+	w.Fixed(name, 21, true)
+	return w.Bytes()
+}
+
 func idPacket(op Opcode, id uint32) []byte {
 	w := NewWriter(op)
 	w.U32(id)

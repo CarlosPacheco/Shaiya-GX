@@ -760,19 +760,45 @@ func (s *Session) handleRename(p []byte) {
 	}
 	id, _ := packet.U32(p[2:])
 	name := packet.FixedText(p[6:])
-	ok := false
-	if strings.TrimSpace(name) != "" {
-		if taken, err := db.NameTaken(name); err == nil && !taken {
-			for _, c := range s.characters {
-				if c.ID == id && c.RenamePending {
-					ok, err = db.RenameCharacter(s.accountID, id, c.Name, name)
-					s.logErr("rename character", err)
-				}
-			}
+	result := uint8(renameRejected)
+	for i := range s.characters {
+		c := &s.characters[i]
+		if c.ID != id || !c.RenamePending || !validRename(name) {
+			continue
+		}
+		taken, err := db.NameTaken(name)
+		s.logErr("rename name check", err)
+		if err != nil {
+			break
+		}
+		if taken {
+			result = renameNameUsed
+			break
+		}
+		ok, err := db.RenameCharacter(s.accountID, id, c.Name, name)
+		s.logErr("rename character", err)
+		if ok {
+			c.Name, c.RenamePending, result = name, false, renameOK
 		}
 	}
-	s.log.Printf("GX Server World rename character id=%d name=%q ok=%t", id, name, ok)
-	s.send(buildRenameResult(ok), "0x010E rename character")
+	s.log.Printf("GX Server World rename character id=%d name=%q result=%d", id, name, result)
+	s.send(buildRenameResult(result), "0x010E rename character")
+}
+
+// validRename mirrors the client checks at 0x46b520 and 0x532690: at least
+// three bytes, no leading space, and only letters, digits, space, '-', '.'
+// or '_'. The column holds up to 18 bytes.
+func validRename(name string) bool {
+	if len(name) < 3 || len(name) > 18 || name[0] == ' ' {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		b := name[i]
+		if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == ' ' || b == '-' || b == '.' || b == '_') {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *Session) selectCharacter(id uint32) {

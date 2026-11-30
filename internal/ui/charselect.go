@@ -19,6 +19,8 @@ type CharSelect struct {
 	Navigation                   PreviewNavigation
 	Chars                        [5]*proto.CharacterSlot
 	Selected                     int
+	// SlotClicked is the slot clicked this frame, or -1 (native 0x46b020).
+	SlotClicked                  int
 	Light                        bool // DAT_021fd8d6: picks the class name set
 	msg                          text.SysMsg
 	Busy                         bool
@@ -33,7 +35,7 @@ func columnUV(c int) [5]UV {
 }
 
 func NewCharSelect(t Textures, msg text.SysMsg) (*CharSelect, error) {
-	c := &CharSelect{msg: msg, Selected: -1}
+	c := &CharSelect{msg: msg, Selected: -1, SlotClicked: -1}
 	ld := &loader{t: t}
 	load := ld.get
 	c.panel = load("character_select.png")
@@ -137,8 +139,10 @@ func (c *CharSelect) Update(in *platform.Input, w, h int, dt float64) CharAction
 	nx, ny := charNavOrigin(w, h)
 	c.Navigation.Update(in, nx, ny, !c.Busy && c.Selected >= 0, false)
 	act := CharNone
+	c.SlotClicked = -1
 	for i, b := range c.Slots {
 		if b.Update(in) {
+			c.SlotClicked = i
 			if i == c.Selected && c.clock-c.lastClick < 0.4 && !c.Chars[i].PendingDelete {
 				act = CharStart // NO VERIFICADO: double click enters
 			}

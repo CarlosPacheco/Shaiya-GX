@@ -182,6 +182,8 @@ type App struct {
 	factionUI                           *ui.FactionScreen
 	accountMessage                      *ui.Message
 	account                             accountAction
+	rename                              characterRename
+	renameMessage                       *ui.Message
 	playerFeedback                      []playerFeedback
 	characterSlotFile                   string
 	restoreCharacterSlot                bool
@@ -365,6 +367,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		return nil, err
 	}
 	if a.create, err = ui.NewCharCreate(a, a.msg); err != nil {
+		return nil, err
+	}
+	if a.renameMessage, err = ui.NewMessage(a); err != nil {
 		return nil, err
 	}
 	if a.accountMessage, err = ui.NewMessage(a); err != nil {
@@ -796,6 +801,9 @@ func (a *App) drawFrame(w, h int) {
 	case screenCharacters, screenWorld:
 		a.drawCharacters(w, h)
 	}
+	if a.renameMessage != nil && a.screen == screenCharacters {
+		a.drawCharacterRename(w, h)
+	}
 	if a.accountMessage != nil {
 		a.accountMessage.Draw(a.sprites, a.font, w, h)
 	}
@@ -915,6 +923,10 @@ func (a *App) backToLogin(msg string) {
 	a.playerFeedback = a.playerFeedback[:0]
 	if a.accountMessage != nil {
 		a.accountMessage.Visible = false
+	}
+	a.rename = characterRename{}
+	if a.renameMessage != nil {
+		a.renameMessage.Visible = false
 	}
 	a.chatOpen = false
 	a.chatItems = nil
