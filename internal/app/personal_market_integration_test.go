@@ -116,12 +116,16 @@ func TestPersonalMarketBetweenClients(t *testing.T) {
 	place(0, 0, "125")
 	place(1, 1, "999")
 	secondX, secondY := ui.PersonalMarketCell(1)
-	click(seller, mx+secondX+5, my+secondY+5)
-	click(seller, mx+148, my+369)
-	pump("remove second offer", func() bool { return !sst.MyShop.Slots[1].Used })
+	seller.worldControls(&platform.Input{
+		MouseX: mx + secondX + 5, MouseY: my + secondY + 5,
+		RightPressed: true, RightDown: true,
+	}, w, h)
+	pump("right-click removes the second offer", func() bool { return !sst.MyShop.Slots[1].Used })
 	firstX, firstY := ui.PersonalMarketCell(0)
 	click(seller, mx+firstX+5, my+firstY+5)
-	click(seller, mx+102, my+370)
+	if seller.personalMarket.dialog.op != proto.MyShopPrice {
+		t.Fatal("left-clicking a listing did not open its price editor")
+	}
 	seller.worldControls(&platform.Input{Chars: []rune("160"), Keys: []platform.Key{platform.KeyEnter}}, w, h)
 	pump("change unit price", func() bool { return sst.MyShop.Slots[0].Price == 160 })
 	click(seller, mx+30, my+73)
@@ -162,6 +166,11 @@ func TestPersonalMarketBetweenClients(t *testing.T) {
 			t.Fatal("dropping on the inventory did not start a one-unit quantity dialog")
 		}
 		buyer.worldControls(&platform.Input{MouseX: q.X + 36, MouseY: q.Y + 41, Pressed: true, Chars: []rune{'2'}, Keys: []platform.Key{platform.KeyEnter}}, w, h)
+		if q.Value() != 2 {
+			t.Fatal("typing did not set the purchase quantity")
+		}
+		// Enter commits the quantity field. The dialog's OK submits it.
+		click(buyer, q.X+40, q.Y+78)
 		if !buyer.personalMarket.confirming || !buyer.marketConfirm.Visible {
 			t.Fatal("the purchase did not ask for confirmation (SysMsg 839)")
 		}
@@ -174,6 +183,7 @@ func TestPersonalMarketBetweenClients(t *testing.T) {
 			sst.Inventory[[2]uint8{1, 0}].Count == 2 && bst.Inventory[[2]uint8{1, 0}].Count == 2 &&
 			sst.Details.Money == beforeS+320 && bst.Details.Money == beforeB-320
 	})
+	seller.worldControls(&platform.Input{}, w, h)
 	if !seller.personalMarketUI.OpenDisabled() {
 		t.Fatal("Open Market stayed enabled while selling")
 	}
