@@ -165,6 +165,11 @@ func (c *Character) SetClip(name string) {
 	if name != "000_normal" && c.PlayingIdleVariation() {
 		c.ReleaseAction()
 	}
+	// The spin loops on screen past its action time. Movement hands it over to
+	// locomotion, which blends from the current pose; standing keeps the loop.
+	if c.spinLeft > 0 && movingClip(name) {
+		c.ReleaseAction()
+	}
 	if c.locked || c.locomotionBlend && c.blendLeft > 0 && isLocomotionClip(name) {
 		return
 	}
@@ -180,6 +185,10 @@ func isLocomotionClip(name string) bool {
 		return true
 	}
 	return false
+}
+
+func movingClip(name string) bool {
+	return isLocomotionClip(name) && name != "000_normal" && name != "006_swnormal"
 }
 
 func (c *Character) setClip(name string, normalIdle bool) {

@@ -84,7 +84,7 @@ func TestAirborneActionReplacesJumpClip(t *testing.T) {
 		t.Fatal("jump clip did not start")
 	}
 	if !c.PlayAction(20, false) || !c.PlayingAction(20) {
-		t.Fatal("local patch: an airborne action must replace the jump clip")
+		t.Fatal("an airborne action must replace the jump clip")
 	}
 	if c.PlayingAction(8) {
 		t.Fatal("the jump clip stayed locked after the swing")
@@ -173,5 +173,30 @@ func TestCrossedFrameFiresOnceAtTheEdge(t *testing.T) {
 	}
 	if (*Character)(nil).CrossedFrame(1) {
 		t.Fatal("nil character crossed a frame")
+	}
+}
+
+func TestMovementHandsSpinOverToLocomotion(t *testing.T) {
+	assets := NewAssets(nil)
+	for _, name := range []string{"000_normal", "001_walk", "002_run", "007_swim"} {
+		assets.clips["ani:character/human/ani/humf_"+name+".ani"] = poseTestClip(3)
+	}
+	spinning := func() *Character {
+		return &Character{assets: assets, folder: "Human", prefix: "humf", locked: true, spinLeft: 2, clip: poseTestClip(3)}
+	}
+	c := spinning()
+	c.SetClip("000_normal")
+	if !c.ActionActive() || c.spinLeft == 0 {
+		t.Fatal("standing cut the spin loop")
+	}
+	for _, name := range []string{"001_walk", "002_run", "007_swim"} {
+		c = spinning()
+		c.SetClip(name)
+		if c.ActionActive() || c.spinLeft != 0 || c.clipName != name {
+			t.Fatalf("%s did not take over from the spin", name)
+		}
+		if c.blendLeft <= 0 {
+			t.Fatalf("%s cut the spin without a blend", name)
+		}
 	}
 }
