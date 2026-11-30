@@ -158,7 +158,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 	var screenshots gameScreenshots
 	defer screenshots.close()
 	lastWidth, lastHeight := w, h
-	frame := func(dt float64, draw bool) {
+	frame := func(dt float64) {
 		screenshots.poll(a)
 		fw, fh := win.GetFramebufferSize()
 		if fw > 0 && fh > 0 {
@@ -172,7 +172,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 		fw, fh = win.GetFramebufferSize() // display changes preserve context but resize its targets
 		queue.SetMouseLook(a.MouseLookActive())
 		queue.SetSwapMouse(a.MouseButtonsSwapped())
-		if !draw || fw <= 0 || fh <= 0 {
+		if fw <= 0 || fh <= 0 {
 			return
 		}
 		gl.Viewport(0, 0, int32(fw), int32(fh))
@@ -197,7 +197,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			if now-start > 30 {
 				return fmt.Errorf("autoplay: not in world after 30 s")
 			}
-			frame(now-last, true)
+			frame(now - last)
 			last = now
 			win.SwapBuffers()
 		}
@@ -205,10 +205,10 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			return nil
 		}
 		for i := 0; i < 30; i++ { // let the view fill in
-			frame(1.0/60, true)
+			frame(1.0 / 60)
 			win.SwapBuffers()
 		}
-		frame(1.0/60, true)
+		frame(1.0 / 60)
 		gl.Finish()
 		if shot != "" {
 			fw, fh := win.GetFramebufferSize()
@@ -224,10 +224,10 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			if i >= 240 {
 				return fmt.Errorf("preview scene did not finish streaming")
 			}
-			frame(0, true) // Resource warmup must not change the animation time of a capture.
+			frame(0) // Resource warmup must not change the animation time of a capture.
 		}
 		for i := 0; i < 3; i++ {
-			frame(.25, true)
+			frame(.25)
 		}
 
 		gl.Finish()
@@ -241,13 +241,12 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 	last := platform.Time()
 	for win.Poll() && !a.Quit && ctx.Err() == nil {
 		now := platform.Time()
-		present := win.Presentable()
-		frame(now-last, present)
+		frame(now - last)
 		last = now
-		if present {
-			win.SwapBuffers()
-		} else {
+		if win.Minimized() {
 			time.Sleep(time.Second / 60)
+		} else {
+			win.SwapBuffers()
 		}
 	}
 	return nil

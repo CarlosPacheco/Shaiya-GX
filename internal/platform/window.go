@@ -116,16 +116,5 @@ func (w *Window) Poll() bool {
 
 func (w *Window) Minimized() bool { return w.GetAttrib(glfw.Iconified) != 0 }
 
-// Presentable reports whether presenting a frame cannot stall the loop. On
-// Wayland a covered window receives no frame callbacks, and a vsynced swap
-// waits for one (Mesa blocks indefinitely), so an unfocused Wayland window
-// keeps simulating without presenting. Other platforms skip only minimized.
-func (w *Window) Presentable() bool {
-	if w.Minimized() {
-		return false
-	}
-	return glfw.GetPlatform() != glfw.PlatformWayland || w.GetAttrib(glfw.Focused) != 0
-}
-
 // Time is seconds since GLFW initialization.
 func Time() float64 { return glfw.GetTime() }
