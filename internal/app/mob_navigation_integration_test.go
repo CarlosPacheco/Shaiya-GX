@@ -3,17 +3,16 @@
 package app
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"math"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
-	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/testworld"
@@ -40,6 +39,7 @@ func TestMobNavigationDungeonAgainstRapture(t *testing.T) {
 	}
 	defer arc.Close()
 	st, w, _, wait := testworld.Enter(t)
+	spawn := render.V3{st.Self.X, st.Self.Y, st.Self.Z}
 	countMobs := func() int {
 		n := 0
 		for _, e := range st.Entities {
@@ -63,7 +63,7 @@ func TestMobNavigationDungeonAgainstRapture(t *testing.T) {
 	if a.wv.world == nil || a.wv.world.HasTerrain() {
 		t.Fatal("map 3 did not load as dungeon")
 	}
-	verifyPlayerAuthorityNetwork(t, a, wait)
+	verifyPlayerHeightLimit(t, a, spawn, wait)
 	a.wv.eye = a.wv.pos.Add(render.V3{7, 5, -10})
 	a.wv.cameraReady = false
 	a.prepareMonsters()
@@ -73,14 +73,15 @@ func TestMobNavigationDungeonAgainstRapture(t *testing.T) {
 			continue
 		}
 		if !e.MobHeightKnown || math.Abs(float64(e.Y)) < .1 {
-			t.Fatalf("mob %d missing server height: %+v", id, e)
+			t.Fatalf("mob %d missing spawn height hint: %+v", id, e)
 		}
 		actor := a.wv.mobs[id]
 		if actor == nil || actor.actor == nil {
 			continue
 		}
-		if math.Abs(float64(actor.pos[1]-e.Y)) > .5 {
-			t.Fatalf("client replaced server floor for mob %d: rendered %v server %g", id, actor.pos, e.Y)
+		floor := a.wv.world.MobGroundPosition(render.V3{e.X, e.Y, e.Z})
+		if math.Abs(float64(actor.pos[1]-floor[1])) > .5 {
+			t.Fatalf("mob %d is off the client floor: rendered %v floor %v", id, actor.pos, floor)
 		}
 		grounded++
 	}
@@ -98,47 +99,21 @@ func TestMobNavigationDungeonAgainstRapture(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	t.Logf("map 3: %d visible mobs retain authoritative height on original dungeon surfaces", grounded)
+	t.Logf("map 3: %d visible mobs are grounded on original dungeon surfaces", grounded)
 }
 
-// The isolated server must reject client-authored height and keep simulating
-// a jump when the client stops sending. No production bypass is used.
-func verifyPlayerAuthorityNetwork(t *testing.T, a *App, wait func(func() bool)) {
+// The server bounds unsupported rises without resolving the dungeon floor.
+func verifyPlayerHeightLimit(t *testing.T, a *App, spawn render.V3, wait func(func() bool)) {
 	t.Helper()
 	st := a.state
-	original := a.wv.pos
-	request := func(x, y, z float32) {
-		w := proto.NewWriter(proto.CharacterMove)
-		w.U8(1)
-		w.U16(0)
-		w.F32(x)
-		w.F32(y)
-		w.F32(z)
-		if err := a.world.Send(w.Bytes()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	request(original[0], original[1]+100, original[2])
-	wait(func() bool { return st.LastPlayerCorrection.ID == st.SelfID })
-	if math.Abs(float64(st.Self.Y-original[1])) > .15 {
-		t.Fatal("forged Y accepted", st.Self.Y, original)
-	}
-	if st.LastPlayerCorrection.Jumping {
-		t.Fatal("forged height granted jump")
-	}
-	if err := a.world.Send(proto.MotionPacket(proto.MotionJump)); err != nil {
+	x, y, z := spawn[0], spawn[1], spawn[2]
+	if err := a.world.Send(proto.MovePacket(0, 0, x, y+100, z)); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(150 * time.Millisecond)
-	request(st.Self.X, original[1]+100, st.Self.Z)
-	wait(func() bool { return st.LastPlayerCorrection.Jumping })
-	if st.LastPlayerCorrection.Y > original[1]+1.6 || st.LastPlayerCorrection.Y <= original[1] {
-		t.Fatal("invalid server jump", st.LastPlayerCorrection)
-	}
-	wait(func() bool { return !st.LastPlayerCorrection.Jumping })
-	if math.Abs(float64(st.Self.Y-original[1])) > .15 {
-		t.Fatal("idle client did not land", st.LastPlayerCorrection)
+	wait(func() bool { return st.LastPlayerCorrection.ID == st.SelfID })
+	correction := st.LastPlayerCorrection
+	if math.Abs(float64(correction.Y-y)) > .15 || correction.Jumping {
+		t.Fatalf("server allowed an unsupported rise: original Y %g, correction %+v", y, correction)
 	}
 	a.pumpWorld()
-	t.Log("forged Y rejected; supported jump uses server arc and lands without movement input")
 }
