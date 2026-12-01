@@ -10,7 +10,7 @@ import (
 )
 
 const packedMapTextureCount = 16
-const packedMapRecordTexels = 5
+const packedMapRecordTexels = 4
 
 const packedMapVS = `#version 330 core
 layout(location=0) in vec3 position;
@@ -29,10 +29,6 @@ uniform float ambient;
 out vec2 vUV, vUV2;
 out float vDepth, vDiffuse;
 flat out vec3 vMaterial;
-mat4 loadMatrix(int i) {
-	return mat4(uintBitsToFloat(texelFetch(placements,i)),uintBitsToFloat(texelFetch(placements,i+1)),
-	            uintBitsToFloat(texelFetch(placements,i+2)),uintBitsToFloat(texelFetch(placements,i+3)));
-}
 int imageSlot(uint id) {
 	for (int slot=0; slot<imageCount; slot++) {
 		if (imageIDs[slot]==id) return slot;
@@ -40,26 +36,22 @@ int imageSlot(uint id) {
 	return 0;
 }
 void main() {
-	int i=int(record)*5;
-	vec4 local=vec4(position,1);
-	mat4 world=loadMatrix(i);
-	vec4 absolute=world*local;
+	int i=int(record)*4;
+	uvec4 x = texelFetch(placements,i), y = texelFetch(placements,i+1);
+	uvec4 z = texelFetch(placements,i+2), t = texelFetch(placements,i+3);
+	mat4 world=mat4(vec4(uintBitsToFloat(x.xyz),0),vec4(uintBitsToFloat(y.xyz),0),
+	                vec4(uintBitsToFloat(z.xyz),0),vec4(uintBitsToFloat(t.xyz),1));
+	uvec4 material=uvec4(x.w,y.w,z.w,t.w);
+	vec4 absolute=world*vec4(position,1);
 	vec4 eyeSpace;
 	if (cameraEye.w==0.0) {
 		eyeSpace=view*absolute;
 	} else {
 		vec3 delta=mat3(view)*(world[3].xyz-cameraEye.xyz);
-		if (world[0].w==0.0 && world[1].w==0.0 && world[2].w==0.0 && world[3].w==1.0) {
-			eyeSpace=vec4(mat3(view)*(mat3(world)*position)+delta,1.0);
-		} else {
-			mat4 modelView=view*world;
-			modelView[3].xyz=delta;
-			eyeSpace=modelView*local;
-		}
+		eyeSpace=vec4(mat3(view)*(mat3(world)*position)+delta,1.0);
 	}
 	gl_Position=projection*eyeSpace;
 	vDepth=eyeSpace.z;
-	uvec4 material=texelFetch(placements,i+4);
 	float lighting=uintBitsToFloat(material.w);
 	bool clipped=any(notEqual(clipPlane,vec4(0.0)));
 	vDiffuse=1.0;
@@ -275,10 +267,6 @@ type packedMapPass struct {
 	runs        []packedMapRun
 }
 
-func (p *packedMapPoses) begin() {
-	p.lo, p.hi = len(p.records), 0
-}
-
 func (p *packedMapPass) location(batch *packedMap, index int, key packedMapKey, locations map[uint32]packedMapLocation, maxRecords int) (packedMapLocation, bool) {
 	if index < len(p.visible) && p.visible[index].key == key {
 		return p.visible[index].location, true
@@ -301,19 +289,25 @@ func (p *packedMapPoses) set(record int, world *M4, key *packedMapKey) {
 		p.valid = slices.Grow(p.valid, n)[:record+1]
 		clear(p.valid[record+1-n:])
 	}
+	// Leave each row's fourth component available for material data.
 	data := &p.records[record]
-	if p.valid[record] && *(*M4)(data[:16]) == *world {
+	if p.valid[record] && *(*[3]float32)(data[0:3]) == *(*[3]float32)(world[0:3]) &&
+		*(*[3]float32)(data[4:7]) == *(*[3]float32)(world[4:7]) &&
+		*(*[3]float32)(data[8:11]) == *(*[3]float32)(world[8:11]) &&
+		*(*[3]float32)(data[12:15]) == *(*[3]float32)(world[12:15]) {
 		return
 	}
 	p.valid[record] = true
 	p.lo, p.hi = min(p.lo, record), max(p.hi, record+1)
-	copy(data[:16], world[:])
-	data[16], data[17] = math.Float32frombits(diffuseTexture(key.texture).ID), 0
-	data[18], data[19] = key.alpha, -1
+	for i := 0; i < 16; i += 4 {
+		copy(data[i:i+3], world[i:i+3])
+	}
+	data[3], data[7] = math.Float32frombits(diffuseTexture(key.texture).ID), 0
+	data[11], data[15] = key.alpha, -1
 	if key.lightmap != nil {
-		data[17], data[18], data[19] = math.Float32frombits(key.lightmap.ID), NativeWorldAlphaRef(true), 0
+		data[7], data[11], data[15] = math.Float32frombits(key.lightmap.ID), NativeWorldAlphaRef(true), 0
 	} else if key.unlit {
-		data[19] = -2
+		data[15] = -2
 	}
 }
 
@@ -332,6 +326,7 @@ func (p *packedMapPoses) bind() {
 	if reattach {
 		gl.TexBuffer(gl.TEXTURE_BUFFER, gl.RGBA32UI, p.storage.id)
 	}
+	p.lo, p.hi = len(p.records), 0
 }
 
 func (p *packedMapPoses) close() {
@@ -412,7 +407,6 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	if shader.program == 0 {
 		return false
 	}
-	poses.begin()
 	if pass.translucent != translucent || !slices.Equal(pass.draws, b.draws) || !slices.Equal(pass.ids, b.visible) {
 		clear(pass.draws)
 		pass.draws, pass.ids = pass.draws[:0], pass.ids[:0]
@@ -432,17 +426,21 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	for i := range pass.visible {
 		entry := &pass.visible[i]
 		record := int(entry.location.record)
-		if b.staticTransformPrefix != 0 && entry.key.placement < uint32(b.staticTransformPrefix) {
-			if poses.static[record] {
-				continue
-			}
-			poses.static[record] = true
+		static := entry.key.placement < uint32(b.staticTransformPrefix)
+		if static && poses.static[record] {
+			continue
 		}
 		world := &identity
 		if entry.key.lightmap == nil {
 			world = &b.Transforms[entry.key.placement]
 		}
+		if world[3] != 0 || world[7] != 0 || world[11] != 0 || world[15] != 1 {
+			return false
+		}
 		poses.set(record, world, &entry.key)
+		if static {
+			poses.static[record] = true
+		}
 	}
 	if p.vao == 0 {
 		gl.CreateVertexArrays(1, &p.vao)

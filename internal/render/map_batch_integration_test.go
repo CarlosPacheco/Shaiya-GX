@@ -148,7 +148,7 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		oldStorage := batch.packed.poses.storage.id
 		draw := &serial[1]
 		ids := slices.Clone(placements[draw.first : draw.first+draw.count])
-		for range 900 {
+		for range batch.packed.poses.storage.size/(packedMapRecordTexels*16) + 1 {
 			world := Identity()
 			world[12] = 10
 			ids = append(ids, uint32(len(batch.Transforms)))
@@ -162,6 +162,19 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		if batch.packed.poses.storage.id == oldStorage {
 			t.Fatal("fixture did not grow the placement buffer")
 		}
+
+		// A projective transform requires the general path. Updates seen
+		// earlier during that attempted batch must survive until the next draw.
+		batch.Transforms[1][13] = .24
+		batch.Transforms[2][3] = .01
+		batch.draws = append(batch.draws[:0], serial...)
+		batch.visible = append(batch.visible[:0], placements...)
+		begin()
+		if batch.drawPacked(s, false) {
+			t.Fatal("packed renderer accepted a projective transform")
+		}
+		batch.Transforms[2][3] = 0
+		verify()
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
 		t.Fatalf("GL error %#x", code)
