@@ -25,7 +25,7 @@ func TestEffectRunsFragmentedThreshold(t *testing.T) {
 
 func TestEffectPremulMergesBlendRuns(t *testing.T) {
 	m := &Mesh{Count: 6, indexType: gl.UNSIGNED_SHORT, indexBytes: 2, immutable: true, vbo: 1, bytes: 256}
-	tex := &Texture{ID: 1, samplingViews: [4]textureSamplingView{{id: 21, handle: 2001}, {id: 22, handle: 2002}}}
+	tex := &Texture{ID: 1, samplingViews: [2]textureSamplingView{{id: 21, handle: 2001}, {id: 22, handle: 2002}}}
 	p := effectIndirect{
 		program:  1,
 		bound:    true,
@@ -59,7 +59,7 @@ func TestEffectPremulMergesBlendRuns(t *testing.T) {
 
 func TestEffectDestAlphaKeepsNativeRuns(t *testing.T) {
 	m := &Mesh{Count: 6, indexType: gl.UNSIGNED_SHORT, indexBytes: 2, immutable: true, vbo: 1, bytes: 256}
-	tex := &Texture{ID: 1, samplingViews: [4]textureSamplingView{{id: 21, handle: 2001}, {id: 22, handle: 2002}}}
+	tex := &Texture{ID: 1, samplingViews: [2]textureSamplingView{{id: 21, handle: 2001}, {id: 22, handle: 2002}}}
 	p := effectIndirect{program: 1, bound: true, geometry: map[*Mesh]effectIndirectLocation{m: {vertex: 5}}}
 	draws := []queuedEffect{
 		{mesh: m, texture: tex, src: gl.SRC_ALPHA, dst: gl.ONE_MINUS_SRC_ALPHA, first: 0, end: 1},

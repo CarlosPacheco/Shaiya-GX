@@ -73,7 +73,7 @@ type ClientSettings struct {
 	EnchantEffects, MapEffects, Pets, Costumes bool
 	MobEffects                                 bool
 	AntiAliasing                               bool // MSAA 4x, the only GX antialiasing mode
-	VSync, Anisotropic                         bool
+	VSync                                      bool
 	// Unlabeled checkboxes reserved in the graphics page for future options;
 	// they toggle and persist but nothing reads them yet. Slots 0-7 now hold
 	// named options, kept in the array for saved-file layout.
@@ -87,7 +87,7 @@ type ClientSettings struct {
 
 func DefaultClientSettings() ClientSettings {
 	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
-		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true, Anisotropic: true,
+		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
 		EnchantEffects: true, MapEffects: true, Pets: true, Costumes: true, MobEffects: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
@@ -329,7 +329,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.DisplayMode = platform.DisplayMode{}
 			m.Settings.AntiAliasing, m.Settings.MobEffects = defaults.AntiAliasing, defaults.MobEffects
 			m.Settings.Spare = defaults.Spare
-			m.Settings.VSync, m.Settings.Anisotropic = defaults.VSync, defaults.Anisotropic
+			m.Settings.VSync = defaults.VSync
 		}
 		return MenuChanged
 	}
@@ -436,7 +436,7 @@ func (m *GameMenu) checks() []menuCheck {
 			{34, 358, &s.HideDamage}}
 	case MenuGraphics:
 		return []menuCheck{{35, 404, &s.Shadows}, {156, 404, &s.Water}, {35, 429, &s.HideCloak}, {156, 429, &s.HideHelmet}, {35, 451, &s.SkillEffects},
-			{35, 475, &s.Anisotropic}, {156, 475, &s.EnchantEffects}, {35, 499, &s.MapEffects}, {156, 499, &s.Pets}, {156, 451, &s.VSync},
+			{35, 475, &s.Spare[0]}, {156, 475, &s.EnchantEffects}, {35, 499, &s.MapEffects}, {156, 499, &s.Pets}, {156, 451, &s.VSync},
 			{35, 523, &s.Costumes}, {156, 523, &s.AntiAliasing}, {35, 547, &s.MobEffects}, {156, 547, &s.Spare[8]},
 			{35, 571, &s.Spare[9]}, {156, 571, &s.Spare[10]}, {35, 595, &s.Spare[11]}, {156, 595, &s.Spare[12]}}
 	}

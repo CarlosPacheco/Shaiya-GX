@@ -7,7 +7,7 @@
 
 * paints thirteen empty checkbox frames (ClientSettings): one beside
   "Effect On/Off" at (156,451), then rows of two at y 475, 499, 523 ... 595;
-  labelled VSync, Anisotropic, Enchant Effects, Map Effects, Pets,
+  labelled VSync, Enchant Effects, Map Effects, Pets,
   Costumes, Anti Aliasing and Mob Effects; the original "Effect On/Off" is relabelled "Skill Effects";
 * fills the grown area with real panel bands so it does not look stretched.
 
@@ -58,7 +58,7 @@ for cx, cy in SPARE:
 
 # Labels of the spare checkboxes now in use, in the style of the original
 # "Shadow Effect" rows (bold, 1 px tracking, drop shadow).
-LABELS = {(35, 451): "Skill Effects", (156, 451): "VSync", (35, 475): "Anisotropic",
+LABELS = {(35, 451): "Skill Effects", (156, 451): "VSync",
           (156, 475): "Enchant Effects", (35, 499): "Map Effects", (156, 499): "Pets",
           (35, 523): "Costumes", (156, 523): "Anti Aliasing", (35, 547): "Mob Effects"}
 font = ImageFont.truetype(font_path, LABEL_SIZE)
