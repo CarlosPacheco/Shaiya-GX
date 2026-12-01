@@ -213,6 +213,7 @@ type Scene3D struct {
 	occlusionWorlds                                           []M4
 	occlusionColors                                           [][4]float32
 	HideWeaponEffects                                         bool
+	HideMapEffects                                            bool // GX Map Effects toggle; menu scenes ignore it.
 	ReverseDepth                                              bool
 	cameraView                                                M4
 	cameraEye                                                 V3

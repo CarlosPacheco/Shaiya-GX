@@ -186,7 +186,7 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 			ap.CloakFit = fit
 		}
 	}
-	if c.Costume[0] == proto.CostumeType {
+	if c.Costume[0] == proto.CostumeType && a.clientSettings().Costumes {
 		if id, exists := a.itemModel(c.Costume[0], c.Costume[1]); exists {
 			a.assets.ApplyCostume(&ap, uint16(id))
 		}

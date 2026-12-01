@@ -175,7 +175,7 @@ type EffectCamera struct {
 // Instances outside every camera's range are released; drawing is a separate
 // operation and may be repeated without advancing animation.
 func (w *World) PrepareMapEffects(s *render.Scene3D, eye render.V3, additional ...EffectCamera) {
-	if w == nil || w.mapFX == nil {
+	if w == nil || w.mapFX == nil || s.HideMapEffects {
 		return
 	}
 	f := w.mapFX
@@ -240,7 +240,7 @@ func (w *World) PrepareMapEffects(s *render.Scene3D, eye render.V3, additional .
 // RenderMapEffects uses the current camera without changing effect time or
 // residency. PrepareMapEffects must include every camera used in the frame.
 func (w *World) RenderMapEffects(s *render.Scene3D) {
-	if w == nil || w.mapFX == nil {
+	if w == nil || w.mapFX == nil || s.HideMapEffects {
 		return
 	}
 	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
@@ -258,8 +258,11 @@ func (w *World) RenderMapEffects(s *render.Scene3D) {
 
 // DrawMapEffects is the single-camera convenience path used by menu scenes.
 func (w *World) DrawMapEffects(s *render.Scene3D, eye render.V3) {
+	hidden := s.HideMapEffects
+	s.HideMapEffects = false
 	w.PrepareMapEffects(s, eye)
 	w.RenderMapEffects(s)
+	s.HideMapEffects = hidden
 }
 
 // Templates and live instances may share textures, even after a template is

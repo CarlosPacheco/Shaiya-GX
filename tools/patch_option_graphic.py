@@ -7,7 +7,8 @@
 
 * paints thirteen empty checkbox frames (ClientSettings): one beside
   "Effect On/Off" at (156,451), then rows of two at y 475, 499, 523 ... 595;
-  (156,451) is labelled VSync and (35,475) Anisotropic, the rest stay spare;
+  labelled VSync, Anisotropic, Enchant Effects, Map Effects, Pets and
+  Costumes; the original "Effect On/Off" is relabelled "Skill Effects";
 * fills the grown area with real panel bands so it does not look stretched.
 
 Usage: tools/patch_option_graphic.py <data dir> [pristine.png] [font.ttf]
@@ -61,6 +62,8 @@ width = sum(d.textlength(c, font=font) + 2 for c in text)
 x, y = 204 - width, 87
 spaced(x + 1, y + 1, (0, 0, 0, 200))
 spaced(x, y, (232, 232, 232, 255))
+# Erase the original "Effect On/Off" with the blank panel patch beside it.
+out.paste(blank.crop((0, 0, 98, BAND)), (52, 446))
 box = src.crop((32, 401, 54, 421))
 SPARE = [(35, 475), (156, 475), (35, 499), (156, 499), (156, 451)] + [(x, y) for y in (523, 547, 571, 595) for x in (35, 156)]
 for cx, cy in SPARE:
@@ -68,7 +71,9 @@ for cx, cy in SPARE:
 
 # Labels of the spare checkboxes now in use, in the style of the original
 # "Shadow Effect" rows (bold, 1 px tracking, drop shadow).
-LABELS = {(156, 451): "VSync", (35, 475): "Anisotropic"}
+LABELS = {(35, 451): "Skill Effects", (156, 451): "VSync", (35, 475): "Anisotropic",
+          (156, 475): "Enchant Effects", (35, 499): "Map Effects", (156, 499): "Pets",
+          (35, 523): "Costumes"}
 font = ImageFont.truetype(font_path, LABEL_SIZE)
 d.fontmode = "L"                  # the row labels are antialiased, unlike "Resolution"
 for (cx, cy), label in LABELS.items():

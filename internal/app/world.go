@@ -824,7 +824,8 @@ func (a *App) drawWorldView(w, h int) {
 	s.StaticObjectLOD = true
 	s.ViewportW, s.ViewportH = w, h
 	settings := a.clientSettings()
-	s.HideWeaponEffects = !settings.SkillEffects
+	s.HideWeaponEffects = !settings.EnchantEffects
+	s.HideMapEffects = !settings.MapEffects
 	s.GeometryReduction = 2 - settings.Details
 	s.SetCameraView(eye, target, render.V3{0, 1, 0})
 	aspect := projectionAspect(w, h)

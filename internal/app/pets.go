@@ -39,6 +39,7 @@ func (a *App) resolvePet(p *petActor) *scene.CreatureActor {
 }
 
 func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, hidden bool) {
+	hidden = hidden || !a.clientSettings().Pets
 	if p.item != item {
 		*p = petActor{item: item}
 	}
@@ -107,7 +108,7 @@ func (a *App) drawRosterPet(w *scene.World, owner render.V3) {
 		a.rosterPet = petActor{item: item}
 	}
 	pet := a.resolvePet(&a.rosterPet)
-	if pet == nil {
+	if pet == nil || !a.clientSettings().Pets {
 		return
 	}
 	// Core places the pet to the side of the character on the selection scene.

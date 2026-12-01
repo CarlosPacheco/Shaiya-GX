@@ -36,6 +36,7 @@ type remoteActor struct {
 	shape           proto.UserShape
 	hideCloak       bool
 	hideHelmet      bool
+	costumes        bool
 	character       *scene.Character
 	ghost           *scene.Character // standing translucent spirit of a dead player
 	appearance      scene.Appearance
@@ -129,7 +130,7 @@ func (a *App) prepareRemotePlayers() {
 			cached = &remoteActor{entity: e, moveSerial: e.MoveSerial, moveMode: e.Motion & 0x3f, moveX: e.X, moveZ: e.Z}
 			v.actors[id] = cached
 		}
-		if newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet {
+		if newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet || cached.costumes != settings.Costumes {
 			slot := proto.CharacterSlot{Race: sh.Race, Gender: sh.Gender, Class: sh.Class, Face: sh.Face, Hair: sh.Hair, Height: sh.Height}
 			for i, it := range sh.Equipment {
 				slot.EquipType[i], slot.EquipTypeID[i] = it[0], it[1]
@@ -138,7 +139,7 @@ func (a *App) prepareRemotePlayers() {
 			appearance := a.appearance(&slot)
 			appearance.WeaponEnchant, appearance.OffhandEnchant = sh.Equipment[5][2], sh.Equipment[6][2]
 			cached.shape = sh
-			cached.hideCloak, cached.hideHelmet = hideCloak, hideHelmet
+			cached.hideCloak, cached.hideHelmet, cached.costumes = hideCloak, hideHelmet, settings.Costumes
 			if newEntity || appearance != cached.appearance {
 				clip := "000_normal"
 				if e.Sitting && !e.Dead && !e.Mounted && remoteLocomotion(v.world, e) == "012_sit" {
