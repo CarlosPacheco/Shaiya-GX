@@ -216,6 +216,8 @@ type App struct {
 	msaaTarget                          *render.MSAATarget
 	aaSamples                           []int
 	msaaFailed                          bool
+	menuShadow                          *render.ShadowMap
+	menuShadowAttempted                 bool
 	frameWidth, frameHeight             int
 	physW, physH                        int // framebuffer size; the UI may work in a smaller-scale virtual window
 	worlds                              map[string]*scene.World

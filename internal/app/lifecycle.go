@@ -36,6 +36,7 @@ func (a *App) Close() {
 	}
 	a.assets.ReleaseEffectGeometry()
 	a.skinner.Delete()
+	a.menuShadow.Delete()
 	if a.frameTarget != nil {
 		a.frameTarget.Delete()
 	}

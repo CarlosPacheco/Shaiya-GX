@@ -62,6 +62,7 @@ func (a *App) drawCreation(width, height int) {
 		actor.World = scale.Mul(render.Basis(pos, render.V3{0, 0, -1}, render.V3{0, 1, 0}))
 		actor.Update(float32(a.frameDT))
 		actor.Draw(a.skinner, s)
+		a.drawMenuShadow(actor, w)
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)

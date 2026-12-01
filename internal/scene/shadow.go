@@ -126,6 +126,35 @@ func (c *Character) DrawShadow(target *render.ShadowMap, k *render.Skinner, s *r
 	c.projectShadow(target, k, s, w, fit)
 }
 
+// DrawShadowOnQuad projects the silhouette onto a flat 6x6 square at the
+// actor's feet, like the creation scene (0x464650), whose floor has no
+// shadow receivers.
+func (c *Character) DrawShadowOnQuad(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D) {
+	if c == nil || c.Hidden {
+		return
+	}
+	fit := c.fitShadow()
+	if !fit.valid {
+		return
+	}
+	capture := *s
+	capture.View, capture.Proj, capture.Shadow = fit.view, fit.projection, true
+	capture.ClipPlane = [4]float32{}
+	capture.FogStart, capture.FogEnd = 0, 0
+	target.Capture(func() { capture.Begin(); c.Draw(k, &capture) })
+	s.Begin()
+	o := fit.origin
+	up := render.V3{0, 1, 0}
+	quad := []render.Vertex{
+		{Pos: render.V3{o[0] - 3, o[1], o[2] - 3}, Normal: up},
+		{Pos: render.V3{o[0] + 3, o[1], o[2] - 3}, Normal: up},
+		{Pos: render.V3{o[0] + 3, o[1], o[2] + 3}, Normal: up},
+		{Pos: render.V3{o[0] - 3, o[1], o[2] + 3}, Normal: up},
+	}
+	target.Project(s, fit.view.Mul(fit.projection), quad, []uint32{0, 1, 2, 0, 2, 3}, .45)
+	s.Begin()
+}
+
 // DrawActorShadows draws other actors' silhouettes. Each is fitted from its
 // per-bone world bounds (conservative, much cheaper than every skinned vertex),
 // all are captured into atlas tiles 1.. in one batch, then projected.
