@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/forgecost"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"testing"
@@ -65,10 +66,43 @@ func TestForgeCostsAndRatesIgnoreCharacterLevelAndVg(t *testing.T) {
 		t.Fatal("hammer is not additive", got)
 	}
 	enchantConfig.WeaponRate[0] = 900000
-	for _, count := range []uint16{1, 10, 100} {
-		if got, ok := enchantRate(db.Item{Type: 1}, count); !ok || got != 900000 {
-			t.Fatal("material quantity altered probability", got)
-		}
+	if got, ok := enchantRate(db.Item{Type: 1}, nil); !ok || got != 900000 {
+		t.Fatal("wrong configured probability", got)
+	}
+}
+
+func TestGuaranteedLapisiaQuoteAndAttempt(t *testing.T) {
+	s, add := forgeRuleSession(t)
+	def := db.MustDefs().Item(95, 1)
+	def.Special = forgecost.GuaranteedLapisia
+	enchantConfig.WeaponRate[0] = 0
+	enchantConfig.WeaponCap = 1
+	item := add(db.Item{Bag: 1, Slot: 0, Type: 1, TypeID: 1, Count: 1})
+	lap := add(db.Item{Bag: 1, Slot: 1, Type: 95, TypeID: 1, Count: 2})
+	mat := add(db.Item{Bag: 1, Slot: 2, Type: 25, TypeID: 43, Count: 2})
+	request := proto.ForgeQuoteRequest{Kind: proto.ForgeQuoteEnchant, Item: [2]uint8{1, 0}, Lapis: [2]uint8{1, 1}, Material: [2]uint8{1, 2}}
+	if q := s.forgeQuote(request); !q.Valid || q.Rate != 1_000_000 || q.Gold != 1000 {
+		t.Fatalf("guaranteed quote = %+v", q)
+	}
+	enchantConfig.DefenseRate[0] = 0
+	enchantConfig.ArmorCap = 1
+	if rate, ok := enchantRate(db.Item{Type: 16}, def); !ok || rate != 1_000_000 {
+		t.Fatalf("guaranteed armor rate = %d, allowed = %v", rate, ok)
+	}
+	p := proto.EnchantPacket(1, 1, 1, 2, 1, 1, 0)
+	s.handleEnchantAdd(p)
+	if q := s.forgeQuote(request); q.Valid || q.Rate != 0 {
+		t.Fatalf("quote above cap = %+v", q)
+	}
+	s.handleEnchantAdd(p)
+	items, err := db.CharacterItems(s.char.ID)
+	if err != nil || len(items) != 3 {
+		t.Fatalf("saved inventory = %+v, %v", items, err)
+	}
+	craft, _ := ParseCraftName(items[findItemByUID(items, item.UID)].CraftName)
+	if craft.EnchantLevel != 1 || s.char.Money != 20_000_000-1000 ||
+		items[findItemByUID(items, lap.UID)].Count != 1 || items[findItemByUID(items, mat.UID)].Count != 1 {
+		t.Fatalf("guaranteed enchant or cap changed the wrong state: %+v, gold %d", items, s.char.Money)
 	}
 }
 func TestRepeatedEnchantAndRecreationPersistSameEquipment(t *testing.T) {
@@ -233,11 +267,11 @@ func TestConfiguredEnchantCapAndRates(t *testing.T) {
 	enchantConfig.WeaponCap = 21
 	enchantConfig.WeaponRate[20] = 1000000
 	it := db.Item{Type: 1, CraftName: "00000000000000000020"}
-	if _, ok := enchantRate(it, 1); !ok {
+	if _, ok := enchantRate(it, nil); !ok {
 		t.Fatal("configured +20->21 blocked")
 	}
 	it.CraftName = "00000000000000000021"
-	if _, ok := enchantRate(it, 1); ok {
+	if _, ok := enchantRate(it, nil); ok {
 		t.Fatal("configured cap ignored")
 	}
 	if err := validateEnchantRules(); err != nil {

@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/forgecost"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
@@ -20,22 +21,23 @@ func validForgeHammer(d *db.ItemDef, special uint8) bool {
 }
 func extractionChance(d *db.ItemDef) int              { return min(max(int(d.ReqVg), 0), 100) }
 func gemCost(_ *db.Character, gem *db.ItemDef) uint32 { return lapisiaMoney(gem.ReqIg) }
-func enchantRate(item db.Item, _ uint16) (uint32, bool) {
+func enchantRate(item db.Item, lap *db.ItemDef) (uint32, bool) {
 	craft, _ := ParseCraftName(item.CraftName)
 	step := craft.EnchantLevel
 	if step > 50 {
 		step -= 50
 	}
+	cap, rates := enchantConfig.ArmorCap, &enchantConfig.DefenseRate
 	if rt := realType(item.Type); rt >= 1 && rt <= 15 {
-		if step >= enchantConfig.WeaponCap {
-			return 0, false
-		}
-		return min(enchantConfig.WeaponRate[step], 1000000), true
+		cap, rates = enchantConfig.WeaponCap, &enchantConfig.WeaponRate
 	}
-	if step >= enchantConfig.ArmorCap {
+	if step >= cap {
 		return 0, false
 	}
-	return min(enchantConfig.DefenseRate[step], 1000000), true
+	if lap != nil && lap.Type == lapisiaItemType && lap.Special == forgecost.GuaranteedLapisia {
+		return 1_000_000, true
+	}
+	return min(rates[step], 1_000_000), true
 }
 func (s *Session) forgeQuote(q proto.ForgeQuoteRequest) proto.ForgeQuote {
 	out := proto.ForgeQuote{Serial: q.Serial, Kind: q.Kind}
@@ -82,11 +84,11 @@ func (s *Session) forgeQuote(q proto.ForgeQuoteRequest) proto.ForgeQuote {
 			return out
 		}
 		out.Material = uint32(target.ReqLuc)
-		var ok bool
-		out.Rate, ok = enchantRate(*item, 1)
 		if q.Lapis != [2]uint8{255, 255} && (lap == nil || lapItem.Type != lapisiaItemType || !lapisiaFits(lap, realType(item.Type))) {
 			return out
 		}
+		var ok bool
+		out.Rate, ok = enchantRate(*item, lap)
 		if q.Material != [2]uint8{255, 255} {
 			_, mat := get(q.Material)
 			if mat == nil || mat.ItemID() != target.ReqLuc || mat.Count < 1 {

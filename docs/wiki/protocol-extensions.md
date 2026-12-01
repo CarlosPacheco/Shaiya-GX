@@ -235,7 +235,7 @@ Source notes: GXForgeQuote is a read-only preview; execution still validates liv
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L299)
 
-**S→C serializers:** [handleForgeQuote (server/internal/world/forge_quote.go)](../../server/internal/world/forge_quote.go#L105)
+**S→C serializers:** [handleForgeQuote (server/internal/world/forge_quote.go)](../../server/internal/world/forge_quote.go#L107)
 
 **Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L66)
 
@@ -245,7 +245,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>handleForgeQuote — server/internal/world/forge_quote.go</summary>
 
-[Source definition](../../server/internal/world/forge_quote.go#L105)
+[Source definition](../../server/internal/world/forge_quote.go#L107)
 
 **Field operations in source order** — `w.U32(out.Serial)` → `w.U8(out.Kind)` → `w.Bool(out.Valid)` → `w.U32(out.Rate)` → `w.U32(out.Gold)` → `w.U8(out.Lapis)` → `w.U32(out.Material)`.
 

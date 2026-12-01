@@ -52,10 +52,10 @@ func TestItemEnchantIniRatesBonusesCapAndWire(t *testing.T) {
 	if enchantConfig.WeaponCap != 21 || enchantConfig.WeaponRate[0] != 123456 || armorEnchantAbsorption[20] != 777 || weaponEnchantAttackBonus[21] != 400 {
 		t.Fatal("INI not authoritative")
 	}
-	if rate, ok := enchantRate(db.Item{Type: 1}, 1); !ok || rate != 123456 {
+	if rate, ok := enchantRate(db.Item{Type: 1}, nil); !ok || rate != 123456 {
 		t.Fatal("quote/execution ignored INI", rate, ok)
 	}
-	if _, ok := enchantRate(db.Item{Type: 1, CraftName: "00000000000000000021"}, 1); ok {
+	if _, ok := enchantRate(db.Item{Type: 1, CraftName: "00000000000000000021"}, nil); ok {
 		t.Fatal("cap ignored")
 	}
 	oldDefs := db.MustDefs()
@@ -118,7 +118,7 @@ func TestItemEnchantIniRatesBonusesCapAndWire(t *testing.T) {
 	if err := load(); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := enchantRate(db.Item{Type: 1}, 1); ok {
+	if _, ok := enchantRate(db.Item{Type: 1}, nil); ok {
 		t.Fatal("cap0 still allows enhancement")
 	}
 	if armorEnchantAbsorption[20] != 0 {
@@ -182,10 +182,10 @@ func TestEnchantCatalogUsesINIWithMigratedDatabase(t *testing.T) {
 	if err := loadEnchantRules(nil); err != nil || enchantConfig.WeaponCap != 1 || enchantConfig.ArmorCap != 0 {
 		t.Fatalf("file reload with independent caps failed: %v", err)
 	}
-	if _, ok := enchantRate(db.Item{Type: 1}, 1); !ok {
+	if _, ok := enchantRate(db.Item{Type: 1}, nil); !ok {
 		t.Fatal("attack cap did not allow weapon enchant")
 	}
-	if _, ok := enchantRate(db.Item{Type: 17}, 1); ok {
+	if _, ok := enchantRate(db.Item{Type: 17}, nil); ok {
 		t.Fatal("defense cap allowed armor enchant")
 	}
 }

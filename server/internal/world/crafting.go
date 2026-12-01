@@ -125,7 +125,7 @@ func (s *Session) planEnchantAdd(p []byte) {
 	if step > 50 {
 		step -= 50
 	}
-	rate, allowed := enchantRate(item, count)
+	rate, allowed := enchantRate(item, lapDef)
 	if !allowed {
 		fail("already at max level")
 		return

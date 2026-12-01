@@ -24,7 +24,7 @@ func testForgeQuotePacket(q proto.ForgeQuote) []byte {
 func TestForgeNativeConfirmationUsesActualCostAndRate(t *testing.T) {
 	a := inputApp()
 	a.msg = text.SysMsg{10011: "Gold <b>, success <v>%%%%. Link?", 840: "Extract: <b> Gold, <v>%%"}
-	for _, q := range []proto.ForgeQuote{{Kind: proto.ForgeQuoteLink, Rate: 250000, Gold: 0}, {Kind: proto.ForgeQuoteExtract, Rate: 125000, Gold: 12345}, {Kind: proto.ForgeQuoteEnchant, Rate: 799999, Gold: 7500}} {
+	for _, q := range []proto.ForgeQuote{{Kind: proto.ForgeQuoteLink, Rate: 250000, Gold: 0}, {Kind: proto.ForgeQuoteExtract, Rate: 125000, Gold: 12345}, {Kind: proto.ForgeQuoteEnchant, Rate: 799999, Gold: 7500}, {Kind: proto.ForgeQuoteEnchant, Rate: 1_000_000, Gold: 2_500_000}} {
 		value := a.forgeConfirmation(q)
 		if strings.Contains(value, "<") || strings.Contains(value, "%%") || !strings.Contains(value, forgePercent(q.Rate)+"%") {
 			t.Fatal(value)

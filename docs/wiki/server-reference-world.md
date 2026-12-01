@@ -1290,18 +1290,18 @@ Direct GX dependencies: `server/internal/db`, `server/internal/packet`.
 
 [server/internal/world/forge_quote.go](../../server/internal/world/forge_quote.go#L1)
 
-Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal/packet`.
+Direct GX dependencies: `internal/forgecost`, `internal/proto`, `server/internal/db`, `server/internal/packet`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`forgeCost`](../../server/internal/world/forge_quote.go#L10)<br>`func forgeCost(original uint32) uint32` | Costs are the original ReqIg table, with no character-dependent discount. |
-| [`gemChance`](../../server/internal/world/forge_quote.go#L11)<br>`func gemChance(_ *db.Character, faction uint8, gem, hammer *db.ItemDef) int` | See the source definition and the subsystem ownership contract. |
-| [`validForgeHammer`](../../server/internal/world/forge_quote.go#L18)<br>`func validForgeHammer(d *db.ItemDef, special uint8) bool` | See the source definition and the subsystem ownership contract. |
-| [`extractionChance`](../../server/internal/world/forge_quote.go#L21)<br>`func extractionChance(d *db.ItemDef) int` | See the source definition and the subsystem ownership contract. |
-| [`gemCost`](../../server/internal/world/forge_quote.go#L22)<br>`func gemCost(_ *db.Character, gem *db.ItemDef) uint32` | See the source definition and the subsystem ownership contract. |
-| [`enchantRate`](../../server/internal/world/forge_quote.go#L23)<br>`func enchantRate(item db.Item, _ uint16) (uint32, bool)` | See the source definition and the subsystem ownership contract. |
-| [`forgeQuote`](../../server/internal/world/forge_quote.go#L40)<br>`func (s *Session) forgeQuote(q proto.ForgeQuoteRequest) proto.ForgeQuote` | See the source definition and the subsystem ownership contract. |
-| [`handleForgeQuote`](../../server/internal/world/forge_quote.go#L105)<br>`func (s *Session) handleForgeQuote(p []byte)` | See the source definition and the subsystem ownership contract. |
+| [`forgeCost`](../../server/internal/world/forge_quote.go#L11)<br>`func forgeCost(original uint32) uint32` | Costs are the original ReqIg table, with no character-dependent discount. |
+| [`gemChance`](../../server/internal/world/forge_quote.go#L12)<br>`func gemChance(_ *db.Character, faction uint8, gem, hammer *db.ItemDef) int` | See the source definition and the subsystem ownership contract. |
+| [`validForgeHammer`](../../server/internal/world/forge_quote.go#L19)<br>`func validForgeHammer(d *db.ItemDef, special uint8) bool` | See the source definition and the subsystem ownership contract. |
+| [`extractionChance`](../../server/internal/world/forge_quote.go#L22)<br>`func extractionChance(d *db.ItemDef) int` | See the source definition and the subsystem ownership contract. |
+| [`gemCost`](../../server/internal/world/forge_quote.go#L23)<br>`func gemCost(_ *db.Character, gem *db.ItemDef) uint32` | See the source definition and the subsystem ownership contract. |
+| [`enchantRate`](../../server/internal/world/forge_quote.go#L24)<br>`func enchantRate(item db.Item, lap *db.ItemDef) (uint32, bool)` | See the source definition and the subsystem ownership contract. |
+| [`forgeQuote`](../../server/internal/world/forge_quote.go#L42)<br>`func (s *Session) forgeQuote(q proto.ForgeQuoteRequest) proto.ForgeQuote` | See the source definition and the subsystem ownership contract. |
+| [`handleForgeQuote`](../../server/internal/world/forge_quote.go#L107)<br>`func (s *Session) handleForgeQuote(p []byte)` | See the source definition and the subsystem ownership contract. |
 
 ### friendly.go
 
