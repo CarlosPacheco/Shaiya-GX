@@ -730,22 +730,22 @@ func (a *App) drawFrame(w, h int) {
 		a.drawMapLoading(w, h)
 		return
 	}
-	msaa, sw, sh := a.beginSceneAntialias(w, h)
+	msaa := a.beginSceneAntialias(w, h)
 	if a.screen == screenLogin || a.screen == screenServers {
 		if ls := a.loginBackdrop(); ls != nil {
 			ls.Update(a.frameDT)
-			ls.Draw(a.scene3d, projectionAspect(sw, sh))
+			ls.Draw(a.scene3d, projectionAspect(w, h))
 		}
 	}
 	if a.screen == screenWorld {
-		a.drawWorldView(sw, sh)
+		a.drawWorldView(w, h)
 	}
 	if a.screen == screenCharacters && a.state != nil && (a.state.Phase == game.PhaseCharSelect || a.state.Phase == game.PhaseLoading) {
 		fury := a.state.Faction.Faction == 1
 		if a.creating {
-			a.drawCreation(sw, sh)
+			a.drawCreation(w, h)
 		} else {
-			a.drawWorld(a.selectWorld(fury), selectEye, selectTarget, sw, sh)
+			a.drawWorld(a.selectWorld(fury), selectEye, selectTarget, w, h)
 		}
 	}
 	// Resolve before the loading screen so it never draws into the MSAA target.
