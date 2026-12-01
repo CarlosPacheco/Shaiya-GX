@@ -215,13 +215,8 @@ func (s *Scene3D) flushCoreEffects() {
 			boundGeometry = draw.geometry
 		}
 		s.effectBlend(draw.src, draw.dst)
-		gl.Uniform1i(b.firstInstance, int32(draw.first))
-		gl.BindVertexArray(draw.mesh.vao)
-		if count := int32(draw.end - draw.first); count == 1 {
-			gl.DrawElementsWithOffset(gl.TRIANGLES, draw.mesh.Count, draw.mesh.indexType, 0)
-		} else {
-			gl.DrawElementsInstanced(gl.TRIANGLES, draw.mesh.Count, draw.mesh.indexType, nil, count)
-		}
+		gl.DrawIndexedPlacement(b.firstInstance, int32(draw.first), draw.mesh.vao, draw.mesh.indexType,
+			draw.mesh.Count, int32(draw.end-draw.first))
 		drawCalls++
 	}
 	for _, texture := range b.repeated {

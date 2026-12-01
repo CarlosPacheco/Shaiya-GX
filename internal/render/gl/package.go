@@ -759,6 +759,17 @@ package gl
 // static void  glowViewport(GPVIEWPORT fnptr, GLint  x, GLint  y, GLsizei  width, GLsizei  height) {
 //   (*fnptr)(x, y, width, height);
 // }
+// static void glowDrawIndexedPlacement(GPUNIFORM1I uniform, GPBINDVERTEXARRAY bind, GPDRAWELEMENTS draw,
+//                                      GPDRAWELEMENTSINSTANCED instanced, GLint uniformLocation, GLint first,
+//                                      GLuint vao, GLenum kind, GLsizei count, GLsizei instances) {
+//   uniform(uniformLocation, first);
+//   bind(vao);
+//   if (instances == 1) {
+//     draw(0x0004, count, kind, NULL); // GL_TRIANGLES
+//   } else {
+//     instanced(0x0004, count, kind, NULL, instances);
+//   }
+// }
 import "C"
 import (
 	"errors"
@@ -1412,6 +1423,13 @@ func DrawBuffer(buf uint32) {
 func DrawElements(mode uint32, count int32, xtype uint32, indices unsafe.Pointer) {
 	C.glowDrawElements(gpDrawElements, (C.GLenum)(mode), (C.GLsizei)(count), (C.GLenum)(xtype), indices)
 }
+
+// DrawIndexedPlacement selects the placement offset and draws a triangle mesh.
+func DrawIndexedPlacement(location, first int32, vao, kind uint32, count, instances int32) {
+	C.glowDrawIndexedPlacement(gpUniform1i, gpBindVertexArray, gpDrawElements, gpDrawElementsInstanced,
+		C.GLint(location), C.GLint(first), C.GLuint(vao), C.GLenum(kind), C.GLsizei(count), C.GLsizei(instances))
+}
+
 func DrawElementsWithOffset(mode uint32, count int32, xtype uint32, indices uintptr) {
 	C.glowDrawElementsWithOffset(gpDrawElements, (C.GLenum)(mode), (C.GLsizei)(count), (C.GLenum)(xtype), (C.uintptr_t)(indices))
 }
