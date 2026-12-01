@@ -1,8 +1,8 @@
 # Shaiya GX Wiki
 
-## [Download Shaiya GX — Client + Server + Data](https://drive.google.com/file/d/1uAOxNS38L2V4eg7AlERIJ4n_dzPi8F9B/view?usp=sharing)
+## [Download Shaiya GX — Client + Server + Data](https://drive.google.com/file/d/1glA9sNc1ujzWfJvLDFyJk-zTPYSTxFl_/view?usp=sharing)
 
-**The complete gx-v0.1.24 portable for Windows and Linux includes the client, GX Server,
+**The complete gx-v0.1.25 portable for Windows and Linux includes the client, GX Server,
 game data, fonts and the development database.** Extract the package, start
 `Server/build/gx_console` (or `.exe`) in a terminal, enter `start server`, then open the executable in `Client/`.
 [Setup, requirements and updates](client-portable.md).
