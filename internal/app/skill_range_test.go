@@ -21,13 +21,9 @@ func TestSkillRequestUsesLaunchRangeAndHeight(t *testing.T) {
 		t.Fatal("client used release grace for launch")
 	}
 	a.state.Entities[77].X = 0
-	a.state.Entities[77].Y = 10
-	if reach := a.skillApproachReach(d, a.state.Entities[77]); reach >= 8 || reach <= 7 {
-		t.Fatal("approach ignored vertical distance", reach)
-	}
 	a.state.Entities[77].Y = 13
-	if a.skillRequestReach(d, 77) {
-		t.Fatal("height ignored")
+	if !a.skillRequestReach(d, 77) {
+		t.Fatal("reach depended on height")
 	}
 }
 
@@ -52,7 +48,9 @@ func TestStationaryMobUnknownWireHeightUsesRenderedGround(t *testing.T) {
 	move.F32(190)
 	move.U32(0)
 	a.applyWorldPacket(move.Bytes())
-	if a.skillRequestReach(d, 77) {
-		t.Fatal("authoritative different floor ignored")
+	// Reach is horizontal: a reported height on another floor does not
+	// change it.
+	if !a.skillRequestReach(d, 77) {
+		t.Fatal("reach depended on height")
 	}
 }

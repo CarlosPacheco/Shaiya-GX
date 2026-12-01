@@ -25,9 +25,7 @@ func (s *Session) mobSkillReach(m *MapMob, def *db.SkillDef, completed bool) boo
 	if d := db.MustDefs().Mobs[m.MobID]; d != nil {
 		size = float32(d.Size)
 	}
-	// A mob's height is only a hint (World holds no floor geometry): measure
-	// reach on the ground plane, like the basic attack.
-	return s.skillTargetReach(skillrange.Position{m.PosX, s.char.PosY, m.PosZ}, float32(def.AttackRange), size, completed)
+	return s.skillTargetReach(skillrange.Position{m.PosX, m.PosY, m.PosZ}, float32(def.AttackRange), size, completed)
 }
 func (s *Session) userSkillReach(p *ConnectedPlayer, def *db.SkillDef, completed bool) bool {
 	if p == s.player {
@@ -66,8 +64,3 @@ func (s *Session) sendMobSkillRangeFailure(k db.CharacterSkill, m *MapMob) {
 	s.sendSkillRangeFailure(k, skillrange.Position{m.PosX, m.PosY, m.PosZ})
 }
 
-// mobAreaPoint places a mob at the area's height: mob heights are hints, so
-// areas reach mobs on the ground plane.
-func mobAreaPoint(p navPoint, y float32) skillrange.Position {
-	return skillrange.Position{p[0], y, p[2]}
-}

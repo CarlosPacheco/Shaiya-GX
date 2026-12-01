@@ -1,7 +1,6 @@
 package app
 
 import (
-	"math"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -41,9 +40,8 @@ func (a *App) skillRequestReach(d sdata.Skill, target uint32) bool {
 
 // Approach on the horizontal plane while reserving reach for target height.
 func (a *App) skillApproachReach(d sdata.Skill, e *game.Entity) float32 {
-	reach := a.skillLaunchReach(d, e)
-	height := a.skillTargetPosition(e)[1] - a.wv.pos[1]
-	return max(.5, float32(math.Sqrt(float64(max(0, reach*reach-height*height)))))
+	// Reach is horizontal (skillrange.Within).
+	return max(.5, a.skillLaunchReach(d, e))
 }
 
 func (a *App) skillTargetPosition(e *game.Entity) render.V3 {

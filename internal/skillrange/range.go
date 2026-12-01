@@ -18,12 +18,14 @@ func Finite(p Position) bool {
 	}
 	return true
 }
+// Within measures on the ground plane, like the basic attack: World holds no
+// floor geometry, so heights are client reports or hints.
 func Within(a, b Position, radius float32) bool {
 	if radius < 0 || math.IsNaN(float64(radius)) || math.IsInf(float64(radius), 0) {
 		return false
 	}
 	var d float64
-	for i := range a {
+	for _, i := range []int{0, 2} {
 		v := float64(a[i]) - float64(b[i])
 		d += v * v
 	}

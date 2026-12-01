@@ -17,8 +17,8 @@ func TestLaunchAndAreaBoundaries(t *testing.T) {
 		want bool
 	}{
 		{Position{12.3, 0, 0}, launch, true}, {Position{12.31, 0, 0}, launch, false},
-		{Position{0, 20, 0}, launch, false}, {Position{100, 0, 0}, launch, false},
-		{Position{0, 5, 0}, 5, true}, {Position{0, 5.01, 0}, 5, false},
+		{Position{0, 20, 0}, launch, true}, {Position{100, 0, 0}, launch, false},
+		{Position{0, 0, 5}, 5, true}, {Position{0, 0, 5.01}, 5, false},
 		{Position{float32(math.NaN()), 0, 0}, launch, false},
 	} {
 		if got := Within(a, tc.p, tc.r); got != tc.want {
