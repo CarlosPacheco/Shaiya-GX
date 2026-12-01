@@ -17,8 +17,9 @@ const (
 // MapBatch retains immutable geometry and placements for one map. Each camera
 // uploads only its ordered draw commands, materials and placement IDs.
 type MapBatch struct {
-	Transforms []M4
-	packed     packedMap
+	Transforms            []M4
+	packed                packedMap
+	staticTransformPrefix int
 
 	vao                                     uint32
 	boundVertexCapacity, boundIndexCapacity int
@@ -72,6 +73,13 @@ func (b *MapBatch) Placements(ids []uint32) int {
 // depth-sorted translucent VANI foliage.
 func (b *MapBatch) ResetTransforms() {
 	b.uploaded = false
+}
+
+// SetStaticTransformPrefix declares how many leading transforms remain fixed
+// until the next call. Any transforms appended after the prefix may change.
+func (b *MapBatch) SetStaticTransformPrefix(count int) {
+	b.staticTransformPrefix = count
+	clear(b.packed.poses.static)
 }
 
 func (b *MapBatch) Add(mesh *Mesh, tex, lightmap *Texture, alpha float32, first, count int) {

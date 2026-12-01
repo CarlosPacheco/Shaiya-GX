@@ -129,12 +129,18 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		if meshes, placements := len(batch.packed.indexOffsets), batch.packed.locationCount; meshes != len(serial) || placements <= meshes {
 			t.Fatalf("expected one index range per mesh, got %d ranges for %d meshes and %d placements", meshes, len(serial), placements)
 		}
+		batch.SetStaticTransformPrefix(1)
 		s.View[12] = .125
 		s.ClipPlane = [4]float32{0, 0, 0, 1}
 		verify()
 		batch.Transforms[1][13] = .5
 		s.View = Identity()
 		s.ClipPlane = [4]float32{}
+		verify()
+		// Rebuilding resident geometry must invalidate the cached prefix,
+		// while the dynamic placement above needs no prefix reset.
+		batch.Transforms[0][12] = -.065
+		batch.SetStaticTransformPrefix(1)
 		verify()
 
 		// Add enough unique records to grow the texture buffer. Keep the

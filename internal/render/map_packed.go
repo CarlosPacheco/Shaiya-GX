@@ -259,6 +259,7 @@ type packedMapPoses struct {
 	texture uint32
 	records [][packedMapRecordTexels * 4]float32
 	valid   []bool
+	static  []bool
 	lo, hi  int
 }
 
@@ -422,14 +423,26 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		pass.ids = append(pass.ids, b.visible...)
 		pass.translucent = translucent
 	}
+	if b.staticTransformPrefix != 0 && len(poses.static) < p.locationCount {
+		end := len(poses.static)
+		poses.static = slices.Grow(poses.static, p.locationCount-end)[:p.locationCount]
+		clear(poses.static[end:])
+	}
 	identity := Identity()
 	for i := range pass.visible {
 		entry := &pass.visible[i]
+		record := int(entry.location.record)
+		if b.staticTransformPrefix != 0 && entry.key.placement < uint32(b.staticTransformPrefix) {
+			if poses.static[record] {
+				continue
+			}
+			poses.static[record] = true
+		}
 		world := &identity
 		if entry.key.lightmap == nil {
 			world = &b.Transforms[entry.key.placement]
 		}
-		poses.set(int(entry.location.record), world, &entry.key)
+		poses.set(record, world, &entry.key)
 	}
 	if p.vao == 0 {
 		gl.CreateVertexArrays(1, &p.vao)
