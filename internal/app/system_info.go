@@ -7,12 +7,11 @@ import (
 	"runtime"
 	"strings"
 
-	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// System icons are 11x11 pixel-art cells packed in one atlas row.
+// System icons are small PNGs loaded from data/icon/system/.
 const systemIconSize = 11
 
 const (
@@ -26,63 +25,14 @@ const (
 	systemIconCount
 )
 
-var systemIconPalette = map[byte][4]byte{
-	'B': {0, 164, 239, 255},   // Windows
-	'k': {34, 34, 34, 255},    // Tux body
-	'w': {245, 245, 245, 255}, // Tux belly
-	'y': {250, 190, 20, 255},  // Tux beak and feet
-	'g': {216, 216, 220, 255}, // Apple
-	'r': {237, 28, 36, 255},   // AMD
-	'n': {118, 185, 0, 255},   // NVIDIA
-	'b': {0, 113, 197, 255},   // Intel
-}
-
-var systemIconArt = [systemIconCount][]string{
-	iconWindows: {
-		"BBBBB.BBBBB", "BBBBB.BBBBB", "BBBBB.BBBBB", "BBBBB.BBBBB", "BBBBB.BBBBB",
-		"...........",
-		"BBBBB.BBBBB", "BBBBB.BBBBB", "BBBBB.BBBBB", "BBBBB.BBBBB", "BBBBB.BBBBB",
-	},
-	iconLinux: {
-		"...kkkkk...", "..kkkkkkk..", "..kwkkkwk..", "..kkyyykk..", ".kkwwywwkk.", ".kwwwwwwwk.",
-		"kkwwwwwwwkk", "kkwwwwwwwkk", ".kwwwwwwwk.", ".yykkkkkyy.", "yyyy...yyyy",
-	},
-	iconApple: {
-		"......gg...", ".....gg....", "..ggg.ggg..", ".ggggggggg.", "ggggggggg..", "gggggggg...",
-		"gggggggg...", "ggggggggg..", ".ggggggggg.", "..ggggggg..", "...gg.gg...",
-	},
-	iconAMD: {
-		"...........", ".rrrrrrrrrr", "..rrrrrrrrr", ".........rr", "...r.....rr", "..rr.....rr",
-		".rrr.....rr", ".rrrr....rr", ".rrrrr...rr", ".rrrrrr..rr", "...........",
-	},
-	iconNVIDIA: {
-		"...........", ".nnnnnnnnn.", "nnnnnnnnnnn", "nnn.....nnn", "nn..nnn..nn", "n..nn.nn..n",
-		"nn..nnn..nn", "nnn.....nnn", "nnnnnnnnnnn", ".nnnnnnnnn.", "...........",
-	},
-	iconIntel: {
-		"...........", ".bbbbbbbbb.", "bbbbwbbbbbb", "bbbbbbbbbbb", "bbbbwbbbbbb", "bbbbwbbbbbb",
-		"bbbbwbbbbbb", "bbbbwwbbbbb", ".bbbbbbbbb.", "...........", "...........",
-	},
+var systemIconFiles = [systemIconCount]string{
+	iconWindows: "windows", iconLinux: "linux", iconApple: "apple",
+	iconAMD: "amd", iconNVIDIA: "nvidia", iconIntel: "intel",
 }
 
 type systemInfoItem struct {
 	icon int
 	text string
-}
-
-func systemIconAtlas() *img.RGBA {
-	w := systemIconSize * systemIconCount
-	atlas := &img.RGBA{W: w, H: systemIconSize, Pix: make([]byte, w*systemIconSize*4)}
-	for icon, rows := range systemIconArt {
-		for y, row := range rows {
-			for x := 0; x < len(row) && x < systemIconSize; x++ {
-				if c, ok := systemIconPalette[row[x]]; ok {
-					copy(atlas.Pix[(y*w+icon*systemIconSize+x)*4:], c[:])
-				}
-			}
-		}
-	}
-	return atlas
 }
 
 func osIcon(goos string) int {
@@ -156,7 +106,9 @@ func (a *App) drawSystemInfo(w, y int) {
 			ram, _ = platform.TotalMemoryBytes()
 		}
 		p.system = detectSystemInfo(ram)
-		p.systemIcons = render.Upload(img.Texture{RGBA: systemIconAtlas()})
+		for i, name := range systemIconFiles {
+			p.systemIcons[i] = a.assets.Texture("icon/system/" + name + ".png")
+		}
 	}
 	const gap = 3
 	separator := " | "
@@ -165,7 +117,7 @@ func (a *App) drawSystemInfo(w, y int) {
 		if i > 0 {
 			width += a.font.Width(separator)
 		}
-		if item.icon != iconNone {
+		if a.systemIcon(item.icon) != nil {
 			width += systemIconSize + gap
 		}
 		width += a.font.Width(item.text)
@@ -176,7 +128,7 @@ func (a *App) drawSystemInfo(w, y int) {
 			a.font.DrawOutlined(a.sprites, separator, x, y, performanceNeutral)
 			x += a.font.Width(separator)
 		}
-		if item.icon != iconNone {
+		if a.systemIcon(item.icon) != nil {
 			a.drawSystemIcon(item.icon, x, y+1)
 			x += systemIconSize + gap
 		}
@@ -186,12 +138,18 @@ func (a *App) drawSystemInfo(w, y int) {
 }
 
 func (a *App) drawSystemIcon(icon, x, y int) {
-	t := a.performance.systemIcons
-	u0 := float32(icon) / systemIconCount
-	u1 := float32(icon+1) / systemIconCount
+	t := a.systemIcon(icon)
+	u0, u1 := float32(0), float32(1)
 	s := float32(systemIconSize)
 	for _, o := range [][2]float32{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
 		a.sprites.Draw(t, float32(x)+o[0], float32(y)+o[1], s, s, u0, 0, u1, 1, [4]float32{0, 0, 0, .85})
 	}
 	a.sprites.Draw(t, float32(x), float32(y), s, s, u0, 0, u1, 1, [4]float32{1, 1, 1, .95})
+}
+
+func (a *App) systemIcon(icon int) *render.Texture {
+	if icon < 0 || icon >= systemIconCount {
+		return nil
+	}
+	return a.performance.systemIcons[icon]
 }

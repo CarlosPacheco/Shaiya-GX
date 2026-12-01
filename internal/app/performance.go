@@ -20,7 +20,7 @@ type performanceHUD struct {
 	ramTotal, vramTotal        uint64
 	calls                      int
 	system                     []systemInfoItem
-	systemIcons                *render.Texture
+	systemIcons                [systemIconCount]*render.Texture
 }
 
 func (p *performanceHUD) sample(dt float64) {
