@@ -19,14 +19,25 @@ func TestMeshEffectBatchPreservesFramesAndOrderGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires GL")
 	}
+	testMeshEffectBatchPreservesFramesAndOrderGL(t, platform.DefaultGraphicsAPI())
+}
+
+func TestMeshEffectBatchPreservesFramesAndOrderGL33(t *testing.T) {
+	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
+		t.Skip("requires GL")
+	}
+	testMeshEffectBatchPreservesFramesAndOrderGL(t, platform.GL33)
+}
+
+func testMeshEffectBatchPreservesFramesAndOrderGL(t *testing.T, api platform.GraphicsAPI) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	window, err := platform.Open(platform.Config{Title: "3DE batch", Width: 64, Height: 64, Hidden: true})
+	window, err := platform.Open(platform.Config{GraphicsAPI: api, Title: "3DE batch", Width: 64, Height: 64, Hidden: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer window.Close()
-	if err := render.Init(false); err != nil {
+	if err := render.InitWithOptions(render.InitOptions{Compatibility: api == platform.GL33}); err != nil {
 		t.Fatal(err)
 	}
 	s, err := render.NewScene3D()

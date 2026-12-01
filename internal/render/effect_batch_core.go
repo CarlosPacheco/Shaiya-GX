@@ -9,6 +9,9 @@ import (
 
 const effectTextureCount = 8
 
+// A matrix, tint and (keyframe, keyframe, blend, texture slot).
+const effectRecordTexels = 6
+
 const effectBatchVS = `#version 330 core
 layout(location=0) in vec3 pos;
 layout(location=2) in vec2 uv;
@@ -30,12 +33,11 @@ mat4 placementMatrix(int i) {
 
 void main() {
 	int instance=firstInstance+gl_InstanceID;
-	int i=instance*7;
+	int i=instance*6;
 	vec4 local=vec4(pos,1);
-	vec4 material=texelFetch(placements,i+5);
+	vec4 pose=texelFetch(placements,i+5);
 	vUV=uv;
 	if (hasKeys) {
-		vec3 pose=texelFetch(placements,i+6).xyz;
 		int a=(int(pose.x)+gl_VertexID)*2, b=(int(pose.y)+gl_VertexID)*2;
 		vec3 pa=texelFetch(keyVertices,a).xyz, pb=texelFetch(keyVertices,b).xyz;
 		vec2 ua=texelFetch(keyVertices,a+1).xy, ub=texelFetch(keyVertices,b+1).xy;
@@ -62,7 +64,7 @@ void main() {
 		gl_ClipDistance[0]=dot(absolute,clipPlane);
 	}
 	vTint=texelFetch(placements,i+4);
-	vTexture=int(material.x);
+	vTexture=int(pose.w);
 }
 `
 
@@ -107,7 +109,7 @@ type effectBatch struct {
 	active                            coreEffectDraw
 	draws                             []coreEffectDraw
 	repeated                          []*Texture
-	instances                         [][28]float32
+	instances                         [][effectRecordTexels * 4]float32
 }
 
 func newEffectBatch() (effectBatch, error) {
@@ -235,7 +237,7 @@ func (s *Scene3D) flushCoreEffects() {
 
 func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
 	b := &s.coreEffects
-	limit := min(16384, coreTextureBufferTexels/7)
+	limit := min(16384, coreTextureBufferTexels/effectRecordTexels)
 	for start := 0; start < len(worlds); {
 		if len(b.instances) == limit {
 			s.flushCoreEffects()
@@ -248,10 +250,10 @@ func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]
 			record := &b.instances[old+i]
 			copy(record[:16], world[:])
 			copy(record[16:20], colors[start+i][:])
-			record[20] = float32(slot)
 			if len(poses) != 0 {
-				copy(record[24:], poses[start+i][:])
+				copy(record[20:23], poses[start+i][:3])
 			}
+			record[23] = float32(slot)
 		}
 		start += n
 	}
