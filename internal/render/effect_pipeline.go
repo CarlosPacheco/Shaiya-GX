@@ -253,12 +253,19 @@ func sparseEffectPerspective(p M4) bool {
 }
 
 func (s *Scene3D) effectMVP(world M4, relative, perspective bool) M4 {
+	return projectView(s.affineModelView(world, relative), s.projection, perspective)
+}
+
+func (s *Scene3D) affineModelView(world M4, relative bool) M4 {
 	mv := world.MulAffine(s.View)
 	if relative {
 		t := cameraRelativeTranslation(world, s.View, s.cameraEye)
 		mv[12], mv[13], mv[14] = t[0], t[1], t[2]
 	}
-	p := s.projection
+	return mv
+}
+
+func projectView(mv, p M4, perspective bool) M4 {
 	// Omitting products with zero is equivalent for finite operands. A
 	// nonfinite sum uses the general path, including overflow in this guard.
 	sum := mv[0] + mv[1] + mv[2] + mv[3] + mv[4] + mv[5] + mv[6] + mv[7] +

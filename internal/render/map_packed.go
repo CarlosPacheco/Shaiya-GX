@@ -237,6 +237,7 @@ type packedMapPoses struct {
 	view, projection M4
 	eye              V3
 	relative         bool
+	perspective      bool
 	records          [][packedMapRecordTexels * 4]float32
 	valid            []bool
 	lo, hi           int
@@ -255,6 +256,7 @@ func (p *packedMapPoses) begin(s *Scene3D) {
 	if s.View != p.view || s.projection != p.projection || relative != p.relative || s.cameraEye != p.eye {
 		clear(p.valid)
 		p.view, p.projection, p.relative, p.eye = s.View, s.projection, relative, s.cameraEye
+		p.perspective = sparseEffectPerspective(s.projection)
 	}
 	p.lo, p.hi = len(p.records), 0
 }
@@ -287,8 +289,8 @@ func (p *packedMapPoses) set(s *Scene3D, record int, world M4, texture, lightmap
 	}
 	p.valid[record] = true
 	p.lo, p.hi = min(p.lo, record), max(p.hi, record+1)
-	mv := s.modelView(world)
-	mvp := mv.Mul(s.projection)
+	mv := s.affineModelView(world, p.relative)
+	mvp := projectView(mv, p.projection, p.perspective)
 	copy(data[:16], world[:])
 	data[16], data[17], data[18], data[19] = mv[2], mv[6], mv[10], mv[14]
 	copy(data[20:36], mvp[:])
