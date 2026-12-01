@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
-	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/testworld"
@@ -68,68 +67,41 @@ func TestAttackMovementAgainstIsolatedGX(t *testing.T) {
 		t.Fatal("attack pause did not reject movement", c, x)
 	}
 	pump(1500 * time.Millisecond)
-	// A direct request in a standing jump must fail. The client's normal
-	// attack entry point holds the request until movement and pose both end.
-	send(proto.MotionPacket(proto.MotionJump))
-	pump(50 * time.Millisecond)
-	before := attacks
-	send(proto.UserAttackPacket(b.SelfID))
 	client := inputApp()
 	client.state, client.world = a, wire
 	weapon := a.Inventory[[2]uint8{0, 5}]
 	client.items = map[sdata.ItemKey]*sdata.Item{{Type: weapon.Type, TypeID: weapon.TypeID}: {Range: 4}}
-	client.wv.pos, client.wv.jumpActive = render.V3{x, y, z}, true
-	a.Target = b.SelfID
-	if !client.attackTarget() || client.wv.landingAction.target != b.SelfID {
-		t.Fatal("client did not hold the attack order")
+	for _, moving := range []bool{false, true} {
+		client.clock += 3
+		send(proto.MotionPacket(proto.MotionJump))
+		pump(50 * time.Millisecond)
+		if moving {
+			x += .05
+			send(proto.MovePacket(4|proto.MotionFlag80, 0, x, y, z))
+			pump(50 * time.Millisecond)
+		}
+		client.wv.pos = render.V3{x, y, z}
+		client.wv.jumpActive, client.wv.jumping, client.wv.moving = true, true, moving
+		a.Target = b.SelfID
+		before := attacks
+		if !client.attackTarget() || client.wv.landingAction.target != 0 || client.wv.attackMoveUntil <= client.clock {
+			t.Fatalf("client did not commit the airborne attack stop (moving=%t)", moving)
+		}
+		pump(250 * time.Millisecond)
+		if attacks != before+1 {
+			t.Fatalf("airborne attack was not resolved once (moving=%t): hits %d to %d", moving, before, attacks)
+		}
+		if !client.abandonAttack() {
+			t.Fatal("client could not stop the airborne attack")
+		}
+		pump(350 * time.Millisecond)
+		send(proto.MovePacket(0, 0, x, y, z))
+		pump(1500 * time.Millisecond)
 	}
-	client.updateLandingAction(&platform.Input{Space: true})
-	pump(350 * time.Millisecond)
-	if attacks != before || !a.LastPlayerCorrection.Jumping {
-		t.Fatal("stationary jump failed to become airborne or dealt a hit")
-	}
-	pump(450 * time.Millisecond)
-	if a.LastPlayerCorrection.Jumping || attacks != before {
-		t.Fatal("World did not land or retained the direct airborne request")
-	}
-	client.wv.jumpActive, client.clock = false, 3
-	client.updateLandingAction(&platform.Input{Space: true})
-	pump(150 * time.Millisecond)
-	if attacks != before+1 || client.wv.landingAction.target != 0 {
-		t.Fatal("client did not attack once on landing")
-	}
-	send(proto.StopAttackPacket())
-	pump(1500 * time.Millisecond)
-	send(proto.MotionPacket(proto.MotionJump))
-	pump(30 * time.Millisecond)
-	before = attacks
-	client.wv.jumpActive, client.wv.jumpMoved = true, true
-	if !client.attackTarget() || client.wv.landingAction.target != b.SelfID {
-		t.Fatal("client did not hold the attack order during a moving jump")
-	}
-	for i := 0; i < 5; i++ {
-		x += .05
-		send(proto.MovePacket(4|proto.MotionFlag80, 0, x, y, z))
-		send(proto.UserAttackPacket(b.SelfID))
-		client.updateLandingAction(&platform.Input{Down: "W"})
-		pump(40 * time.Millisecond)
-	}
-	pump(900 * time.Millisecond)
-	if attacks != before {
-		t.Fatal("moving jumping attacker dealt a hit")
-	}
-	client.wv.jumpActive, client.wv.jumpMoved, client.clock = false, false, 6
-	client.updateLandingAction(&platform.Input{})
-	pump(150 * time.Millisecond)
-	if attacks != before+1 || client.wv.landingAction.target != 0 {
-		t.Fatal("client did not attack once after the moving jump landed")
-	}
-	send(proto.StopAttackPacket())
-	pump(1500 * time.Millisecond)
 	// Movement by the victim is never immunity: attacker is now grounded.
 	sendB(proto.MotionPacket(proto.MotionJump))
 	sendB(proto.MovePacket(4|proto.MotionFlag80, 0, b.Self.X+.1, b.Self.Y, b.Self.Z))
 	pump(50 * time.Millisecond)
 	hit()
-	t.Log("encrypted PvP: ground recovery enforced, all airborne attacks denied, standing and moving jumps execute queued attacks once on landing")
+	t.Log("encrypted PvP: ground attack recovery enforced; stationary and moving airborne attacks connect and stop locomotion")
 }

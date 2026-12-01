@@ -3,12 +3,13 @@
 package app
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
-	"github.com/Spelunkern/Shaiya-GX/internal/testworld"
 	"math"
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/testworld"
 )
 
 func TestGMMapTeleportAgainstIsolatedGX(t *testing.T) {
@@ -36,25 +37,25 @@ func TestGMMapTeleportAgainstIsolatedGX(t *testing.T) {
 		if math.Abs(float64(st.Self.X-tc.x)) > .002 || math.Abs(float64(st.Self.Z-tc.z)) > .002 {
 			t.Fatal("destination shifted", st.Self)
 		}
-		if tc.mapID == 3 && (st.Self.Y < 10 || st.Self.Y > 16) {
-			t.Fatal("dungeon height missing", st.Self.Y)
+		if tc.mapID == 3 && st.Self.Y != 0 {
+			t.Fatal("cross-map dungeon arrival should send a neutral height hint", st.Self.Y)
 		}
-		t.Logf("Map %d exact X/Z %.3f/%.3f; authoritative Y %.3f", tc.mapID, st.Self.X, st.Self.Z, st.Self.Y)
+		t.Logf("Map %d exact X/Z %.3f/%.3f; height hint %.3f", tc.mapID, st.Self.X, st.Self.Z, st.Self.Y)
 	}
-	// This original dungeon click has no exact navmesh floor. A nearby
-	// supported, unobstructed arrival must replace the former error.
+	// The server uses only SVMAP walkability here. The exact point or a
+	// nearby walkable tile is eligible regardless of its client floor.
 	n := len(st.Chat)
 	send(proto.GMMapTeleportPacket(3, 230.0/1024, 1-35.0/1024))
 	wait(func() bool { return len(st.Chat) > n })
 	message := st.Chat[len(st.Chat)-1].Text
 	if !strings.Contains(message, "GM: map 3") || st.MapID != 3 {
-		t.Fatal("nearby valid floor was not selected", message, st.Self)
+		t.Fatal("no eligible dungeon tile was selected", message, st.Self)
 	}
 	distance := math.Hypot(float64(st.Self.X-230), float64(st.Self.Z-35))
-	if distance < 1 || distance > 32 || st.Self.Y < 10 || st.Self.Y > 16 {
-		t.Fatal("unsafe or distant replacement", st.Self, distance)
+	if distance > 32 || st.Self.Y != 0 {
+		t.Fatal("unexpected dungeon arrival tile or height hint", st.Self, distance)
 	}
-	t.Logf("Invalid dungeon point 230/35 resolved to %.3f/%.3f/%.3f (%.2f units)", st.Self.X, st.Self.Y, st.Self.Z, distance)
+	t.Logf("Dungeon click 230/35 resolved to %.3f/%.3f (%.2f units)", st.Self.X, st.Self.Z, distance)
 	oldX, oldY, oldZ := st.Self.X, st.Self.Y, st.Self.Z
 	for _, p := range [][]byte{proto.GMMapTeleportPacket(1, float32(math.NaN()), 0), proto.GMMapTeleportPacket(65535, .5, .5)} {
 		n := len(st.Chat)
