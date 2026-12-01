@@ -18,21 +18,24 @@ func TestCharacterBatchIndependentPalettesGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires original assets and GL")
 	}
-	t.Run("automatic", func(t *testing.T) { testCharacterBatchPalettesGL(t, false) })
-	t.Run("bound", func(t *testing.T) { testCharacterBatchPalettesGL(t, true) })
+	if runtime.GOOS != "darwin" && os.Getenv("GX_TEST_GL33_ONLY") != "1" {
+		t.Run("automatic", func(t *testing.T) { testCharacterBatchPalettesGL(t, platform.GL45, false) })
+		t.Run("bound", func(t *testing.T) { testCharacterBatchPalettesGL(t, platform.GL45, true) })
+	}
+	t.Run("OpenGL 3.3", func(t *testing.T) { testCharacterBatchPalettesGL(t, platform.GL33, false) })
 }
 
-func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
+func testCharacterBatchPalettesGL(t *testing.T, api platform.GraphicsAPI, disableBindless bool) {
 	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const size = 400
-	win, err := platform.Open(platform.Config{Title: "Crowd batches", Width: size, Height: size, Hidden: true})
+	win, err := platform.Open(platform.Config{GraphicsAPI: api, Title: "Crowd batches", Width: size, Height: size, Hidden: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err := render.InitWithOptions(render.InitOptions{Debug: true, DisableBindless: disableBindless}); err != nil {
+	if err := render.InitWithOptions(render.InitOptions{Compatibility: api == platform.GL33, Debug: true, DisableBindless: disableBindless}); err != nil {
 		t.Fatal(err)
 	}
 	arc, err := archive.Open(os.Getenv("SHAIYA_DATA"))
@@ -133,23 +136,25 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 		}
 		t.Logf("independent palettes and equipment, eye %v, %d -> %d draws", eye, n, m)
 	}
-	for _, actor := range actors {
-		actor.cloak.prepared = true
-		actor.World[12] += .1
-	}
-	capture(true)
-	if batch.Stats.ClothUploads != 0 || batch.Stats.ClothBytes != 0 {
-		t.Fatalf("moving unchanged cloth uploaded positions again: %+v", batch.Stats)
-	}
-	for _, actor := range actors {
-		actor.cloak.prepared = true
-	}
-	changed := actors[2].cloak
-	changed.vertices[0].Pos[0] += .2
-	changed.version++
-	capture(true)
-	if want := (len(changed.vertices) + 1) * 16; batch.Stats.ClothUploads != 1 || batch.Stats.ClothBytes != want {
-		t.Fatalf("one updated cloth submitted %+v, want %d bytes", batch.Stats, want)
+	if api == platform.GL45 {
+		for _, actor := range actors {
+			actor.cloak.prepared = true
+			actor.World[12] += .1
+		}
+		capture(true)
+		if batch.Stats.ClothUploads != 0 || batch.Stats.ClothBytes != 0 {
+			t.Fatalf("moving unchanged cloth uploaded positions again: %+v", batch.Stats)
+		}
+		for _, actor := range actors {
+			actor.cloak.prepared = true
+		}
+		changed := actors[2].cloak
+		changed.vertices[0].Pos[0] += .2
+		changed.version++
+		capture(true)
+		if want := (len(changed.vertices) + 1) * 16; batch.Stats.ClothUploads != 1 || batch.Stats.ClothBytes != want {
+			t.Fatalf("one updated cloth submitted %+v, want %d bytes", batch.Stats, want)
+		}
 	}
 	for i, actor := range actors {
 		actor.enchantTime = 1.0 + float64(i)*.01
