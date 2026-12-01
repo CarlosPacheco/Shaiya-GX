@@ -61,7 +61,9 @@ func (s *Scene3D) DrawTerrainSplats(m *Mesh, layers []TerrainSplat, light, layer
 		s.drawTerrainRanges(m, base, light, nil, true, ranges)
 	}
 	layers = layers[1:]
-	if !s.drawTerrainOverlays(m, layers, light, layerBlocks, ranges) {
+	if core33 && len(layers) > 0 {
+		s.drawCoreTerrainLayers(m, layers, layerBlocks, ranges)
+	} else if !s.drawTerrainOverlays(m, layers, light, layerBlocks, ranges) {
 		for _, layer := range layers {
 			if ranges == 0 {
 				s.DrawTerrainLayer(m, layer, light, layerBlocks, false)
@@ -71,6 +73,32 @@ func (s *Scene3D) DrawTerrainSplats(m *Mesh, layers []TerrainSplat, light, layer
 		}
 	}
 	s.drawTerrainHalo(m, ranges)
+}
+
+// The opaque base left the mesh, world uniforms and lightmap bound. Every
+// overlay uses the same index ranges, alpha threshold and blend function.
+func (s *Scene3D) drawCoreTerrainLayers(m *Mesh, layers []TerrainSplat, layerBlocks *Texture, ranges int) {
+	gl.Uniform1f(s.uRef, 7.5/255)
+	s.blend(true)
+	if layerBlocks != nil {
+		gl.BindTextureUnit(terrainLayerBlocksUnit, layerBlocks.ID)
+	}
+	for _, layer := range layers {
+		gl.Uniform1f(s.uTile, layer.TileSize)
+		var bit uint32
+		if layerBlocks != nil {
+			bit = layer.LayerBit
+		}
+		gl.Uniform1ui(s.uTerrainLayerBit, bit)
+		gl.BindTextureUnit(0, layer.Mask.ID)
+		gl.BindTextureUnit(1, layer.Tile.ID)
+		if ranges == 0 {
+			gl.DrawElementsWithOffset(gl.TRIANGLES, m.Count, m.indexType, 0)
+		} else {
+			gl.MultiDrawElementsWithOffsets(gl.TRIANGLES, &s.terrainCounts[0], m.indexType, &s.terrainOffsets[0], int32(ranges))
+		}
+		drawCalls++
+	}
 }
 
 func (s *Scene3D) drawTerrainOverlays(m *Mesh, layers []TerrainSplat, light, layerBlocks *Texture, ranges int) bool {
