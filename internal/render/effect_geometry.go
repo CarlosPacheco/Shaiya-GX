@@ -26,6 +26,7 @@ type EffectGeometry struct {
 	flat        *effectFlatMesh
 	mesh        *Mesh
 	keys        uint32
+	coreKeys    effectTexels
 	coreTexture uint32
 	bytes       uint64
 }
@@ -40,7 +41,11 @@ type EffectGeometryCache struct {
 func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []uint32, keyVertices int, sample func() []EffectKeyVertex) *EffectGeometry {
 	const byteLimit = 32 << 20
 	const maxGeometries = 256
-	if c == nil || len(vertices) == 0 || len(indices) == 0 || keyVertices != 0 && !sceneStorageSupported && (!core33 || keyVertices > coreTextureBufferTexels/2) {
+	coreKeyLimit := coreTextureBufferTexels / 2
+	if coreEffectAtlas {
+		coreKeyLimit = effectTextureWidth * effectTextureWidth / 2
+	}
+	if c == nil || len(vertices) == 0 || len(indices) == 0 || keyVertices != 0 && !sceneStorageSupported && (!core33 || keyVertices > coreKeyLimit) {
 		return nil
 	}
 	if g, ok := c.entries[id]; ok {
@@ -50,6 +55,9 @@ func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []u
 		return nil
 	}
 	keyBytes := keyVertices * int(unsafe.Sizeof(EffectKeyVertex{}))
+	if coreEffectAtlas && keyVertices != 0 {
+		keyBytes = effectTexelRows(keyVertices*2) * effectTextureWidth * effectTexelSize
+	}
 	if c.bytes+uint64(keyBytes+len(vertices)*vertexSize+len(indices)*4) > byteLimit {
 		return nil
 	}
@@ -71,9 +79,14 @@ func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []u
 	}
 	if keyVertices != 0 {
 		keys := sample()
-		gl.CreateBuffers(1, &g.keys)
-		gl.NamedBufferStorage(g.keys, keyBytes, unsafe.Pointer(&keys[0]), 0)
-		addGPUBytes(g.bytes)
+		if coreEffectAtlas {
+			gl.ActiveTexture(gl.TEXTURE0 + 9)
+			g.coreKeys.upload(len(keys)*2, unsafe.Pointer(&keys[0]))
+		} else {
+			gl.CreateBuffers(1, &g.keys)
+			gl.NamedBufferStorage(g.keys, keyBytes, unsafe.Pointer(&keys[0]), 0)
+			addGPUBytes(g.bytes)
+		}
 		// The authored topology is shared by poses with different extents.
 		// Let the GPU depth test their exact interpolated positions.
 		g.mesh.boundsValid = false
@@ -89,10 +102,11 @@ func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []u
 func (c *EffectGeometryCache) Delete() {
 	for _, g := range c.entries {
 		g.mesh.Delete()
+		g.coreKeys.delete()
+		if g.coreTexture != 0 {
+			gl.DeleteTextures(1, &g.coreTexture)
+		}
 		if g.keys != 0 {
-			if g.coreTexture != 0 {
-				gl.DeleteTextures(1, &g.coreTexture)
-			}
 			gl.DeleteBuffers(1, &g.keys)
 			removeGPUBytes(g.bytes)
 		}
@@ -101,7 +115,7 @@ func (c *EffectGeometryCache) Delete() {
 }
 
 func (s *Scene3D) DrawEffectGeometry(g *EffectGeometry, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, source, destination int32) {
-	if g.keys == 0 {
+	if g.keys == 0 && g.coreKeys.id == 0 {
 		if g.flat != nil && s.effectPass.active && core33 {
 			src, dst, ok := EFTBlend(source, destination)
 			if !ok || t == nil || len(worlds) == 0 || len(worlds) != len(colors) {

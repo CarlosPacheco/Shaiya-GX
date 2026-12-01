@@ -2,6 +2,7 @@ package render
 
 import (
 	"slices"
+	"strings"
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
@@ -15,8 +16,17 @@ const effectRecordTexels = 6
 const effectBatchVS = `#version 330 core
 layout(location=0) in vec3 pos;
 layout(location=2) in vec2 uv;
+#ifdef EFFECT_ATLAS
+uniform sampler2D placements;
+vec4 fetchPlacement(int i) { return texelFetch(placements,ivec2(i&1023,i>>10),0); }
+uniform sampler2D keyVertices;
+vec4 fetchKey(int i) { return texelFetch(keyVertices,ivec2(i&1023,i>>10),0); }
+#else
 uniform samplerBuffer placements;
 uniform samplerBuffer keyVertices;
+vec4 fetchPlacement(int i) { return texelFetch(placements,i); }
+vec4 fetchKey(int i) { return texelFetch(keyVertices,i); }
+#endif
 uniform mat4 view, projection;
 uniform vec4 cameraEye;
 uniform bool hasKeys;
@@ -29,15 +39,15 @@ flat out vec4 vTint;
 flat out int vTexture;
 
 mat4 placementMatrix(int i) {
-	return mat4(texelFetch(placements,i), texelFetch(placements,i+1),
-	            texelFetch(placements,i+2), texelFetch(placements,i+3));
+	return mat4(fetchPlacement(i), fetchPlacement(i+1),
+	            fetchPlacement(i+2), fetchPlacement(i+3));
 }
 
 void main() {
 	int instance=firstInstance+gl_InstanceID;
 	int i=instance*6;
 	vec4 local=vec4(pos,1);
-	vec4 pose=texelFetch(placements,i+5);
+	vec4 pose=fetchPlacement(i+5);
 	// Upper bits select one topology in the shared billboard mesh.
 	int material=int(pose.w);
 	int topology=material/8;
@@ -55,8 +65,8 @@ void main() {
 	}
 	if (hasKeys) {
 		int a=(int(pose.x)+gl_VertexID)*2, b=(int(pose.y)+gl_VertexID)*2;
-		vec3 pa=texelFetch(keyVertices,a).xyz, pb=texelFetch(keyVertices,b).xyz;
-		vec2 ua=texelFetch(keyVertices,a+1).xy, ub=texelFetch(keyVertices,b+1).xy;
+		vec3 pa=fetchKey(a).xyz, pb=fetchKey(b).xyz;
+		vec2 ua=fetchKey(a+1).xy, ub=fetchKey(b+1).xy;
 		local=vec4(pa+(pb-pa)*pose.z,1.0);
 		vUV=ua+(ub-ua)*pose.z;
 	}
@@ -79,7 +89,7 @@ void main() {
 	if (any(notEqual(clipPlane,vec4(0.0)))) {
 		gl_ClipDistance[0]=dot(absolute,clipPlane);
 	}
-	vTint=texelFetch(placements,i+4);
+	vTint=fetchPlacement(i+4);
 	vTexture=material&7;
 }
 `
@@ -120,6 +130,7 @@ type coreEffectDraw struct {
 
 type effectBatch struct {
 	program, placementTexture         uint32
+	placementAtlas                    effectTexels
 	placements                        effectUpload
 	clipPlane, firstInstance, hasKeys int32
 	view, projection, eye             int32
@@ -132,7 +143,11 @@ type effectBatch struct {
 }
 
 func newEffectBatch() (effectBatch, error) {
-	program, err := Program("effect batches", effectBatchVS, effectBatchFS)
+	vertex := effectBatchVS
+	if coreEffectAtlas {
+		vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define EFFECT_ATLAS 1\n", 1)
+	}
+	program, err := Program("effect batches", vertex, effectBatchFS)
 	if err != nil {
 		return effectBatch{}, err
 	}
@@ -206,8 +221,14 @@ func (s *Scene3D) flushCoreEffects() {
 	s.effectPass.texture = nil
 	gl.UseProgram(b.program)
 	gl.Uniform4fv(b.clipPlane, 1, &s.ClipPlane[0])
-	b.placements.upload(len(b.instances)*int(unsafe.Sizeof(b.instances[0])), unsafe.Pointer(&b.instances[0]))
-	bindBufferTexture(8, gl.RGBA32F, b.placements.id, &b.placementTexture)
+	data := unsafe.Pointer(&b.instances[0])
+	if coreEffectAtlas {
+		gl.ActiveTexture(gl.TEXTURE0 + 8)
+		b.placementAtlas.upload(len(b.instances)*effectRecordTexels, data)
+	} else {
+		b.placements.upload(len(b.instances)*int(unsafe.Sizeof(b.instances[0])), data)
+		bindBufferTexture(8, gl.RGBA32F, b.placements.id, &b.placementTexture)
+	}
 	gl.UniformMatrix4fv(b.view, 1, false, &s.View[0])
 	gl.UniformMatrix4fv(b.projection, 1, false, &s.projection[0])
 	relative := float32(0)
@@ -234,7 +255,11 @@ func (s *Scene3D) flushCoreEffects() {
 			hasKeys := int32(0)
 			if draw.geometry != nil {
 				g := draw.geometry
-				bindBufferTexture(9, gl.RGBA32F, g.keys, &g.coreTexture)
+				if coreEffectAtlas {
+					gl.BindTextureUnit(9, g.coreKeys.id)
+				} else {
+					bindBufferTexture(9, gl.RGBA32F, g.keys, &g.coreTexture)
+				}
 				hasKeys = 1
 			}
 			gl.Uniform1i(b.hasKeys, hasKeys)
@@ -267,7 +292,10 @@ func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]
 
 func (s *Scene3D) queueCoreEffectMode(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool, mode int, flat *effectFlatMesh) {
 	b := &s.coreEffects
-	limit := min(16384, coreTextureBufferTexels/effectRecordTexels)
+	limit := 16384
+	if !coreEffectAtlas {
+		limit = min(limit, coreTextureBufferTexels/effectRecordTexels)
+	}
 	for start := 0; start < len(worlds); {
 		if len(b.instances) == limit {
 			s.flushCoreEffects()
@@ -342,7 +370,10 @@ func (b *effectBatch) delete() {
 		b.billboards.Delete()
 	}
 	gl.DeleteProgram(b.program)
-	gl.DeleteTextures(1, &b.placementTexture)
+	if b.placementTexture != 0 {
+		gl.DeleteTextures(1, &b.placementTexture)
+	}
+	b.placementAtlas.delete()
 	b.placements.delete()
 	*b = effectBatch{}
 }
