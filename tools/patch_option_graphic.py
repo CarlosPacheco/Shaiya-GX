@@ -5,9 +5,9 @@
 * adds 146 px of black Etc. Option area (and shifts the bottom frame down) so
   four more unlabeled checkboxes fit.
 
-* lays the Etc. Option area out as an Own/Others grid (shadows, capes,
-  helmets, skill and enchant effects) followed by single toggles (map
-  effects, water, mob effects, anti aliasing, vsync), in evenly spaced rows;
+* lays the Etc. Option area out in evenly spaced rows of two options:
+  own/other shadows, capes, helmets, skill and enchant effects, then map
+  effects, water, mob effects, anti aliasing and vsync;
 * fills the grown area with real panel bands so it does not look stretched.
 
 Usage: tools/patch_option_graphic.py <data dir> [pristine.png] [font.ttf]
@@ -20,12 +20,15 @@ from PIL import Image, ImageDraw, ImageFont
 from option_art import load_option_art
 
 GROW, SPLIT = 146, 469
-# Etc. Option grid (art coordinates); GameMenu.checks uses the same values.
+# Etc. Option rows (art coordinates), two checkbox+label pairs per row in the
+# original style; GameMenu.checks uses the same values.
 ROW0, ROW = 404, 24
-LEFT_X, RIGHT_X, OWN_X, OTHERS_X = 35, 156, 156, 211
-PAIRS = ["Shadows", "Capes", "Helmets", "Skill Effects", "Enchant Effects"]
-SINGLES = [("Map Effects", "Water Surface"), ("Mob Effects", None), ("Anti Aliasing", "VSync")]
-LABEL_SIZE = 11          # extra black rows inserted before row 469 (below the last checkbox)
+LABEL_SIZE = 11
+LEFT_X, RIGHT_X = 35, 156
+ROWS = [("Own Shadows", "Other Shadows"), ("Own Cape", "Other Capes"),
+        ("Own Helmet", "Other Helmets"), ("Own Skill FX", "Other Skill FX"),
+        ("Own Enchant", "Other Enchant"), ("Map Effects", "Water Surface"),
+        ("Mob Effects", None), ("Anti Aliasing", "VSync")]
 data = Path(sys.argv[1])
 root = Path(__file__).resolve().parents[1]
 font_path = sys.argv[3] if len(sys.argv) > 3 else str(root / "resources/fonts/ui.ttf")
@@ -55,8 +58,7 @@ for x in range(150, 290, 16):
 d = ImageDraw.Draw(out)
 # Clear the whole original Etc. Option interior (its rows and the gap left by
 # "Effect On/Off") with the same panel bands as the grown area, then lay out
-# nine evenly spaced rows: a header, five Own/Others pairs and three rows of
-# single toggles. Keep in sync with GameMenu.checks.
+# evenly spaced rows of two options each. Keep in sync with GameMenu.checks.
 for i, y in enumerate(range(ROW0 - 7, SPLIT, BAND)):
     piece = band if i % 2 == 0 else band.transpose(Image.FLIP_TOP_BOTTOM)
     out.paste(piece.crop((0, 0, W, min(BAND, SPLIT - y))), (0, y))
@@ -83,14 +85,7 @@ def checkbox(x, y):
     out.paste(box, (x - 3, y - 3))
 
 
-for column, title in ((OWN_X, "Own"), (OTHERS_X, "Others")):
-    label_at(column + 8 - round(text_width(title) / 2), ROW0, title)
-for row, label in enumerate(PAIRS, 1):
-    y = ROW0 + row * ROW
-    label_at(LEFT_X, y, label)
-    checkbox(OWN_X, y)
-    checkbox(OTHERS_X, y)
-for row, pair in enumerate(SINGLES, 1 + len(PAIRS)):
+for row, pair in enumerate(ROWS):
     y = ROW0 + row * ROW
     for x, label in zip((LEFT_X, RIGHT_X), pair):
         if label:

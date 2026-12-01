@@ -442,19 +442,19 @@ func (m *GameMenu) checks() []menuCheck {
 			{34, 332, &s.RejectTrade}, {137, 332, &s.ShakeScreen}, {241, 332, &s.WordBalloon},
 			{34, 358, &s.HideDamage}}
 	case MenuGraphics:
-		// Etc. Option grid of tools/patch_option_graphic.py: rows every 24 px
-		// from 404 (header). Five Own/Others pairs, then single toggles.
-		const own, others, left, right = 156, 211, 35, 156
+		// Etc. Option rows of tools/patch_option_graphic.py: two options per
+		// row, every 24 px from 404.
+		const left, right = 35, 156
 		row := func(i int) int { return 404 + 24*i }
 		return []menuCheck{
-			{own, row(1), &s.Shadows}, {others, row(1), &s.OtherShadows},
-			{own, row(2), &s.HideCloak}, {others, row(2), &s.HideOtherCloak},
-			{own, row(3), &s.HideHelmet}, {others, row(3), &s.HideOtherHelmet},
-			{own, row(4), &s.SkillEffects}, {others, row(4), &s.OtherSkillEffects},
-			{own, row(5), &s.EnchantEffects}, {others, row(5), &s.OtherEnchantEffects},
-			{left, row(6), &s.MapEffects}, {right, row(6), &s.Water},
-			{left, row(7), &s.MobEffects},
-			{left, row(8), &s.AntiAliasing}, {right, row(8), &s.VSync}}
+			{left, row(0), &s.Shadows}, {right, row(0), &s.OtherShadows},
+			{left, row(1), &s.HideCloak}, {right, row(1), &s.HideOtherCloak},
+			{left, row(2), &s.HideHelmet}, {right, row(2), &s.HideOtherHelmet},
+			{left, row(3), &s.SkillEffects}, {right, row(3), &s.OtherSkillEffects},
+			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
+			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
+			{left, row(6), &s.MobEffects},
+			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.VSync}}
 	}
 	return nil
 }
