@@ -24,3 +24,15 @@ func CPUModel() string {
 	}
 	return "unknown"
 }
+
+// OSName is the marketing name shown in the performance overlay.
+func OSName() string {
+	version := windows.RtlGetVersion()
+	switch {
+	case version.MajorVersion == 10 && version.BuildNumber >= 22000:
+		return "Windows 11"
+	case version.MajorVersion == 10:
+		return "Windows 10"
+	}
+	return fmt.Sprintf("Windows %d.%d", version.MajorVersion, version.MinorVersion)
+}

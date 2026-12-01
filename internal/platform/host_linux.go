@@ -34,3 +34,25 @@ func CPUModel() string {
 	}
 	return "unknown"
 }
+
+// OSName is the distribution name shown in the performance overlay.
+func OSName() string {
+	for _, path := range []string{"/etc/os-release", "/usr/lib/os-release"} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		fields := map[string]string{}
+		for _, line := range strings.Split(string(data), "\n") {
+			if key, value, ok := strings.Cut(line, "="); ok {
+				fields[key] = strings.Trim(strings.TrimSpace(value), `"'`)
+			}
+		}
+		for _, key := range []string{"PRETTY_NAME", "NAME"} {
+			if fields[key] != "" {
+				return fields[key]
+			}
+		}
+	}
+	return "Linux"
+}

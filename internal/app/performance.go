@@ -19,6 +19,8 @@ type performanceHUD struct {
 	ram, vram                  uint64
 	ramTotal, vramTotal        uint64
 	calls                      int
+	system                     []systemInfoItem
+	systemIcons                *render.Texture
 }
 
 func (p *performanceHUD) sample(dt float64) {
@@ -85,6 +87,7 @@ func (a *App) drawPerformance(w int) {
 		a.font.DrawOutlined(a.sprites, span.text, x, 3, span.color)
 		x += a.font.Width(span.text)
 	}
+	a.drawSystemInfo(w, 3+15)
 }
 
 type performanceSpan struct {

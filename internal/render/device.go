@@ -19,6 +19,10 @@ var coreTextureBufferTexels int
 var coreVertexAtlas bool
 
 var graphicsAPILabel = "OpenGL --"
+var gpuRenderer, gpuVendor string
+
+// GPUName reports the driver renderer and vendor strings.
+func GPUName() (renderer, vendor string) { return gpuRenderer, gpuVendor }
 
 // GraphicsAPILabel reports the API used by the initialized renderer.
 func GraphicsAPILabel() string { return graphicsAPILabel }
@@ -49,6 +53,7 @@ func initDevice(debug bool, resolve func(string) unsafe.Pointer) error {
 	gl.GetIntegerv(gl.MAJOR_VERSION, &major)
 	gl.GetIntegerv(gl.MINOR_VERSION, &minor)
 	renderer := gl.GoStr(gl.GetString(gl.RENDERER))
+	gpuRenderer, gpuVendor = renderer, gl.GoStr(gl.GetString(gl.VENDOR))
 	// Zink can return invalid vertex data from buffer textures while
 	// compiling its pipelines on a cold shader cache.
 	coreVertexAtlas = strings.HasPrefix(strings.ToLower(renderer), "zink")
