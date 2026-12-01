@@ -554,7 +554,7 @@ func MallPointsPacket() []byte { return NewWriter(CashPoint).Bytes() }
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 

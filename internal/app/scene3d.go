@@ -79,9 +79,6 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 		}
 		actor.Draw(a.skinner, s)
 		a.drawMenuShadow(actor, w)
-		if !nav.Face {
-			a.drawRosterPet(w, pos)
-		}
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)
@@ -185,11 +182,6 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 	if a.state != nil {
 		if fit, ok := a.state.ChestCloakFits[[2]uint8{c.EquipType[1], c.EquipTypeID[1]}]; ok {
 			ap.CloakFit = fit
-		}
-	}
-	if c.Costume[0] == proto.CostumeType && a.clientSettings().Costumes {
-		if id, exists := a.itemModel(c.Costume[0], c.Costume[1]); exists {
-			a.assets.ApplyCostume(&ap, uint16(id))
 		}
 	}
 	settings := a.clientSettings()

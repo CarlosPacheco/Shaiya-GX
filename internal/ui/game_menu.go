@@ -70,11 +70,11 @@ type ClientSettings struct {
 	BannedWords                               bool `json:",omitempty"`
 	Shadows, Water, SkillEffects              bool
 	// GX graphics toggles split from the original Effect On/Off.
-	EnchantEffects, MapEffects, Pets, Costumes bool
-	MobEffects                                 bool
-	OtherShadows                               bool // Shadows is Own Shadows
-	AntiAliasing                               bool // MSAA 4x, the only GX antialiasing mode
-	VSync                                      bool
+	EnchantEffects, MapEffects bool
+	MobEffects                 bool
+	OtherShadows               bool // Shadows is Own Shadows
+	AntiAliasing               bool // MSAA 4x, the only GX antialiasing mode
+	VSync                      bool
 	// Unlabeled checkboxes reserved in the graphics page for future options;
 	// they toggle and persist but nothing reads them yet. Slots 0-7 now hold
 	// named options, kept in the array for saved-file layout.
@@ -89,7 +89,7 @@ type ClientSettings struct {
 func DefaultClientSettings() ClientSettings {
 	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
-		EnchantEffects: true, MapEffects: true, Pets: true, Costumes: true, MobEffects: true, OtherShadows: true,
+		EnchantEffects: true, MapEffects: true, MobEffects: true, OtherShadows: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
 
@@ -324,7 +324,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		case MenuGraphics:
 			m.Settings.Shadows, m.Settings.Water, m.Settings.SkillEffects = true, true, true
 			m.Settings.EnchantEffects, m.Settings.MapEffects = true, true
-			m.Settings.Pets, m.Settings.Costumes, m.Settings.OtherShadows = true, true, true
+			m.Settings.OtherShadows = true
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2
 			m.Settings.HideCloak, m.Settings.HideHelmet = false, false
 			m.Settings.DisplayMode = platform.DisplayMode{}
@@ -436,12 +436,11 @@ func (m *GameMenu) checks() []menuCheck {
 			{34, 332, &s.RejectTrade}, {137, 332, &s.ShakeScreen}, {241, 332, &s.WordBalloon},
 			{34, 358, &s.HideDamage}}
 	case MenuGraphics:
-		// Grouped by type: shadows, environment, appearance (two rows),
+		// Grouped by type: shadows, environment, appearance,
 		// effects (two rows), rendering; the last two rows stay spare.
 		return []menuCheck{{35, 404, &s.Shadows}, {156, 404, &s.OtherShadows},
 			{35, 429, &s.MapEffects}, {156, 429, &s.Water},
 			{35, 451, &s.HideCloak}, {156, 451, &s.HideHelmet},
-			{35, 475, &s.Costumes}, {156, 475, &s.Pets},
 			{35, 499, &s.SkillEffects}, {156, 499, &s.EnchantEffects},
 			{35, 523, &s.MobEffects}, {156, 523, &s.Spare[0]},
 			{35, 547, &s.AntiAliasing}, {156, 547, &s.VSync},

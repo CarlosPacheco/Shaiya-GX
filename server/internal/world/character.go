@@ -3,7 +3,6 @@ package world
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/element"
 	"github.com/Spelunkern/Shaiya-GX/internal/itemtype"
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -135,9 +134,6 @@ func itemElement(it *db.Item, d *db.ItemDef) uint8 {
 // elemental lapis from stats, recovery, speed and triggered-item effects.
 func activeLapis(it *db.Item, definition *db.ItemDef) [6]*db.ItemDef {
 	var out [6]*db.ItemDef
-	if proto.CosmeticSlot(it.Type) != 0 {
-		return out
-	}
 	defs := db.MustDefs()
 	claimed := definition != nil && element.Normalize(definition.Attrib) != 0
 	for i, id := range it.Gems {
@@ -207,7 +203,7 @@ func (e *EquipmentStats) addItemDef(itemType uint8, d *db.ItemDef) {
 		e.MoveSpeed += int32(d.Speed)
 	} // ItemEquipmentAdd / GemEquipmentAdd, native stItemInfo +0x48.
 	weapon := IsWeaponItemType(itemType)
-	if weapon || isAccessoryType(itemType) || itemType == gemItemType || proto.CosmeticSlot(itemType) != 0 {
+	if weapon || isAccessoryType(itemType) || itemType == gemItemType {
 		e.ItemAttack, e.Variance = satAdd(e.ItemAttack, pos16(d.Effect1)), satAdd(e.Variance, pos16(d.Effect2))
 	}
 	if !weapon {
@@ -279,7 +275,6 @@ func GetEquipmentStats(items []db.Item) EquipmentStats {
 			e.Int, e.Wis, e.Luc = satAdd(e.Int, c.Int), satAdd(e.Wis, c.Wis), satAdd(e.Luc, c.Luc)
 			e.MaxHP, e.MaxMP, e.MaxSP = satAdd(e.MaxHP, c.MaxHP), satAdd(e.MaxMP, c.MaxMP), satAdd(e.MaxSP, c.MaxSP)
 			switch step := c.EnchantLevel; {
-			case proto.CosmeticSlot(it.Type) != 0:
 			case step > 50 && step-50 <= enchantMaxLevel:
 				e.Absorption = satAdd(e.Absorption, armorEnchantAbsorption[step-50])
 			case step > 0 && step <= enchantMaxLevel:

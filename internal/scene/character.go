@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/model"
-	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 )
@@ -17,9 +16,6 @@ import (
 // job, face, hair, height and the Model byte of the equipped helmet,
 // upper, lower, hands and feet (0 = unequipped).
 type Appearance struct {
-	CostumeParts  sdata.CostumeParts
-	CostumeActive bool
-
 	Race, Gender, Job                                uint8
 	Face, Hair                                       uint8
 	Height                                           uint8
@@ -356,18 +352,13 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 			c.head = &cp
 		}
 	}
-	upper, hands, lower, feet, helmet := int(a.Upper), int(a.Hand), int(a.Lower), int(a.Foot), a.Helmet
-	if a.CostumeActive {
-		p := a.CostumeParts
-		upper, hands, lower, feet, helmet = int(p[0]), int(p[1]), int(p[2]), int(p[3]), int(p[4])
-	}
-	add("upper", upper)
-	add("lower", lower)
-	add("hand", hands)
-	add("foot", feet)
+	add("upper", int(a.Upper))
+	add("lower", int(a.Lower))
+	add("hand", int(a.Hand))
+	add("foot", int(a.Foot))
 	add("face", int(a.Face))
-	if helmet >= 0 && a.ShowHelmet {
-		add("helmet", helmet)
+	if a.Helmet >= 0 && a.ShowHelmet {
+		add("helmet", a.Helmet)
 	} else {
 		add("hair", int(a.Hair))
 	}

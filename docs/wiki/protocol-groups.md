@@ -248,7 +248,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -703,7 +703,7 @@ func PartyLeavePacket() []byte           { return NewWriter(PartyLeft).Bytes() }
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -826,7 +826,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -994,7 +994,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -1630,7 +1630,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2777,7 +2777,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2980,7 +2980,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -3506,7 +3506,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -3723,7 +3723,7 @@ func RaidNamePacket(op Opcode, name string) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -4010,7 +4010,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 

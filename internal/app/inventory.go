@@ -328,9 +328,6 @@ func equipTargetSlot(slots []uint8, it proto.InventoryItem, inventory map[[2]uin
 }
 
 func inventoryEquipSlots(typ uint8) []uint8 {
-	if slot := proto.CosmeticSlot(typ); slot != 0 {
-		return []uint8{slot}
-	}
 	if effect.WeaponFamily(typ) != 0 {
 		return []uint8{5}
 	}

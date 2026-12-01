@@ -85,34 +85,6 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 		if m.ID == s.SelfID {
 			e = &s.Self
 		}
-		if proto.IsCosmeticSlot(m.Slot) {
-			cosmetic := [2]uint8{m.Type, m.TypeID}
-			if e != nil && e.Shape != nil {
-				shape := *e.Shape
-				switch m.Slot {
-				case proto.PetSlot:
-					shape.Pet = cosmetic
-				case proto.CostumeSlot:
-					shape.Costume = cosmetic
-
-				}
-				e.Shape = &shape
-			}
-			for i, slot := range s.Slots {
-				if slot.ID == m.ID {
-					switch m.Slot {
-					case proto.PetSlot:
-						slot.Pet = cosmetic
-					case proto.CostumeSlot:
-						slot.Costume = cosmetic
-
-					}
-					s.Slots[i] = slot
-					break
-				}
-			}
-			break
-		}
 		if e != nil && e.Shape != nil && m.Slot < 8 {
 			copyShape := *e.Shape
 			copyShape.Equipment[m.Slot] = [3]uint8{m.Type, m.TypeID, m.Enchant}
@@ -133,9 +105,6 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 				e = &Entity{Kind: KindUser, ID: shape.ID}
 				s.Entities[shape.ID] = e
 			}
-		}
-		if e.Shape != nil {
-			shape.Costume, shape.Pet = e.Shape.Costume, e.Shape.Pet
 		}
 		e.Shape = &shape
 		e.PvPKills, e.PvPKillsKnown = shape.Kills, true

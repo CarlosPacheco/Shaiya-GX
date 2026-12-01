@@ -291,9 +291,8 @@ content mismatch.
 
 ## Skinned 3DC meshes
 
-GX reads both the legacy skinned 3DC layout and version 444 for armor,
-costumes and other skeletal meshes. Legacy vertices store one weight and
-derive the second. Version 444 stores three explicit weights in a 48-byte
+GX reads both the legacy skinned 3DC layout and version 444 for armor and
+other skeletal meshes. Legacy vertices store one weight and derive the second. Version 444 stores three explicit weights in a 48-byte
 vertex. Both layouts use byte-sized bone indices and share the inverse-bind
 matrices and triangle layout. Animation clips use their own format.
 
@@ -500,48 +499,8 @@ Each loading screen randomly selects one nonempty message and keeps it
 visible until loading finishes. An empty or missing file leaves the progress
 bar without text. Restart the client after editing the file.
 
-## Costumes
+## Creature texture alpha
 
-Item type 150 equips in slot 15. The native Item.SData Model byte selects the
-explicit row ID in `Item/DualLayerClothes.SData`. The file uses the SData
-envelope and its plaintext starts with a little-endian uint32 row count. Each
-14-byte row contains seven uint16 values in order: ID, torso, hands, legs,
-boots, face and helmet. GX preserves the character's face and hair. The five
-clothing selectors reference records in the corresponding character body's MLT
-files, including index zero. Weapon, shield and cloak selection use the real
-equipment and **Hide helmet** applies to costume helmets too. The inventory
-preview uses the equipped armor to frame the actor while drawing the costume.
-
-A missing or unsupported part leaves the entire original appearance visible.
-World still equips the item and applies its configured stats and recreation.
-Enchanting and lapis sockets are unavailable for costumes. World sends costume
-changes in the existing equipment update, including when a viewer enters range,
-and accepts at most one costume change per second per session. The appearance
-replaces the regular meshes within the same actor draws.
-
-## Pets
-
-Type 120 equips in slot 14. The Item.SData Model byte selects client
-`Monster/Monster.SData` row `4000 + Model`. GX reserves 4001 through 4255
-for this purpose. The row's Model selects a record in `Monster/monster.MON`,
-and its Day byte selects the visual scale. An unset or unavailable appearance
-leaves the item equipped without spawning a visual. Icons use the 16 × 16
-`interface/icon/pets.png` atlas.
-
-World applies item attributes, supports recreation and sends equipment changes
-through the regular 0x0507 path. Pet visuals and follow motion run on the
-client, independently of the server mob catalog. Pets have no combat, loot
-or collision behavior.
-
-Core Stable 1.4 resolves the 4000 base at `0x41897c`. Its follow routine at
-`0x4110f0` uses a 3-unit start radius and a 1.5-unit stop radius with run and
-breath animations. GX uses these thresholds with a target behind and beside
-the owner's movement heading. Pet poses are advanced once per frame nearby,
-culled and submitted through the shared character batch. Pets stay out of
-shadow and water reflection passes.
-
-The native opaque creature pass enables alpha testing and inherits a reference
-of 8 out of 255 with a greater-or-equal comparison. Core Stable 1.4 sets the
-reference at `0x5746d2` and calls the same draw routine (`0x4396d0`) for mobs
-and pets. GX uses that threshold for both mesh paths, including batched draws.
-This preserves low-alpha texture details such as feathers and fur.
+The native opaque creature pass inherits an alpha reference of 8 out of 255
+with a greater-or-equal comparison. GX uses this threshold for both direct and
+batched monster draws to preserve low-alpha texture detail.

@@ -10,13 +10,12 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// The window follows the ps0085 sheet: preview and points on the left, six
+// The window follows the ps0085 sheet: preview and points on the left, four
 // category tabs over a two-column, six-row product list on the right.
 const MallWidth, MallHeight = 776, 578
 
-// MallCategories are the tabs: Popular, Essentials, Buffs, Packages,
-// Costumes and Pets.
-const MallCategories = 6
+// MallCategories is the number of visible catalog tabs.
+const MallCategories = 4
 const GiftBoxWidth, GiftBoxHeight = 333, 315
 
 type MallProduct struct {
@@ -70,12 +69,16 @@ func NewMall(t Textures, blank *render.Texture) (*Mall, error) {
 		}
 	}
 	tabs := ld.get("ins_market_menu_button.png")
+	atlasWidth := float32(MallCategories * 128)
+	if tabs != nil && tabs.W >= int(atlasWidth) {
+		atlasWidth = float32(tabs.W)
+	}
 	for i := range m.tabs {
 		b := &m.tabs[i]
-		// Six 128x32 cells on a 768x128 sheet; the plates are 88 px wide.
+		// The atlas packs 128x32 cells with 88 px wide plates.
 		*b = Button{Tex: tabs, OffX: mallTabX + i*mallTabStep, OffY: 46, DrawW: 128, DrawH: 32, HitW: 88, HitH: 26, Toggle: true}
 		for state, row := range []int{0, 1, 2, 1, 3} {
-			b.UV[state] = UV{float32(i) / 6, float32(row) / 4, float32(i+1) / 6, float32(row+1) / 4}
+			b.UV[state] = UV{float32(i*128) / atlasWidth, float32(row) / 4, float32((i+1)*128) / atlasWidth, float32(row+1) / 4}
 		}
 	}
 	tex := ld.get("ins_market_button.png")

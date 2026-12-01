@@ -188,8 +188,8 @@ func (a *App) clientSettings() ui.ClientSettings {
 func (a *App) applyClientSettings() {
 	if a.wv != nil && a.wv.self != nil {
 		settings := a.clientSettings()
-		if settings.HideCloak != a.appliedHideCloak || settings.HideHelmet != a.appliedHideHelmet || settings.Costumes != a.appliedCostumes {
-			a.appliedHideCloak, a.appliedHideHelmet, a.appliedCostumes = settings.HideCloak, settings.HideHelmet, settings.Costumes
+		if settings.HideCloak != a.appliedHideCloak || settings.HideHelmet != a.appliedHideHelmet {
+			a.appliedHideCloak, a.appliedHideHelmet = settings.HideCloak, settings.HideHelmet
 			a.refreshSelf(a.wv)
 		}
 	}

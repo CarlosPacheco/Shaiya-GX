@@ -4,7 +4,6 @@ import (
 	"log"
 	"math"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
@@ -15,30 +14,23 @@ import (
 const mountItemType = 42
 
 type mallPreview struct {
-	loaded       bool
-	appearance   scene.Appearance
-	mount        int // -1 unless previewing a mount
-	petModel     int // -1 unless previewing a pet
-	race         uint8
-	actor        *scene.Character
-	vehicle      *scene.Vehicle
-	pet          *scene.CreatureActor
-	petLo, petHi render.V3
-	petFramed    bool
+	loaded     bool
+	appearance scene.Appearance
+	mount      int // -1 unless previewing a mount
+	race       uint8
+	actor      *scene.Character
+	vehicle    *scene.Vehicle
 }
 
 // mallPreviewTarget returns the appearance wearing the selected product's
-// equipment, or the model selector of a standalone mount or pet.
-func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mount, pet int) {
+// equipment, or the model selector of a standalone mount.
+func (a *App) mallPreviewTarget(base scene.Appearance) (scene.Appearance, int) {
 	products := a.mall.products[a.mallUI.Category]
 	index := a.mallUI.Selected
 	if index < 0 || index >= len(products) {
-		if a.mallUI.Category != ui.MallCategories-1 || len(products) == 0 {
-			return base, -1, -1
-		}
-		index = 0 // Preview the first pet without selecting it for purchase.
+		return base, -1
 	}
-	ap = base
+	ap := base
 	for _, id := range products[index].ItemIDs {
 		typ, typeID := uint8(id/1000), uint8(id%1000)
 		def := a.itemsItem(typ, typeID)
@@ -46,10 +38,7 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mou
 			continue
 		}
 		if typ == mountItemType {
-			return base, int(def.Range), -1
-		}
-		if typ == proto.PetType {
-			return base, -1, int(def.Model)
+			return base, int(def.Range)
 		}
 		slots := inventoryEquipSlots(typ)
 		if len(slots) == 0 {
@@ -73,12 +62,9 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mou
 			ap.ShieldType, ap.ShieldModel, ap.OffhandEnchant = typ, model, 0
 		case 7:
 			ap.CloakType, ap.CloakModel = typ, model
-		case proto.CostumeSlot:
-			ap.CostumeActive, ap.CostumeParts = false, [5]uint16{}
-			a.assets.ApplyCostume(&ap, uint16(model))
 		}
 	}
-	return ap, -1, -1
+	return ap, -1
 }
 
 func (a *App) drawMallPreview(w, h int) {
@@ -87,25 +73,14 @@ func (a *App) drawMallPreview(w, h int) {
 		return
 	}
 	base := a.appearance(&slot)
-	ap, mount, pet := a.mallPreviewTarget(base)
+	ap, mount := a.mallPreviewTarget(base)
 	p := &a.mall.preview
-	if !p.loaded || p.appearance != ap || p.mount != mount || p.petModel != pet || p.race != slot.Race {
-		*p = mallPreview{loaded: true, appearance: ap, mount: mount, petModel: pet, race: slot.Race}
+	if !p.loaded || p.appearance != ap || p.mount != mount || p.race != slot.Race {
+		*p = mallPreview{loaded: true, appearance: ap, mount: mount, race: slot.Race}
 		var err error
 		if mount >= 0 {
 			if p.vehicle, err = a.assets.BuildVehicle(slot.Race, uint8(mount)); err != nil {
 				log.Printf("mall preview mount: %v", err)
-			}
-		} else if pet >= 0 {
-			p.pet = a.assets.BuildPet(uint8(pet))
-			if p.pet != nil {
-				// Flying pets rise above their bind pose. Frame the animated
-				// pose once to keep the camera steady while the idle clip runs.
-				p.pet.World = render.Identity()
-				p.petLo, p.petHi, p.petFramed = p.pet.WorldBounds()
-				if !p.petFramed {
-					p.petLo, p.petHi, p.petFramed = p.pet.PreviewBounds()
-				}
 			}
 		} else if p.actor, err = scene.BuildCharacter(a.assets, ap, "000_normal"); err != nil {
 			log.Printf("mall preview: %v", err)
@@ -118,19 +93,16 @@ func (a *App) drawMallPreview(w, h int) {
 	switch {
 	case p.vehicle != nil:
 		if lo, hi, ok := p.vehicle.PreviewBounds(); ok {
-			a.drawMallCompanion(p.vehicle.Character, p.vehicle.Update, lo, hi, 1, x+px, y+py, pw, ph, w, h)
+			a.drawMallVehicle(p.vehicle, lo, hi, x+px, y+py, pw, ph, w, h)
 		}
-	case p.petFramed:
-		a.drawMallCompanion(p.pet.Character, p.pet.Update, p.petLo, p.petHi, p.pet.Definition.VisualScale(), x+px, y+py, pw, ph, w, h)
 	case p.actor != nil:
 		// Inventory framing pulled back a little, so equipped weapons show.
 		a.drawTurnedActor(p.actor, ap, x+px, y+py, pw, ph, w, h, a.mallUI.PreviewYaw, 1.2)
 	}
 }
 
-// drawMallCompanion frames a standalone animated model.
-func (a *App) drawMallCompanion(v *scene.Character, update func(float32), lo, hi render.V3, scale float32, x, y, width, height, w, h int) {
-	lo, hi = lo.Scale(scale), hi.Scale(scale)
+// drawMallVehicle frames a standalone mount.
+func (a *App) drawMallVehicle(v *scene.Vehicle, lo, hi render.V3, x, y, width, height, w, h int) {
 	const fov = 34 * math.Pi / 180
 	center := lo.Add(hi).Scale(.5)
 	size := hi.Sub(lo)
@@ -151,13 +123,9 @@ func (a *App) drawMallCompanion(v *scene.Character, update func(float32), lo, hi
 		yaw := float32(-35*math.Pi/180) + a.mallUI.PreviewYaw
 		facing := render.V3{float32(math.Sin(float64(yaw))), 0, -float32(math.Cos(float64(yaw)))}
 		v.World = render.Basis(render.V3{}, facing, render.V3{0, 1, 0})
-		for i := range 12 {
-			v.World[i] *= scale
-		}
-		modelCenter := center.Scale(1 / scale)
-		v.World[12] = -modelCenter[0]*v.World[0] - modelCenter[2]*v.World[8]
-		v.World[14] = -modelCenter[0]*v.World[2] - modelCenter[2]*v.World[10]
-		update(float32(a.frameDT))
+		v.World[12] = -center[0]*v.World[0] - center[2]*v.World[8]
+		v.World[14] = -center[0]*v.World[2] - center[2]*v.World[10]
+		v.Update(float32(a.frameDT))
 		v.Draw(a.skinner, &s)
 		s.End()
 	})

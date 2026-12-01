@@ -33,9 +33,9 @@ Declarations: [packet.CharacterShape](../../server/internal/packet/packet.go#L95
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterShapeGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L607)
+**S→C serializers:** [buildCharacterShapeGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L602)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L124)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L96)
 
 ### Wire layouts and validation
 
@@ -43,7 +43,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterShapeGuild — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L607)
+[Source definition](../../server/internal/world/character.go#L602)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U8(0)` → `w.U8(1)` → `w.U8(0)` → `w.U8(faction)` → `w.Bytes([]byte{ch.Race, ch.Hair, ch.Face, ch.Height, ch.Class, ch.Gender, 0, 0})` → `w.Bytes(make([]byte, 8))` → `w.U32(ch.Kills)` → `w.U32(0)` → `w.Bytes([]byte{it.Type, it.TypeID, enchantLevel(it)})` → `w.Bytes([]byte{0, 0, 0})` → `w.FixedString(charName(ch), 21)` → `w.Bytes(cloak.Gems[:])` → `w.Bytes(make([]byte, 6))` → `w.FixedString(guildName, 25)`.
 
@@ -90,7 +90,7 @@ func buildCharacterShapeGuild(ch *db.Character, faction uint8, items []db.Item, 
 
 <details><summary>DecodeUserShape — internal/proto/entities.go</summary>
 
-[Source definition](../../internal/proto/entities.go#L44)
+[Source definition](../../internal/proto/entities.go#L43)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U32()` → `r.U8()` → `r.Fixed(21)` → `r.U8()` → `r.Fixed(25)`.
 
@@ -127,7 +127,6 @@ func DecodeUserShape(p []byte) (m UserShape, err error) {
 
 ```go
 type UserShape struct {
-	Costume, Pet                                       [2]uint8 // Populated by separate equipment updates.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8
@@ -154,9 +153,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:124</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:96</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L124)
+[Source branch](../../internal/game/state_entities_packets.go#L96)
 
 ```go
 case proto.CharacterShape:
@@ -171,9 +170,6 @@ case proto.CharacterShape:
 				e = &Entity{Kind: KindUser, ID: shape.ID}
 				s.Entities[shape.ID] = e
 			}
-		}
-		if e.Shape != nil {
-			shape.Costume, shape.Pet = e.Shape.Costume, e.Shape.Pet
 		}
 		e.Shape = &shape
 		e.PvPKills, e.PvPKillsKnown = shape.Kills, true
@@ -1137,7 +1133,7 @@ func buildMapRemoveItem(id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 

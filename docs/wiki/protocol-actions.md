@@ -49,7 +49,7 @@ Declarations: [packet.CharacterEnteredMap](../../server/internal/packet/packet.g
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L226)
 
-**S→C serializers:** [buildCharacterEnteredMapGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L497)
+**S→C serializers:** [buildCharacterEnteredMapGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L492)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L10), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L37)
 
@@ -59,7 +59,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterEnteredMapGuild — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L497)
+[Source definition](../../server/internal/world/character.go#L492)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U8(marker)` → `w.U16(0)` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)` → `w.U32(guildID)` → `w.U32(0)`.
 
@@ -99,7 +99,7 @@ func MapLoadedPacket() []byte { return NewWriter(CharacterEnteredMap).Bytes() }
 
 <details><summary>DecodeUserEnter — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L242)
+[Source definition](../../internal/proto/world.go#L241)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U16()` → `r.F32()` → `r.F32()` → `r.F32()` → `r.U32()` → `r.U32()`.
 
@@ -214,7 +214,7 @@ Source notes: Opcodes not named in Rapture's catalog. client handler 0x0059cf70 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildUserLeave (server/internal/world/view.go)](../../server/internal/world/view.go#L236)
+**S→C serializers:** [buildUserLeave (server/internal/world/view.go)](../../server/internal/world/view.go#L234)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L40), [confirmedSummonRune (internal/app/summon_rune.go)](../../internal/app/summon_rune.go#L16), [confirmedVehicle (internal/app/vehicle.go)](../../internal/app/vehicle.go#L52), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L193)
 
@@ -224,7 +224,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildUserLeave — server/internal/world/view.go</summary>
 
-[Source definition](../../server/internal/world/view.go#L236)
+[Source definition](../../server/internal/world/view.go#L234)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -240,7 +240,7 @@ func buildUserLeave(id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -456,18 +456,6 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 </details>
 
-<details><summary>IsCosmeticSlot — internal/proto/cosmetics.go</summary>
-
-[Source definition](../../internal/proto/cosmetics.go#L22)
-
-```go
-func IsCosmeticSlot(slot uint8) bool {
-	return slot == PetSlot || slot == CostumeSlot
-}
-```
-
-</details>
-
 <details><summary>DecodeWarehouseMove — internal/proto/warehouse.go</summary>
 
 [Source definition](../../internal/proto/warehouse.go#L55)
@@ -539,13 +527,6 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	// Anything entering an equipment slot must pass CUser::EnableEquipment;
 	// a refused move echoes the unchanged slots.
-	cosmeticMove := (srcBag == 0 && proto.IsCosmeticSlot(srcSlot) || destBag == 0 && proto.IsCosmeticSlot(destSlot)) &&
-		(srcBag != destBag || srcSlot != destSlot) && findItem(s.items, srcBag, srcSlot) >= 0
-	if cosmeticMove && time.Since(s.cosmeticChangedAt) < time.Second {
-		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
-			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 cosmetic change on cooldown")
-		return
-	}
 	if rejected, reason := s.equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot); reason != "" {
 		s.log.Printf("GX Server World refused equip (%d,%d)->(%d,%d): %s", srcBag, srcSlot, destBag, destSlot, reason)
 		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
@@ -559,13 +540,10 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	s.send(frame, "0x0204 item bag-to-bag")
 	var slots []uint8
-	if cosmeticMove {
-		s.cosmeticChangedAt = time.Now()
-	}
-	if srcBag == 0 && (srcSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(srcSlot)) {
+	if srcBag == 0 && srcSlot < 8 {
 		slots = append(slots, srcSlot)
 	}
-	if destBag == 0 && (destSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(destSlot)) && !(srcBag == 0 && srcSlot == destSlot) {
+	if destBag == 0 && destSlot < 8 && !(srcBag == 0 && srcSlot == destSlot) {
 		slots = append(slots, destSlot)
 	}
 	if len(slots) > 0 {
@@ -1921,7 +1899,7 @@ Declarations: [packet.CharacterMapTeleport](../../server/internal/packet/packet.
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterMapPosition (server/internal/world/character.go)](../../server/internal/world/character.go#L517)
+**S→C serializers:** [buildCharacterMapPosition (server/internal/world/character.go)](../../server/internal/world/character.go#L512)
 
 **Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L1219), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292)
 
@@ -1931,7 +1909,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterMapPosition — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L517)
+[Source definition](../../server/internal/world/character.go#L512)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U16(realMap(mapID))` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)`.
 
@@ -1956,7 +1934,7 @@ func buildCharacterMapPosition(ch *db.Character) []byte {
 
 <details><summary>DecodeMapPosition — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L411)
+[Source definition](../../internal/proto/world.go#L410)
 
 **Field operations in source order** — `r.U32()` → `r.U16()` → `r.F32()` → `r.F32()` → `r.F32()`.
 
@@ -2905,7 +2883,7 @@ func buildSetMoney(money uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L207)
+[Source definition](../../internal/proto/world.go#L206)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2966,7 +2944,7 @@ Declarations: [packet.StatsReset](../../server/internal/packet/packet.go#L90), [
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildStatsReset (server/internal/world/character.go)](../../server/internal/world/character.go#L457)
+**S→C serializers:** [buildStatsReset (server/internal/world/character.go)](../../server/internal/world/character.go#L452)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L695), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L209)
 
@@ -2976,7 +2954,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildStatsReset — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L457)
+[Source definition](../../server/internal/world/character.go#L452)
 
 **Field operations in source order** — `w.U8(1)` → `w.U16(v)`.
 
@@ -4138,7 +4116,7 @@ Source notes: Request bag,slot,hair,face,height,sex:u8; reply charId:u32,hair,fa
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L90)
 
-**S→C serializers:** [buildChangeAppearance (server/internal/world/character.go)](../../server/internal/world/character.go#L595)
+**S→C serializers:** [buildChangeAppearance (server/internal/world/character.go)](../../server/internal/world/character.go#L590)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L54), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L49), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L335)
 
@@ -4148,7 +4126,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildChangeAppearance — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L595)
+[Source definition](../../server/internal/world/character.go#L590)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.Bytes([]byte{hair, face, height, sex})`.
 

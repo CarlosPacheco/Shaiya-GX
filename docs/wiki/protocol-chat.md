@@ -64,7 +64,7 @@ func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte {
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L383)
+[Source definition](../../internal/proto/world.go#L382)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -202,7 +202,7 @@ func WhisperPacket(target, text string) []byte {
 
 <details><summary>DecodeWhisper — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L397)
+[Source definition](../../internal/proto/world.go#L396)
 
 **Field operations in source order** — `r.U8()` → `r.Fixed(21)` → `r.Text()`.
 
@@ -377,7 +377,7 @@ func buildChatByName(op packet.Opcode, sender, message string) []byte {
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L390)
+[Source definition](../../internal/proto/world.go#L389)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -512,7 +512,7 @@ func (s *Session) guildChat(message string, items proto.ChatItems) {
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L390)
+[Source definition](../../internal/proto/world.go#L389)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -645,7 +645,7 @@ func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte {
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L383)
+[Source definition](../../internal/proto/world.go#L382)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -901,7 +901,7 @@ func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte {
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L383)
+[Source definition](../../internal/proto/world.go#L382)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -1016,7 +1016,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L390)
+[Source definition](../../internal/proto/world.go#L389)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -1414,7 +1414,7 @@ func buildChatByName(op packet.Opcode, sender, message string) []byte {
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L390)
+[Source definition](../../internal/proto/world.go#L389)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -1563,7 +1563,7 @@ func ChatPacket(channel uint8, admin bool, text string) []byte {
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L383)
+[Source definition](../../internal/proto/world.go#L382)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -1665,7 +1665,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L383)
+[Source definition](../../internal/proto/world.go#L382)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -1776,7 +1776,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L390)
+[Source definition](../../internal/proto/world.go#L389)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 

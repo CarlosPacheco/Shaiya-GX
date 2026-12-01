@@ -31,16 +31,9 @@ func (a *App) drawInventoryPreview(w, h int) {
 	if v.preview == nil {
 		return
 	}
-	base := ap
-	base.CostumeActive = false
-	base.CostumeParts = [5]uint16{}
-	if v.previewFrameDistance <= 0 || base != v.previewFrameAppearance {
-		reference := v.preview
-		if ap.CostumeActive {
-			reference, _ = scene.BuildCharacter(a.assets, base, "000_normal")
-		}
-		v.previewFrameAppearance = base
-		v.previewFrameCenter, v.previewFrameDistance = reference.InventoryFrame(equipmentPreviewFOV, base.HeightScale())
+	if v.previewFrameDistance <= 0 || ap != v.previewFrameAppearance {
+		v.previewFrameCenter, v.previewFrameDistance = v.preview.InventoryFrame(equipmentPreviewFOV, ap.HeightScale())
+		v.previewFrameAppearance = ap
 	}
 	x, y := a.inventoryUI.Origin(w, h)
 	a.drawFramedActor(v.preview, ap, x+54, y+33, 136, 217, w, h, 0, v.previewFrameCenter, v.previewFrameDistance)

@@ -838,10 +838,11 @@ Direct GX dependencies: `server/internal/config`, `server/internal/filelock`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`pruneLegacyVersion`](../../server/internal/db/legacy_backup.go#L18)<br>`const pruneLegacyVersion = 26` | See the source definition and the subsystem ownership contract. |
-| [`migrateRuntime`](../../server/internal/db/legacy_backup.go#L22)<br>`func migrateRuntime(ctx context.Context, pool *sql.DB) error` | Keep the pre-prune schema available to the legacy exporters. A separate process lock serializes backup and migration across Login and World. |
-| [`backupLegacyRuntime`](../../server/internal/db/legacy_backup.go#L47)<br>`func backupLegacyRuntime(ctx context.Context, pool *sql.DB, path string) error` | See the source definition and the subsystem ownership contract. |
-| [`verifyLegacyBackup`](../../server/internal/db/legacy_backup.go#L92)<br>`func verifyLegacyBackup(ctx context.Context, archive string) error` | See the source definition and the subsystem ownership contract. |
+| [`pruneLegacyVersion`](../../server/internal/db/legacy_backup.go#L19)<br>`const pruneLegacyVersion = 26` | See the source definition and the subsystem ownership contract. |
+| [`retireCosmeticItemsVersion`](../../server/internal/db/legacy_backup.go#L20)<br>`const retireCosmeticItemsVersion = 42` | See the source definition and the subsystem ownership contract. |
+| [`migrateRuntime`](../../server/internal/db/legacy_backup.go#L25)<br>`func migrateRuntime(ctx context.Context, pool *sql.DB) error` | Keep the pre-prune schema available to the legacy exporters. A separate process lock serializes backup and migration across Login and World. |
+| [`backupRuntime`](../../server/internal/db/legacy_backup.go#L55)<br>`func backupRuntime(ctx context.Context, pool *sql.DB, path string, version int) error` | See the source definition and the subsystem ownership contract. |
+| [`verifyLegacyBackup`](../../server/internal/db/legacy_backup.go#L100)<br>`func verifyLegacyBackup(ctx context.Context, archive string) error` | See the source definition and the subsystem ownership contract. |
 
 ### mall.go
 
@@ -900,8 +901,9 @@ Direct GX dependencies: `internal/blessingrules`, `internal/enchantrules`, `inte
 | [`consumableStacksMigration`](../../server/internal/db/migrations.go#L49)<br>`var consumableStacksMigration string` | See the source definition and the subsystem ownership contract. |
 | [`forgeHammersMigration`](../../server/internal/db/migrations.go#L52)<br>`var forgeHammersMigration string` | See the source definition and the subsystem ownership contract. |
 | [`classProgressionMigration`](../../server/internal/db/migrations.go#L55)<br>`var classProgressionMigration string` | See the source definition and the subsystem ownership contract. |
-| [`migrations`](../../server/internal/db/migrations.go#L57)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
-| [`migrate`](../../server/internal/db/migrations.go#L242)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
+| [`retireCosmeticItemsMigration`](../../server/internal/db/migrations.go#L58)<br>`var retireCosmeticItemsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`migrations`](../../server/internal/db/migrations.go#L60)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
+| [`migrate`](../../server/internal/db/migrations.go#L246)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
 
 <details><summary>Type definitions and owned fields</summary>
 

@@ -468,13 +468,13 @@ case proto.GXQuestNPCs:
 
 Introduces a monster through GX's extended spawn format.
 
-Declarations: [proto.GXMobEnter](../../internal/proto/world.go#L267).
+Declarations: [proto.GXMobEnter](../../internal/proto/world.go#L266).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1400)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L157), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L126), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
 
 ### Wire layouts and validation
 
@@ -514,7 +514,7 @@ func buildMobEnter(m *MapMob, isNew bool) []byte {
 
 <details><summary>DecodeMobEnter — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L282)
+[Source definition](../../internal/proto/world.go#L281)
 
 **Field operations in source order** — `r.U32()` → `r.Bool()` → `r.U16()` → `r.F32()` → `binary.LittleEndian.Uint16(p[:2])` → `r.F32()` → `r.F32()` → `r.U8()` → `r.U8()`.
 
@@ -600,9 +600,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:157</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:126</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L157)
+[Source branch](../../internal/game/state_entities_packets.go#L126)
 
 ```go
 case proto.MobEnter, proto.GXMobEnter:
@@ -651,13 +651,13 @@ case proto.MobEnter, proto.GXMobEnter:
 
 Updates monster movement through GX's extended format.
 
-Declarations: [proto.GXMobMove](../../internal/proto/world.go#L268).
+Declarations: [proto.GXMobMove](../../internal/proto/world.go#L267).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1422)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L163), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L132), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
 
 ### Wire layouts and validation
 
@@ -695,7 +695,7 @@ func buildMobMove(m *MapMob, motion uint8) []byte {
 
 <details><summary>DecodeMobMove — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L314)
+[Source definition](../../internal/proto/world.go#L313)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.F32()` → `binary.LittleEndian.Uint16(p[:2])` → `r.F32()` → `r.F32()` → `r.U32()`.
 
@@ -770,9 +770,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:163</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:132</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L163)
+[Source branch](../../internal/game/state_entities_packets.go#L132)
 
 ```go
 case proto.MobMove, proto.GXMobMove:
@@ -811,7 +811,7 @@ case proto.MobMove, proto.GXMobMove, proto.MobSpeed, proto.TargetMobGetState:
 
 Synchronizes the GX physics clock used for prediction.
 
-Declarations: [proto.GXPhysicsClock](../../internal/proto/world.go#L265).
+Declarations: [proto.GXPhysicsClock](../../internal/proto/world.go#L264).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 

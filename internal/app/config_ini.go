@@ -170,8 +170,6 @@ var configFields = func() []iniField {
 		boolField("GX", "VSYNC", func(s *ui.ClientSettings) *bool { return &s.VSync }, false),
 		boolField("GX", "ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.EnchantEffects }, false),
 		boolField("GX", "MAP_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MapEffects }, false),
-		boolField("GX", "PETS", func(s *ui.ClientSettings) *bool { return &s.Pets }, false),
-		boolField("GX", "COSTUMES", func(s *ui.ClientSettings) *bool { return &s.Costumes }, false),
 		{"GX", "SPARE",
 			func(s *ui.ClientSettings) string {
 				var bits uint32

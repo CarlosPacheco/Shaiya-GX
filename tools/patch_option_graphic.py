@@ -5,8 +5,7 @@
 * adds 146 px of black Etc. Option area (and shifts the bottom frame down) so
   four more unlabeled checkboxes fit.
 
-* paints thirteen empty checkbox frames (ClientSettings): one at (156,451),
-  then rows of two at y 475, 499, 523 ... 595;
+* paints the extra checkbox frames for rendering and effects;
 * relabels every row, grouped by type: shadows, environment, appearance,
   effects, rendering (see LABELS);
 * fills the grown area with real panel bands so it does not look stretched.
@@ -56,7 +55,7 @@ for y in (404, 429, 451):
 for y in (404, 429):
     out.paste(blank.crop((0, 0, 118, BAND)), (173, y - 5))
 box = src.crop((32, 401, 54, 421))
-SPARE = [(35, 475), (156, 475), (35, 499), (156, 499), (156, 451)] + [(x, y) for y in (523, 547, 571, 595) for x in (35, 156)]
+SPARE = [(35, 499), (156, 499), (156, 451)] + [(x, y) for y in (523, 547, 571, 595) for x in (35, 156)]
 for cx, cy in SPARE:
     out.paste(box, (cx - 3, cy - 3))
 
@@ -65,7 +64,6 @@ for cx, cy in SPARE:
 LABELS = {(35, 404): "Own Shadows", (156, 404): "Other Shadows",
           (35, 429): "Map Effects", (156, 429): "Water Surface",
           (35, 451): "Cape On/Off", (156, 451): "Helmet On/Off",
-          (35, 475): "Costumes", (156, 475): "Pets",
           (35, 499): "Skill Effects", (156, 499): "Enchant Effects",
           (35, 523): "Mob Effects",
           (35, 547): "Anti Aliasing", (156, 547): "VSync"}

@@ -69,7 +69,7 @@ func (s *Session) forgeQuote(q proto.ForgeQuoteRequest) proto.ForgeQuote {
 		out.Valid = true
 	case proto.ForgeQuoteExtract:
 		hammer, tool := get(q.Hammer)
-		if !validForgeHammer(hammer, specialGemExtract) || tool.Bag == 0 || q.Count >= maxGemSlots || proto.CosmeticSlot(item.Type) != 0 || item.Gems[q.Count] == 0 || realType(item.Type) == 24 {
+		if !validForgeHammer(hammer, specialGemExtract) || tool.Bag == 0 || q.Count >= maxGemSlots || item.Gems[q.Count] == 0 || realType(item.Type) == 24 {
 			return out
 		}
 		gem := defs.Item(gemItemType, item.Gems[q.Count])
@@ -80,7 +80,7 @@ func (s *Session) forgeQuote(q proto.ForgeQuoteRequest) proto.ForgeQuote {
 		out.Gold = gemCost(s.char, gem)
 		out.Valid = true
 	case proto.ForgeQuoteEnchant:
-		if proto.CosmeticSlot(item.Type) != 0 || target.Server == 0 || target.ReqLuc <= 0 {
+		if target.Server == 0 || target.ReqLuc <= 0 {
 			return out
 		}
 		out.Material = uint32(target.ReqLuc)

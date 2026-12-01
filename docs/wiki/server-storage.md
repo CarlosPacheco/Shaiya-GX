@@ -95,6 +95,7 @@ published migration; append a new version.
 | 26 | `remove_inactive_sqlite_tables` | Backs up the runtime and drops the retired catalog, Billing, market, backup and audit tables |
 | 40 | `class_progression` | Seeds starting attributes and level-up gains for the 12 playable race and job pairs |
 | 41 | `rename_class_stats` | Renames the class progression table to `PS_GameDefs_ClassStats`, preserving its rows |
+| 42 | `retire_cosmetic_items` | Backs up the runtime and removes retired item families 120 and 150 from active catalogs, storage and listings |
 
 The migration ledger is separate from legacy user_version. The shipped seed contains the active schema. Existing installations upgrade their
 runtime in place with a verified backup. Back up before

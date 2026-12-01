@@ -4,8 +4,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
-
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -352,11 +350,6 @@ func (p *ConnectedPlayer) enterFrames() [][]byte {
 	p.mu.Lock()
 	sp, known := p.speeds, p.speedKnown
 	ladderIndex, ladderMode := p.ladderIndex, p.ladderMode
-	for _, slot := range [...]uint8{proto.PetSlot, proto.CostumeSlot} {
-		if equippedItem(p.items, slot) != nil {
-			frames = append(frames, buildCharacterEquipment(&p.character, p.items, slot))
-		}
-	}
 	p.mu.Unlock()
 	if ladderMode != 0 {
 		frames = append(frames, buildLadderState(p.CharacterID, ladderIndex, ladderMode))

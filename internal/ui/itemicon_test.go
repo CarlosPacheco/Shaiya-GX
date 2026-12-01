@@ -8,7 +8,6 @@ func TestItemIconNativeFamiliesAndAtlases(t *testing.T) {
 		file        string
 		u, v, width float32
 	}{
-		{120, 5, "pets.png", .25, 0, 1.0 / 16},
 		{1, 1, "01_dds.png", 0, 0, .25},
 		{19, 6, "19_dds.png", .25, 1.0 / 16, .25},
 		{49, 101, "105_dds.png", 0, 0, .25},

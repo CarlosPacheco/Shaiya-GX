@@ -15,7 +15,10 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/server/internal/filelock"
 )
 
-const pruneLegacyVersion = 26
+const (
+	pruneLegacyVersion         = 26
+	retireCosmeticItemsVersion = 42
+)
 
 // Keep the pre-prune schema available to the legacy exporters. A separate
 // process lock serializes backup and migration across Login and World.
@@ -37,15 +40,20 @@ func migrateRuntime(ctx context.Context, pool *sql.DB) error {
 		}
 	}
 	if version < pruneLegacyVersion {
-		if err := backupLegacyRuntime(ctx, pool, path); err != nil {
+		if err := backupRuntime(ctx, pool, path, pruneLegacyVersion); err != nil {
 			return fmt.Errorf("backup before legacy SQLite cleanup: %w", err)
+		}
+	}
+	if version < retireCosmeticItemsVersion {
+		if err := backupRuntime(ctx, pool, path, retireCosmeticItemsVersion); err != nil {
+			return fmt.Errorf("backup before retired item cleanup: %w", err)
 		}
 	}
 	return migrate(ctx, pool, migrations)
 }
 
-func backupLegacyRuntime(ctx context.Context, pool *sql.DB, path string) error {
-	dir, err := os.MkdirTemp(filepath.Dir(path), ".gx-before-schema-26-")
+func backupRuntime(ctx context.Context, pool *sql.DB, path string, version int) error {
+	dir, err := os.MkdirTemp(filepath.Dir(path), fmt.Sprintf(".gx-before-schema-%d-", version))
 	if err != nil {
 		return err
 	}

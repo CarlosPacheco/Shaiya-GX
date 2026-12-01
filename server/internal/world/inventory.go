@@ -776,13 +776,6 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	// Anything entering an equipment slot must pass CUser::EnableEquipment;
 	// a refused move echoes the unchanged slots.
-	cosmeticMove := (srcBag == 0 && proto.IsCosmeticSlot(srcSlot) || destBag == 0 && proto.IsCosmeticSlot(destSlot)) &&
-		(srcBag != destBag || srcSlot != destSlot) && findItem(s.items, srcBag, srcSlot) >= 0
-	if cosmeticMove && time.Since(s.cosmeticChangedAt) < time.Second {
-		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
-			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 cosmetic change on cooldown")
-		return
-	}
 	if rejected, reason := s.equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot); reason != "" {
 		s.log.Printf("GX Server World refused equip (%d,%d)->(%d,%d): %s", srcBag, srcSlot, destBag, destSlot, reason)
 		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
@@ -796,13 +789,10 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	s.send(frame, "0x0204 item bag-to-bag")
 	var slots []uint8
-	if cosmeticMove {
-		s.cosmeticChangedAt = time.Now()
-	}
-	if srcBag == 0 && (srcSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(srcSlot)) {
+	if srcBag == 0 && srcSlot < 8 {
 		slots = append(slots, srcSlot)
 	}
-	if destBag == 0 && (destSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(destSlot)) && !(srcBag == 0 && srcSlot == destSlot) {
+	if destBag == 0 && destSlot < 8 && !(srcBag == 0 && srcSlot == destSlot) {
 		slots = append(slots, destSlot)
 	}
 	if len(slots) > 0 {
@@ -839,9 +829,6 @@ func (s *Session) equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot uint8)
 			if i != item && !(o.Bag == bag && o.Slot == slot) {
 				others = append(others, o)
 			}
-		}
-		if proto.IsCosmeticSlot(slot) && it.Count != 1 {
-			return it, "Equip one cosmetic item at a time."
 		}
 		return it, equipFailure(s.char, defs.Item(it.Type, it.TypeID), slot, others)
 	}

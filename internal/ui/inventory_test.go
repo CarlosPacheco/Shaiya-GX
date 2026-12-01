@@ -8,7 +8,7 @@ func TestInventoryNativeCellsAndGaps(t *testing.T) {
 		x, y, size int
 	}{
 		{1, 0, 15, 283, 32}, {5, 23, 210, 400, 32},
-		{0, 0, 24, 53, 32}, {0, 5, 196, 133, 32}, {0, 8, 191, 53, 16}, {0, 13, 215, 53, 16}, {0, 14, 166, 52, 16},
+		{0, 0, 24, 53, 32}, {0, 5, 196, 133, 32}, {0, 8, 191, 53, 16}, {0, 13, 215, 53, 16},
 	} {
 		x, y, size, ok := InventoryCell(tc.bag, tc.slot)
 		if !ok || x != tc.x || y != tc.y || size != tc.size {
@@ -24,13 +24,15 @@ func TestInventoryNativeCellsAndGaps(t *testing.T) {
 			t.Fatalf("hit=%v %v", key, ok)
 		}
 	}
-	for _, p := range [][2]int{{47, 283}, {15, 315}, {250, 400}, {190, 52}} {
+	for _, p := range [][2]int{{47, 283}, {15, 315}, {250, 400}, {190, 52}, {166, 52}, {156, 213}} {
 		if _, ok := InventoryHit(p[0], p[1], 1); ok {
 			t.Fatalf("gap %v selected an item", p)
 		}
 	}
-	if _, _, _, ok := InventoryCell(0, 16); ok {
-		t.Fatal("invented equipment slot")
+	for _, slot := range []uint8{14, 15, 16} {
+		if _, _, _, ok := InventoryCell(0, slot); ok {
+			t.Fatalf("invented equipment slot %d", slot)
+		}
 	}
 	if _, _, _, ok := InventoryCell(1, 24); ok {
 		t.Fatal("invented bag slot")

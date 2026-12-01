@@ -96,7 +96,6 @@ type App struct {
 	socialUI                            *ui.SocialPanel
 	socialInviteUI                      *ui.Message
 	appliedHideCloak, appliedHideHelmet bool
-	appliedCostumes                     bool
 	combatNumbers                       []combatNumber
 	buffLayout                          ui.BuffLayout
 	gameMenu                            *ui.GameMenu
@@ -230,7 +229,6 @@ type App struct {
 	actor                               *scene.Character
 	actorID                             uint32
 	actorAppearance                     scene.Appearance
-	rosterPet                           petActor
 	createActor                         *scene.Character
 	createAppearance                    scene.Appearance
 	createDeadline                      float64

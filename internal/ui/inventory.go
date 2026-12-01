@@ -2,7 +2,6 @@ package ui
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -19,12 +18,6 @@ func InventoryOrigin(w, h int) (int, int) {
 
 func InventoryCell(bag, slot uint8) (x, y, size int, ok bool) {
 	if bag == 0 {
-		switch slot {
-		case proto.PetSlot:
-			return 166, 52, 16, true
-		case proto.CostumeSlot:
-			return 156, 213, 32, true
-		}
 		if int(slot) >= len(equipmentCells) {
 			return
 		}

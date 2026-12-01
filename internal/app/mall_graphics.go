@@ -38,7 +38,7 @@ func (a *App) loadMallCatalog() error {
 		return err
 	}
 	a.mallCatalog = slices.DeleteFunc(catalog, func(product sdata.CashProduct) bool {
-		return slices.ContainsFunc(product.Items[:], func(item sdata.CashItem) bool {
+		return product.Bag > ui.MallCategories || slices.ContainsFunc(product.Items[:], func(item sdata.CashItem) bool {
 			return sdata.RetiredConsumable(item.ItemID)
 		})
 	})
@@ -77,7 +77,7 @@ func (a *App) prepareMall() error {
 		if p.Bag == 0 {
 			continue
 		}
-		category := min(int(p.Bag)-1, ui.MallCategories-1)
+		category := int(p.Bag) - 1
 		product := ui.MallProduct{Name: p.Name, Code: p.Code, Description: p.Description, Cost: p.Cost}
 		for _, entry := range p.Items {
 			if entry.ItemID != 0 && !slices.Contains(product.ItemIDs, entry.ItemID) {
