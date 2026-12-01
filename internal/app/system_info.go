@@ -11,8 +11,8 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// System icons are small PNGs loaded from data/icon/system/.
-const systemIconSize = 11
+// System icons are the brand logos in data/icon/system/, drawn at text height.
+const systemIconSize = 13
 
 const (
 	iconNone = iota - 1
@@ -118,7 +118,7 @@ func (a *App) drawSystemInfo(w, y int) {
 			width += a.font.Width(separator)
 		}
 		if a.systemIcon(item.icon) != nil {
-			width += systemIconSize + gap
+			width += a.systemIconWidth(item.icon) + gap
 		}
 		width += a.font.Width(item.text)
 	}
@@ -129,8 +129,8 @@ func (a *App) drawSystemInfo(w, y int) {
 			x += a.font.Width(separator)
 		}
 		if a.systemIcon(item.icon) != nil {
-			a.drawSystemIcon(item.icon, x, y+1)
-			x += systemIconSize + gap
+			a.drawSystemIcon(item.icon, x, y)
+			x += a.systemIconWidth(item.icon) + gap
 		}
 		a.font.DrawOutlined(a.sprites, item.text, x, y, performanceNeutral)
 		x += a.font.Width(item.text)
@@ -140,11 +140,11 @@ func (a *App) drawSystemInfo(w, y int) {
 func (a *App) drawSystemIcon(icon, x, y int) {
 	t := a.systemIcon(icon)
 	u0, u1 := float32(0), float32(1)
-	s := float32(systemIconSize)
+	w, s := float32(a.systemIconWidth(icon)), float32(systemIconSize)
 	for _, o := range [][2]float32{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
-		a.sprites.Draw(t, float32(x)+o[0], float32(y)+o[1], s, s, u0, 0, u1, 1, [4]float32{0, 0, 0, .85})
+		a.sprites.Draw(t, float32(x)+o[0], float32(y)+o[1], w, s, u0, 0, u1, 1, [4]float32{0, 0, 0, .85})
 	}
-	a.sprites.Draw(t, float32(x), float32(y), s, s, u0, 0, u1, 1, [4]float32{1, 1, 1, .95})
+	a.sprites.Draw(t, float32(x), float32(y), w, s, u0, 0, u1, 1, [4]float32{1, 1, 1, .95})
 }
 
 func (a *App) systemIcon(icon int) *render.Texture {
@@ -152,4 +152,13 @@ func (a *App) systemIcon(icon int) *render.Texture {
 		return nil
 	}
 	return a.performance.systemIcons[icon]
+}
+
+// systemIconWidth keeps the logo's aspect ratio at text height.
+func (a *App) systemIconWidth(icon int) int {
+	t := a.systemIcon(icon)
+	if t == nil || t.H == 0 {
+		return 0
+	}
+	return max(1, (t.W*systemIconSize+t.H/2)/t.H)
 }
