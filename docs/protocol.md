@@ -8,6 +8,8 @@ The server owns authentication, character rules, combat, skills, inventory, equi
 
 Examples of implemented packet families include character entry/movement, target selection, normal and player attacks, skill activation/cooldown, resource updates, bags and equipment, pickup, chat, party/raid, NPC services, storage, quests, trade, duels, guild and Item Mall operations.
 
+World replies to a failed Item Mall gift claim with `GXGiftClaimRefusal` (`0x7F2F`). The body contains the gift-box slot and refusal reason as two uint8 values. Reason 1 means the bags are full. Reason 2 means the gift could not be claimed. Successful claims still use the native `0x2607` response.
+
 Automatic action approach is client movement prediction. It selects a known nearby target, follows its position and sends an attack or pickup request in reach. Item removal, damage and rewards still require server packets. Manual movement, cancellation or target disappearance cancels approach.
 
 Native addresses and counterpart behavior are cited in source comments. Unknown fields remain explicitly unknown; protocol parity is not inferred from a visually working screen. Integration tests run against isolated GX Server instances with disposable accounts and a temporary database.

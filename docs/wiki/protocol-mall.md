@@ -62,7 +62,7 @@ Declarations: [packet.PointBuy](../../server/internal/packet/packet.go#L204), [p
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L291)
 
-**S→C serializers:** [buildPointBuyResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L28)
+**S→C serializers:** [buildPointBuyResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L29)
 
 **Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L31), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L21)
 
@@ -72,7 +72,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildPointBuyResult — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L28)
+[Source definition](../../server/internal/world/itemmall.go#L29)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(points)` → `w.FixedString(code, 21)` → `w.U32(time32())` → `w.U32(cost)` → `w.U8(uint8(len(items)))` → `w.Bytes([]byte{g.Bag, g.Slot, g.Type, g.TypeID})` → `w.Count(g.Count)`.
 
@@ -97,7 +97,7 @@ func buildPointBuyResult(result uint8, points uint32, code string, cost uint32, 
 
 <details><summary>MallBuyPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L110)
+[Source definition](../../internal/proto/mall.go#L130)
 
 **Field operations in source order** — `w.Fixed(code, 21, true)`.
 
@@ -113,7 +113,7 @@ func MallBuyPacket(code string) []byte {
 
 <details><summary>DecodeMallPurchase — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L36)
+[Source definition](../../internal/proto/mall.go#L44)
 
 **Field operations in source order** — `r.U8()` → `r.U32()` → `r.Fixed(21)` → `r.U32()` → `r.U32()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()`.
 
@@ -166,7 +166,7 @@ type MallPurchase struct {
 
 <details><summary>handlePointBuy — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L78)
+[Source definition](../../server/internal/world/itemmall.go#L79)
 
 ```go
 func (s *Session) handlePointBuy(p []byte) {
@@ -276,7 +276,7 @@ case proto.PointBuy:
 [Source branch](../../internal/game/state.go#L658)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -311,7 +311,7 @@ Declarations: [packet.PointGiftSend](../../server/internal/packet/packet.go#L205
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L293)
 
-**S→C serializers:** [buildGiftSendResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L43)
+**S→C serializers:** [buildGiftSendResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L44)
 
 **Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L41), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L29)
 
@@ -321,7 +321,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildGiftSendResult — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L43)
+[Source definition](../../server/internal/world/itemmall.go#L44)
 
 **Field operations in source order** — `w.U8(result)` → `w.FixedString(target, 21)` → `w.U32(points)` → `w.FixedString(code, 21)` → `w.U32(time32())` → `w.U32(cost)`.
 
@@ -342,7 +342,7 @@ func buildGiftSendResult(result uint8, target string, points uint32, code string
 
 <details><summary>MallGiftPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L115)
+[Source definition](../../internal/proto/mall.go#L135)
 
 **Field operations in source order** — `w.Fixed(code, 21, true)` → `w.Fixed(target, 21, true)`.
 
@@ -359,7 +359,7 @@ func MallGiftPacket(code, target string) []byte {
 
 <details><summary>DecodeMallGiftResult — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L60)
+[Source definition](../../internal/proto/mall.go#L68)
 
 **Field operations in source order** — `r.U8()` → `r.Fixed(21)` → `r.U32()` → `r.Fixed(21)` → `r.U32()` → `r.U32()`.
 
@@ -397,7 +397,7 @@ type MallGiftResult struct {
 
 <details><summary>handleGiftSend — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L146)
+[Source definition](../../server/internal/world/itemmall.go#L147)
 
 ```go
 func (s *Session) handleGiftSend(p []byte) {
@@ -483,7 +483,7 @@ case proto.PointGiftSend:
 [Source branch](../../internal/game/state.go#L658)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -544,7 +544,7 @@ func buildCashPoints(points uint32) []byte {
 
 <details><summary>MallPointsPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L109)
+[Source definition](../../internal/proto/mall.go#L129)
 
 ```go
 func MallPointsPacket() []byte { return NewWriter(CashPoint).Bytes() }
@@ -597,7 +597,7 @@ case proto.CashPoint:
 [Source branch](../../internal/game/state.go#L658)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -615,7 +615,7 @@ Declarations: [packet.PointStoredItemList](../../server/internal/packet/packet.g
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildGiftBoxList (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L55)
+**S→C serializers:** [buildGiftBoxList (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L56)
 
 **Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L658)
 
@@ -625,7 +625,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildGiftBoxList — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L55)
+[Source definition](../../server/internal/world/itemmall.go#L56)
 
 **Field operations in source order** — `w.U8(uint8(min(len(gifts), db.GiftBoxSlots)))` → `w.Bytes([]byte{g.Slot, g.Type, g.TypeID})` → `w.Count(g.Count)`.
 
@@ -649,7 +649,7 @@ func buildGiftBoxList(userUID uint32) ([]byte, error) {
 
 <details><summary>DecodeMallStored — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L76)
+[Source definition](../../internal/proto/mall.go#L84)
 
 **Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()`.
 
@@ -712,7 +712,7 @@ case proto.PointStoredItemList:
 [Source branch](../../internal/game/state.go#L658)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -732,7 +732,7 @@ Declarations: [packet.PointStoredItemGet](../../server/internal/packet/packet.go
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L37)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L48)
 
 ### Wire layouts and validation
 
@@ -756,7 +756,7 @@ func tradePacket(op packet.Opcode, b ...byte) []byte {
 
 <details><summary>MallClaimPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L121)
+[Source definition](../../internal/proto/mall.go#L141)
 
 **Field operations in source order** — `w.U8(slot)`.
 
@@ -772,7 +772,7 @@ func MallClaimPacket(slot uint8) []byte {
 
 <details><summary>DecodeMallClaim — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L97)
+[Source definition](../../internal/proto/mall.go#L105)
 
 **Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()`.
 
@@ -798,7 +798,7 @@ type MallClaim struct{ Slot, Bag, InventorySlot uint8 }
 
 <details><summary>handleGiftClaim — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L190)
+[Source definition](../../server/internal/world/itemmall.go#L191)
 
 ```go
 func (s *Session) handleGiftClaim(p []byte) {
@@ -806,8 +806,13 @@ func (s *Session) handleGiftClaim(p []byte) {
 		return
 	}
 	slot := p[2]
+	refuse := func(reason uint8) {
+		s.send(tradePacket(packet.Opcode(proto.GXGiftClaimRefusal), slot, reason), "0x7F2F gift claim refused")
+	}
 	gifts, err := db.GiftBox(s.accountID)
 	if err != nil {
+		s.logErr("load gift box for claim", err)
+		refuse(proto.GiftClaimUnavailable)
 		return
 	}
 	var entry *db.GiftEntry
@@ -817,11 +822,17 @@ func (s *Session) handleGiftClaim(p []byte) {
 		}
 	}
 	if entry == nil {
+		refuse(proto.GiftClaimUnavailable)
 		return
 	}
 	def := db.MustDefs().Item(entry.Type, entry.TypeID)
+	if def == nil {
+		refuse(proto.GiftClaimUnavailable)
+		return
+	}
 	free := freeInventorySlots(s.items)
-	if def == nil || len(free) == 0 {
+	if len(free) == 0 {
+		refuse(proto.GiftClaimInventoryFull)
 		return
 	}
 	it := db.Item{Bag: free[0][0], Slot: free[0][1], Type: entry.Type, TypeID: entry.TypeID, Quality: def.Quality,
@@ -829,6 +840,7 @@ func (s *Session) handleGiftClaim(p []byte) {
 	ok, err := db.ClaimGift(s.accountID, s.char.ID, slot, &it)
 	if err != nil || !ok {
 		s.log.Printf("GX Server World gift claim failed slot=%d: %v", slot, err)
+		refuse(proto.GiftClaimUnavailable)
 		return
 	}
 	s.items = append(s.items, it)
@@ -881,7 +893,7 @@ case proto.PointStoredItemGet:
 [Source branch](../../internal/game/state.go#L658)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -889,9 +901,9 @@ case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItem
 
 </details>
 
-<details><summary>confirmedMall — internal/app/mall.go:37</summary>
+<details><summary>confirmedMall — internal/app/mall.go:48</summary>
 
-[Source branch](../../internal/app/mall.go#L37)
+[Source branch](../../internal/app/mall.go#L48)
 
 ```go
 case proto.PointStoredItemGet:

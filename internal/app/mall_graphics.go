@@ -15,14 +15,15 @@ import (
 )
 
 type mallView struct {
-	open     bool
-	products [ui.MallCategories][]ui.MallProduct
-	modal    ui.MallAction
-	code     string
-	target   ui.TextField
-	pending  proto.Opcode
-	deadline float64
-	preview  mallPreview
+	open      bool
+	products  [ui.MallCategories][]ui.MallProduct
+	modal     ui.MallAction
+	code      string
+	target    ui.TextField
+	pending   proto.Opcode
+	deadline  float64
+	claimSlot uint8
+	preview   mallPreview
 }
 
 func (a *App) loadMallCatalog() error {
@@ -125,22 +126,21 @@ func (a *App) prepareMall() error {
 }
 
 func (a *App) updateMall(in *platform.Input, w, h int) bool {
-	if !a.mall.open || a.mallUI == nil || a.state == nil {
+	if a.state == nil {
 		return false
 	}
 	if a.mall.pending != 0 && a.clock >= a.mall.deadline {
 		a.mall.pending = 0
 		a.questMessageID(12146)
 	}
+	if !a.mall.open || a.mallUI == nil {
+		return false
+	}
 	busy := a.mall.pending != 0
 	if a.mallUI.GiftOpen {
 		slot, _, captured := a.mallUI.UpdateGifts(in, w, h, a.state.Mall.Stored, a.clock, busy)
-		if slot >= 0 && a.state.Mall.PendingClaim == nil {
-			if err := a.world.Send(proto.MallClaimPacket(uint8(slot))); err != nil {
-				a.backToLoginID(12145)
-			} else {
-				a.mall.pending, a.mall.deadline = proto.PointStoredItemGet, a.clock+10
-			}
+		if slot >= 0 {
+			a.requestMallClaim(uint8(slot))
 		}
 		if !captured {
 			x, y := a.mallUI.Origin(w, h)

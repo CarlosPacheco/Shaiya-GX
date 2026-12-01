@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -192,8 +193,13 @@ func (s *Session) handleGiftClaim(p []byte) {
 		return
 	}
 	slot := p[2]
+	refuse := func(reason uint8) {
+		s.send(tradePacket(packet.Opcode(proto.GXGiftClaimRefusal), slot, reason), "0x7F2F gift claim refused")
+	}
 	gifts, err := db.GiftBox(s.accountID)
 	if err != nil {
+		s.logErr("load gift box for claim", err)
+		refuse(proto.GiftClaimUnavailable)
 		return
 	}
 	var entry *db.GiftEntry
@@ -203,11 +209,17 @@ func (s *Session) handleGiftClaim(p []byte) {
 		}
 	}
 	if entry == nil {
+		refuse(proto.GiftClaimUnavailable)
 		return
 	}
 	def := db.MustDefs().Item(entry.Type, entry.TypeID)
+	if def == nil {
+		refuse(proto.GiftClaimUnavailable)
+		return
+	}
 	free := freeInventorySlots(s.items)
-	if def == nil || len(free) == 0 {
+	if len(free) == 0 {
+		refuse(proto.GiftClaimInventoryFull)
 		return
 	}
 	it := db.Item{Bag: free[0][0], Slot: free[0][1], Type: entry.Type, TypeID: entry.TypeID, Quality: def.Quality,
@@ -215,6 +227,7 @@ func (s *Session) handleGiftClaim(p []byte) {
 	ok, err := db.ClaimGift(s.accountID, s.char.ID, slot, &it)
 	if err != nil || !ok {
 		s.log.Printf("GX Server World gift claim failed slot=%d: %v", slot, err)
+		refuse(proto.GiftClaimUnavailable)
 		return
 	}
 	s.items = append(s.items, it)

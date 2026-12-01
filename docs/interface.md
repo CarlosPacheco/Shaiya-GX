@@ -557,6 +557,9 @@ Item Mall reads native `Cash.SData`; the server uses SQL ProductList. Purchases,
 gifts and claims use the original workflow without a catalog hash handshake.
 See [catalog format](cash-catalog.md).
 
+With updated client and World builds, the Gift Box reports full bags immediately
+and keeps the gift available to claim once a slot is free.
+
 The GX Item Mall layout keeps the original sheet but compacts it to the left:
 a single **Points** panel replaces the name/server/class panel, and the four
 category tabs and the two product columns fit the left half. The right half

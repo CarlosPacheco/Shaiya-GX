@@ -333,6 +333,7 @@ Read [wire conventions and session phases](server-protocol.md) first. The family
 | `0x7F2C` | [GXQuestMobs](protocol-extensions.md#opcode-7f2c) | — | yes | yes |
 | `0x7F2D` | [GXGuildHouseServices](protocol-extensions.md#opcode-7f2d) | — | yes | yes |
 | `0x7F2E` | [GXAPCardCredit](protocol-extensions.md#opcode-7f2e) | — | yes | yes |
+| `0x7F2F` | [GXGiftClaimRefusal](protocol-extensions.md#opcode-7f2f) | — | yes | yes |
 | `0xA101` | [LoginHandshake](protocol-authentication.md#opcode-a101) | yes | yes | yes |
 | `0xA102` | [LoginRequest](protocol-authentication.md#opcode-a102) | yes | yes | yes |
 | `0xA106` | [LoginRequestEx](protocol-authentication.md#opcode-a106) | — | — | — |
@@ -346,6 +347,6 @@ Read [wire conventions and session phases](server-protocol.md) first. The family
 | `0xF501` | [GmCommandError](protocol-chat.md#opcode-f501) | — | — | — |
 | `0xF702` | [GmCommandGetItem](protocol-chat.md#opcode-f702) | — | — | — |
 
-Inventory: **335 numeric opcodes**, **547 typed declarations**, **15 families**.
+Inventory: **336 numeric opcodes**, **548 typed declarations**, **15 families**.
 
 Regenerate with `python3 tools/generate_server_reference.py`; verify freshness with `--check`. The generator parses source for both operating systems and tests are excluded from implementation evidence. Source links track main; use Git history when comparing older binaries.

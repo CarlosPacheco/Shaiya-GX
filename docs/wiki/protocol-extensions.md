@@ -56,6 +56,7 @@ Client codecs operate on opcode + body; server packet.Writer emits length + opco
 | [`0x7F2C`](#opcode-7f2c) | GXQuestMobs |
 | [`0x7F2D`](#opcode-7f2d) | GXGuildHouseServices |
 | [`0x7F2E`](#opcode-7f2e) | GXAPCardCredit |
+| [`0x7F2F`](#opcode-7f2f) | GXGiftClaimRefusal |
 
 ## Opcode 7f01
 
@@ -5745,6 +5746,109 @@ case proto.GXAPCardCredit:
 ```go
 case proto.GXAPCardCredit:
 		a.systemMessage(4, 12385, map[string]string{"v": number(s.LastAPCardCredit)})
+```
+
+</details>
+
+## Opcode 7f2f
+
+**`0x7F2F` — GXGiftClaimRefusal**
+
+Reports a refused gift-box claim with two uint8 values for the slot and reason. Reason 1 means the bags are full. Reason 2 means the gift could not be claimed. The gift and inventory remain unchanged.
+
+Declarations: [proto.GXGiftClaimRefusal](../../internal/proto/mall.go#L9).
+
+Source notes: GXGiftClaimRefusal reports why World could not claim a gift-box slot.
+
+**C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
+
+**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
+
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L76), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L37)
+
+### Wire layouts and validation
+
+These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
+
+<details><summary>tradePacket — server/internal/world/trade.go</summary>
+
+[Source definition](../../server/internal/world/trade.go#L76)
+
+**Field operations in source order** — `w.Bytes(b)`.
+
+```go
+func tradePacket(op packet.Opcode, b ...byte) []byte {
+	w := packet.New(op)
+	w.Bytes(b)
+	return w.MustFinish()
+}
+```
+
+</details>
+
+<details><summary>DecodeGiftClaimRefusal — internal/proto/mall.go</summary>
+
+[Source definition](../../internal/proto/mall.go#L117)
+
+```go
+func DecodeGiftClaimRefusal(p []byte) (slot, reason uint8, err error) {
+	if len(p) != 4 || Op(p) != GXGiftClaimRefusal || p[2] >= 240 {
+		return 0, 0, fmt.Errorf("mall: invalid gift claim refusal")
+	}
+	switch p[3] {
+	case GiftClaimInventoryFull, GiftClaimUnavailable:
+		return p[2], p[3], nil
+	default:
+		return 0, 0, fmt.Errorf("mall: unknown gift claim refusal reason %d", p[3])
+	}
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>applyMall — internal/game/mall.go:76</summary>
+
+[Source branch](../../internal/game/mall.go#L76)
+
+```go
+case proto.GXGiftClaimRefusal:
+		_, _, err := proto.DecodeGiftClaimRefusal(p)
+		return err
+```
+
+</details>
+
+<details><summary>Apply — internal/game/state.go:658</summary>
+
+[Source branch](../../internal/game/state.go#L658)
+
+```go
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
+		if err := s.applyMall(p); err != nil {
+			return fail(err)
+		}
+```
+
+</details>
+
+<details><summary>confirmedMall — internal/app/mall.go:37</summary>
+
+[Source branch](../../internal/app/mall.go#L37)
+
+```go
+case proto.GXGiftClaimRefusal:
+		slot, reason, err := proto.DecodeGiftClaimRefusal(packet)
+		if err != nil || a.mall.pending != proto.PointStoredItemGet || a.mall.claimSlot != slot {
+			return
+		}
+		a.mall.pending = 0
+		if reason == proto.GiftClaimInventoryFull {
+			a.questMessageID(12352)
+		} else {
+			a.questMessageID(12361)
+		}
 ```
 
 </details>

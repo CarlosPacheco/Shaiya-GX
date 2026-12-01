@@ -2088,25 +2088,25 @@ type itemBox struct {
 
 [server/internal/world/itemmall.go](../../server/internal/world/itemmall.go#L1)
 
-Direct GX dependencies: `server/internal/db`, `server/internal/packet`.
+Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal/packet`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`pointBuyOK`](../../server/internal/world/itemmall.go#L12)<br>`const pointBuyOK = 0` | See the source definition and the subsystem ownership contract. |
-| [`pointBuyNoProduct`](../../server/internal/world/itemmall.go#L13)<br>`const pointBuyNoProduct = 1` | See the source definition and the subsystem ownership contract. |
-| [`pointBuyNotEnoughPoints`](../../server/internal/world/itemmall.go#L14)<br>`const pointBuyNotEnoughPoints = 2` | See the source definition and the subsystem ownership contract. |
-| [`pointBuyNotEnoughSlots`](../../server/internal/world/itemmall.go#L15)<br>`const pointBuyNotEnoughSlots = 3` | See the source definition and the subsystem ownership contract. |
-| [`giftProductNotFound`](../../server/internal/world/itemmall.go#L17)<br>`const giftProductNotFound = 6` | See the source definition and the subsystem ownership contract. |
-| [`giftNotEnoughPoints`](../../server/internal/world/itemmall.go#L18)<br>`const giftNotEnoughPoints = 10` | See the source definition and the subsystem ownership contract. |
-| [`time32`](../../server/internal/world/itemmall.go#L21)<br>`func time32() uint32` | See the source definition and the subsystem ownership contract. |
-| [`grantedItem`](../../server/internal/world/itemmall.go#L23)<br>`type grantedItem` | See the source definition and the subsystem ownership contract. |
-| [`buildPointBuyResult`](../../server/internal/world/itemmall.go#L28)<br>`func buildPointBuyResult(result uint8, points uint32, code string, cost uint32, items []grantedItem) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildGiftSendResult`](../../server/internal/world/itemmall.go#L43)<br>`func buildGiftSendResult(result uint8, target string, points uint32, code string, cost uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`buildGiftBoxList`](../../server/internal/world/itemmall.go#L55)<br>`func buildGiftBoxList(userUID uint32) ([]byte, error)` | buildGiftBoxList (0x2606) lists UserStoredPointItems (slots 0-239). |
-| [`sendGiftBox`](../../server/internal/world/itemmall.go#L69)<br>`func (s *Session) sendGiftBox()` | See the source definition and the subsystem ownership contract. |
-| [`handlePointBuy`](../../server/internal/world/itemmall.go#L78)<br>`func (s *Session) handlePointBuy(p []byte)` | handlePointBuy (0x2602): product code. |
-| [`handleGiftSend`](../../server/internal/world/itemmall.go#L146)<br>`func (s *Session) handleGiftSend(p []byte)` | handleGiftSend (0x2603): product code[21], target name[21]. |
-| [`handleGiftClaim`](../../server/internal/world/itemmall.go#L190)<br>`func (s *Session) handleGiftClaim(p []byte)` | handleGiftClaim (0x2607): gift-box slot. |
+| [`pointBuyOK`](../../server/internal/world/itemmall.go#L13)<br>`const pointBuyOK = 0` | See the source definition and the subsystem ownership contract. |
+| [`pointBuyNoProduct`](../../server/internal/world/itemmall.go#L14)<br>`const pointBuyNoProduct = 1` | See the source definition and the subsystem ownership contract. |
+| [`pointBuyNotEnoughPoints`](../../server/internal/world/itemmall.go#L15)<br>`const pointBuyNotEnoughPoints = 2` | See the source definition and the subsystem ownership contract. |
+| [`pointBuyNotEnoughSlots`](../../server/internal/world/itemmall.go#L16)<br>`const pointBuyNotEnoughSlots = 3` | See the source definition and the subsystem ownership contract. |
+| [`giftProductNotFound`](../../server/internal/world/itemmall.go#L18)<br>`const giftProductNotFound = 6` | See the source definition and the subsystem ownership contract. |
+| [`giftNotEnoughPoints`](../../server/internal/world/itemmall.go#L19)<br>`const giftNotEnoughPoints = 10` | See the source definition and the subsystem ownership contract. |
+| [`time32`](../../server/internal/world/itemmall.go#L22)<br>`func time32() uint32` | See the source definition and the subsystem ownership contract. |
+| [`grantedItem`](../../server/internal/world/itemmall.go#L24)<br>`type grantedItem` | See the source definition and the subsystem ownership contract. |
+| [`buildPointBuyResult`](../../server/internal/world/itemmall.go#L29)<br>`func buildPointBuyResult(result uint8, points uint32, code string, cost uint32, items []grantedItem) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildGiftSendResult`](../../server/internal/world/itemmall.go#L44)<br>`func buildGiftSendResult(result uint8, target string, points uint32, code string, cost uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`buildGiftBoxList`](../../server/internal/world/itemmall.go#L56)<br>`func buildGiftBoxList(userUID uint32) ([]byte, error)` | buildGiftBoxList (0x2606) lists UserStoredPointItems (slots 0-239). |
+| [`sendGiftBox`](../../server/internal/world/itemmall.go#L70)<br>`func (s *Session) sendGiftBox()` | See the source definition and the subsystem ownership contract. |
+| [`handlePointBuy`](../../server/internal/world/itemmall.go#L79)<br>`func (s *Session) handlePointBuy(p []byte)` | handlePointBuy (0x2602): product code. |
+| [`handleGiftSend`](../../server/internal/world/itemmall.go#L147)<br>`func (s *Session) handleGiftSend(p []byte)` | handleGiftSend (0x2603): product code[21], target name[21]. |
+| [`handleGiftClaim`](../../server/internal/world/itemmall.go#L191)<br>`func (s *Session) handleGiftClaim(p []byte)` | handleGiftClaim (0x2607): gift-box slot. |
 
 <details><summary>Type definitions and owned fields</summary>
 

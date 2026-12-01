@@ -321,6 +321,7 @@
 7F2C	Sends quest-related monster marker data.
 7F2D	Supplies the guild house purchase price, upkeep, active flag and service list. GX sends it in response to the guild Etin query and when house state changes.
 7F2E	Reports the AP credited by a completed merchant sale of AP cards as a little-endian uint32. The client shows the amount in green using SysMsg 12385.
+7F2F	Reports a refused gift-box claim with two uint8 values for the slot and reason. Reason 1 means the bags are full. Reason 2 means the gift could not be claimed. The gift and inventory remain unchanged.
 A101	Starts login negotiation and exchanges the handshake fields used to establish login encryption.
 A102	Authenticates the account via the fixed-width credential route. The request carries a 32-byte username and 16-byte password field. The same response opcode also answers the GX credential envelope.
 A106	Declares the legacy extended login request with a 33-byte password field. The current GX client uses its normal or GX credential route.

@@ -34,6 +34,17 @@ func (a *App) confirmedMall(packet []byte) {
 			message = a.tr(12361)
 		}
 		a.questMessage(message)
+	case proto.GXGiftClaimRefusal:
+		slot, reason, err := proto.DecodeGiftClaimRefusal(packet)
+		if err != nil || a.mall.pending != proto.PointStoredItemGet || a.mall.claimSlot != slot {
+			return
+		}
+		a.mall.pending = 0
+		if reason == proto.GiftClaimInventoryFull {
+			a.questMessageID(12352)
+		} else {
+			a.questMessageID(12361)
+		}
 	case proto.PointStoredItemGet:
 		claim := s.Mall.PendingClaim
 		if claim == nil {
@@ -49,6 +60,17 @@ func (a *App) confirmedMall(packet []byte) {
 			a.questMessageID(12138)
 		}
 	}
+}
+
+func (a *App) requestMallClaim(slot uint8) {
+	if a.mall.pending != 0 || a.state.Mall.PendingClaim != nil {
+		return
+	}
+	if err := a.world.Send(proto.MallClaimPacket(slot)); err != nil {
+		a.backToLoginID(12145)
+		return
+	}
+	a.mall.pending, a.mall.deadline, a.mall.claimSlot = proto.PointStoredItemGet, a.clock+10, slot
 }
 
 // Native wire requests are exposed while the mall artwork is integrated.
@@ -109,9 +131,10 @@ func (a *App) mallCommand(text string) bool {
 		packet = proto.MallGiftPacket(fields[2], fields[3])
 	} else if len(fields) == 3 && strings.EqualFold(fields[1], "claim") {
 		slot, err := strconv.ParseUint(fields[2], 10, 8)
-		if err == nil && slot < 240 && a.state.Mall.PendingClaim == nil {
+		if err == nil && slot < 240 {
 			if _, ok := a.state.Mall.Stored[uint8(slot)]; ok {
-				packet = proto.MallClaimPacket(uint8(slot))
+				a.requestMallClaim(uint8(slot))
+				return true
 			}
 		}
 	} else if len(fields) == 2 && strings.EqualFold(fields[1], "gifts") {

@@ -5,6 +5,14 @@ import "fmt"
 // GXAPCardCredit reports the points credited by a completed merchant sale as a u32.
 const GXAPCardCredit Opcode = 0x7F2E
 
+// GXGiftClaimRefusal reports why World could not claim a gift-box slot.
+const GXGiftClaimRefusal Opcode = 0x7F2F
+
+const (
+	GiftClaimInventoryFull uint8 = 1
+	GiftClaimUnavailable   uint8 = 2
+)
+
 type MallItem struct {
 	Bag, Slot, Type, TypeID uint8
 	Count                   uint16
@@ -104,6 +112,18 @@ func DecodeMallClaim(p []byte) (MallClaim, error) {
 		return m, fmt.Errorf("mall: invalid claim location")
 	}
 	return m, nil
+}
+
+func DecodeGiftClaimRefusal(p []byte) (slot, reason uint8, err error) {
+	if len(p) != 4 || Op(p) != GXGiftClaimRefusal || p[2] >= 240 {
+		return 0, 0, fmt.Errorf("mall: invalid gift claim refusal")
+	}
+	switch p[3] {
+	case GiftClaimInventoryFull, GiftClaimUnavailable:
+		return p[2], p[3], nil
+	default:
+		return 0, 0, fmt.Errorf("mall: unknown gift claim refusal reason %d", p[3])
+	}
 }
 
 func MallPointsPacket() []byte { return NewWriter(CashPoint).Bytes() }

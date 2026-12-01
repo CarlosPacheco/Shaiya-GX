@@ -73,6 +73,9 @@ func (s *State) applyMall(p []byte) error {
 		delete(s.Mall.Stored, claim.Slot)
 		s.Mall.PendingClaim = &MallPendingClaim{Gift: gift, Destination: claim}
 		s.Mall.ClaimSerial++
+	case proto.GXGiftClaimRefusal:
+		_, _, err := proto.DecodeGiftClaimRefusal(p)
+		return err
 	}
 	return nil
 }

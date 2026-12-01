@@ -2672,6 +2672,20 @@ func DecodeMallClaim(p []byte) (MallClaim, error) {
 ```
 
 ```go
+func DecodeGiftClaimRefusal(p []byte) (slot, reason uint8, err error) {
+	if len(p) != 4 || Op(p) != GXGiftClaimRefusal || p[2] >= 240 {
+		return 0, 0, fmt.Errorf("mall: invalid gift claim refusal")
+	}
+	switch p[3] {
+	case GiftClaimInventoryFull, GiftClaimUnavailable:
+		return p[2], p[3], nil
+	default:
+		return 0, 0, fmt.Errorf("mall: unknown gift claim refusal reason %d", p[3])
+	}
+}
+```
+
+```go
 func MallPointsPacket() []byte { return NewWriter(CashPoint).Bytes() }
 ```
 

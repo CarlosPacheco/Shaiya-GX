@@ -37,7 +37,7 @@ func TestFreeMallPurchaseAndGiftWithZeroBalance(t *testing.T) {
 		return id
 	}
 	sender := create(991101, "FreeMallSender")
-	create(991102, "FreeMallRecipient")
+	recipient := create(991102, "FreeMallRecipient")
 	s, packets := gmWireSession(t, db.Character{ID: sender, AccountID: 991101, CurrentHP: 100}, false)
 	s.accountID = 991101
 	s.points = 0
@@ -70,6 +70,24 @@ func TestFreeMallPurchaseAndGiftWithZeroBalance(t *testing.T) {
 	if err != nil || len(gifts) != 1 || gifts[0].Type != 100 || gifts[0].TypeID != 171 || gifts[0].Count != 255 {
 		t.Fatal("gift contents", gifts, err)
 	}
+	t.Run("claim with full bags", func(t *testing.T) {
+		receiver, wire := gmWireSession(t, db.Character{ID: recipient, AccountID: 991102, CurrentHP: 100}, false)
+		receiver.accountID = 991102
+		for bag := uint8(InventoryFirstBag); bag <= InventoryLastBag; bag++ {
+			for slot := uint8(0); slot < InventorySlotCount; slot++ {
+				receiver.items = append(receiver.items, db.Item{Bag: bag, Slot: slot, Type: 12, TypeID: 1, Count: 1})
+			}
+		}
+		receiver.handleGiftClaim(proto.MallClaimPacket(gifts[0].Slot))
+		slot, reason, err := proto.DecodeGiftClaimRefusal(waitWorldPacket(t, wire, proto.GXGiftClaimRefusal))
+		if err != nil || slot != gifts[0].Slot || reason != proto.GiftClaimInventoryFull {
+			t.Fatal("full bags did not get an explicit claim refusal", slot, reason, err)
+		}
+		stored, err := db.GiftBox(receiver.accountID)
+		if err != nil || len(stored) != 1 || stored[0] != gifts[0] {
+			t.Fatal("refused claim changed the stored gift", stored, err)
+		}
+	})
 	var points uint32
 	if err = pool.QueryRow(`SELECT Point FROM PS_UserData_Users_Master WHERE UserUID=991101`).Scan(&points); err != nil || points != 0 {
 		t.Fatal("free purchase/gift changed balance", points, err)
