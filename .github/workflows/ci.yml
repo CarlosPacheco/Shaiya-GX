@@ -125,6 +125,9 @@ jobs:
           GX_TEST_GL33_ONLY=1 MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
             xvfb-run -a go test -tags integration ./internal/render \
               -run 'Test(HoverDepth|AntialiasWater|WaterClip|TerrainHalo|TerrainLayerBlocks|BoundMapBatch|MapSurfaceDepth|MapBatchTranslucentPixelParity|EffectBatchPreservesBlending)' -count=1
+          MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
+            xvfb-run -a go test -tags integration ./internal/scene \
+              -run '^TestMeshEffectBatchPreservesFramesAndOrderGL33$' -count=1
           xvfb-run -a go test -tags integration ./internal/render -count=1
       - name: Build and unit test (Windows)
         if: runner.os == 'Windows'
