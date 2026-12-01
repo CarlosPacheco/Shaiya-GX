@@ -138,7 +138,8 @@ func TestCombatAgainstSQLite(t *testing.T) {
 					}
 				}
 				for _, item := range drops {
-					if math.Abs(float64(item.X-target.PosX)) > .501 || math.Abs(float64(item.Y-target.PosY)) > .501 || math.Abs(float64(item.Z-target.PosZ)) > .501 {
+					// Mob drops send Y=0 so the client grounds them locally.
+					if item.Y != 0 || math.Abs(float64(item.X-target.PosX)) > .501 || math.Abs(float64(item.Z-target.PosZ)) > .501 {
 						t.Fatalf("drop at (%g, %g, %g), mob died at (%g, %g, %g)", item.X, item.Y, item.Z, target.PosX, target.PosY, target.PosZ)
 					}
 				}
