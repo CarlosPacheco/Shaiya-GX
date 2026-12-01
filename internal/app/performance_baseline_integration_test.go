@@ -427,6 +427,7 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	runtime.ReadMemStats(&memBefore)
 	startedRun := time.Now()
 	packets := 0
+	worldGeometryDraws, reflectionDraws, reusedReflections := 0, 0, 0
 	for frame := range frames {
 		frameStart := time.Now()
 		slot := frame % len(fences)
@@ -479,6 +480,13 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		fences[slot] = gl.FenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
 		gl.Flush()
 		calls[frame] = float64(render.DrawCalls())
+		if a.wv != nil {
+			worldGeometryDraws += a.wv.draws.WorldGeometry
+			reflectionDraws += a.wv.draws.Reflected
+			if a.wv.draws.ReflectionReused {
+				reusedReflections++
+			}
+		}
 		wall[frame] = float64(time.Since(frameStart)) / 1e6
 	}
 	gl.Finish()
@@ -540,7 +548,10 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		"update": clientMeasureSummary(update), "draw_submission": clientMeasureSummary(draw), "packet_pump": clientMeasureSummary(pump),
 		"cpu_submission": clientMeasureSummary(submit), "gpu_queue_wait": clientMeasureSummary(wait), "wall_frame": clientMeasureSummary(wall), "gpu_elapsed": clientMeasureSummary(validGPU),
 		"throughput_wall_ms_per_frame": elapsedMS / float64(frames), "draw_calls_mean": clientMeasureSummary(calls).Mean,
-		"allocs_per_frame": float64(memAfter.Mallocs-memBefore.Mallocs) / float64(frames), "allocated_bytes_per_frame": float64(memAfter.TotalAlloc-memBefore.TotalAlloc) / float64(frames),
+		"world_geometry_draw_calls_mean": float64(worldGeometryDraws) / float64(frames),
+		"reflection_draw_calls_mean":     float64(reflectionDraws) / float64(frames),
+		"reflection_reused_frames":       reusedReflections,
+		"allocs_per_frame":               float64(memAfter.Mallocs-memBefore.Mallocs) / float64(frames), "allocated_bytes_per_frame": float64(memAfter.TotalAlloc-memBefore.TotalAlloc) / float64(frames),
 		"gc_cycles": memAfter.NumGC - memBefore.NumGC, "rss_end_bytes": rss, "gpu_owned_bytes": render.GPUBytes(), "missing_asset_keys": len(a.assets.Missing),
 		"samples_ms": map[string][]float64{"update": update, "draw": draw, "pump": pump, "gpu_wait": wait, "wall": wall, "gpu": gpu},
 	}
