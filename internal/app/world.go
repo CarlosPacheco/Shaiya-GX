@@ -69,6 +69,7 @@ type worldView struct {
 	personalLight               bool
 	selfAppearance              scene.Appearance
 	selfPet                     petActor
+	blobs                       blobShadows
 	selfMount                   *scene.Vehicle
 	selfMountShape              uint8
 	selfMountRace               uint8
@@ -1159,6 +1160,7 @@ func (a *App) drawSelf() {
 	if !a.scene3d.HasTerrainHalo() {
 		a.drawSelfShadow()
 	}
+	a.drawBlobShadows()
 }
 
 var _ = game.PhaseInWorld

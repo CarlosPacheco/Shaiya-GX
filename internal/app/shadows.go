@@ -6,8 +6,8 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// Only the local character casts a dynamic shadow. NPCs, mobs, remote players
-// and scene objects are outside the current shadow scope.
+// The local character casts the projected silhouette shadow; remote players,
+// monsters and NPCs cast blob shadows (blob_shadows.go).
 func (a *App) drawSelfShadow() {
 	if a.scene3d.GeometryReduction >= 2 || !a.clientSettings().Shadows || a.state.Self.Concealed {
 		return
