@@ -135,6 +135,8 @@ type App struct {
 	performance                         performanceHUD
 	nameOrder                           []nameOrderEntry
 	plateIcons                          []plateIcon
+	revolverArt                         [len(ui.RevolverArt)]*render.Texture
+	revolverArtReady                    bool
 	bank                                warehouseView
 	bankUI                              *ui.Warehouse
 	blacksmithUI                        *ui.Blacksmith

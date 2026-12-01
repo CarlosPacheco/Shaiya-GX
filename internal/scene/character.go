@@ -121,6 +121,8 @@ type Character struct {
 	head                 *skinPart
 	clip                 *Clip
 	clipName             string
+	clipPathKey          clipPathKey
+	clipPath             string
 	blendFrom            []bonePose
 	blendLeft            float32
 	blendToFirstFrame    bool
@@ -202,6 +204,8 @@ func movingClip(name string) bool {
 	return isLocomotionClip(name) && name != "000_normal" && name != "006_swnormal"
 }
 
+type clipPathKey struct{ folder, prefix, name string }
+
 func (c *Character) setClip(name string, normalIdle bool) {
 	locomotion := isLocomotionClip(name)
 	blend := blendSharedBones
@@ -231,7 +235,12 @@ func (c *Character) setClip(name string, normalIdle bool) {
 		file = c.locomotionFile(name)
 	}
 	if file == "" {
-		file = fmt.Sprintf("Character/%s/ANI/%s_%s.ANI", c.folder, c.prefix, fileName)
+		// SetClip runs every frame with the same request; reuse the path.
+		key := clipPathKey{c.folder, c.prefix, fileName}
+		if c.clipPathKey != key || c.clipPath == "" {
+			c.clipPathKey, c.clipPath = key, fmt.Sprintf("Character/%s/ANI/%s_%s.ANI", c.folder, c.prefix, fileName)
+		}
+		file = c.clipPath
 	}
 	if c.clipFile == file && !c.oneShot {
 		return

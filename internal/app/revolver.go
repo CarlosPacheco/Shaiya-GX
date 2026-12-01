@@ -11,7 +11,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
@@ -408,12 +407,16 @@ func (a *App) drawRevolver(w, h int) {
 	}
 	v := a.revolverState()
 	a.loadSkills()
-	var art [len(ui.RevolverArt)]*render.Texture
-	for i, name := range ui.RevolverArt {
-		if _, ok := a.arc.Lookup("interface/" + name); ok {
-			art[i] = a.assets.Texture("interface/" + name)
+	// The archive is fixed for the session: resolve the art once.
+	if !a.revolverArtReady {
+		for i, name := range ui.RevolverArt {
+			if _, ok := a.arc.Lookup("interface/" + name); ok {
+				a.revolverArt[i] = a.assets.Texture("interface/" + name)
+			}
 		}
+		a.revolverArtReady = true
 	}
+	art := a.revolverArt
 	var slots [ui.RevolverSlots]ui.ActionSlot
 	for i := range v.count() {
 		slots[i] = a.revolverIcon(v.Slots[v.Page][i])

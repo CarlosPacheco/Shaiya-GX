@@ -14,6 +14,7 @@ import (
 // character, the others are captured together in one batch (one framebuffer
 // switch) and then projected one by one.
 type ShadowMap struct {
+	viewProj, projector     M4
 	bytes                   uint64
 	fbo, depth, color, prog uint32
 	receiver                *Mesh
@@ -184,9 +185,10 @@ func (m *ShadowMap) projectTile(s *Scene3D, tile int, projector M4, v []Vertex, 
 	m.receiver.Stream(v, idx)
 	gl.UseProgram(m.prog)
 	u := &m.uniforms
-	vp := s.View.Mul(s.depthProjection(s.Proj))
-	gl.UniformMatrix4fv(u.viewProj, 1, false, &vp[0])
-	gl.UniformMatrix4fv(u.projector, 1, false, &projector[0])
+	// Matrices passed to cgo escape; keep them in the map to avoid per-call allocations.
+	m.viewProj, m.projector = s.View.Mul(s.depthProjection(s.Proj)), projector
+	gl.UniformMatrix4fv(u.viewProj, 1, false, &m.viewProj[0])
+	gl.UniformMatrix4fv(u.projector, 1, false, &m.projector[0])
 	gl.UniformMatrix4fv(u.view, 1, false, &s.View[0])
 	gl.Uniform4fv(u.clipPlane, 1, &s.ClipPlane[0])
 	gl.Uniform2f(u.fogRange, s.FogStart, s.FogEnd)

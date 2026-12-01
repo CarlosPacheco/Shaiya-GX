@@ -421,6 +421,11 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	freshReflectionWall := make([]float64, 0, frames)
 	reusedReflectionWall := make([]float64, 0, frames)
 	var memBefore, memAfter runtime.MemStats
+	// GX_MEASURE_MEM_PROFILE records every steady-state allocation site.
+	memProfilePath := os.Getenv("GX_MEASURE_MEM_PROFILE")
+	if memProfilePath != "" {
+		runtime.MemProfileRate = 1
+	}
 	runtime.ReadMemStats(&memBefore)
 	startedRun := time.Now()
 	packets := 0
@@ -493,6 +498,17 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	stopProfile()
 	collect()
 	runtime.ReadMemStats(&memAfter)
+	if memProfilePath != "" {
+		runtime.GC()
+		f, err := os.Create(memProfilePath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = pprof.Lookup("allocs").WriteTo(f, 0); err != nil {
+			t.Fatal(err)
+		}
+		f.Close()
+	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
 		t.Fatalf("measurement GL error %#x", code)
 	}
