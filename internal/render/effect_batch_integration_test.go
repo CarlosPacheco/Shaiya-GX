@@ -182,7 +182,6 @@ func testOrderedEffectMultiDrawGL(t *testing.T, options InitOptions) {
 		s.ClipPlane = clip
 		for _, reverse := range []bool{false, true} {
 			s.ReverseDepth = reverse
-			s.TemporalJitter = [2]float32{.002, -.001}
 			reference, before := draw(0, 0)
 			now, compactCalls := draw(compact, 0)
 			if before != 12 || compactCalls != before || !bytes.Equal(reference, now) || pipe.instances.bytes != 36*96 {

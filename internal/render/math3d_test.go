@@ -43,7 +43,7 @@ func TestMulAffineMatchesFullProduct(t *testing.T) {
 }
 
 func TestEffectMVPMatchesGeneralProjection(t *testing.T) {
-	s := &Scene3D{Proj: PerspectiveFovLH(.8, 1.5, .1, 300), TemporalJitter: [2]float32{.002, -.001}}
+	s := &Scene3D{Proj: PerspectiveFovLH(.8, 1.5, .1, 300)}
 	eye := V3{63783, 51, -84238}
 	s.SetCameraView(eye, eye.Add(V3{2, -.5, 5}), V3{0, 1, 0})
 	rng := rand.New(rand.NewPCG(17, 21))

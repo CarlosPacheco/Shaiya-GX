@@ -164,7 +164,8 @@ var configFields = func() []iniField {
 			}},
 		boolField("INTERFACE", "CHAT_TRANSPARENT", func(s *ui.ClientSettings) *bool { return &s.ChatTransparent }, false),
 
-		intField("GX", "ANTIALIAS", func(s *ui.ClientSettings) *int { return &s.Antialias }),
+		boolField("GX", "ANTI_ALIASING", func(s *ui.ClientSettings) *bool { return &s.AntiAliasing }, false),
+		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),
 		boolField("GX", "VSYNC", func(s *ui.ClientSettings) *bool { return &s.VSync }, false),
 		boolField("GX", "ANISOTROPIC", func(s *ui.ClientSettings) *bool { return &s.Anisotropic }, false),
 		boolField("GX", "ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.EnchantEffects }, false),

@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
+	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 )
 
@@ -19,6 +20,9 @@ func (a *App) startMobSkillEffects(r proto.SkillResult, startsCast bool) {
 				a.playMobAttack(mob, r.Target, mob.actor.AttackAction(r.AttackSlot))
 			}
 		}
+	}
+	if source := a.state.Entities[r.Source]; source != nil && source.Kind == game.KindMob && !a.clientSettings().MobEffects {
+		return
 	}
 	d, ok := a.skillDefinition(r.ID, 100)
 	if !ok || d.Effect == 0 || r.Result > 1 {

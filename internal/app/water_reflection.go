@@ -11,7 +11,6 @@ type reflectionInput struct {
 	world                       *scene.World
 	revision                    uint64
 	view, projection, sky       render.M4
-	jitter                      [2]float32
 	region                      render.ScreenRegion
 	fog                         render.V3
 	fogStart, fogEnd, weather   float32

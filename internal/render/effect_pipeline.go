@@ -246,8 +246,7 @@ func (s *Scene3D) drawCompactEffects(q *effectQueue) bool {
 	return true
 }
 
-// The ordinary perspective projection can add jitter in the third row or
-// reverse depth without introducing other nonzero entries.
+// The ordinary perspective projection can add reverse depth without introducing other nonzero entries.
 func sparseEffectPerspective(p M4) bool {
 	return p[1] == 0 && p[2] == 0 && p[3] == 0 && p[4] == 0 && p[6] == 0 && p[7] == 0 &&
 		p[11] == 1 && p[12] == 0 && p[13] == 0 && p[15] == 0

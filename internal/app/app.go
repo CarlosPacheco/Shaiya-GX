@@ -214,14 +214,8 @@ type App struct {
 	sceneGlow                           *render.SceneGlow
 	sceneGlowFailed                     bool
 	msaaTarget                          *render.MSAATarget
-	fxaa                                *render.FXAA
-	taa                                 *render.TemporalAA
-	taaFailed                           bool
-	aaMode                              int
 	aaSamples                           []int
-	aaSize                              [2]int
-	aaContext                           [4]int
-	msaaFailed, fxaaFailed              bool
+	msaaFailed                          bool
 	frameWidth, frameHeight             int
 	physW, physH                        int // framebuffer size; the UI may work in a smaller-scale virtual window
 	worlds                              map[string]*scene.World
@@ -401,7 +395,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
 	}
 	a.aaSamples = render.SupportedMSAASamples()
-	a.gameMenu.SetAntialiasSamples(a.aaSamples)
 	if a.relogMessage, err = ui.NewMessage(a); err != nil {
 		return nil, err
 	}
@@ -595,7 +588,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	a.loadSavedID()
 	a.loadUILayout()
 	a.loadClientSettings()
-	a.gameMenu.Settings.Antialias = ui.NormalizeAntialias(a.gameMenu.Settings.Antialias, a.aaSamples)
 	if a.gameMenu.Settings.DisplayMode == (platform.DisplayMode{}) && cfg.CurrentDisplayMode != nil {
 		a.gameMenu.SetCurrentDisplayMode(cfg.CurrentDisplayMode())
 	}

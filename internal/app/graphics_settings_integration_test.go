@@ -38,20 +38,14 @@ func TestAAAppliesAfterRestartGL(t *testing.T) {
 	}
 	defer arc.Close()
 	cfg := Config{RememberLayout: true, DisplayModes: win.DisplayModes, CurrentDisplayMode: win.CurrentDisplayMode, ApplyDisplayMode: win.ApplyDisplayMode}
-	modes := []int{ui.AntialiasFXAA, ui.AntialiasTAA}
-	for _, n := range render.SupportedMSAASamples() {
-		if n == 4 {
-			modes = append(modes, ui.AntialiasMSAA4)
-		}
-	}
-	for _, mode := range modes {
+	for _, mode := range []bool{false, true} {
 		a, e := New(cfg, arc)
 		if e != nil {
 			t.Fatal(e)
 		}
 		a.menuOpen = true
 		a.gameMenu.Open(ui.MenuGraphics)
-		a.gameMenu.Settings.Antialias = mode
+		a.gameMenu.Settings.AntiAliasing = mode
 		x, y := a.gameMenu.Origin(960, 600)
 		a.updateGameMenu(&platform.Input{MouseX: x + 160, MouseY: y + 644, Pressed: true, MouseDown: true}, 960, 600)
 		a.updateGameMenu(&platform.Input{MouseX: x + 160, MouseY: y + 644, Clicked: true}, 960, 600)
@@ -65,8 +59,8 @@ func TestAAAppliesAfterRestartGL(t *testing.T) {
 		}
 		func() {
 			defer b.Close()
-			if b.clientSettings().Antialias != mode {
-				t.Fatal("AA did not survive restart", mode, b.clientSettings().Antialias)
+			if b.clientSettings().AntiAliasing != mode {
+				t.Fatal("AA did not survive restart", mode)
 			}
 			if e = b.Preview("world-water"); e != nil {
 				t.Fatal(e)
@@ -77,10 +71,10 @@ func TestAAAppliesAfterRestartGL(t *testing.T) {
 			for frame := 0; frame < 8; frame++ {
 				b.Draw(960, 600)
 			}
-			if b.aaMode != mode || b.msaaFailed || b.fxaaFailed || b.taaFailed {
+			if b.msaaFailed {
 				t.Fatal("saved mode failed to render", mode)
 			}
-			if mode == ui.AntialiasFXAA && b.fxaa == nil || mode == ui.AntialiasTAA && b.taa == nil || mode == ui.AntialiasMSAA4 && b.msaaTarget == nil {
+			if mode && len(b.aaSamples) > 0 && b.msaaTarget == nil {
 				t.Fatal("saved AA was only a label; renderer did not activate", mode)
 			}
 			if code := gl.GetError(); code != gl.NO_ERROR {

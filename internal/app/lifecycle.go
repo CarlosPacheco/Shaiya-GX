@@ -43,8 +43,6 @@ func (a *App) Close() {
 		a.sceneGlow.Delete()
 	}
 	a.msaaTarget.Delete()
-	a.fxaa.Delete()
-	a.taa.Delete()
 	a.sprites.Delete()
 	a.scene3d.Delete()
 	if a.world != nil {

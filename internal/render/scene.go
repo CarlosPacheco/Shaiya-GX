@@ -203,7 +203,6 @@ void main() {
 
 // Scene3D holds the shared 3D program and per-frame camera state.
 type Scene3D struct {
-	TemporalJitter                                            [2]float32
 	StaticObjectLOD                                           bool
 	GeometryReduction                                         int // 0 high, 1 medium, 2 low
 	ViewportW, ViewportH                                      int
@@ -593,9 +592,6 @@ func cameraRelativeTranslation(world, view M4, eye V3) (t V3) {
 
 // Keep CPU projection/frustum coordinates native; invert only the GPU depth.
 func (s *Scene3D) depthProjection(p M4) M4 {
-	if !s.Shadow && s.ClipPlane == [4]float32{} {
-		p = jitterProjection(p, s.TemporalJitter)
-	}
 	if s.ReverseDepth && !s.Shadow {
 		for i := 0; i < 4; i++ {
 			p[i*4+2] = p[i*4+3] - p[i*4+2]
@@ -670,4 +666,13 @@ func (s *Scene3D) DrawCloth(m *Mesh, t *Texture, world M4, alphaRef, opacity flo
 	} else {
 		s.drawModel(m, t, world, alphaRef, false, false)
 	}
+}
+
+// VisibilityProjection is the projection used for culling: the reflection
+// pass may narrow it to its capture region through CullProjection.
+func (s *Scene3D) VisibilityProjection() M4 {
+	if s.CullProjection != (M4{}) {
+		return s.CullProjection
+	}
+	return s.Proj
 }

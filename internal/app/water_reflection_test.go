@@ -15,7 +15,6 @@ func TestReflectionCaptureRejectsChangedInputs(t *testing.T) {
 	}{
 		{"camera", func(in *reflectionInput) { in.view[12] = 1 }},
 		{"projection", func(in *reflectionInput) { in.projection[0] = 1 }},
-		{"jitter", func(in *reflectionInput) { in.jitter[0] = .001 }},
 		{"resize", func(in *reflectionInput) { in.target = &render.WaterTarget{} }},
 		{"terrain streaming", func(in *reflectionInput) { in.revision++ }},
 		{"fog", func(in *reflectionInput) { in.fog[0] = 1 }},

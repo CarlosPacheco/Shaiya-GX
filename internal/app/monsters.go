@@ -172,7 +172,7 @@ func (a *App) prepareMonsters() {
 	effectBudget := 2
 	v := a.wv
 	v.mobPoseSamples.Reset()
-	effects := a.clientSettings().SkillEffects
+	effects := a.clientSettings().MobEffects
 	a.updatePlayerAnimationRates()
 	for id, m := range v.mobs {
 		if e := a.state.Entities[id]; e == nil || e.Kind != game.KindMob {
@@ -273,7 +273,7 @@ func (a *App) drawMonsters() {
 	s := a.scene3d
 	v := a.wv
 	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
-	effects := a.clientSettings().SkillEffects
+	effects := a.clientSettings().MobEffects
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindMob {
 			continue

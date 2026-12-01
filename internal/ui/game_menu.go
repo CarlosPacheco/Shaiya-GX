@@ -33,11 +33,6 @@ type GameMenu struct {
 	DisplayModes               []platform.DisplayMode
 	DisplayError               string
 	displayPopup               *PlayerMenu
-	antialiasButton            Button
-	antialiasOpen              bool
-	antialiasHover             int
-	antialiasHeld              int
-	antialiasChoices           []int
 	Position                   WindowPosition
 	Page                       MenuPage
 	frames                     [7]*render.Texture
@@ -76,11 +71,12 @@ type ClientSettings struct {
 	Shadows, Water, SkillEffects              bool
 	// GX graphics toggles split from the original Effect On/Off.
 	EnchantEffects, MapEffects, Pets, Costumes bool
-	Antialias                                  int `json:",omitempty"`
+	MobEffects                                 bool
+	AntiAliasing                               bool // MSAA 4x, the only GX antialiasing mode
 	VSync, Anisotropic                         bool
 	// Unlabeled checkboxes reserved in the graphics page for future options;
-	// they toggle and persist but nothing reads them yet. Slots 0-3 and 4-5
-	// now hold named options, kept in the array for saved-file layout.
+	// they toggle and persist but nothing reads them yet. Slots 0-7 now hold
+	// named options, kept in the array for saved-file layout.
 	Spare [13]bool `json:",omitempty"`
 	// "Other Setup" of the User Option page. The original's All Windows and
 	// Re-open UI checkboxes had no effect and were removed.
@@ -90,9 +86,9 @@ type ClientSettings struct {
 }
 
 func DefaultClientSettings() ClientSettings {
-	return ClientSettings{Antialias: AntialiasOff, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
+	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true, Anisotropic: true,
-		EnchantEffects: true, MapEffects: true, Pets: true, Costumes: true,
+		EnchantEffects: true, MapEffects: true, Pets: true, Costumes: true, MobEffects: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
 
@@ -102,7 +98,7 @@ func (c ClientSettings) Valid() bool {
 			return false
 		}
 	}
-	return c.Bindings.Valid() && c.DisplayMode.Valid() && c.Antialias >= 0 && c.Antialias < antialiasLevels && c.Glow >= 0 && c.Glow <= 2 && c.Brightness >= 0 && c.Brightness <= 4 && c.Details >= 0 && c.Details <= 2 && c.VisualDistance >= 0 && c.VisualDistance <= 2 && !math.IsNaN(c.Music) && !math.IsNaN(c.Effects) && c.Music >= 0 && c.Music <= 1 && c.Effects >= 0 && c.Effects <= 1 && !math.IsNaN(c.Ambient) && c.Ambient >= 0 && c.Ambient <= 1 && c.MouseSensitivity >= 0 && c.MouseSensitivity <= 6
+	return c.Bindings.Valid() && c.DisplayMode.Valid() && c.Glow >= 0 && c.Glow <= 2 && c.Brightness >= 0 && c.Brightness <= 4 && c.Details >= 0 && c.Details <= 2 && c.VisualDistance >= 0 && c.VisualDistance <= 2 && !math.IsNaN(c.Music) && !math.IsNaN(c.Effects) && c.Music >= 0 && c.Music <= 1 && c.Effects >= 0 && c.Effects <= 1 && !math.IsNaN(c.Ambient) && c.Ambient >= 0 && c.Ambient <= 1 && c.MouseSensitivity >= 0 && c.MouseSensitivity <= 6
 }
 
 func NewGameMenu(t Textures) (*GameMenu, error) {
@@ -133,9 +129,6 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 	for i, state := range []int{0, 1, 2, 2, 3} {
 		m.displayButton.UV[i] = UV{float32(state) / 4, 0, float32(state+1) / 4, 1}
 	}
-	m.antialiasButton = m.displayButton
-	m.antialiasButton.OffX = 268 // right end of the old "Color Bit" box
-	m.antialiasHover, m.antialiasHeld = -1, -1
 	m.slider, m.check = ld.get("option_graphic_slider.png"), ld.get("chat_check.png")
 	return m, ld.err
 }
@@ -178,8 +171,6 @@ func (m *GameMenu) Open(page MenuPage) {
 	m.displayHeld = -1
 	m.displayButton.held = false
 	m.displayHover = -1
-	m.antialiasButton.held = false
-	m.antialiasOpen, m.antialiasHover, m.antialiasHeld = false, -1, -1
 	m.displayScroll.dragging = false
 	for i := range m.displayScroll.arrows {
 		m.displayScroll.arrows[i].held = false
@@ -234,7 +225,6 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	}
 	m.displayButton.OriginX, m.displayButton.OriginY = x, y
 	m.displayButton.Disabled = len(m.DisplayModes) < 2
-	m.antialiasButton.OriginX, m.antialiasButton.OriginY = x, y
 	for i := range m.buttons {
 		m.buttons[i].OriginX, m.buttons[i].OriginY = x, y
 		m.buttons[i].OffX, m.buttons[i].OffY = 64, 77+32*i
@@ -251,13 +241,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		return MenuNone
 	}
 	if m.Page == MenuGraphics {
-		if !m.displayOpen {
-			if handled, result := m.updateAntialias(in, x, y); handled {
-				return result
-			}
-		}
 		if handled, result := m.updateDisplayModes(in, w, h, x, y); handled {
-			m.antialiasOpen = false
 			return result
 		}
 	}
@@ -343,7 +327,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2
 			m.Settings.HideCloak, m.Settings.HideHelmet = false, false
 			m.Settings.DisplayMode = platform.DisplayMode{}
-			m.Settings.Antialias = defaults.Antialias
+			m.Settings.AntiAliasing, m.Settings.MobEffects = defaults.AntiAliasing, defaults.MobEffects
 			m.Settings.Spare = defaults.Spare
 			m.Settings.VSync, m.Settings.Anisotropic = defaults.VSync, defaults.Anisotropic
 		}
@@ -453,7 +437,7 @@ func (m *GameMenu) checks() []menuCheck {
 	case MenuGraphics:
 		return []menuCheck{{35, 404, &s.Shadows}, {156, 404, &s.Water}, {35, 429, &s.HideCloak}, {156, 429, &s.HideHelmet}, {35, 451, &s.SkillEffects},
 			{35, 475, &s.Anisotropic}, {156, 475, &s.EnchantEffects}, {35, 499, &s.MapEffects}, {156, 499, &s.Pets}, {156, 451, &s.VSync},
-			{35, 523, &s.Costumes}, {156, 523, &s.Spare[6]}, {35, 547, &s.Spare[7]}, {156, 547, &s.Spare[8]},
+			{35, 523, &s.Costumes}, {156, 523, &s.AntiAliasing}, {35, 547, &s.MobEffects}, {156, 547, &s.Spare[8]},
 			{35, 571, &s.Spare[9]}, {156, 571, &s.Spare[10]}, {35, 595, &s.Spare[11]}, {156, 595, &s.Spare[12]}}
 	}
 	return nil
@@ -509,7 +493,6 @@ func (m *GameMenu) Draw(s *render.Sprites, f *Font, w, h int, solid ...*render.T
 		if m.DisplayError != "" {
 			f.Draw(s, m.DisplayError, x+16, y+110, RGBColor(0xffa080), 275)
 		}
-		m.drawAntialias(s, f, x, y)
 	case MenuKeys, MenuExtraKeys:
 		first, end := m.bindingRange()
 		for slot := first; slot < end; slot++ {
@@ -530,7 +513,6 @@ func (m *GameMenu) Draw(s *render.Sprites, f *Font, w, h int, solid ...*render.T
 	}
 	if len(solid) > 0 {
 		m.drawDisplayModes(s, f, solid[0], x, y)
-		m.drawAntialiasPopup(s, f, solid[0], x, y)
 	}
 }
 

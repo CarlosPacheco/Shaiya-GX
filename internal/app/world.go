@@ -933,7 +933,7 @@ func (a *App) drawWorldView(w, h int) {
 		reflectionRegion = reflectionRegion.Expand(2/float32(v.waterWidth), 2/float32(v.waterHeight))
 		input := reflectionInput{
 			target: v.waterReflection, world: v.world, revision: v.world.StreamRevision(),
-			view: view, projection: s.Proj, sky: s.SkyProj, jitter: s.TemporalJitter,
+			view: view, projection: s.Proj, sky: s.SkyProj,
 			region: reflectionRegion, fog: s.FogColor, fogStart: s.FogStart, fogEnd: s.FogEnd,
 			weather: v.weather.blend, settings: settings, personalLight: v.personalLight, reverseDepth: s.ReverseDepth,
 		}
