@@ -21,6 +21,23 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent))
 
 PROGRAMS = ("gx_login", "gx_world", "gx_console")
+
+# One launcher for Linux and macOS. A combined portable keeps the macOS
+# programs in build/macos-<arch>/ beside the Linux ones in build/.
+UNIX_LAUNCHER = """#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ "$(uname -s)" = Darwin ]; then
+  case "$(uname -m)" in
+    arm64) platform=macos-arm64 ;;
+    *) platform=macos-amd64 ;;
+  esac
+  if [ -x "./build/$platform/gx_console" ]; then
+    exec "./build/$platform/gx_console"
+  fi
+fi
+exec ./build/gx_console
+"""
 GAME_DATA = (
     "GuildHouse.ini", "Obelisk.ini", "ItemEnchant.ini", "MobAIMessages.ini",
     "KillStatus.ini", "WorldDrops.ini", "ItemBoxes.ini", "Map.ini",
@@ -219,8 +236,13 @@ def build_package(platform, output, go):
             (root / "Start GX Server.bat").write_bytes(b'@echo off\r\ncd /d "%~dp0"\r\n"%~dp0build\\gx_console.exe"\r\n')
         else:
             launcher = root / "Start GX Server.sh"
-            launcher.write_text('#!/bin/sh\nset -eu\ncd "$(dirname "$0")"\nexec ./build/gx_console\n')
+            launcher.write_text(UNIX_LAUNCHER)
             launcher.chmod(0o755)
+            if platform.startswith("macos"):
+                # Finder opens .command files in Terminal; .sh files open in an editor.
+                command = root / "Start GX Server.command"
+                command.write_text(UNIX_LAUNCHER)
+                command.chmod(0o755)
         check_seed(root)
         files = {str(path.relative_to(root)).replace(os.sep, "/"): checksum(path)
                  for path in sorted(root.rglob("*")) if path.is_file()}

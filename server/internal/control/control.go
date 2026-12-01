@@ -25,20 +25,32 @@ func exeName(name string) string {
 	return name
 }
 
-// RepoRoot is the parent of the build/ directory holding the running
-// executable.
-func RepoRoot() string {
+// binDir is the directory of the running executable: build/, or a
+// per-platform build/<platform>/ (macOS binaries in a combined portable).
+func binDir() string {
 	exe, err := os.Executable()
 	if err != nil {
-		return "."
+		return "build"
 	}
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = resolved
 	}
-	return filepath.Dir(filepath.Dir(exe))
+	return filepath.Dir(exe)
 }
 
-func binPath(name string) string { return filepath.Join(RepoRoot(), "build", exeName(name)) }
+// RepoRoot is the parent of the build/ directory holding the running
+// executable, directly or through a per-platform subdirectory.
+func RepoRoot() string { return serverRoot(binDir()) }
+
+func serverRoot(dir string) string {
+	if parent := filepath.Dir(dir); filepath.Base(parent) == "build" && filepath.Base(dir) != "build" {
+		return filepath.Dir(parent)
+	}
+	return filepath.Dir(dir)
+}
+
+// binPath is a server program beside the running one.
+func binPath(name string) string { return filepath.Join(binDir(), exeName(name)) }
 
 // pids lists running processes started from this checkout's build/<name>.
 func pids(name string) []int {
