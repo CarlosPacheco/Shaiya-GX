@@ -1391,7 +1391,8 @@ func buildNpcMove(n *MapNpc, motion uint8) []byte {
 }
 
 func (m *MapMob) wireHeightKnown() bool {
-	return m.spawnHeightKnown
+	// The height is a hint: the client places the mob on its floor.
+	return m.nav != nil || m.spawnHeightKnown
 }
 
 func buildMobEnter(m *MapMob, isNew bool) []byte {

@@ -112,20 +112,23 @@ func (w *World) MobGroundPosition(p render.V3) render.V3 {
 	if w == nil || w.collision == nil || w.WLD == nil {
 		return p
 	}
-	g := mapgeometry.Geometry{Index: w.collision, MapSize: w.WLD.MapSize, Heights: w.WLD.Heights}
-	if y, ok := g.Support(p[0], p[1], p[2], .5); ok {
+	if y, ok := w.MobFloor(p, .5); ok {
 		p[1] = y
 	}
 	return p
 }
 
-// MobFloor finds the original surface nearest p's height within tolerance.
+// MobFloor finds the original surface nearest p's height within tolerance,
+// otherwise the first floor below it. World sends only height hints.
 func (w *World) MobFloor(p render.V3, tolerance float32) (float32, bool) {
 	if w == nil || w.collision == nil || w.WLD == nil {
 		return 0, false
 	}
 	g := mapgeometry.Geometry{Index: w.collision, MapSize: w.WLD.MapSize, Heights: w.WLD.Heights}
-	return g.Support(p[0], p[1], p[2], tolerance)
+	if y, ok := g.Support(p[0], p[1], p[2], tolerance); ok {
+		return y, true
+	}
+	return g.Below(p[0], p[1]+.5, p[2], 1e6)
 }
 
 // GroundPlayer shares server slope/step rules, independent of display meshes.

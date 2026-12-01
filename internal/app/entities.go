@@ -485,12 +485,17 @@ func (a *App) groundItemName(it proto.GroundItem) string {
 	return name
 }
 
-// Rapture's monster drops may carry Y=0 even on elevated terrain. Preserve
-// server position for interaction, but never draw their label below the field.
+// World holds no floor geometry: a drop's Y is its monster's height hint.
+// Draw it on the nearest floor at or below that height, never below the field.
 func groundItemPosition(w *scene.World, it proto.GroundItem) render.V3 {
 	y := it.Y
-	if w != nil && w.HasTerrain() && it.X >= 0 && it.Z >= 0 && it.X <= float32(w.WLD.MapSize) && it.Z <= float32(w.WLD.MapSize) {
-		y = max(y, w.Height(it.X, it.Z))
+	if w != nil {
+		if floor, ok := w.MobFloor(render.V3{it.X, it.Y, it.Z}, .5); ok {
+			y = floor
+		}
+		if w.HasTerrain() && it.X >= 0 && it.Z >= 0 && it.X <= float32(w.WLD.MapSize) && it.Z <= float32(w.WLD.MapSize) {
+			y = max(y, w.Height(it.X, it.Z))
+		}
 	}
 	return render.V3{it.X, y, it.Z}
 }

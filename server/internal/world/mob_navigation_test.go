@@ -7,18 +7,17 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 )
 
-// Field mobs carry no height: the client places them on its floor. Event mobs
-// with an authored height keep the GX layout.
+// Mobs on a mask carry their height as a hint for the client's floor search;
+// a mob without navigation or authored height keeps the native layout.
 func TestMobHeightProtocol(t *testing.T) {
 	m := NewStaticMob(nil, 1, 12, 34, nil, 0)
 	m.PosY = 11.5
-	m.nav = &mobNav{grid: true}
 	m.moveDuration = 250 * time.Millisecond
 	spawn, err := proto.DecodeMobEnter(buildMobEnter(&m, false)[2:])
 	if err != nil || spawn.HeightKnown {
-		t.Fatalf("field mob sent a height: %v %v", spawn, err)
+		t.Fatalf("mob without navigation sent a height: %v %v", spawn, err)
 	}
-	m.event, m.spawnHeightKnown = &eventActor{}, true
+	m.nav = &mobNav{grid: true}
 	spawn, err = proto.DecodeMobEnter(buildMobEnter(&m, false)[2:])
 	if err != nil || !spawn.HeightKnown || spawn.Y != 11.5 {
 		t.Fatalf("event mob height %v %v", spawn, err)
