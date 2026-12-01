@@ -773,16 +773,17 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	// Anything entering an equipment slot must pass CUser::EnableEquipment;
 	// a refused move echoes the unchanged slots.
+	costumeMove := (srcBag == 0 && srcSlot == proto.CostumeSlot || destBag == 0 && destSlot == proto.CostumeSlot) &&
+		(srcBag != destBag || srcSlot != destSlot) && findItem(s.items, srcBag, srcSlot) >= 0
+	if costumeMove && time.Since(s.costumeChangedAt) < time.Second {
+		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
+			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 costume change on cooldown")
+		return
+	}
 	if rejected, reason := s.equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot); reason != "" {
-		var src, dest *db.Item
-		if i := findItem(s.items, srcBag, srcSlot); i >= 0 {
-			src = &s.items[i]
-		}
-		if i := findItem(s.items, destBag, destSlot); i >= 0 {
-			dest = &s.items[i]
-		}
 		s.log.Printf("GX Server World refused equip (%d,%d)->(%d,%d): %s", srcBag, srcSlot, destBag, destSlot, reason)
-		s.send(buildBagToBag(srcBag, srcSlot, src, destBag, destSlot, dest), "0x0204 item move refused")
+		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
+			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 item move refused")
 		s.send(buildEquipRefusal(rejected), "0x7F2B equipment refused")
 		return
 	}
@@ -792,6 +793,10 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	s.send(frame, "0x0204 item bag-to-bag")
 	var slots []uint8
+	if costumeMove {
+		s.costumeChangedAt = time.Now()
+		slots = append(slots, proto.CostumeSlot)
+	}
 	if srcBag == 0 && srcSlot < 8 {
 		slots = append(slots, srcSlot)
 	}
@@ -804,6 +809,13 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	if srcBag == 0 || destBag == 0 {
 		s.sendStatPackets()
 	}
+}
+
+func equippedOrCarried(items []db.Item, bag, slot uint8) *db.Item {
+	if i := findItem(items, bag, slot); i >= 0 {
+		return &items[i]
+	}
+	return nil
 }
 
 // equipAllowed checks both directions of a move that touches the
@@ -825,6 +837,9 @@ func (s *Session) equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot uint8)
 			if i != item && !(o.Bag == bag && o.Slot == slot) {
 				others = append(others, o)
 			}
+		}
+		if slot == proto.CostumeSlot && it.Count != 1 {
+			return it, "Equip one costume at a time."
 		}
 		return it, equipFailure(s.char, defs.Item(it.Type, it.TypeID), slot, others)
 	}

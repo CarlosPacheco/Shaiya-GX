@@ -491,3 +491,21 @@ each unique key under `[Tips]`.
 Each loading screen randomly selects one nonempty message and keeps it
 visible until loading finishes. An empty or missing file leaves the progress
 bar without text. Restart the client after editing the file.
+
+## Costumes
+
+Item type 150 equips in slot 15. The native Item.SData Model byte selects the
+explicit row ID in `Item/DualLayerClothes.SData`. The file uses the SData
+envelope and its plaintext starts with a little-endian uint32 row count. Each
+14-byte row contains seven uint16 values in order: ID, torso, hands, legs,
+boots, face and helmet. GX preserves the character's face and hair. The five
+clothing selectors reference records in the corresponding character body's MLT
+files, including index zero. Weapon, shield and cloak selection use the real
+equipment and **Hide helmet** applies to costume helmets too.
+
+A missing or unsupported part leaves the entire original appearance visible.
+World still equips the item and applies its configured stats and recreation.
+Enchanting and lapis sockets are unavailable for costumes. World sends costume
+changes in the existing equipment update, including when a viewer enters range,
+and accepts at most one costume change per second per session. The appearance
+replaces the regular meshes within the same actor draws.

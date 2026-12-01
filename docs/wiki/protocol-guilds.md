@@ -180,7 +180,7 @@ func GuildDisbandPacket() []byte { return NewWriter(GuildDisband).Bytes() }
 
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L203)
+[Source definition](../../internal/proto/world.go#L204)
 
 **Field operations in source order** — `r.U8()`.
 
@@ -390,7 +390,7 @@ func GuildDisbandAnswerPacket(accept bool) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L206)
+[Source definition](../../internal/proto/world.go#L207)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -598,7 +598,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L203)
+[Source definition](../../internal/proto/world.go#L204)
 
 **Field operations in source order** — `r.U8()`.
 
@@ -1086,7 +1086,7 @@ func GuildLeavePacket() []byte   { return NewWriter(GuildLeave).Bytes() }
 
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L203)
+[Source definition](../../internal/proto/world.go#L204)
 
 **Field operations in source order** — `r.U8()`.
 
@@ -1998,7 +1998,7 @@ func guildID32(op packet.Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L206)
+[Source definition](../../internal/proto/world.go#L207)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2776,7 +2776,7 @@ func guildID32(op packet.Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L206)
+[Source definition](../../internal/proto/world.go#L207)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -3677,7 +3677,7 @@ func GuildEtinPacket() []byte { return NewWriter(GuildEtin).Bytes() }
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L206)
+[Source definition](../../internal/proto/world.go#L207)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -5312,7 +5312,7 @@ func (g *guild) houseStatusPacket() []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L206)
+[Source definition](../../internal/proto/world.go#L207)
 
 **Field operations in source order** — `r.U32()`.
 

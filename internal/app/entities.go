@@ -121,7 +121,7 @@ func (a *App) prepareRemotePlayers() {
 			sh = form.Shape
 		}
 		hideCloak := settings.HideCloak && sh.Equipment[7][0] != 0
-		hideHelmet := settings.HideHelmet && sh.Equipment[0][0] != 0
+		hideHelmet := settings.HideHelmet && (sh.Equipment[0][0] != 0 || sh.Costume[0] != 0)
 		cached := v.actors[id]
 		newEntity := cached == nil || cached.entity != e
 		if newEntity {
@@ -133,25 +133,28 @@ func (a *App) prepareRemotePlayers() {
 			for i, it := range sh.Equipment {
 				slot.EquipType[i], slot.EquipTypeID[i] = it[0], it[1]
 			}
-			slot.Cloak = sh.Cloak
+			slot.Cloak, slot.Costume = sh.Cloak, sh.Costume
 			appearance := a.appearance(&slot)
 			appearance.WeaponEnchant, appearance.OffhandEnchant = sh.Equipment[5][2], sh.Equipment[6][2]
-			clip := "000_normal"
-			if e.Sitting && !e.Dead && !e.Mounted && remoteLocomotion(v.world, e) == "012_sit" {
-				clip = "012_sit"
-			}
-			actor, err := scene.BuildCharacter(a.assets, appearance, clip)
-			if err != nil {
-				clientlog.Warnf("player %d model: %v", id, err)
-			}
-			preserved := !e.Dead && !cached.dead && actor.PreserveAnimation(cached.character)
-			if !preserved {
-				cached.mountCasting = false
-			}
-			cached.character, cached.shape = actor, sh
-			cached.ghost, cached.appearance = nil, appearance
+			cached.shape = sh
 			cached.hideCloak, cached.hideHelmet = hideCloak, hideHelmet
-			cached.dead = false
+			if newEntity || appearance != cached.appearance {
+				clip := "000_normal"
+				if e.Sitting && !e.Dead && !e.Mounted && remoteLocomotion(v.world, e) == "012_sit" {
+					clip = "012_sit"
+				}
+				actor, err := scene.BuildCharacter(a.assets, appearance, clip)
+				if err != nil {
+					clientlog.Warnf("player %d model: %v", id, err)
+				}
+				preserved := !e.Dead && !cached.dead && actor.PreserveAnimation(cached.character)
+				if !preserved {
+					cached.mountCasting = false
+				}
+				cached.character = actor
+				cached.ghost, cached.appearance = nil, appearance
+				cached.dead = false
+			}
 		}
 		c := cached.character
 		if c == nil {

@@ -575,7 +575,7 @@ Declarations: [packet.GemAdd](../../server/internal/packet/packet.go#L222), [pro
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L94)
 
-**S→C serializers:** [buildGemAddResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L188)
+**S→C serializers:** [buildGemAddResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L189)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L612), [confirmedGemLink (internal/app/gem_link.go)](../../internal/app/gem_link.go#L73)
 
@@ -585,7 +585,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildGemAddResult — server/internal/world/crafting.go</summary>
 
-[Source definition](../../server/internal/world/crafting.go#L188)
+[Source definition](../../server/internal/world/crafting.go#L189)
 
 **Field operations in source order** — `w.Bytes([]byte{result, gBag, gSlot})` → `w.Count(gCount)` → `w.Bytes([]byte{iBag, iSlot, pos, gemID})` → `w.U32(0)` → `w.U32(money)`.
 
@@ -771,7 +771,7 @@ Declarations: [packet.GemRemove](../../server/internal/packet/packet.go#L223), [
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L96)
 
-**S→C serializers:** [planGemRemove (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L366)
+**S→C serializers:** [planGemRemove (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L367)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L563), [confirmedGemRemove (internal/app/gem_remove.go)](../../internal/app/gem_remove.go#L60)
 
@@ -781,7 +781,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>planGemRemove — server/internal/world/crafting.go</summary>
 
-[Source definition](../../server/internal/world/crafting.go#L366)
+[Source definition](../../server/internal/world/crafting.go#L367)
 
 **Field operations in source order** — `w.Bool(ok)` → `w.U8(iBag)` → `w.U8(iSlot)` → `w.Bytes(removed[:])` → `w.Bytes(ids[:])` → `w.Bytes(bags[:])` → `w.Bytes(slots[:])` → `w.U32(ch.Money)`.
 
@@ -848,7 +848,7 @@ func (s *Session) planGemRemove(p []byte) {
 	}
 	mixRate, _ := s.houseMix()
 	cost = houseRound(float64(cost) * mixRate)
-	if len(positions) == 0 || item.Count != 1 || realType(item.Type) == 24 || ch.Money < cost || len(freeInventorySlots(s.items)) < len(positions) {
+	if len(positions) == 0 || item.Type == proto.CostumeType || item.Count != 1 || realType(item.Type) == 24 || ch.Money < cost || len(freeInventorySlots(s.items)) < len(positions) {
 		result(false)
 		return
 	}
@@ -1379,7 +1379,7 @@ Declarations: [packet.EnchantAdd](../../server/internal/packet/packet.go#L220), 
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L92)
 
-**S→C serializers:** [buildEnchantResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L37)
+**S→C serializers:** [buildEnchantResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L38)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L536), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L49), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L335)
 
@@ -1389,7 +1389,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildEnchantResult — server/internal/world/crafting.go</summary>
 
-[Source definition](../../server/internal/world/crafting.go#L37)
+[Source definition](../../server/internal/world/crafting.go#L38)
 
 **Field operations in source order** — `w.Bytes([]byte{result, lBag, lSlot})` → `w.Count(lCount)` → `w.Bytes([]byte{mBag, mSlot})` → `w.Count(mCount)` → `w.Bytes([]byte{iBag, iSlot})` → `w.U32(money)` → `w.FixedString(craft, 21)`.
 
@@ -1584,7 +1584,7 @@ Declarations: [packet.ItemCompose](../../server/internal/packet/packet.go#L221),
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L102)
 
-**S→C serializers:** [buildComposeResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L501)
+**S→C serializers:** [buildComposeResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L502)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L520), [confirmedCompose (internal/app/compose.go)](../../internal/app/compose.go#L38)
 
@@ -1594,7 +1594,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildComposeResult — server/internal/world/crafting.go</summary>
 
-[Source definition](../../server/internal/world/crafting.go#L501)
+[Source definition](../../server/internal/world/crafting.go#L502)
 
 **Field operations in source order** — `w.Bytes([]byte{result, bag, slot})` → `w.FixedString(craft, 21)`.
 

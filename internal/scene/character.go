@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/model"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 )
@@ -16,6 +17,8 @@ import (
 // job, face, hair, height and the Model byte of the equipped helmet,
 // upper, lower, hands and feet (0 = unequipped).
 type Appearance struct {
+	CostumeParts                                     sdata.CostumeParts
+	CostumeActive                                    bool
 	Race, Gender, Job                                uint8
 	Face, Hair                                       uint8
 	Height                                           uint8
@@ -261,11 +264,22 @@ func (c *Character) SetMountedClip(moving, alternate bool) {
 }
 
 func (s *Assets) mlt(folder, prefix, part string) (*model.MLT, error) {
-	b, err := s.Arc.ReadFile(fmt.Sprintf("Character/%s/%s_%s.MLT", folder, prefix, part))
+	file := fmt.Sprintf("Character/%s/%s_%s.MLT", folder, prefix, part)
+	if table := s.characterMLT[file]; table != nil {
+		return table, nil
+	}
+	b, err := s.Arc.ReadFile(file)
 	if err != nil {
 		return nil, err
 	}
-	return model.ParseMLT(b)
+	table, err := model.ParseMLT(b)
+	if err == nil {
+		if s.characterMLT == nil {
+			s.characterMLT = make(map[string]*model.MLT)
+		}
+		s.characterMLT[file] = table
+	}
+	return table, err
 }
 
 // StyleCounts returns how many hair and face styles the body's material lists
@@ -330,13 +344,18 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 			c.head = &cp
 		}
 	}
-	add("upper", int(a.Upper))
-	add("lower", int(a.Lower))
-	add("hand", int(a.Hand))
-	add("foot", int(a.Foot))
+	upper, hands, lower, feet, helmet := int(a.Upper), int(a.Hand), int(a.Lower), int(a.Foot), a.Helmet
+	if a.CostumeActive {
+		p := a.CostumeParts
+		upper, hands, lower, feet, helmet = int(p[0]), int(p[1]), int(p[2]), int(p[3]), int(p[4])
+	}
+	add("upper", upper)
+	add("lower", lower)
+	add("hand", hands)
+	add("foot", feet)
 	add("face", int(a.Face))
-	if a.Helmet >= 0 && a.ShowHelmet {
-		add("helmet", a.Helmet)
+	if helmet >= 0 && a.ShowHelmet {
+		add("helmet", helmet)
 	} else {
 		add("hair", int(a.Hair))
 	}

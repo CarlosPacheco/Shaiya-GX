@@ -85,6 +85,22 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 		if m.ID == s.SelfID {
 			e = &s.Self
 		}
+		if m.Slot == proto.CostumeSlot {
+			costume := [2]uint8{m.Type, m.TypeID}
+			if e != nil && e.Shape != nil {
+				shape := *e.Shape
+				shape.Costume = costume
+				e.Shape = &shape
+			}
+			for i, slot := range s.Slots {
+				if slot.ID == m.ID {
+					slot.Costume = costume
+					s.Slots[i] = slot
+					break
+				}
+			}
+			break
+		}
 		if e != nil && e.Shape != nil && m.Slot < 8 {
 			copyShape := *e.Shape
 			copyShape.Equipment[m.Slot] = [3]uint8{m.Type, m.TypeID, m.Enchant}
@@ -105,6 +121,9 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 				e = &Entity{Kind: KindUser, ID: shape.ID}
 				s.Entities[shape.ID] = e
 			}
+		}
+		if e.Shape != nil {
+			shape.Costume = e.Shape.Costume
 		}
 		e.Shape = &shape
 		e.PvPKills, e.PvPKillsKnown = shape.Kills, true

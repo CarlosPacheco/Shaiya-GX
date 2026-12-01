@@ -4,6 +4,7 @@ import (
 	"log"
 	"math"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
@@ -61,6 +62,9 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (scene.Appearance, int) {
 			ap.ShieldType, ap.ShieldModel, ap.OffhandEnchant = typ, model, 0
 		case 7:
 			ap.CloakType, ap.CloakModel = typ, model
+		case proto.CostumeSlot:
+			ap.CostumeActive, ap.CostumeParts = false, [5]uint16{}
+			a.assets.ApplyCostume(&ap, uint16(model))
 		}
 	}
 	return ap, -1

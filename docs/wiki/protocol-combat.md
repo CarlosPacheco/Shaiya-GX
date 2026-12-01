@@ -60,9 +60,9 @@ Declarations: [packet.CharacterMove](../../server/internal/packet/packet.go#L100
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L218)
 
-**S→C serializers:** [buildCharacterMove (server/internal/world/character.go)](../../server/internal/world/character.go#L527)
+**S→C serializers:** [buildCharacterMove (server/internal/world/character.go)](../../server/internal/world/character.go#L532)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L112), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L337)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L131), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L337)
 
 ### Wire layouts and validation
 
@@ -70,7 +70,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterMove — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L527)
+[Source definition](../../server/internal/world/character.go#L532)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U8(motion)` → `w.U16(direction)` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)`.
 
@@ -117,7 +117,7 @@ func MovePacket(motion uint8, dir uint16, x, y, z float32) []byte {
 
 <details><summary>CastInterruptingMotion — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L418)
+[Source definition](../../internal/proto/world.go#L419)
 
 ```go
 func CastInterruptingMotion(motion uint8) bool {
@@ -129,7 +129,7 @@ func CastInterruptingMotion(motion uint8) bool {
 
 <details><summary>DecodeUserMove — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L257)
+[Source definition](../../internal/proto/world.go#L258)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U16()` → `r.F32()` → `r.F32()` → `r.F32()`.
 
@@ -312,9 +312,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:112</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:131</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L112)
+[Source branch](../../internal/game/state_entities_packets.go#L131)
 
 ```go
 case proto.CharacterMove:
@@ -1105,7 +1105,7 @@ Declarations: [packet.CharacterMotion](../../server/internal/packet/packet.go#L1
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L220)
 
-**S→C serializers:** [buildCharacterMotion (server/internal/world/character.go)](../../server/internal/world/character.go#L539)
+**S→C serializers:** [buildCharacterMotion (server/internal/world/character.go)](../../server/internal/world/character.go#L544)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L299), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L55)
 
@@ -1115,7 +1115,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterMotion — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L539)
+[Source definition](../../server/internal/world/character.go#L544)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.U8(motion)`.
 
@@ -1207,7 +1207,7 @@ func GestureAction(motion uint8) (int, bool) {
 
 <details><summary>handleMotion — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L1051)
+[Source definition](../../server/internal/world/session.go#L1059)
 
 ```go
 func (s *Session) handleMotion(p []byte) {
@@ -1347,7 +1347,7 @@ Declarations: [packet.CharacterEquipment](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterEquipment (server/internal/world/character.go)](../../server/internal/world/character.go#L568)
+**S→C serializers:** [buildCharacterEquipment (server/internal/world/character.go)](../../server/internal/world/character.go#L573)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L79)
 
@@ -1357,7 +1357,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterEquipment — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L568)
+[Source definition](../../server/internal/world/character.go#L573)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U8(slot)` → `w.U8(it.Type)` → `w.U8(it.TypeID)` → `w.U8(enchantLevel(it))` → `w.Bytes(it.Gems[:])` → `w.Bytes(make([]byte, 6))` → `w.Bytes(make([]byte, 9))`.
 
@@ -1389,7 +1389,7 @@ func buildCharacterEquipment(ch *db.Character, items []db.Item, slot uint8) []by
 
 <details><summary>DecodeEquipment — internal/proto/entities.go</summary>
 
-[Source definition](../../internal/proto/entities.go#L79)
+[Source definition](../../internal/proto/entities.go#L84)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()`.
 
@@ -1441,6 +1441,22 @@ case proto.CharacterEquipment:
 		e := s.Entities[m.ID]
 		if m.ID == s.SelfID {
 			e = &s.Self
+		}
+		if m.Slot == proto.CostumeSlot {
+			costume := [2]uint8{m.Type, m.TypeID}
+			if e != nil && e.Shape != nil {
+				shape := *e.Shape
+				shape.Costume = costume
+				e.Shape = &shape
+			}
+			for i, slot := range s.Slots {
+				if slot.ID == m.ID {
+					slot.Costume = costume
+					s.Slots[i] = slot
+					break
+				}
+			}
+			break
 		}
 		if e != nil && e.Shape != nil && m.Slot < 8 {
 			copyShape := *e.Shape
@@ -2089,7 +2105,7 @@ Declarations: [packet.CharacterMaxEnergy](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMaxEnergy (server/internal/world/character.go)](../../server/internal/world/character.go#L479)
+**S→C serializers:** [buildMaxEnergy (server/internal/world/character.go)](../../server/internal/world/character.go#L484)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L715)
 
@@ -2099,7 +2115,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMaxEnergy — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L479)
+[Source definition](../../server/internal/world/character.go#L484)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U8(hitpointType)` → `w.U32(value)`.
 
@@ -2472,7 +2488,7 @@ func (s *Session) clearBuffsOnDeath() {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L206)
+[Source definition](../../internal/proto/world.go#L207)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -7048,7 +7064,7 @@ Declarations: [packet.CharacterMountShape](../../server/internal/packet/packet.g
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [enterFrames (server/internal/world/view.go)](../../server/internal/world/view.go#L345)
+**S→C serializers:** [enterFrames (server/internal/world/view.go)](../../server/internal/world/view.go#L347)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L487)
 
@@ -7058,7 +7074,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>enterFrames — server/internal/world/view.go</summary>
 
-[Source definition](../../server/internal/world/view.go#L345)
+[Source definition](../../server/internal/world/view.go#L347)
 
 **Field operations in source order** — `w.U32(p.CharacterID)` → `w.U8(shape)`.
 
@@ -7071,6 +7087,9 @@ func (p *ConnectedPlayer) enterFrames() [][]byte {
 	p.mu.Lock()
 	sp, known := p.speeds, p.speedKnown
 	ladderIndex, ladderMode := p.ladderIndex, p.ladderMode
+	if equippedItem(p.items, proto.CostumeSlot) != nil {
+		frames = append(frames, buildCharacterEquipment(&p.character, p.items, proto.CostumeSlot))
+	}
 	p.mu.Unlock()
 	if ladderMode != 0 {
 		frames = append(frames, buildLadderState(p.CharacterID, ladderIndex, ladderMode))
@@ -7303,7 +7322,7 @@ Declarations: [packet.CharacterMaxHpMpSp](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMaxHPMPSP (server/internal/world/character.go)](../../server/internal/world/character.go#L469)
+**S→C serializers:** [buildMaxHPMPSP (server/internal/world/character.go)](../../server/internal/world/character.go#L474)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1004)
 
@@ -7313,7 +7332,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMaxHPMPSP — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L469)
+[Source definition](../../server/internal/world/character.go#L474)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U32(s.MaxHP)` → `w.U32(s.MaxMP)` → `w.U32(s.MaxSP)`.
 
@@ -7500,7 +7519,7 @@ Declarations: [packet.CharacterCurrentHitpoints](../../server/internal/packet/pa
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCurrentHitpoints (server/internal/world/character.go)](../../server/internal/world/character.go#L461)
+**S→C serializers:** [buildCurrentHitpoints (server/internal/world/character.go)](../../server/internal/world/character.go#L466)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1071)
 
@@ -7510,7 +7529,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCurrentHitpoints — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L461)
+[Source definition](../../server/internal/world/character.go#L466)
 
 **Field operations in source order** — `w.U32(s.CurrentHP)` → `w.U32(s.CurrentMP)` → `w.U32(s.CurrentSP)`.
 
@@ -7897,7 +7916,7 @@ Declarations: [packet.CharacterAdditionalStats](../../server/internal/packet/pac
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildAdditionalStats (server/internal/world/character.go)](../../server/internal/world/character.go#L443)
+**S→C serializers:** [buildAdditionalStats (server/internal/world/character.go)](../../server/internal/world/character.go#L448)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L709)
 
@@ -7907,7 +7926,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildAdditionalStats — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L443)
+[Source definition](../../server/internal/world/character.go#L448)
 
 **Field operations in source order** — `w.U32(v)`.
 

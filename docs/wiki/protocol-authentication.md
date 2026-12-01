@@ -447,7 +447,7 @@ Presents the login handoff to the world server and negotiates the world session 
 
 Declarations: [packet.GameHandshake](../../server/internal/packet/packet.go#L214), [proto.GameHandshake](../../internal/proto/opcodes.go#L201).
 
-**C→S receive adapters:** [frame (server/internal/world/session.go)](../../server/internal/world/session.go#L613)
+**C→S receive adapters:** [frame (server/internal/world/session.go)](../../server/internal/world/session.go#L614)
 
 **S→C serializers:** [buildWorldHandshake (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L16)
 

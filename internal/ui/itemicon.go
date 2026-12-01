@@ -1,6 +1,10 @@
 package ui
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+)
 
 // ItemIcon follows 0x4a3400 (grid and alternate atlas), 0x4cba90
 // (shared item families), and 0x4a1510 (atlas filenames).
@@ -11,6 +15,8 @@ func ItemIcon(typ, icon uint8) (string, UV, bool) {
 	index, columns := int(icon)-1, 4
 	name := ""
 	switch typ {
+	case proto.CostumeType:
+		name, columns = "icon_duallayer_dds.png", 16
 	case 25, 38, 41, 42, 43, 44, 94:
 		name, columns = "icon_somo_dds.png", 16
 	case 78, 79, 80:

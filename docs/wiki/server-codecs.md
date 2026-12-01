@@ -828,6 +828,7 @@ func DecodeAppearanceChange(p []byte) (m AppearanceChange, err error) {
 
 ```go
 type UserShape struct {
+	Costume                                            [2]uint8 // Populated by the separate equipment update.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8
@@ -5598,6 +5599,7 @@ type CharacterSlot struct {
 	Str, Rec, Int, Wis, Dex, Luc                  uint16
 	MaxHP, MaxMP, MaxSP                           uint16
 	EquipType, EquipTypeID                        [8]uint8
+	Costume                                       [2]uint8 // Populated by the separate equipment update.
 	Cloak                                         [6]uint8 // gem bytes of the equipped cloak: its emblem
 	Name                                          string
 	PendingDelete, RenamePending                  bool

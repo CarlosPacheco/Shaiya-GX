@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"strings"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -115,7 +116,7 @@ func (s *Session) planEnchantAdd(p []byte) {
 	case def.Server == 0 || def.ReqLuc == 0 || mat.ItemID() != def.ReqLuc:
 		fail(fmt.Sprintf("material %d does not match required %d", mat.ItemID(), def.ReqLuc))
 		return
-	case !lapisiaFits(lapDef, realType(item.Type)):
+	case item.Type == proto.CostumeType || !lapisiaFits(lapDef, realType(item.Type)):
 		fail("lapisia does not fit the item")
 		return
 	}
@@ -425,7 +426,7 @@ func (s *Session) planGemRemove(p []byte) {
 	}
 	mixRate, _ := s.houseMix()
 	cost = houseRound(float64(cost) * mixRate)
-	if len(positions) == 0 || item.Count != 1 || realType(item.Type) == 24 || ch.Money < cost || len(freeInventorySlots(s.items)) < len(positions) {
+	if len(positions) == 0 || item.Type == proto.CostumeType || item.Count != 1 || realType(item.Type) == 24 || ch.Money < cost || len(freeInventorySlots(s.items)) < len(positions) {
 		result(false)
 		return
 	}

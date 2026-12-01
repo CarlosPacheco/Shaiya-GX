@@ -27,9 +27,14 @@ func DecodeAppearanceChange(p []byte) (m AppearanceChange, err error) {
 	return m, r.Err()
 }
 
+// CostumeSlot and CostumeType identify the native EP6 cosmetic equipment.
+const CostumeSlot = 15
+const CostumeType = 150
+
 // UserShape is 0x0303 (handler 0x58e360, Rapture buildCharacterShapeGuild).
 // Position arrives separately in 0x0201/0x0501.
 type UserShape struct {
+	Costume                                            [2]uint8 // Populated by the separate equipment update.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8

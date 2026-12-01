@@ -1170,6 +1170,8 @@ func (a *App) selfSlot() (proto.CharacterSlot, bool) {
 				slot.EquipType[i], slot.EquipTypeID[i] = it.Type, it.TypeID
 			}
 			slot.Cloak = a.state.Inventory[[2]uint8{0, 7}].Gems
+			costume := a.state.Inventory[[2]uint8{0, proto.CostumeSlot}]
+			slot.Costume = [2]uint8{costume.Type, costume.TypeID}
 		}
 		return slot, true
 	}
@@ -1185,6 +1187,7 @@ func (a *App) refreshSelf(v *worldView) {
 	form := a.state.PlayerForms[a.state.SelfID]
 	if form.Kind == proto.FormDisguise {
 		sh := form.Shape
+		slot.Costume = [2]uint8{}
 		slot.Race, slot.Gender, slot.Class, slot.Face, slot.Hair, slot.Height = sh.Race, sh.Gender, sh.Class, sh.Face, sh.Hair, sh.Height
 		for i, item := range sh.Equipment {
 			slot.EquipType[i], slot.EquipTypeID[i] = item[0], item[1]
