@@ -42,8 +42,14 @@ def package_client(platform, output):
     with TemporaryDirectory(prefix='.client-package-', dir=output) as temporary:
         stage = Path(temporary) / name
         stage.mkdir()
-        exe = 'Shaiya GX.exe' if platform.startswith('windows') else 'Shaiya GX'
-        shutil.copy2(ROOT/'build'/exe, stage/exe)
+        if platform.startswith('macos'):
+            # build-macos.sh writes an ad hoc signed bundle per architecture;
+            # data/ sits beside the app, as on the other platforms.
+            app = 'Shaiya GX.app'
+            shutil.copytree(ROOT/'build'/platform/app, stage/app, symlinks=True)
+        else:
+            exe = 'Shaiya GX.exe' if platform.startswith('windows') else 'Shaiya GX'
+            shutil.copy2(ROOT/'build'/exe, stage/exe)
         fonts = stage/'data/fonts'
         shutil.copytree(FONT_PACK, fonts)
         (stage/'data/Filter.INI').write_text(FILTER_TEMPLATE, encoding='utf-8', newline='\n')
@@ -66,7 +72,7 @@ def package_client(platform, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--platform', choices=['linux-amd64', 'windows-amd64'], required=True)
+    parser.add_argument('--platform', choices=['linux-amd64', 'windows-amd64', 'macos-arm64', 'macos-amd64'], required=True)
     parser.add_argument('--output', type=Path, default=ROOT/'out/client')
     args = parser.parse_args()
     print(package_client(args.platform, args.output.resolve()))

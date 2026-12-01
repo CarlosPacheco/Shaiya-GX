@@ -46,20 +46,23 @@ jobs:
           ./tools/build-macos.sh
           codesign --verify 'build/macos-arm64/Shaiya GX.app'
           lipo 'build/macos-arm64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -verify_arch arm64
-          ditto -c -k --keepParent 'build/macos-arm64/Shaiya GX.app' build/gx-client-macos-arm64.zip
           GX_MAC_ARCH=amd64 ./tools/build-macos.sh
           codesign --verify 'build/macos-amd64/Shaiya GX.app'
           lipo 'build/macos-amd64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -verify_arch x86_64
-          ditto -c -k --keepParent 'build/macos-amd64/Shaiya GX.app' build/gx-client-macos-amd64.zip
+      - name: Package the macOS clients with fonts, without game artwork
+        run: |
+          python3 tools/font_pack.py
+          python3 tools/package_client.py --platform macos-arm64 --output out/client
+          python3 tools/package_client.py --platform macos-amd64 --output out/client
       - uses: actions/upload-artifact@v4
         with:
           name: gx-client-macos-arm64
-          path: build/gx-client-macos-arm64.zip
+          path: out/client/gx-client-macos-arm64.tar.gz
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: gx-client-macos-amd64
-          path: build/gx-client-macos-amd64.zip
+          path: out/client/gx-client-macos-amd64.tar.gz
           if-no-files-found: error
       - name: Validate startup on the macOS graphics session
         run: |
@@ -219,7 +222,7 @@ jobs:
             ~/go/pkg/mod
   release:
     if: startsWith(github.ref, 'refs/tags/gx-v')
-    needs: [native, security, macos-server]
+    needs: [native, security, macos-server, macos-client]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -238,6 +241,7 @@ jobs:
           mkdir release
           cp portable/gx-client-linux-amd64/*.tar.gz release/
           cp portable/gx-client-windows-amd64/*.tar.gz release/
+          cp portable/gx-client-macos-*/*.tar.gz release/
           cp portable/gx-server-linux-amd64/*.tar.gz release/
           cp portable/gx-server-windows-amd64/*.tar.gz release/
           cp portable/gx-server-macos-*/*.tar.gz release/

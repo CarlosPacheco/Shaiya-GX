@@ -8,6 +8,11 @@ Open [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest). Dow
 
 - Windows: `gx-server-windows-amd64.tar.gz` (extract the archive with tar or an archive manager).
 - Linux: `gx-server-linux-amd64.tar.gz` (`tar -xzf gx-server-linux-amd64.tar.gz`).
+- macOS: `gx-server-macos-arm64.tar.gz` (Apple Silicon) or `gx-server-macos-amd64.tar.gz` (Intel).
+
+The matching clients are `gx-client-linux-amd64`, `gx-client-windows-amd64`,
+`gx-client-macos-arm64` and `gx-client-macos-amd64`. On macOS, place your
+loose `data/` beside `Shaiya GX.app`.
 
 Choose a writable folder in your user directory, not Program Files or a protected system directory. Keep `build`, `data`, `docs` and the launchers together. No Go, Python, Docker or database server is needed for ordinary server use. The terminal-only server is built without CGO and needs no desktop graphics libraries; see [runtime requirements](building.md#portable-runtime-requirements).
 

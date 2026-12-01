@@ -54,7 +54,10 @@ On a Mac with Go 1.27.4 and the Xcode Command Line Tools, run
 `build/macos-arm64/Shaiya GX.app` for Apple Silicon. The bundle targets
 macOS 13 Ventura or later. Set `GX_MAC_ARCH=amd64`
 to build the Intel bundle. Place your loose `data/` directory, including the
-external font pack, beside the app in a writable folder. `CONFIG.INI` and
+external font pack, beside the app in a writable folder.
+`python3 tools/package_client.py --platform macos-arm64` (or `macos-amd64`)
+packages the built bundle with the font pack and notices, like the other
+client archives; releases publish both. `CONFIG.INI` and
 client logs are also stored beside the app. The bundle connects to a GX Server
 using the ordinary client settings.
 
