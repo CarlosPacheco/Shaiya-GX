@@ -136,7 +136,7 @@ func MallProductRect(index int) (int, int) {
 }
 
 // MallPreviewRect is the character viewport, relative to the window.
-func MallPreviewRect() (x, y, w, h int) { return 13, 181, 188, 251 }
+func MallPreviewRect() (x, y, w, h int) { return 13, 77, 188, 357 }
 
 func (m *Mall) listCell(x, y, mouseX, mouseY, count int) int {
 	if mouseX < x+mallListLeft || mouseX >= x+mallListLeft+2*mallColumn || mouseY < y+mallListTop || mouseY >= y+mallListBottom {
