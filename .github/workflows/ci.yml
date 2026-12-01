@@ -124,7 +124,7 @@ jobs:
             xvfb-run -a './build/Shaiya GX' -gl-check
           GX_TEST_GL33_ONLY=1 MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
             xvfb-run -a go test -tags integration ./internal/render \
-              -run 'Test(HoverDepth|AntialiasWater|WaterClip|TerrainHalo|BoundMapBatch|MapSurfaceDepth|EffectBatchPreservesBlending)' -count=1
+              -run 'Test(HoverDepth|AntialiasWater|WaterClip|TerrainHalo|BoundMapBatch|MapSurfaceDepth|MapBatchTranslucentPixelParity|EffectBatchPreservesBlending)' -count=1
           xvfb-run -a go test -tags integration ./internal/render -count=1
       - name: Build and unit test (Windows)
         if: runner.os == 'Windows'
@@ -141,6 +141,33 @@ jobs:
           }
           if (-not (Select-String -Path '.\build\logs\client.log' -Pattern 'System OS="Windows [^"]+" CPU="[^"]+" logical_cpus=[1-9][0-9]* physical_ram="[1-9][0-9]* MiB"' -Quiet)) {
             throw 'The Windows client did not record system specifications and physical RAM.'
+          }
+      - name: Check OpenGL 3.3 startup on the Windows graphics session
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $config = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "gx-gl33-$([guid]::NewGuid())")
+          try {
+            $env:GX_CONFIG_DIR = $config.FullName
+            Set-Content -Path (Join-Path $config.FullName 'CONFIG.INI') -Value @('[GX]', 'API=3') -Encoding ascii
+            $output = & '.\build\Shaiya GX.exe' -gl-check 2>&1
+            $code = $LASTEXITCODE
+            $output | Write-Host
+            $log = $output -join "`n"
+            if ($log -notmatch 'Creating WGL context: OpenGL 3\.3 core') {
+              throw 'The client did not select OpenGL 3.3 from CONFIG.INI.'
+            }
+            if ($code -eq 0 -and $log -match 'OpenGL startup check passed') {
+              exit 0
+            }
+            if ($code -ne 0 -and $log -match 'WGL: (A forward compatible OpenGL context requested but WGL_ARB_create_context is unavailable|OpenGL profile requested but WGL_ARB_create_context_profile is unavailable|Driver does not support OpenGL version 3\.3)') {
+              Write-Host '::warning::The hosted Windows graphics session cannot create an OpenGL 3.3 Core context.'
+              exit 0
+            }
+            throw "OpenGL 3.3 startup check failed (exit $code)."
+          } finally {
+            Remove-Item Env:GX_CONFIG_DIR
+            Remove-Item -Recurse -Force $config.FullName
           }
       - name: Validate external fonts and Unicode coverage
         shell: bash
