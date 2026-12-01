@@ -78,6 +78,9 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 			actor.SetClip("000_normal")
 		}
 		actor.Draw(a.skinner, s)
+		if !nav.Face {
+			a.drawRosterPet(w, pos)
+		}
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)

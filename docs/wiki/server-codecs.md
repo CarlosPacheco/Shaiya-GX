@@ -519,6 +519,8 @@ func ComposePacket(runeBag, runeSlot, itemBag, itemSlot uint8) []byte {
 ```go
 func CosmeticSlot(typ uint8) uint8 {
 	switch typ {
+	case PetType:
+		return PetSlot
 	case CostumeType:
 		return CostumeSlot
 	case WeaponSkinType:
@@ -530,7 +532,7 @@ func CosmeticSlot(typ uint8) uint8 {
 
 ```go
 func IsCosmeticSlot(slot uint8) bool {
-	return slot == CostumeSlot || slot == WeaponSkinSlot
+	return slot == PetSlot || slot == CostumeSlot || slot == WeaponSkinSlot
 }
 ```
 
@@ -854,7 +856,7 @@ func DecodeAppearanceChange(p []byte) (m AppearanceChange, err error) {
 
 ```go
 type UserShape struct {
-	Costume, WeaponSkin                                [2]uint8 // Populated by separate equipment updates.
+	Costume, WeaponSkin, Pet                           [2]uint8 // Populated by separate equipment updates.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8
@@ -5625,7 +5627,7 @@ type CharacterSlot struct {
 	Str, Rec, Int, Wis, Dex, Luc                  uint16
 	MaxHP, MaxMP, MaxSP                           uint16
 	EquipType, EquipTypeID                        [8]uint8
-	Costume, WeaponSkin                           [2]uint8 // Populated by separate equipment updates.
+	Costume, WeaponSkin, Pet                      [2]uint8 // Populated by separate equipment updates.
 	Cloak                                         [6]uint8 // gem bytes of the equipped cloak: its emblem
 	Name                                          string
 	PendingDelete, RenamePending                  bool

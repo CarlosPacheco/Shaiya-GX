@@ -13,6 +13,7 @@ func TestCosmeticEquipmentStatsAndChangeCooldown(t *testing.T) {
 		name                      string
 		itemType, slot, otherSlot uint8
 	}{
+		{"Pet", proto.PetType, proto.PetSlot, proto.CostumeSlot},
 		{"Costume", proto.CostumeType, proto.CostumeSlot, proto.WeaponSkinSlot},
 		{"WeaponSkin", proto.WeaponSkinType, proto.WeaponSkinSlot, proto.CostumeSlot},
 	} {

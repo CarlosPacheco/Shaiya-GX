@@ -68,6 +68,7 @@ type worldView struct {
 	selfGhost                   *scene.Character // own spirit while dead
 	personalLight               bool
 	selfAppearance              scene.Appearance
+	selfPet                     petActor
 	selfMount                   *scene.Vehicle
 	selfMountShape              uint8
 	selfMountRace               uint8
@@ -205,6 +206,7 @@ func (a *App) enterWorld() {
 	}
 	v.resetCamera()
 	a.wv = v
+	a.rosterPet = petActor{}
 	a.chatBubbles = nil
 	a.loadLocalActions()
 }
@@ -1098,6 +1100,9 @@ func (a *App) prepareSelfForDraw() {
 		v.self.World = render.Basis(riderPos, heading.Scale(-1), render.V3{0, 1, 0})
 		v.self.World = v.selfAppearance.ScaleMatrix().Mul(v.self.World)
 		a.prepareSelfSpirit()
+		if !a.editorPreview {
+			a.prepareSelfPet(visualPos, heading)
+		}
 	}
 }
 
@@ -1174,6 +1179,8 @@ func (a *App) selfSlot() (proto.CharacterSlot, bool) {
 			slot.Costume = [2]uint8{costume.Type, costume.TypeID}
 			skin := a.state.Inventory[[2]uint8{0, proto.WeaponSkinSlot}]
 			slot.WeaponSkin = [2]uint8{skin.Type, skin.TypeID}
+			pet := a.state.Inventory[[2]uint8{0, proto.PetSlot}]
+			slot.Pet = [2]uint8{pet.Type, pet.TypeID}
 		}
 		return slot, true
 	}

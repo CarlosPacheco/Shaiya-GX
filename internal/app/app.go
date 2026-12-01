@@ -233,6 +233,7 @@ type App struct {
 	actor                               *scene.Character
 	actorID                             uint32
 	actorAppearance                     scene.Appearance
+	rosterPet                           petActor
 	createActor                         *scene.Character
 	createAppearance                    scene.Appearance
 	createDeadline                      float64

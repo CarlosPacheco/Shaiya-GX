@@ -8,6 +8,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/attackspeed"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/model"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -71,6 +72,35 @@ func (s *Assets) BuildMonster(id uint16) (*CreatureActor, error) {
 		actor.SetTransform(render.Basis(render.V3{}, render.V3{0, 0, -1}, render.V3{0, 1, 0}))
 	}
 	return actor, err
+}
+
+// BuildPet resolves the original client-only pet Monster.SData range.
+func (s *Assets) BuildPet(modelID uint8) *CreatureActor {
+	if modelID == 0 {
+		return nil
+	}
+	id := proto.PetMonsterBase + uint16(modelID)
+	def, err := s.MonsterDefinition(id)
+	if err != nil || def.Model == 0 {
+		return nil
+	}
+	actor, err := s.BuildMonster(id)
+	if err != nil || len(actor.parts) == 0 {
+		return nil
+	}
+	for _, part := range actor.parts {
+		if part.tex == nil || part.mesh.Count == 0 {
+			return nil
+		}
+	}
+	return actor
+}
+
+func (m *CreatureActor) SetPetMotion(running bool) {
+	if running && m.SetAction(1) == nil {
+		return
+	}
+	_ = m.SetAction(6)
 }
 
 func (s *Assets) BuildNPC(def sdata.NPC) (*CreatureActor, error) {

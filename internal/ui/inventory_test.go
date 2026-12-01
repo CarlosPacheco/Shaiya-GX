@@ -8,7 +8,7 @@ func TestInventoryNativeCellsAndGaps(t *testing.T) {
 		x, y, size int
 	}{
 		{1, 0, 15, 283, 32}, {5, 23, 210, 400, 32},
-		{0, 0, 24, 53, 32}, {0, 5, 196, 133, 32}, {0, 8, 191, 53, 16}, {0, 13, 215, 53, 16},
+		{0, 0, 24, 53, 32}, {0, 5, 196, 133, 32}, {0, 8, 191, 53, 16}, {0, 13, 215, 53, 16}, {0, 14, 166, 52, 16},
 	} {
 		x, y, size, ok := InventoryCell(tc.bag, tc.slot)
 		if !ok || x != tc.x || y != tc.y || size != tc.size {
@@ -29,7 +29,7 @@ func TestInventoryNativeCellsAndGaps(t *testing.T) {
 			t.Fatalf("gap %v selected an item", p)
 		}
 	}
-	if _, _, _, ok := InventoryCell(0, 14); ok {
+	if _, _, _, ok := InventoryCell(0, 16); ok {
 		t.Fatal("invented equipment slot")
 	}
 	if _, _, _, ok := InventoryCell(1, 24); ok {

@@ -524,3 +524,24 @@ asset, GX draws the regular equipment. Skin icons are in the 16 × 16
 
 Skins can have configured attributes and recreation. World uses the same
 equipment updates and per-session change cooldown as for costumes.
+
+## Pets
+
+Type 120 equips in slot 14. The Item.SData Model byte selects client
+`Monster/Monster.SData` row `4000 + Model`. GX reserves 4001 through 4255
+for this purpose. The row's Model selects a record in `Monster/monster.MON`,
+and its Day byte selects the visual scale. An unset or unavailable appearance
+leaves the item equipped without spawning a visual. Icons use the 16 × 16
+`interface/icon/pets.png` atlas.
+
+World applies item attributes, supports recreation and sends equipment changes
+through the regular 0x0507 path. Pet visuals and follow motion run on the
+client, independently of the server mob catalog. Pets have no combat, loot
+or collision behavior.
+
+Core Stable 1.4 resolves the 4000 base at `0x41897c`. Its follow routine at
+`0x4110f0` uses a 3-unit start radius and a 1.5-unit stop radius with run and
+breath animations. GX uses these thresholds with a target behind and beside
+the owner's movement heading. Pet poses are advanced once per frame nearby,
+culled and submitted through the shared character batch. Pets stay out of
+shadow and water reflection passes.
