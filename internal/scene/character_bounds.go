@@ -12,6 +12,43 @@ import (
 type boneBounds struct {
 	min, max render.V3
 	used     bool
+	// radius is the largest |v * inverse bind| over the vertices this bone
+	// moves: the exact bone-space reach, tighter than the box corners.
+	radius      float64
+	radiusKnown bool
+}
+
+// setBoneRadii measures each bone's vertices in its own space. A skinned
+// vertex is a convex blend of its bones' transforms, so its distance from
+// the model origin never exceeds the largest per-bone reach.
+func setBoneRadii(bounds []boneBounds, vertices []render.SkinVertex, binds []render.M4) {
+	if len(bounds) == 0 {
+		return
+	}
+	for _, v := range vertices {
+		indices, weights := v.Influences()
+		for i, weight := range weights {
+			if weight == 0 {
+				continue
+			}
+			bone := min(max(indices[i], 0), len(bounds)-1)
+			m := render.Identity()
+			if bone < len(binds) {
+				m = binds[bone]
+			}
+			var squared float64
+			for axis := range 3 {
+				x := float64(v.Pos[0])*float64(m[axis]) + float64(v.Pos[1])*float64(m[4+axis]) + float64(v.Pos[2])*float64(m[8+axis]) + float64(m[12+axis])
+				squared += x * x
+			}
+			b := &bounds[bone]
+			b.radius = math.Max(b.radius, math.Sqrt(squared))
+		}
+	}
+	for i := range bounds {
+		b := &bounds[i]
+		b.radiusKnown = b.used && finiteBound(b.radius)
+	}
 }
 
 // Shared palettes reuse bone-to-world matrices for the duration of one

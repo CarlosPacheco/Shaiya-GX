@@ -167,7 +167,12 @@ func (c *Character) envelopeRadius() (float64, bool) {
 					reach = c.clip.reach[i]
 				}
 			}
-			radius = math.Max(radius, boxRadius(b.min, b.max, bind)*reach.scale+reach.travel)
+			local := boxRadius(b.min, b.max, bind)
+			if b.radiusKnown && len(p.bones) > 0 {
+				// Relative and absolute slack for the float32 skinning products.
+				local = math.Min(local, b.radius*1.00001+.00001)
+			}
+			radius = math.Max(radius, local*reach.scale+reach.travel)
 			has = true
 		}
 	}

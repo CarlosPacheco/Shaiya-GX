@@ -432,6 +432,9 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 		p.bones = append(p.bones, render.M4(b))
 	}
 	p.bounds, p.bounded = makeBoneBounds(v, len(p.bones))
+	if p.bounded {
+		setBoneRadii(p.bounds, v, p.bones)
+	}
 	s.parts[key] = p
 	return p, nil
 }
