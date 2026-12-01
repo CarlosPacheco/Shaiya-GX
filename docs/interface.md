@@ -242,17 +242,12 @@ ranges glow0–2, brightness0–4, details0–2 and distance0–2. Glow uses nat
 neighbor/center weights (0/0,22/17,44/35). Brightness applies the windowed power
 curve and +10 black offset to the completed game frame, including UI, without
 changing desktop gamma. The original byte input divisor is256 (`0x541540`).
-Details default to **2 (High)**, retaining the existing texture bias, subpixel
-static-object LOD, vegetation and half-size water reflections. Medium/Low keep
-texture biases 1/2 and additionally raise static-mesh screen-error limits to
-1.25/3 pixels, trim distant decorative grass/trees and thin grass beyond 25
-units to one-half/one-quarter density. Grass ranges are 120/60 units; ordinary
-tree ranges are 300/160 units (large landmark trees remain). Buildings, terrain,
-actors and collision data are retained. Water reflection dimensions become
-one-quarter/one-eighth of the main viewport, reducing reflection pixels by
-4x/16x relative to High. Preset changes clear LOD hysteresis so restoring High
-restores its previous image. These optional budgets are GX adaptations, not a
-claim of recovered native quality rules. Distance uses
+Details defaults to **2 (High)**, which keeps full quality with the subpixel
+static-object LOD. Medium and Low only select simplified static meshes (LOD 1
+and LOD 2) for every map object at any distance, including shadows; view
+range, vegetation, water reflections and shadows are left to their own
+options. Preset changes clear LOD hysteresis so restoring High restores its
+previous image. Distance uses
 half/three-quarter/full view and fog ranges; this scaling is an implementation
 adaptation, not a claim that the entire native distance pipeline is recovered.
 The Etc. Option area lists Shadows, Capes, Helmets, Skill Effects and
