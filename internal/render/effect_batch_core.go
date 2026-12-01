@@ -36,6 +36,14 @@ void main() {
 	int i=instance*6;
 	vec4 local=vec4(pos,1);
 	vec4 pose=texelFetch(placements,i+5);
+	// Upper bits select one topology in the shared billboard mesh.
+	int material=int(pose.w);
+	if (material>=8 && ((gl_VertexID>=4) != (material>=16))) {
+		gl_Position=vec4(0,0,0,1);
+		gl_ClipDistance[0]=1.0;
+		vUV=vec2(0); vTint=vec4(0); vTexture=0;
+		return;
+	}
 	vUV=uv;
 	if (hasKeys) {
 		int a=(int(pose.x)+gl_VertexID)*2, b=(int(pose.y)+gl_VertexID)*2;
@@ -64,7 +72,7 @@ void main() {
 		gl_ClipDistance[0]=dot(absolute,clipPlane);
 	}
 	vTint=texelFetch(placements,i+4);
-	vTexture=int(pose.w);
+	vTexture=material&7;
 }
 `
 
@@ -95,7 +103,7 @@ type coreEffectDraw struct {
 	mesh         *Mesh
 	geometry     *EffectGeometry
 	src, dst     uint32
-	repeat       bool
+	repeats      [effectTextureCount]bool
 	first, end   int
 	textures     [effectTextureCount]*Texture
 	textureCount int
@@ -106,6 +114,7 @@ type effectBatch struct {
 	placements                        effectUpload
 	clipPlane, firstInstance, hasKeys int32
 	view, projection, eye             int32
+	billboards                        *Mesh
 	active                            coreEffectDraw
 	draws                             []coreEffectDraw
 	repeated                          []*Texture
@@ -140,8 +149,8 @@ func newEffectBatch() (effectBatch, error) {
 // available texture units change.
 func (b *effectBatch) slot(mesh *Mesh, texture *Texture, geometry *EffectGeometry, src, dst uint32, repeat bool) int {
 	draw := &b.active
-	state := coreEffectDraw{mesh: mesh, geometry: geometry, src: src, dst: dst, repeat: repeat, first: len(b.instances)}
-	if draw.mesh != mesh || draw.geometry != geometry || draw.src != src || draw.dst != dst || draw.repeat != repeat {
+	state := coreEffectDraw{mesh: mesh, geometry: geometry, src: src, dst: dst, first: len(b.instances)}
+	if draw.mesh != mesh || draw.geometry != geometry || draw.src != src || draw.dst != dst {
 		b.seal()
 		*draw = state
 	}
@@ -149,13 +158,14 @@ func (b *effectBatch) slot(mesh *Mesh, texture *Texture, geometry *EffectGeometr
 	for slot < draw.textureCount && draw.textures[slot] != texture {
 		slot++
 	}
-	if slot == effectTextureCount {
+	if slot == effectTextureCount || slot < draw.textureCount && draw.repeats[slot] != repeat {
 		b.seal()
 		*draw = state
 		slot = 0
 	}
 	if slot == draw.textureCount {
 		draw.textures[slot] = texture
+		draw.repeats[slot] = repeat
 		draw.textureCount++
 	}
 	return slot
@@ -199,10 +209,10 @@ func (s *Scene3D) flushCoreEffects() {
 				gl.BindTextureUnit(uint32(i), texture.ID)
 				bound[i] = texture
 			}
-			if draw.repeat {
+			if draw.repeats[i] {
 				b.repeated = append(b.repeated, texture)
 			}
-			texture.SetWrap(draw.repeat)
+			texture.SetWrap(draw.repeats[i])
 		}
 		if draw.geometry != boundGeometry {
 			hasKeys := int32(0)
@@ -231,6 +241,10 @@ func (s *Scene3D) flushCoreEffects() {
 }
 
 func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
+	s.queueCoreEffectMode(m, t, worlds, colors, poses, geometry, src, dst, repeat, 0)
+}
+
+func (s *Scene3D) queueCoreEffectMode(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool, mode int) {
 	b := &s.coreEffects
 	limit := min(16384, coreTextureBufferTexels/effectRecordTexels)
 	for start := 0; start < len(worlds); {
@@ -248,7 +262,7 @@ func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]
 			if len(poses) != 0 {
 				copy(record[20:23], poses[start+i][:3])
 			}
-			record[23] = float32(slot)
+			record[23] = float32(slot + mode)
 		}
 		start += n
 	}
@@ -263,9 +277,39 @@ func (s *Scene3D) drawCoreEffectsDirect(m *Mesh, t *Texture, worlds []M4, colors
 	s.effectPass = previous
 }
 
+// QueueEffectBillboard uses the combined triangle list during a 3.3 effect pass.
+func (s *Scene3D) QueueEffectBillboard(t *Texture, worlds []M4, colors [][4]float32, source, destination int32, mirror bool) bool {
+	if !core33 || !s.effectPass.active {
+		return false
+	}
+	src, dst, ok := EFTBlend(source, destination)
+	if !ok || t == nil || len(worlds) == 0 || len(worlds) != len(colors) {
+		return true
+	}
+	b := &s.coreEffects
+	if b.billboards == nil {
+		vertices, indices := EffectBillboardGeometry(false)
+		mirrored, mirroredIndices := EffectBillboardGeometry(true)
+		for _, index := range mirroredIndices {
+			indices = append(indices, uint32(len(vertices))+index)
+		}
+		vertices = append(vertices, mirrored...)
+		b.billboards = NewMesh(vertices, indices)
+	}
+	mode := effectTextureCount
+	if mirror {
+		mode = 2 * effectTextureCount
+	}
+	s.queueCoreEffectMode(b.billboards, t, worlds, colors, nil, nil, src, dst, !mirror, mode)
+	return true
+}
+
 func (b *effectBatch) delete() {
 	if b.program == 0 {
 		return
+	}
+	if b.billboards != nil {
+		b.billboards.Delete()
 	}
 	gl.DeleteProgram(b.program)
 	gl.DeleteTextures(1, &b.placementTexture)

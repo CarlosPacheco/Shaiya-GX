@@ -1,9 +1,9 @@
-package scene
+package render
 
 import "testing"
 
 func TestMirroredHaloUVsMeetAtCenter(t *testing.T) {
-	v, indices := mirroredEffectQuad()
+	v, indices := EffectBillboardGeometry(true)
 	if len(v) != 9 || len(indices) != 24 {
 		t.Fatal("mirror quad lost a quadrant")
 	}

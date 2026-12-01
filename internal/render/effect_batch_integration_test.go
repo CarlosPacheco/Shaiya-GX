@@ -85,8 +85,68 @@ func testEffectBatchPreservesBlendingGL(t *testing.T, api platform.GraphicsAPI) 
 			t.Fatalf("blend %v: draw calls %d -> %d", blend, before, after)
 		}
 	}
+	if api == platform.GL33 {
+		testMixedEffectBillboards(t, s)
+	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
 		t.Fatalf("GL error %#x", code)
+	}
+}
+
+func testMixedEffectBillboards(t *testing.T, s *Scene3D) {
+	t.Helper()
+	meshes := [2]*Mesh{NewMesh(EffectBillboardGeometry(false)), NewMesh(EffectBillboardGeometry(true))}
+	defer meshes[0].Delete()
+	defer meshes[1].Delete()
+	image := img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
+		255, 30, 50, 255, 30, 255, 50, 255, 50, 30, 255, 255, 255, 255, 50, 255,
+	}}}
+	textures := [2]*Texture{Upload(image), Upload(image)}
+	defer textures[0].Delete()
+	defer textures[1].Delete()
+
+	draw := func(merged bool, conflictingWrap bool) ([]byte, int) {
+		gl.Viewport(0, 0, 64, 64)
+		gl.DepthMask(true)
+		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+		s.Begin()
+		s.BeginEffects()
+		ResetDrawCalls()
+		for i, mirror := range []bool{false, true, false} {
+			mesh, texture := meshes[0], textures[0]
+			if mirror {
+				mesh = meshes[1]
+				if !conflictingWrap {
+					texture = textures[1]
+				}
+			}
+			world := Identity()
+			world[12], world[14] = float32(i)*.2-.2, .5
+			worlds := []M4{world}
+			colors := [][4]float32{{1, .8, .6, .5}}
+			if merged {
+				if !s.QueueEffectBillboard(texture, worlds, colors, 4, 5, mirror) {
+					t.Fatal("compatibility billboard fell back")
+				}
+			} else {
+				s.DrawVisibleEffectBatch(mesh, texture, worlds, colors, 4, 5, mirror)
+			}
+		}
+		s.EndEffects()
+		pixels := make([]byte, 64*64*4)
+		gl.ReadPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
+		return pixels, DrawCalls()
+	}
+	for _, conflictingWrap := range []bool{false, true} {
+		want, before := draw(false, conflictingWrap)
+		got, after := draw(true, conflictingWrap)
+		expected := 1
+		if conflictingWrap {
+			expected = 3
+		}
+		if before != 3 || after != expected || !bytes.Equal(want, got) {
+			t.Fatalf("billboards with wrap conflict %t: draws %d → %d, expected 3 → %d, pixels equal %t", conflictingWrap, before, after, expected, bytes.Equal(want, got))
+		}
 	}
 }
 
