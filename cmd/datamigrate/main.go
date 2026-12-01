@@ -231,6 +231,10 @@ func main() {
 				stem += "_dds"
 			}
 			target = portablePath(stem + ".png")
+		} else if ext == ".tga" {
+			// GX data has no TGA: blob shadow, water height maps and rain are PNG.
+			target = portablePath(strings.TrimSuffix(file, path.Ext(file)) + ".png")
+			interfaceImage = true
 		}
 		if old, ok := cached[target]; ok && old.OldBytes == f.Length {
 			if b, e := os.ReadFile(filepath.Join(*output, filepath.FromSlash(target))); e == nil {

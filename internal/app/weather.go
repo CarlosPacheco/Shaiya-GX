@@ -33,7 +33,7 @@ type precipitation struct {
 // The emitter uses integer millisecond intervals and saves world-space birth
 // positions. The 0x449e24 pass places its origin ahead of the camera.
 var normalRain = precipitation{
-	texture: "Effect/DDS/rain.tga", interval: (1000 / 240) / 1000.0, life: 1.5,
+	texture: "Effect/DDS/rain.png", interval: (1000 / 240) / 1000.0, life: 1.5,
 	extent: 250, fall: -50, halfWidth: 1.25, halfHeight: .70, shade: 175.0 / 255, destination: 5,
 }
 var normalSnow = precipitation{

@@ -5,7 +5,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
-// Blob shadows follow 0x5493d0: a 2r square of data/shadow.tga (shadow.png in GX) at the actor
+// Blob shadows follow 0x5493d0: a 2r square of the original shadow texture (data/shadow.png in GX data) at the actor
 // position raised .05, tilted to the plane through terrain heights at
 // (x-1,z+1), (x+1,z+1) and (x,z-1) (flat in dungeons), alpha blended without
 // depth writes. The original radius is .5 for monsters and .3 for users and
@@ -19,6 +19,7 @@ const (
 
 type blobShadows struct {
 	texture  *render.Texture
+	mesh     *render.Mesh
 	loaded   bool
 	vertices []render.Vertex
 	indices  []uint32
@@ -33,10 +34,7 @@ func (a *App) drawBlobShadows() {
 	b := &v.blobs
 	if !b.loaded {
 		b.loaded = true
-		// GX ships the blob as PNG; original archives only have the TGA.
-		if b.texture = a.assets.Texture("shadow.png"); b.texture == nil {
-			b.texture = a.assets.Texture("shadow.tga")
-		}
+		b.texture = a.assets.Texture("shadow.png")
 	}
 	if b.texture == nil {
 		return
@@ -68,7 +66,12 @@ func (a *App) drawBlobShadows() {
 		}
 	}
 	if len(b.indices) != 0 {
-		s.DrawEffectMesh(b.vertices, b.indices, b.texture, render.Identity(), [4]float32{1, 1, 1, 1}, 5, 6)
+		if b.mesh == nil {
+			b.mesh = render.NewStreamMesh()
+		}
+		b.mesh.Stream(b.vertices, b.indices)
+		// Black tinted by the texture alpha, alpha blended without depth writes.
+		s.DrawTinted(b.mesh, b.texture, render.Identity(), [4]float32{0, 0, 0, 1}, true, false)
 	}
 }
 

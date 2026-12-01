@@ -1294,6 +1294,9 @@ func (a *App) releaseWorld() {
 	if a.wv != nil {
 		a.wv.crowdBatch.Delete()
 		a.wv.shadow.Delete()
+		if a.wv.blobs.mesh != nil {
+			a.wv.blobs.mesh.Delete()
+		}
 		a.wv.waterReflection.Delete()
 		a.scene3d.ReleaseWaterBackground()
 		a.scene3d.ReleasePackedEffects()
