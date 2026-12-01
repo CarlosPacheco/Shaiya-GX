@@ -69,6 +69,9 @@ func (s *Assets) BuildMonster(id uint16) (*CreatureActor, error) {
 	if actor != nil {
 		actor.Level, actor.Definition = def.Level, def
 		actor.visualScale = def.VisualScale()
+		for _, part := range actor.parts {
+			part.alphaRef = render.NativeCreatureAlphaRef()
+		}
 		actor.SetTransform(render.Basis(render.V3{}, render.V3{0, 0, -1}, render.V3{0, 1, 0}))
 	}
 	return actor, err

@@ -545,3 +545,9 @@ breath animations. GX uses these thresholds with a target behind and beside
 the owner's movement heading. Pet poses are advanced once per frame nearby,
 culled and submitted through the shared character batch. Pets stay out of
 shadow and water reflection passes.
+
+The native opaque creature pass enables alpha testing and inherits a reference
+of 8 out of 255 with a greater-or-equal comparison. Core Stable 1.4 sets the
+reference at `0x5746d2` and calls the same draw routine (`0x4396d0`) for mobs
+and pets. GX uses that threshold for both mesh paths, including batched draws.
+This preserves low-alpha texture details such as feathers and fur.

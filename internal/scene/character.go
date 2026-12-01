@@ -78,10 +78,21 @@ type skinPart struct {
 	tex      *render.Texture
 	bones    []render.M4 // B (inverse bind) per bone
 	cut      bool        // MLT Visibility mode: alpha test
+	alphaRef float32     // optional native threshold for cutout materials
 	unlit    bool        // native cloak shoulder disables lighting
 	twoSided bool        // draw thin shells and cloak shoulders from either side
 	shoulder bool        // the cloak's skinned shoulder; hidden with the cloak
 	pose     []render.M4
+}
+
+func (p *skinPart) alphaTest() float32 {
+	if !p.cut {
+		return -1
+	}
+	if p.alphaRef != 0 {
+		return p.alphaRef
+	}
+	return .5
 }
 
 // Character is a posed, animated actor.
@@ -1101,10 +1112,7 @@ func (c *Character) Draw(k *render.Skinner, s *render.Scene3D) {
 			k.SetPalette(p.pose)
 			paletteSource = source
 		}
-		ref := float32(-1)
-		if p.cut {
-			ref = 0.5
-		}
+		ref := p.alphaTest()
 		if p.unlit {
 			k.SetAmbient(1)
 		}
