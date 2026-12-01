@@ -27,3 +27,15 @@ func TestMobHeightProtocol(t *testing.T) {
 		t.Fatalf("event mob move height %v %v", move, err)
 	}
 }
+
+func TestMobSkillReachIgnoresHeightHint(t *testing.T) {
+	s, def, _ := spellCastRangeFixture(t)
+	m := MapMob{MobID: 64001, PosX: 10, PosY: 40, PosZ: 0}
+	if !s.mobSkillReach(&m, def, false) {
+		t.Fatal("height hint 40 units above put an in-range mob out of reach")
+	}
+	m.PosX = 30
+	if s.mobSkillReach(&m, def, false) {
+		t.Fatal("horizontal range not enforced")
+	}
+}

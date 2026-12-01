@@ -164,7 +164,7 @@ func (s *Session) skillMobsWithin(x, y, z, r float32) []uint32 {
 	var out []uint32
 	now := time.Now()
 	for _, m := range EntitiesOnMap(s.char.MapID).Mobs {
-		if m.CurrentHP > 0 && s.skillAreaContains(skillrange.Position{x, y, z}, skillrange.Position(m.positionAt(now)), r) {
+		if m.CurrentHP > 0 && s.skillAreaContains(skillrange.Position{x, y, z}, mobAreaPoint(m.positionAt(now), y), r) {
 			out = append(out, m.ID)
 		}
 	}
