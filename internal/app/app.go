@@ -133,6 +133,7 @@ type App struct {
 	duelMessage                         *ui.Message
 	duel                                duelView
 	performance                         performanceHUD
+	nameOrder                           []nameOrderEntry
 	bank                                warehouseView
 	bankUI                              *ui.Warehouse
 	blacksmithUI                        *ui.Blacksmith

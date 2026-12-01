@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -657,22 +659,23 @@ func (a *App) drawPlayerNames(w, h int) {
 		return ""
 	}
 	slot, hasSlot := a.selfSlot()
-	if hasSlot && v.self != nil && settings.OwnName {
-		pos, offset := a.playerNameplateAnchor(a.state.SelfID, v.self, slot.Race, a.state.Self.Dead || a.state.Self.Sitting, a.state.Self.Vehicle)
-		if v.selfGhost != nil && a.state.Self.Dead {
-			// Same split as other players: name on the body, full plate on the spirit.
-			label(slot.Name, pos, white, offset, playerPlate{}, "", "")
-			pos, offset = a.playerNameplateAnchor(a.state.SelfID, v.selfGhost, slot.Race, false, a.state.Self.Vehicle)
-		}
-		label(slot.Name, pos, white, offset, playerPlate{gm: a.state.Self.IsGM, kills: a.state.Details.Kills, party: a.partyBadgeKind(a.state.SelfID)}, targetMarker(a.state.SelfID), "")
-		label(guildCaption(a.state, a.state.Guild.ID), pos, guildCaptionColor(a.state, a.state.Guild.ID, a.state.SelfID, slot.Name), offset+captionOffset, playerPlate{}, "", "")
-	}
 	hoveredMob := uint32(0)
 	if a.hoveredMob != 0 && a.hoveredMobX == a.lastMouseX && a.hoveredMobY == a.lastMouseY {
 		hoveredMob = a.hoveredMob
 	}
 	mobMarkers := [...]string{neutralMarker, "interface/mon_fire.png", "interface/mon_water.png", "interface/mon_ground.png", "interface/mon_wind.png"}
+	// Game.exe draws every plate with ZENABLE/ZWRITE (0x54a4f0), so the
+	// nearest plate covers farther ones where they overlap. Painting far to
+	// near gives the same result and keeps the order stable between frames
+	// (map iteration is random, which made crowded plates flicker).
+	order := a.nameOrder[:0]
 	for _, e := range a.state.Entities {
+		order = append(order, nameOrderEntry{e, (render.V3{e.X, e.Y, e.Z}).Sub(v.cameraEye).Len()})
+	}
+	slices.SortFunc(order, func(x, y nameOrderEntry) int { return cmp.Compare(y.dist, x.dist) })
+	a.nameOrder = order
+	for _, item := range order {
+		e := item.e
 		switch e.Kind {
 		case game.KindUser:
 			actor := v.actors[e.ID]
@@ -729,7 +732,23 @@ func (a *App) drawPlayerNames(w, h int) {
 			}
 		}
 	}
+	// Your own plate is the nearest one and goes on top.
+	if hasSlot && v.self != nil && settings.OwnName {
+		pos, offset := a.playerNameplateAnchor(a.state.SelfID, v.self, slot.Race, a.state.Self.Dead || a.state.Self.Sitting, a.state.Self.Vehicle)
+		if v.selfGhost != nil && a.state.Self.Dead {
+			// Same split as other players: name on the body, full plate on the spirit.
+			label(slot.Name, pos, white, offset, playerPlate{}, "", "")
+			pos, offset = a.playerNameplateAnchor(a.state.SelfID, v.selfGhost, slot.Race, false, a.state.Self.Vehicle)
+		}
+		label(slot.Name, pos, white, offset, playerPlate{gm: a.state.Self.IsGM, kills: a.state.Details.Kills, party: a.partyBadgeKind(a.state.SelfID)}, targetMarker(a.state.SelfID), "")
+		label(guildCaption(a.state, a.state.Guild.ID), pos, guildCaptionColor(a.state, a.state.Guild.ID, a.state.SelfID, slot.Name), offset+captionOffset, playerPlate{}, "", "")
+	}
 	a.sprites.NameDepth(-1)
+}
+
+type nameOrderEntry struct {
+	e    *game.Entity
+	dist float32
 }
 
 // noticeBoardPlateRise lifts the notice board name plate, in world units.
