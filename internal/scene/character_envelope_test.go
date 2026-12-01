@@ -27,7 +27,7 @@ func envelopeFixture() *Character {
 
 func assertEnvelopeContainsExact(t *testing.T, c *Character) {
 	t.Helper()
-	lo, hi, ok := c.coarseBodyBounds()
+	lo, hi, ok := c.CoarseBodyBounds()
 	if !ok {
 		t.Fatal("fixture envelope invalid")
 	}
@@ -98,24 +98,24 @@ func TestCharacterEnvelopeInvalidationAndFallback(t *testing.T) {
 	assertEnvelopeContainsExact(t, c)
 	c.cloak = nil
 	c.World[3] = 1
-	if _, _, ok := c.coarseBodyBounds(); ok {
+	if _, _, ok := c.CoarseBodyBounds(); ok {
 		t.Fatal("projective world accepted")
 	}
 	c.World = render.Identity()
 	c.parts[0].bounded = false
 	c.envelope.ready = false
-	if _, _, ok := c.coarseBodyBounds(); ok {
+	if _, _, ok := c.CoarseBodyBounds(); ok {
 		t.Fatal("unknown geometry accepted")
 	}
 	c = envelopeFixture()
 	c.attachments[0].part.bounded = false
 	c.envelope.ready = false
-	if _, _, ok := c.coarseBodyBounds(); ok {
+	if _, _, ok := c.CoarseBodyBounds(); ok {
 		t.Fatal("unknown equipment accepted")
 	}
 	c = envelopeFixture()
 	c.World[12] = float32(math.NaN())
-	if _, _, ok := c.coarseBodyBounds(); ok {
+	if _, _, ok := c.CoarseBodyBounds(); ok {
 		t.Fatal("nonfinite world accepted")
 	}
 }
@@ -161,12 +161,12 @@ func TestPreculledNameAnchorSamplesCurrentCrown(t *testing.T) {
 func TestCharacterEnvelopeRejectsOverflowRisk(t *testing.T) {
 	c := envelopeFixture()
 	c.parts[0].bones[0][0] = 1e30
-	if _, _, ok := c.coarseBodyBounds(); ok {
+	if _, _, ok := c.CoarseBodyBounds(); ok {
 		t.Fatal("extreme inverse bind accepted")
 	}
 	c = envelopeFixture()
 	c.World[0] = 1e30
-	if _, _, ok := c.coarseBodyBounds(); ok {
+	if _, _, ok := c.CoarseBodyBounds(); ok {
 		t.Fatal("extreme world accepted")
 	}
 }

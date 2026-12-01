@@ -187,6 +187,19 @@ func rayBox(origin, direction, lo, hi render.V3) (float32, bool) {
 	return near, true
 }
 
+func characterRayHit(c *scene.Character, origin, direction render.V3) (float32, bool) {
+	if lo, hi, valid := c.CoarseBodyBounds(); valid {
+		if _, hit := rayBox(origin, direction, lo, hi); !hit {
+			return 0, false
+		}
+	}
+	lo, hi, valid := c.WorldBounds()
+	if !valid {
+		return 0, false
+	}
+	return rayBox(origin, direction, lo, hi)
+}
+
 // Grave accent cycles hostile targets in increasing distance, wrapping to the nearest.
 // Pointer selection uses the camera from the last rendered frame.
 func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
@@ -250,11 +263,9 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 						}
 					}
 				} else if p := a.wv.actors[id]; p != nil && p.character != nil {
-					if lo, hi, valid := p.character.WorldBounds(); valid {
-						distance, hit = rayBox(origin, direction, lo, hi)
-						tested = hit
-						occlusionDistance = distance
-					}
+					distance, hit = characterRayHit(p.character, origin, direction)
+					tested = hit
+					occlusionDistance = distance
 				}
 				if hit {
 					_, _, depth, projected := projectLabel(origin.Add(direction.Scale(occlusionDistance)), vp, w, h)
