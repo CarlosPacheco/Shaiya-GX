@@ -124,6 +124,10 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	a.gameMenu.Settings = ui.DefaultClientSettings()
 	switch variant {
 	case "default":
+	case "moving-camera":
+		if sceneName != "water-visible" {
+			t.Fatal("moving-camera requires the water-visible scene")
+		}
 	case "geometry-medium":
 		a.gameMenu.Settings.Details = 1
 	case "geometry-low":
@@ -218,7 +222,7 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		}
 		a.wv.eye = a.wv.pos.Add(render.V3{0, 9, -18})
 	}
-	// Freeze camera across all iterations; animation time still advances at 60 Hz.
+	// Keep the camera path independent of animation and render timing.
 	eye, target := a.wv.eye, a.wv.pos
 	if sceneName == "dungeon" {
 		target = a.wv.target()
@@ -229,7 +233,19 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	if len(ids) > 0 {
 		target = a.wv.pos.Add(render.V3{0, 2, 12})
 	}
-	camera := func() { a.wv.eye = eye; a.wv.cameraReady = true; a.wv.cameraEye = eye; a.wv.cameraTarget = target }
+	cameraStep := 0
+	camera := func() {
+		eye, target := eye, target
+		if variant == "moving-camera" {
+			cameraStep++
+			offset := render.V3{float32(cameraStep%120) * .015, 0, 0}
+			eye, target = eye.Add(offset), target.Add(offset)
+		}
+		a.wv.eye = eye
+		a.wv.cameraReady = true
+		a.wv.cameraEye = eye
+		a.wv.cameraTarget = target
+	}
 	effectTick := 0
 	effects := func() {
 		if sceneName != "crowd-effects" {

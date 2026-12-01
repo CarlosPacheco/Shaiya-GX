@@ -25,14 +25,16 @@ and hardware collection command above target Linux; this is not native Windows
 performance evidence.
 
 Each repetition shuffles a fixed case list using a reproducible seed. Each case
-uses a fresh process/context, explicit default graphics settings, frozen camera
-and advancing 1/60-second simulation steps. Warmup is complete scene readiness at
+uses a fresh process/context, explicit default graphics settings and advancing
+1/60-second simulation steps. The camera is fixed by default. Warmup is complete scene readiness at
 zero animation step followed by 120 advancing frames. Missing stress actors,
 missing idle animations, failed glow or an unverified visible-water reflection
 fail the fixture rather than silently producing an easier scene.
 
 Set `GX_MEASURE_API=3` or `GX_MEASURE_API=4` before running the integration
-measurement to compare the two renderers at the same settings.
+measurement to compare the two renderers at the same settings. Use
+`--cases water-visible:moving-camera` to measure both renderers with a
+repeating lateral camera move and the default reflection quality.
 
 ## Cases
 
