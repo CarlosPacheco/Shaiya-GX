@@ -31,9 +31,6 @@ func testOpenGLProfiles(t *testing.T, check func(*testing.T, platform.GraphicsAP
 }
 
 func testMapSurfaceDepthPrecision(t *testing.T, api platform.GraphicsAPI) {
-	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
-		t.Skip("requires GL")
-	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	win, err := platform.Open(platform.Config{GraphicsAPI: api, Title: "depth precision", Width: 64, Height: 64, Hidden: true, Debug: true})

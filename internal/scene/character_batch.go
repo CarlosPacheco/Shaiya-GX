@@ -8,7 +8,6 @@ import (
 )
 
 const MinCrowdActors = 24
-const maxCrowdPaletteMatrices = 1 << 20 // 64 MiB, below the OpenGL 4.5 SSBO limit.
 
 type rigidMaterial struct {
 	mesh    *render.Mesh
@@ -115,13 +114,18 @@ func (b *CharacterBatch) Draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 			draw.instance = s.CrowdSkinInstance(c.World)
 		}
 	})
+	maxMatrices, maxInstances := render.CrowdLimits()
+	pending := 0
 	for i, c := range actors {
 		if c == nil {
 			continue
 		}
 		draw := &b.prepared[i]
-		if draw.serial {
+		partCount := len(c.parts)
+		limitsExceeded := partCount > maxInstances || partCount > maxMatrices/render.MaxBones
+		if draw.serial || (draw.visible && !draw.occluded && limitsExceeded) {
 			b.flush(k, s)
+			pending = 0
 			before := render.DrawCalls()
 			c.Draw(k, s)
 			b.Stats.Fallback += render.DrawCalls() - before
@@ -130,10 +134,12 @@ func (b *CharacterBatch) Draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 		if draw.occluded {
 			occlusion.Culled++
 		} else if draw.visible {
-			if len(b.palettes.Matrices)+len(c.parts)*render.MaxBones > maxCrowdPaletteMatrices {
+			if len(b.palettes.Matrices)+partCount*render.MaxBones > maxMatrices || pending+partCount > maxInstances {
 				b.flush(k, s)
 				b.resetPalettes()
+				pending = 0
 			}
+			pending += partCount
 			b.add(s, c, draw.instance, c.lastFinals)
 		}
 	}

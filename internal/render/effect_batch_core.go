@@ -1,6 +1,7 @@
 package render
 
 import (
+	"slices"
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
@@ -13,6 +14,7 @@ layout(location=0) in vec3 pos;
 layout(location=2) in vec2 uv;
 uniform samplerBuffer placements;
 uniform samplerBuffer keyVertices;
+uniform samplerBuffer clipWorlds;
 uniform bool hasKeys;
 uniform int firstInstance;
 uniform vec4 clipPlane;
@@ -26,12 +28,13 @@ mat4 placementMatrix(int i) {
 }
 
 void main() {
-	int i=(firstInstance+gl_InstanceID)*11;
+	int instance=firstInstance+gl_InstanceID;
+	int i=instance*7;
 	vec4 local=vec4(pos,1);
-	vec4 material=texelFetch(placements,i+9);
+	vec4 material=texelFetch(placements,i+5);
 	vUV=uv;
 	if (hasKeys) {
-		vec3 pose=texelFetch(placements,i+10).xyz;
+		vec3 pose=texelFetch(placements,i+6).xyz;
 		int a=(int(pose.x)+gl_VertexID)*2, b=(int(pose.y)+gl_VertexID)*2;
 		vec3 pa=texelFetch(keyVertices,a).xyz, pb=texelFetch(keyVertices,b).xyz;
 		vec2 ua=texelFetch(keyVertices,a+1).xy, ub=texelFetch(keyVertices,b+1).xy;
@@ -39,8 +42,13 @@ void main() {
 		vUV=ua+(ub-ua)*pose.z;
 	}
 	gl_Position=placementMatrix(i)*local;
-	gl_ClipDistance[0]=dot(placementMatrix(i+4)*local,clipPlane);
-	vTint=texelFetch(placements,i+8);
+	if (any(notEqual(clipPlane,vec4(0.0)))) {
+		int at=instance*4;
+		mat4 world=mat4(texelFetch(clipWorlds,at), texelFetch(clipWorlds,at+1),
+		               texelFetch(clipWorlds,at+2), texelFetch(clipWorlds,at+3));
+		gl_ClipDistance[0]=dot(world*local,clipPlane);
+	}
+	vTint=texelFetch(placements,i+4);
 	vTexture=int(material.x);
 }
 `
@@ -79,13 +87,14 @@ type coreEffectDraw struct {
 }
 
 type effectBatch struct {
-	program, buffer, placements       uint32
-	clipPlane, firstInstance, hasKeys int32
-	bytes                             uint64
-	active                            coreEffectDraw
-	draws                             []coreEffectDraw
-	repeated                          []*Texture
-	instances                         [][44]float32
+	program, placementTexture, clipTexture uint32
+	placements, clipWorlds                 effectUpload
+	clipPlane, firstInstance, hasKeys      int32
+	active                                 coreEffectDraw
+	draws                                  []coreEffectDraw
+	repeated                               []*Texture
+	instances                              [][28]float32
+	clipMatrices                           []M4
 }
 
 func newEffectBatch() (effectBatch, error) {
@@ -100,6 +109,7 @@ func newEffectBatch() (effectBatch, error) {
 	gl.Uniform1iv(gl.GetUniformLocation(program, gl.Str("images[0]\x00")), int32(len(samplers)), &samplers[0])
 	gl.Uniform1i(gl.GetUniformLocation(program, gl.Str("placements\x00")), 8)
 	gl.Uniform1i(gl.GetUniformLocation(program, gl.Str("keyVertices\x00")), 9)
+	gl.Uniform1i(gl.GetUniformLocation(program, gl.Str("clipWorlds\x00")), 10)
 	gl.UseProgram(uint32(previous))
 	return effectBatch{
 		program:       program,
@@ -109,18 +119,14 @@ func newEffectBatch() (effectBatch, error) {
 	}, nil
 }
 
-// appendEffect preserves submission order by flushing at every geometry,
-// sampler, blend or capacity boundary.
-func (s *Scene3D) appendEffect(mesh *Mesh, texture *Texture, world M4, color [4]float32, pose EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
-	const maxInstances = 4096 // Eleven texels per instance, within the GL 3.3 minimum.
-	b := &s.coreEffects
-	if len(b.instances) == maxInstances {
-		s.flushCoreEffects()
-	}
+// slot keeps adjacent draws together until their geometry, material state or
+// available texture units change.
+func (b *effectBatch) slot(mesh *Mesh, texture *Texture, geometry *EffectGeometry, src, dst uint32, repeat bool) int {
 	draw := &b.active
+	state := coreEffectDraw{mesh: mesh, geometry: geometry, src: src, dst: dst, repeat: repeat, first: len(b.instances)}
 	if draw.mesh != mesh || draw.geometry != geometry || draw.src != src || draw.dst != dst || draw.repeat != repeat {
 		b.seal()
-		*draw = coreEffectDraw{mesh: mesh, geometry: geometry, src: src, dst: dst, repeat: repeat, first: len(b.instances)}
+		*draw = state
 	}
 	slot := 0
 	for slot < draw.textureCount && draw.textures[slot] != texture {
@@ -128,21 +134,14 @@ func (s *Scene3D) appendEffect(mesh *Mesh, texture *Texture, world M4, color [4]
 	}
 	if slot == effectTextureCount {
 		b.seal()
-		*draw = coreEffectDraw{mesh: mesh, geometry: geometry, src: src, dst: dst, repeat: repeat, first: len(b.instances)}
+		*draw = state
 		slot = 0
 	}
 	if slot == draw.textureCount {
 		draw.textures[slot] = texture
 		draw.textureCount++
 	}
-	mvp := s.modelView(world).Mul(s.projection)
-	var instance [44]float32
-	copy(instance[:16], mvp[:])
-	copy(instance[16:32], world[:])
-	copy(instance[32:36], color[:])
-	instance[36] = float32(slot)
-	copy(instance[40:], pose[:])
-	b.instances = append(b.instances, instance)
+	return slot
 }
 
 func (b *effectBatch) seal() {
@@ -165,15 +164,12 @@ func (s *Scene3D) flushCoreEffects() {
 	s.effectPass.texture = nil
 	gl.UseProgram(b.program)
 	gl.Uniform4fv(b.clipPlane, 1, &s.ClipPlane[0])
-	if b.buffer == 0 {
-		gl.GenBuffers(1, &b.buffer)
+	b.placements.upload(len(b.instances)*int(unsafe.Sizeof(b.instances[0])), unsafe.Pointer(&b.instances[0]))
+	bindBufferTexture(8, gl.RGBA32F, b.placements.id, &b.placementTexture)
+	if len(b.clipMatrices) != 0 {
+		b.clipWorlds.upload(len(b.clipMatrices)*64, unsafe.Pointer(&b.clipMatrices[0]))
+		bindBufferTexture(10, gl.RGBA32F, b.clipWorlds.id, &b.clipTexture)
 	}
-	size := int(unsafe.Sizeof(b.instances[0])) * len(b.instances)
-	gl.NamedBufferData(b.buffer, size, unsafe.Pointer(&b.instances[0]), gl.STREAM_DRAW)
-	removeGPUBytes(b.bytes)
-	b.bytes = uint64(size)
-	addGPUBytes(b.bytes)
-	bindBufferTexture(8, gl.RGBA32F, b.buffer, &b.placements)
 	var bound [effectTextureCount]*Texture
 	var boundGeometry *EffectGeometry
 	gl.Uniform1i(b.hasKeys, 0)
@@ -212,17 +208,44 @@ func (s *Scene3D) flushCoreEffects() {
 	gl.UseProgram(s.prog)
 	s.worldUniformsValid = false
 	clear(b.draws)
-	b.draws, b.instances = b.draws[:0], b.instances[:0]
+	b.draws, b.instances, b.clipMatrices = b.draws[:0], b.instances[:0], b.clipMatrices[:0]
 }
 
 func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
-	for i, world := range worlds {
-		var pose EffectPose
-		if len(poses) != 0 {
-			pose = poses[i]
+	b := &s.coreEffects
+	limit := min(16384, coreTextureBufferTexels/7)
+	for start := 0; start < len(worlds); {
+		if len(b.instances) == limit {
+			s.flushCoreEffects()
 		}
-		s.appendEffect(m, t, world, colors[i], pose, geometry, src, dst, repeat)
+		n := min(limit-len(b.instances), len(worlds)-start)
+		slot := b.slot(m, t, geometry, src, dst, repeat)
+		old := len(b.instances)
+		b.instances = slices.Grow(b.instances, n)[:old+n]
+		for i, world := range worlds[start : start+n] {
+			mvp := s.modelView(world).Mul(s.projection)
+			record := &b.instances[old+i]
+			copy(record[:16], mvp[:])
+			copy(record[16:20], colors[start+i][:])
+			record[20] = float32(slot)
+			if len(poses) != 0 {
+				copy(record[24:], poses[start+i][:])
+			}
+		}
+		if s.ClipPlane != [4]float32{} {
+			b.clipMatrices = append(b.clipMatrices, worlds[start:start+n]...)
+		}
+		start += n
 	}
+}
+
+func (s *Scene3D) drawCoreEffectsDirect(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
+	s.effectMaterial(t, src, dst, repeat)
+	previous := s.effectPass
+	s.effectPass = effectPassState{src: src, dst: dst}
+	s.queueCoreEffect(m, t, worlds, colors, poses, geometry, src, dst, repeat)
+	s.flushCoreEffects()
+	s.effectPass = previous
 }
 
 func (b *effectBatch) delete() {
@@ -230,8 +253,9 @@ func (b *effectBatch) delete() {
 		return
 	}
 	gl.DeleteProgram(b.program)
-	gl.DeleteTextures(1, &b.placements)
-	gl.DeleteBuffers(1, &b.buffer)
-	removeGPUBytes(b.bytes)
+	gl.DeleteTextures(1, &b.placementTexture)
+	gl.DeleteTextures(1, &b.clipTexture)
+	b.placements.delete()
+	b.clipWorlds.delete()
 	*b = effectBatch{}
 }

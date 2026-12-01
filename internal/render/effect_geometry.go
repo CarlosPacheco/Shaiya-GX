@@ -95,12 +95,7 @@ func (s *Scene3D) DrawEffectGeometry(g *EffectGeometry, t *Texture, worlds []M4,
 		return
 	}
 	if core33 {
-		s.effectMaterial(t, src, dst, true)
-		previous := s.effectPass
-		s.effectPass = effectPassState{src: src, dst: dst}
-		s.queueCoreEffect(g.mesh, t, worlds, colors, poses, g, src, dst, true)
-		s.flushCoreEffects()
-		s.effectPass = previous
+		s.drawCoreEffectsDirect(g.mesh, t, worlds, colors, poses, g, src, dst, true)
 		return
 	}
 	s.flushEffectQueue()

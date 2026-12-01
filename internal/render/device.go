@@ -142,7 +142,7 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 		var limit int32
 		gl.GetIntegerv(gl.MAX_TEXTURE_BUFFER_SIZE, &limit)
 		coreTextureBufferTexels = int(limit)
-		skinCrowdSupported = limit >= 4*1024*1024
+		skinCrowdSupported = limit >= MaxBones*4
 	}
 	configureTextureFormats(s3tc, dxt1)
 	log.Printf("OpenGL paths: bindless_indirect=%t bindless_advertised=%t bindless_disabled=%t draw_parameters=%t draw_parameters_advertised=%t draw_parameters_disabled=%t terrain_multidraw=%t scene_storage=%t skin_instancing=%t vertex_ssbo_limit=%d fragment_ssbo_limit=%d compressed_dds(DXT1,DXT3,DXT5)=%v",

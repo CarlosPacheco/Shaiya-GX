@@ -94,6 +94,10 @@ func (s *Scene3D) drawEffectBatch(m *Mesh, t *Texture, worlds []M4, colors [][4]
 	if s.queueEffect(m, t, worlds, colors, nil, nil, src, dst, repeat) {
 		return
 	}
+	if core33 {
+		s.drawCoreEffectsDirect(m, t, worlds, colors, nil, nil, src, dst, repeat)
+		return
+	}
 	if !sceneStorageSupported {
 		for i, world := range worlds {
 			s.drawEffect(m, t, world, colors[i], source, destination, clamp, true)

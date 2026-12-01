@@ -45,11 +45,21 @@ jobs:
         run: |
           ./tools/build-macos.sh
           codesign --verify 'build/macos-arm64/Shaiya GX.app'
+          lipo -verify_arch arm64 'build/macos-arm64/Shaiya GX.app/Contents/MacOS/Shaiya GX'
           ditto -c -k --keepParent 'build/macos-arm64/Shaiya GX.app' build/gx-client-macos-arm64.zip
+          GX_MAC_ARCH=amd64 ./tools/build-macos.sh
+          codesign --verify 'build/macos-amd64/Shaiya GX.app'
+          lipo -verify_arch x86_64 'build/macos-amd64/Shaiya GX.app/Contents/MacOS/Shaiya GX'
+          ditto -c -k --keepParent 'build/macos-amd64/Shaiya GX.app' build/gx-client-macos-amd64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: gx-client-macos-arm64
           path: build/gx-client-macos-arm64.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gx-client-macos-amd64
+          path: build/gx-client-macos-amd64.zip
           if-no-files-found: error
       - name: Validate startup on the macOS graphics session
         run: |
@@ -114,7 +124,7 @@ jobs:
             xvfb-run -a './build/Shaiya GX' -gl-check
           GX_TEST_GL33_ONLY=1 MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
             xvfb-run -a go test -tags integration ./internal/render \
-              -run 'Test(HoverDepth|AntialiasWater|WaterClip|TerrainHalo|BoundMapBatch|MapSurfaceDepth)' -count=1
+              -run 'Test(HoverDepth|AntialiasWater|WaterClip|TerrainHalo|BoundMapBatch|MapSurfaceDepth|EffectBatchPreservesBlending)' -count=1
           xvfb-run -a go test -tags integration ./internal/render -count=1
       - name: Build and unit test (Windows)
         if: runner.os == 'Windows'

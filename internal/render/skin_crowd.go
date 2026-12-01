@@ -22,6 +22,16 @@ type SkinGroup struct {
 	Count    int
 }
 
+// CrowdLimits bounds one submission by the active renderer's upload storage.
+func CrowdLimits() (paletteMatrices, instances int) {
+	const maxPaletteMatrices = 1 << 20 // 64 MiB SSBO budget.
+	if core33 {
+		// Four RGBA texels per matrix and thirteen per SkinInstance.
+		return min(maxPaletteMatrices, coreTextureBufferTexels/4), coreTextureBufferTexels / 13
+	}
+	return maxPaletteMatrices, int(^uint(0) >> 1)
+}
+
 // CrowdPalettes owns the append-only bone buffer used by the scene's camera
 // passes. Reset starts a new store before subsequent draw calls use it.
 type CrowdPalettes struct {
@@ -48,7 +58,8 @@ func (p *CrowdPalettes) bind() int {
 	if p.uploaded == 0 || size > p.capacity {
 		capacity := p.capacity
 		if size > capacity {
-			capacity = max(size, min(64<<20, 2*capacity))
+			maxMatrices, _ := CrowdLimits()
+			capacity = max(size, min(maxMatrices*64, 2*capacity))
 		}
 		gl.NamedBufferData(p.buffer, capacity, nil, gl.STREAM_DRAW)
 		removeGPUBytes(uint64(p.capacity))
