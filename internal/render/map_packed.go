@@ -255,11 +255,11 @@ type packedMapVisible struct {
 }
 
 type packedMapPoses struct {
-	buffer, texture uint32
-	bytes           uint64
-	records         [][packedMapRecordTexels * 4]float32
-	valid           []bool
-	lo, hi          int
+	storage mapStorage
+	texture uint32
+	records [][packedMapRecordTexels * 4]float32
+	valid   []bool
+	lo, hi  int
 }
 
 // Each camera keeps its own draw order over the shared placement buffer.
@@ -317,30 +317,27 @@ func (p *packedMapPoses) set(record int, world *M4, key *packedMapKey) {
 }
 
 func (p *packedMapPoses) bind() {
-	if p.buffer == 0 {
-		gl.CreateBuffers(1, &p.buffer)
-	}
 	recordBytes := int(unsafe.Sizeof(p.records[0]))
-	bytes := uint64(len(p.records) * recordBytes)
-	if bytes != p.bytes || (p.lo == 0 && p.hi == len(p.records)) {
-		gl.NamedBufferData(p.buffer, int(bytes), unsafe.Pointer(&p.records[0]), gl.STREAM_DRAW)
-		removeGPUBytes(p.bytes)
-		addGPUBytes(bytes)
-		p.bytes = bytes
-	} else if p.lo < p.hi {
-		gl.NamedBufferSubData(p.buffer, p.lo*recordBytes, (p.hi-p.lo)*recordBytes, unsafe.Pointer(&p.records[p.lo]))
+	// Visibility can discover a handful of new placements per frame. Preserve
+	// the existing records across growth and upload only the modified range.
+	previousBuffer := p.storage.id
+	p.storage.reserve(len(p.records) * recordBytes)
+	if p.lo < p.hi {
+		gl.NamedBufferSubData(p.storage.id, p.lo*recordBytes, (p.hi-p.lo)*recordBytes, unsafe.Pointer(&p.records[p.lo]))
 	}
-	bindBufferTexture(packedMapTextureCount, gl.RGBA32UI, p.buffer, &p.texture)
+	p.storage.used = len(p.records) * recordBytes
+	reattach := p.texture != 0 && previousBuffer != p.storage.id
+	bindBufferTexture(packedMapTextureCount, gl.RGBA32UI, p.storage.id, &p.texture)
+	if reattach {
+		gl.TexBuffer(gl.TEXTURE_BUFFER, gl.RGBA32UI, p.storage.id)
+	}
 }
 
 func (p *packedMapPoses) close() {
 	if p.texture != 0 {
 		gl.DeleteTextures(1, &p.texture)
 	}
-	if p.buffer != 0 {
-		gl.DeleteBuffers(1, &p.buffer)
-		removeGPUBytes(p.bytes)
-	}
+	p.storage.close()
 }
 
 func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLocation, maxRecords int) (packedMapLocation, bool) {

@@ -136,6 +136,26 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		s.View = Identity()
 		s.ClipPlane = [4]float32{}
 		verify()
+
+		// Add enough unique records to grow the texture buffer. Keep the
+		// old placements visible and add one new placement onscreen.
+		oldStorage := batch.packed.poses.storage.id
+		draw := &serial[1]
+		ids := slices.Clone(placements[draw.first : draw.first+draw.count])
+		for range 900 {
+			world := Identity()
+			world[12] = 10
+			ids = append(ids, uint32(len(batch.Transforms)))
+			batch.Transforms = append(batch.Transforms, world)
+		}
+		batch.Transforms[len(batch.Transforms)-1][12] = .035
+		batch.Transforms[len(batch.Transforms)-1][13] = -.25
+		draw.first, draw.count = len(placements), len(ids)
+		placements = append(placements, ids...)
+		verify()
+		if batch.packed.poses.storage.id == oldStorage {
+			t.Fatal("fixture did not grow the placement buffer")
+		}
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
 		t.Fatalf("GL error %#x", code)
