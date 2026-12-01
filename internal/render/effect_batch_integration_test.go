@@ -41,7 +41,7 @@ func testEffectBatchPreservesBlendingGL(t *testing.T, api platform.GraphicsAPI) 
 	worlds := []M4{Identity(), Identity(), Identity()}
 	worlds[0][12], worlds[1][12], worlds[2][13] = -.2, .2, .2
 	colors := [][4]float32{{1, 0, 0, .4}, {0, 1, 0, .6}, {0, 0, 1, .7}}
-	draw := func(batched bool, source, destination int32) ([]byte, int) {
+	draw := func(batched, singleInBatch bool, source, destination int32) ([]byte, int) {
 		gl.Viewport(0, 0, 64, 64)
 		gl.DepthMask(true)
 		gl.ClearColor(.1, .1, .1, 1)
@@ -58,17 +58,28 @@ func testEffectBatchPreservesBlendingGL(t *testing.T, api platform.GraphicsAPI) 
 		// A later ordinary effect must not inherit the per-instance colors.
 		following := Identity()
 		following[12], following[13] = .4, -.4
-		s.DrawEffect(mesh, texture, following, [4]float32{.3, .7, .2, .4}, 4, 5)
+		followingColor := [4]float32{.3, .7, .2, .4}
+		if singleInBatch {
+			s.DrawEffectBatch(mesh, texture, []M4{following}, [][4]float32{followingColor}, 4, 5)
+		} else {
+			s.DrawEffect(mesh, texture, following, followingColor, 4, 5)
+		}
 		calls := DrawCalls()
 		pixels := make([]byte, 64*64*4)
 		gl.ReadPixels(0, 0, 64, 64, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
 		return pixels, calls
 	}
 	for _, blend := range [][2]int32{{4, 5}, {4, 1}, {1, 1}, {2, 0}, {11, 8}, {12, 8}} {
-		old, before := draw(false, blend[0], blend[1])
-		now, after := draw(true, blend[0], blend[1])
+		old, before := draw(false, false, blend[0], blend[1])
+		now, after := draw(true, false, blend[0], blend[1])
 		if !bytes.Equal(old, now) {
 			t.Fatalf("batch changed blended pixels for %v", blend)
+		}
+		if api == platform.GL33 {
+			withSingle, calls := draw(true, true, blend[0], blend[1])
+			if calls != after || !bytes.Equal(withSingle, now) {
+				t.Fatalf("one placement in an effect batch changed blending for %v", blend)
+			}
 		}
 		if before != 4 || after != 2 {
 			t.Fatalf("blend %v: draw calls %d -> %d", blend, before, after)
