@@ -96,10 +96,13 @@ func Open(c Config) (*Window, error) {
 	glfw.WindowHintString(glfw.WaylandAppID, "shaiya-gx")
 	glfw.WindowHintString(glfw.X11ClassName, "shaiya-gx")
 	glfw.WindowHintString(glfw.X11InstanceName, "shaiya-gx")
-	w, err := glfw.CreateWindow(c.Width, c.Height, c.Title, nil, nil)
+	w, err := createWindow(c.Width, c.Height, c.Title)
 	if err != nil {
 		glfw.Terminate()
-		return nil, fmt.Errorf("create %s context (OpenGL %d.%d Core, [GX] API=%d in CONFIG.INI): %w", contextAPI, major, minor, api, err)
+		if api == GL45 {
+			return nil, fmt.Errorf("create %s context with OpenGL 4.5 Core (set [GX] API=3 in CONFIG.INI for compatibility): %w", contextAPI, err)
+		}
+		return nil, fmt.Errorf("create %s context with OpenGL 3.3 Core ([GX] API=3 in CONFIG.INI): %w", contextAPI, err)
 	}
 	// Wayland has no client window icons; the desktop entry supplies it.
 	if c.IconDir != "" && runtime.GOOS != "darwin" && glfw.GetPlatform() != glfw.PlatformWayland {
@@ -131,6 +134,20 @@ func Open(c Config) (*Window, error) {
 }
 
 // SetVSync switches the swap interval of the window's current context.
+// The GLFW binding panics for this driver error instead of returning it.
+func createWindow(width, height int, title string) (window *glfw.Window, err error) {
+	defer func() {
+		if value := recover(); value != nil {
+			if glfwError, ok := value.(*glfw.Error); ok && glfwError.Code == glfw.FormatUnavailable {
+				err = glfwError
+				return
+			}
+			panic(value)
+		}
+	}()
+	return glfw.CreateWindow(width, height, title, nil, nil)
+}
+
 func (w *Window) SetVSync(on bool) {
 	if on {
 		glfw.SwapInterval(1)
