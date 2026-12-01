@@ -6,6 +6,9 @@ package render
 import (
 	"fmt"
 	"log"
+	"regexp"
+	"runtime"
+	"strconv"
 	"strings"
 	"unsafe"
 
@@ -13,6 +16,9 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
+
+var core33 bool
+var coreTextureBufferTexels int
 
 var skinIndirectSupported bool
 var skinMultidrawSupported bool
@@ -32,11 +38,12 @@ func configureDrawPaths(bindless, drawParameters bool, vertexBlocks, fragmentBlo
 
 // Init loads GL entry points; debug installs a KHR_debug logger.
 func Init(debug bool) error {
-	return InitWithOptions(InitOptions{Debug: debug})
+	return InitWithOptions(InitOptions{Debug: debug, Compatibility: runtime.GOOS == "darwin"})
 }
 
 // InitOptions controls diagnostics and optional OpenGL extensions.
 type InitOptions struct {
+	Compatibility         bool
 	Debug                 bool
 	DisableBindless       bool
 	DisableDrawParameters bool
@@ -48,8 +55,13 @@ func InitWithOptions(options InitOptions) error {
 }
 
 func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error {
+	core33 = options.Compatibility
 	var missingBindless []string
-	err := gl.InitWithProcAddrFunc(func(name string) unsafe.Pointer {
+	load := gl.InitWithProcAddrFunc
+	if core33 {
+		load = func(resolve func(string) unsafe.Pointer) error { return gl.InitCompatibility(resolve, options.Debug) }
+	}
+	err := load(func(name string) unsafe.Pointer {
 		bindless := false
 		switch name {
 		case "glGetTextureHandleARB", "glIsTextureHandleResidentARB",
@@ -79,7 +91,10 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 	log.Printf("OpenGL %s, %s (vendor=%q GLSL=%q)",
 		gl.GoStr(gl.GetString(gl.VERSION)), gl.GoStr(gl.GetString(gl.RENDERER)),
 		gl.GoStr(gl.GetString(gl.VENDOR)), gl.GoStr(gl.GetString(gl.SHADING_LANGUAGE_VERSION)))
-	if major < 4 || (major == 4 && minor < 5) {
+	if core33 && (major < 3 || major == 3 && minor < 3) {
+		return fmt.Errorf("OpenGL 3.3 Core is required, the driver offers %d.%d", major, minor)
+	}
+	if !core33 && (major < 4 || major == 4 && minor < 5) {
 		return fmt.Errorf("OpenGL 4.5 is required, the driver offers %d.%d", major, minor)
 	}
 	var profile, flags int32
@@ -88,11 +103,13 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 	clientlog.Debugf("OpenGL context profile_mask=%#x flags=%#x", profile, flags)
 	gpuBytes, drawCalls = 0, 0
 	gpuCapacity = 0
-	bindless, drawParameters, s3tc, dxt1 := false, false, false, false
+	bindless, drawParameters, s3tc, dxt1, debugExtension := false, false, false, false, false
 	var extensionCount int32
 	gl.GetIntegerv(gl.NUM_EXTENSIONS, &extensionCount)
 	for i := int32(0); i < extensionCount; i++ {
 		switch gl.GoStr(gl.GetStringi(gl.EXTENSIONS, uint32(i))) {
+		case "GL_KHR_debug":
+			debugExtension = true
 		case "GL_ARB_bindless_texture":
 			bindless = true
 		case "GL_ARB_shader_draw_parameters":
@@ -110,17 +127,28 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 		}
 	}
 	var vertexBlocks, fragmentBlocks int32
-	gl.GetIntegerv(gl.MAX_VERTEX_SHADER_STORAGE_BLOCKS, &vertexBlocks)
-	gl.GetIntegerv(gl.MAX_FRAGMENT_SHADER_STORAGE_BLOCKS, &fragmentBlocks)
+	if core33 {
+		bindless, drawParameters = false, false
+	} else {
+		gl.GetIntegerv(gl.MAX_VERTEX_SHADER_STORAGE_BLOCKS, &vertexBlocks)
+		gl.GetIntegerv(gl.MAX_FRAGMENT_SHADER_STORAGE_BLOCKS, &fragmentBlocks)
+	}
 	if bindless && len(missingBindless) > 0 {
 		log.Printf("OpenGL bindless unavailable: missing commands %s", strings.Join(missingBindless, ", "))
 	}
 	configureDrawPaths(bindless && !options.DisableBindless && len(missingBindless) == 0, drawParameters && !options.DisableDrawParameters, vertexBlocks, fragmentBlocks)
+	coreTextureBufferTexels = 0
+	if core33 {
+		var limit int32
+		gl.GetIntegerv(gl.MAX_TEXTURE_BUFFER_SIZE, &limit)
+		coreTextureBufferTexels = int(limit)
+		skinCrowdSupported = limit >= 4*1024*1024
+	}
 	configureTextureFormats(s3tc, dxt1)
 	log.Printf("OpenGL paths: bindless_indirect=%t bindless_advertised=%t bindless_disabled=%t draw_parameters=%t draw_parameters_advertised=%t draw_parameters_disabled=%t terrain_multidraw=%t scene_storage=%t skin_instancing=%t vertex_ssbo_limit=%d fragment_ssbo_limit=%d compressed_dds(DXT1,DXT3,DXT5)=%v",
 		skinIndirectSupported, bindless, options.DisableBindless, drawParametersSupported, drawParameters, options.DisableDrawParameters, drawParametersSupported, sceneStorageSupported, skinCrowdSupported, vertexBlocks, fragmentBlocks, compressedDDS[1:])
 	fallbackDiffuse = nil
-	if options.Debug {
+	if options.Debug && gl.DebugAvailable() && (!core33 || debugExtension) {
 		gl.Enable(gl.DEBUG_OUTPUT)
 		gl.Enable(gl.DEBUG_OUTPUT_SYNCHRONOUS)
 		gl.DebugMessageCallback(func(source, gltype, id, severity uint32, length int32, message string, _ unsafe.Pointer) {
@@ -154,7 +182,42 @@ func compile(name, stage string, kind uint32, src string) (uint32, error) {
 }
 
 // Program compiles and links a named vertex and fragment program.
+var samplerBinding = regexp.MustCompile(`layout\(binding=([0-9]+)\) (uniform [iu]?sampler[[:alnum:]]* ([[:alnum:]_]+);)`)
+
 func Program(name, vs, fs string) (uint32, error) {
+	var samplers [][]string
+	if core33 {
+		vs = strings.Replace(vs, "#version 450 core", "#version 330 core", 1)
+		fs = strings.Replace(fs, "#version 450 core", "#version 330 core", 1)
+		vs = strings.ReplaceAll(vs, "std140, binding=0", "std140")
+		samplers = samplerBinding.FindAllStringSubmatch(fs, -1)
+		fs = samplerBinding.ReplaceAllString(fs, "$2")
+		depth := ""
+		switch name {
+		case "3D scene", "skinned meshes", "skinned instancing", "personal terrain light", "packed map", "character shadow":
+			header, body, _ := strings.Cut(vs, "\n")
+			vs = header + "\nout vec2 gxNativeDepth;\n" + body
+			header, body, _ = strings.Cut(fs, "\n")
+			fs = header + "\nin vec2 gxNativeDepth;\n#define main gxFragmentMain\n" + body + `
+#undef main
+void main() {
+	gxFragmentMain();
+	float depth = gxNativeDepth.x / gxNativeDepth.y;
+	gl_FragDepth = depth < 0.5 ? depth : gl_FragCoord.z;
+}
+`
+			depth = "gxNativeDepth = gl_Position.zw;"
+		}
+		header, body, _ := strings.Cut(vs, "\n")
+		vs = header + "\n#define main gxVertexMain\n" + body + `
+#undef main
+void main() {
+	gxVertexMain();
+	` + depth + `
+	gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;
+}
+`
+	}
 	v, err := compile(name, "vertex", gl.VERTEX_SHADER, vs)
 	if err != nil {
 		return 0, err
@@ -165,7 +228,18 @@ func Program(name, vs, fs string) (uint32, error) {
 		return 0, err
 	}
 	defer gl.DeleteShader(f)
-	return link(name, v, f)
+	p, err := link(name, v, f)
+	if err == nil && len(samplers) != 0 {
+		var previous int32
+		gl.GetIntegerv(gl.CURRENT_PROGRAM, &previous)
+		gl.UseProgram(p)
+		for _, sampler := range samplers {
+			unit, _ := strconv.Atoi(sampler[1])
+			gl.Uniform1i(gl.GetUniformLocation(p, gl.Str(sampler[3]+"\x00")), int32(unit))
+		}
+		gl.UseProgram(uint32(previous))
+	}
+	return p, err
 }
 
 func computeProgram(name, src string) (uint32, error) {

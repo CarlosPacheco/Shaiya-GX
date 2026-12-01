@@ -1,0 +1,497 @@
+package render
+
+import (
+	"log"
+	"math"
+	"slices"
+	"unsafe"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+)
+
+const packedMapTextureCount = 16
+const packedMapRecordTexels = 13
+
+const packedMapVS = `#version 330 core
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec2 uv;
+layout(location=3) in vec2 uv2;
+layout(location=4) in uint record;
+uniform usamplerBuffer placements;
+uniform uint imageIDs[16];
+uniform int imageCount;
+uniform vec4 clipPlane;
+uniform vec3 lightDir;
+uniform float ambient;
+out vec2 vUV, vUV2;
+out float vDepth, vDiffuse;
+flat out vec3 vMaterial;
+mat4 loadMatrix(int i) {
+	return mat4(uintBitsToFloat(texelFetch(placements,i)),uintBitsToFloat(texelFetch(placements,i+1)),
+	            uintBitsToFloat(texelFetch(placements,i+2)),uintBitsToFloat(texelFetch(placements,i+3)));
+}
+int imageSlot(uint id) {
+	for (int slot=0; slot<imageCount; slot++) {
+		if (imageIDs[slot]==id) return slot;
+	}
+	return 0;
+}
+void main() {
+	int i=int(record)*13;
+	vec4 local=vec4(position,1);
+	mat4 world=loadMatrix(i);
+	gl_Position=loadMatrix(i+8)*local;
+	gl_ClipDistance[0]=dot(world*local,clipPlane);
+	vDepth=(loadMatrix(i+4)*local).z;
+	vec3 n=normalize((world*vec4(normal,0)).xyz);
+	vDiffuse=clamp(ambient+max(0.0,dot(n,-normalize(lightDir))),0.0,1.0);
+	uvec4 material=texelFetch(placements,i+12);
+	float lighting=uintBitsToFloat(material.w);
+	vMaterial=vec3(imageSlot(material.x), lighting, uintBitsToFloat(material.z));
+	if (lighting==0.0) vMaterial.y=float(imageSlot(material.y));
+	vUV=uv; vUV2=uv2;
+}
+`
+
+const packedMapFS = `#version 330 core
+uniform sampler2D images[16];
+uniform vec3 fogColor;
+uniform vec2 fogRange;
+in vec2 vUV, vUV2;
+in float vDepth, vDiffuse;
+flat in vec3 vMaterial;
+out vec4 frag;
+vec4 sampleMaterial(int slot, vec2 uv, vec2 dx, vec2 dy) {
+	switch(slot) {
+	case 0:return textureGrad(images[0],uv,dx,dy);
+	case 1:return textureGrad(images[1],uv,dx,dy);
+	case 2:return textureGrad(images[2],uv,dx,dy);
+	case 3:return textureGrad(images[3],uv,dx,dy);
+	case 4:return textureGrad(images[4],uv,dx,dy);
+	case 5:return textureGrad(images[5],uv,dx,dy);
+	case 6:return textureGrad(images[6],uv,dx,dy);
+	case 7:return textureGrad(images[7],uv,dx,dy);
+	case 8:return textureGrad(images[8],uv,dx,dy);
+	case 9:return textureGrad(images[9],uv,dx,dy);
+	case 10:return textureGrad(images[10],uv,dx,dy);
+	case 11:return textureGrad(images[11],uv,dx,dy);
+	case 12:return textureGrad(images[12],uv,dx,dy);
+	case 13:return textureGrad(images[13],uv,dx,dy);
+	case 14:return textureGrad(images[14],uv,dx,dy);
+	default:return textureGrad(images[15],uv,dx,dy);
+	}
+}
+void main() {
+	vec2 dx=dFdx(vUV), dy=dFdy(vUV), dx2=dFdx(vUV2), dy2=dFdy(vUV2);
+	vec4 color=sampleMaterial(int(vMaterial.x),vUV,dx,dy);
+	if (color.a <= vMaterial.z) discard;
+	if (vMaterial.y >= 0.0)
+		color.rgb *= sampleMaterial(int(vMaterial.y),vUV2,dx2,dy2).rgb;
+	else if (vMaterial.y == -1.0)
+		color.rgb *= vDiffuse;
+	if (fogRange.y > fogRange.x) {
+		float f=clamp((fogRange.y-vDepth)/(fogRange.y-fogRange.x),0.0,1.0);
+		color.rgb=mix(fogColor,color.rgb,f);
+	}
+	frag=color;
+}
+`
+
+type packedMapShader struct {
+	tried                               bool
+	program                             uint32
+	clip, light, ambient, fog, fogRange int32
+	imageIDs, imageCount                int32
+}
+
+func (p *packedMapShader) init(translucent bool) error {
+	name := "packed map"
+	if translucent {
+		name = "packed translucent map"
+	}
+	program, err := Program(name, packedMapVS, packedMapFS)
+	if err != nil {
+		return err
+	}
+	p.program = program
+	location := func(name string) int32 { return gl.GetUniformLocation(program, gl.Str(name+"\x00")) }
+	p.clip, p.light, p.ambient = location("clipPlane"), location("lightDir"), location("ambient")
+	p.fog, p.fogRange = location("fogColor"), location("fogRange")
+	p.imageIDs, p.imageCount = location("imageIDs[0]"), location("imageCount")
+	var old int32
+	gl.GetIntegerv(gl.CURRENT_PROGRAM, &old)
+	gl.UseProgram(program)
+	var units [packedMapTextureCount]int32
+	for i := range units {
+		units[i] = int32(i)
+	}
+	gl.Uniform1iv(location("images[0]"), int32(len(units)), &units[0])
+	gl.Uniform1i(location("placements"), packedMapTextureCount)
+	gl.UseProgram(uint32(old))
+	return nil
+}
+
+type packedMapKey struct {
+	mesh              *Mesh
+	texture, lightmap *Texture
+	placement         uint32
+	unlit             bool
+	alpha             float32
+}
+
+type packedMapLocation struct {
+	vertex int32
+	index  uintptr
+	record uint32
+}
+
+type mapStorage struct {
+	id         uint32
+	size, used int
+}
+
+func (b *mapStorage) reserve(want int) {
+	if want <= b.size {
+		return
+	}
+	size := max(want, max(64<<10, b.size*2))
+	var id uint32
+	gl.GenBuffers(1, &id)
+	gl.NamedBufferData(id, size, nil, gl.STATIC_DRAW)
+	if b.id != 0 {
+		copyMapBuffer(b.id, id, 0, 0, b.used)
+		gl.DeleteBuffers(1, &b.id)
+	}
+	removeGPUBytes(uint64(b.size))
+	addGPUBytes(uint64(size))
+	b.id, b.size = id, size
+}
+
+func copyMapBuffer(from, to uint32, fromOffset, toOffset, size int) {
+	gl.BindBuffer(gl.COPY_READ_BUFFER, from)
+	gl.BindBuffer(gl.COPY_WRITE_BUFFER, to)
+	gl.CopyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, fromOffset, toOffset, size)
+	gl.BindBuffer(gl.COPY_READ_BUFFER, 0)
+	gl.BindBuffer(gl.COPY_WRITE_BUFFER, 0)
+}
+
+func (b *mapStorage) close() {
+	if b.id != 0 {
+		gl.DeleteBuffers(1, &b.id)
+		removeGPUBytes(uint64(b.size))
+	}
+}
+
+type packedMapRun struct {
+	start        int
+	kind         uint32
+	cull         bool
+	textures     [packedMapTextureCount]*Texture
+	textureCount int
+}
+
+func (r *packedMapRun) texture(t *Texture) (int, bool) {
+	if t == nil {
+		return -1, true
+	}
+	for i := 0; i < r.textureCount; i++ {
+		if r.textures[i] == t {
+			return i, true
+		}
+	}
+	if r.textureCount == len(r.textures) {
+		return 0, false
+	}
+	i := r.textureCount
+	r.textureCount++
+	r.textures[i] = t
+	return i, true
+}
+
+type packedMap struct {
+	vertices, indices, attributes mapStorage
+	vao                           uint32
+	poses                         [2]packedMapPoses
+	bound                         [3]uint32
+	locations                     map[packedMapKey]packedMapLocation
+	attributeData                 []uint32
+	counts                        []int32
+	offsets                       []uintptr
+	bases                         []int32
+	runs                          []packedMapRun
+}
+
+// The main view and clipped reflection can consume the same resident
+// geometry with different projections. Cache their poses independently.
+type packedMapVisible struct {
+	key      packedMapKey
+	location packedMapLocation
+}
+
+type packedMapPoses struct {
+	buffer, texture  uint32
+	bytes            uint64
+	view, projection M4
+	eye              V3
+	relative         bool
+	records          [][52]float32
+	valid            []bool
+	lo, hi           int
+	visible          []packedMapVisible
+}
+
+func (p *packedMapPoses) begin(s *Scene3D) {
+	relative := s.cameraValid && s.View == s.cameraView
+	if s.View != p.view || s.projection != p.projection || relative != p.relative || s.cameraEye != p.eye {
+		clear(p.valid)
+		p.view, p.projection, p.relative, p.eye = s.View, s.projection, relative, s.cameraEye
+	}
+	p.lo, p.hi = len(p.records), 0
+}
+
+func (p *packedMapPoses) location(batch *packedMap, index int, key packedMapKey, maxRecords int) (packedMapLocation, bool) {
+	if index < len(p.visible) && p.visible[index].key == key {
+		return p.visible[index].location, true
+	}
+	location, ok := batch.location(key, maxRecords)
+	if ok {
+		entry := packedMapVisible{key, location}
+		if index == len(p.visible) {
+			p.visible = append(p.visible, entry)
+		} else {
+			p.visible[index] = entry
+		}
+	}
+	return location, ok
+}
+
+func (p *packedMapPoses) set(s *Scene3D, record int, world M4, texture, lightmap *Texture, unlit bool, alpha float32) {
+	if n := record + 1 - len(p.records); n > 0 {
+		p.records = slices.Grow(p.records, n)[:record+1]
+		p.valid = slices.Grow(p.valid, n)[:record+1]
+		clear(p.valid[record+1-n:])
+	}
+	data := &p.records[record]
+	if p.valid[record] && M4(data[:16]) == world {
+		return
+	}
+	p.valid[record] = true
+	p.lo, p.hi = min(p.lo, record), max(p.hi, record+1)
+	mv := s.modelView(world)
+	mvp := mv.Mul(s.projection)
+	copy(data[:16], world[:])
+	copy(data[16:32], mv[:])
+	copy(data[32:48], mvp[:])
+	data[48], data[49] = math.Float32frombits(texture.ID), 0
+	data[50], data[51] = alpha, -1
+	if lightmap != nil {
+		data[49], data[51] = math.Float32frombits(lightmap.ID), 0
+	} else if unlit {
+		data[51] = -2
+	}
+}
+
+func (p *packedMapPoses) bind() {
+	if p.buffer == 0 {
+		gl.CreateBuffers(1, &p.buffer)
+	}
+	recordBytes := int(unsafe.Sizeof(p.records[0]))
+	bytes := uint64(len(p.records) * recordBytes)
+	if bytes != p.bytes || (p.lo == 0 && p.hi == len(p.records)) {
+		gl.NamedBufferData(p.buffer, int(bytes), unsafe.Pointer(&p.records[0]), gl.STREAM_DRAW)
+		removeGPUBytes(p.bytes)
+		addGPUBytes(bytes)
+		p.bytes = bytes
+	} else if p.lo < p.hi {
+		gl.NamedBufferSubData(p.buffer, p.lo*recordBytes, (p.hi-p.lo)*recordBytes, unsafe.Pointer(&p.records[p.lo]))
+	}
+	bindBufferTexture(packedMapTextureCount, gl.RGBA32UI, p.buffer, &p.texture)
+}
+
+func (p *packedMapPoses) close() {
+	if p.texture != 0 {
+		gl.DeleteTextures(1, &p.texture)
+	}
+	if p.buffer != 0 {
+		gl.DeleteBuffers(1, &p.buffer)
+		removeGPUBytes(p.bytes)
+	}
+}
+
+func (p *packedMap) location(key packedMapKey, maxRecords int) (packedMapLocation, bool) {
+	if loc, ok := p.locations[key]; ok {
+		return loc, true
+	}
+	m := key.mesh
+	indexBytes := int(m.Count) * int(m.indexBytes)
+	vertexBytes := int(m.bytes) - indexBytes
+	indexOffset := (p.indices.used + 3) &^ 3
+	if !m.immutable || vertexBytes <= 0 || vertexBytes%vertexSize != 0 || indexBytes <= 0 || len(p.locations) >= maxRecords ||
+		p.vertices.used+vertexBytes > defaultMapMaxVertices || indexOffset+indexBytes > defaultMapMaxIndices {
+		return packedMapLocation{}, false
+	}
+	loc := packedMapLocation{int32(p.vertices.used / vertexSize), uintptr(indexOffset), uint32(len(p.locations))}
+	vertexCount := vertexBytes / vertexSize
+	attrBytes := vertexCount * 4
+	p.vertices.reserve(p.vertices.used + vertexBytes)
+	p.attributes.reserve(p.attributes.used + attrBytes)
+	p.indices.reserve(indexOffset + indexBytes)
+	copyMapBuffer(m.vbo, p.vertices.id, 0, p.vertices.used, vertexBytes)
+	copyMapBuffer(m.ebo, p.indices.id, 0, indexOffset, indexBytes)
+	if cap(p.attributeData) < vertexCount {
+		p.attributeData = make([]uint32, vertexCount)
+	}
+	data := p.attributeData[:vertexCount]
+	for i := range data {
+		data[i] = loc.record
+	}
+	gl.NamedBufferSubData(p.attributes.id, p.attributes.used, attrBytes, unsafe.Pointer(&data[0]))
+	p.vertices.used += vertexBytes
+	p.attributes.used += attrBytes
+	p.indices.used = indexOffset + indexBytes
+	if p.locations == nil {
+		p.locations = make(map[packedMapKey]packedMapLocation)
+	}
+	p.locations[key] = loc
+	return loc, true
+}
+
+func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
+	if !core33 || s.Shadow || len(b.draws) < 4 || coreTextureBufferTexels < packedMapRecordTexels*len(b.draws) {
+		return false
+	}
+
+	p := &b.packed
+	viewSlot := 0
+	if s.ClipPlane != [4]float32{} {
+		viewSlot = 1
+	}
+	poses := &p.poses[viewSlot]
+	shader := &s.packedMapProgram
+	if translucent {
+		shader = &s.packedTranslucentMapProgram
+	}
+	if !shader.tried {
+		shader.tried = true
+		if err := shader.init(translucent); err != nil {
+			log.Printf("initialize packed map renderer: %v", err)
+		}
+	}
+	if shader.program == 0 {
+		return false
+	}
+	poses.begin(s)
+	p.counts, p.bases, p.offsets, p.runs = p.counts[:0], p.bases[:0], p.offsets[:0], p.runs[:0]
+	for _, draw := range b.draws {
+		for _, id := range b.visible[draw.first : draw.first+draw.count] {
+			kind, cull := draw.mesh.indexType, !translucent && draw.lightmap == nil && draw.mesh.CullBack
+			if len(p.runs) == 0 || p.runs[len(p.runs)-1].kind != kind || p.runs[len(p.runs)-1].cull != cull {
+				p.runs = append(p.runs, packedMapRun{start: len(p.counts), kind: kind, cull: cull})
+			}
+			run := &p.runs[len(p.runs)-1]
+			texture := diffuseTexture(draw.tex)
+			oldCount := run.textureCount
+			_, dOK := run.texture(texture)
+			_, lOK := run.texture(draw.lightmap)
+			if !dOK || !lOK {
+				run.textureCount = oldCount
+				p.runs = append(p.runs, packedMapRun{start: len(p.counts), kind: kind, cull: cull})
+				run = &p.runs[len(p.runs)-1]
+				run.texture(texture)
+				run.texture(draw.lightmap)
+			}
+			key := packedMapKey{draw.mesh, draw.tex, draw.lightmap, id, draw.unlit, draw.alpha}
+			loc, ok := poses.location(p, len(p.counts), key, coreTextureBufferTexels/packedMapRecordTexels)
+			if !ok {
+				clear(poses.valid)
+				return false
+			}
+			world, alpha := b.Transforms[id], draw.alpha
+			if draw.lightmap != nil {
+				world, alpha = Identity(), NativeWorldAlphaRef(true)
+			}
+			poses.set(s, int(loc.record), world, texture, draw.lightmap, draw.unlit, alpha)
+			p.counts = append(p.counts, draw.mesh.Count)
+			p.bases = append(p.bases, loc.vertex)
+			p.offsets = append(p.offsets, loc.index)
+		}
+	}
+	clear(poses.visible[len(p.counts):])
+	poses.visible = poses.visible[:len(p.counts)]
+	if len(p.runs) >= len(p.counts) {
+		clear(poses.valid)
+		return false
+	}
+	if p.vao == 0 {
+		gl.CreateVertexArrays(1, &p.vao)
+	}
+	buffers := [3]uint32{p.vertices.id, p.indices.id, p.attributes.id}
+	if p.bound != buffers {
+		bindMeshLayout(p.vao, p.vertices.id, p.indices.id)
+		gl.VertexArrayVertexBuffer(p.vao, 1, p.attributes.id, 0, 4)
+		gl.VertexArrayAttribIFormat(p.vao, 4, 1, gl.UNSIGNED_INT, 0)
+		gl.VertexArrayAttribBinding(p.vao, 4, 1)
+		gl.EnableVertexArrayAttrib(p.vao, 4)
+		p.bound = buffers
+	}
+
+	if !translucent {
+		s.blend(false)
+	}
+	gl.UseProgram(shader.program)
+	gl.Uniform4fv(shader.clip, 1, &s.ClipPlane[0])
+	gl.Uniform3f(shader.light, s.LightDir[0], s.LightDir[1], s.LightDir[2])
+	gl.Uniform1f(shader.ambient, s.Ambient)
+	gl.Uniform3f(shader.fog, s.FogColor[0], s.FogColor[1], s.FogColor[2])
+	gl.Uniform2f(shader.fogRange, s.FogStart, s.FogEnd)
+	poses.bind()
+	gl.BindVertexArray(p.vao)
+	var bound [packedMapTextureCount]*Texture
+	gl.FrontFace(gl.CCW)
+	gl.Disable(gl.CULL_FACE)
+	var cull bool
+	for i, run := range p.runs {
+		var ids [packedMapTextureCount]uint32
+		for slot, tex := range run.textures[:run.textureCount] {
+			ids[slot] = tex.ID
+			if tex != bound[slot] {
+				gl.BindTextureUnit(uint32(slot), tex.ID)
+				bound[slot] = tex
+			}
+		}
+		gl.Uniform1uiv(shader.imageIDs, int32(run.textureCount), &ids[0])
+		gl.Uniform1i(shader.imageCount, int32(run.textureCount))
+		end := len(p.counts)
+		if i+1 < len(p.runs) {
+			end = p.runs[i+1].start
+		}
+		if cull != run.cull {
+			if run.cull {
+				beginModelFaces(true)
+			} else {
+				endModelFaces(true)
+			}
+			cull = run.cull
+		}
+		gl.MultiDrawElementsBaseVertexWithOffsets(gl.TRIANGLES, &p.counts[run.start], run.kind, &p.offsets[run.start], int32(end-run.start), &p.bases[run.start])
+		drawCalls++
+	}
+	endModelFaces(p.runs[len(p.runs)-1].cull)
+	gl.UseProgram(s.prog)
+	s.worldUniformsValid = false
+	return true
+}
+
+func (p *packedMap) close() {
+	if p.vao != 0 {
+		gl.DeleteVertexArrays(1, &p.vao)
+	}
+	for i := range p.poses {
+		p.poses[i].close()
+	}
+	p.vertices.close()
+	p.indices.close()
+	p.attributes.close()
+	*p = packedMap{}
+}

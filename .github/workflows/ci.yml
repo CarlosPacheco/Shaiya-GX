@@ -1,4 +1,4 @@
-name: GX Windows and Linux
+name: GX Windows, Linux and macOS
 on:
   push:
     branches: [main]
@@ -34,6 +34,25 @@ jobs:
         run: go test ./internal/authwire -run '^$' -fuzz FuzzCredentialDecode -fuzztime 10s
       - name: Frame parser fuzz smoke
         run: go test ./server/internal/netx -run '^$' -fuzz FuzzFrames -fuzztime 10s
+  macos-client:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Build and verify the macOS client bundle
+        run: |
+          ./tools/build-macos.sh
+          codesign --verify 'build/macos-arm64/Shaiya GX.app'
+          ditto -c -k --keepParent 'build/macos-arm64/Shaiya GX.app' build/gx-client-macos-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gx-client-macos-arm64
+          path: build/gx-client-macos-arm64.zip
+          if-no-files-found: error
+      - name: Validate startup on the macOS graphics session
+        run: "'build/macos-arm64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -gl-check"
   native:
     strategy:
       fail-fast: false
@@ -80,6 +99,13 @@ jobs:
           SHAIYA_TEST_RENDER: '1'
         run: |
           xvfb-run -a './build/Shaiya GX' -gl-check -gldebug
+          gx_config="$(mktemp -d)"
+          printf '[GX]\nAPI=3\n' > "$gx_config/CONFIG.INI"
+          GX_CONFIG_DIR="$gx_config" MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
+            xvfb-run -a './build/Shaiya GX' -gl-check
+          GX_TEST_GL33_ONLY=1 MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330 \
+            xvfb-run -a go test -tags integration ./internal/render \
+              -run 'Test(HoverDepth|AntialiasWater|WaterClip|TerrainHalo|BoundMapBatch|MapSurfaceDepth)' -count=1
           xvfb-run -a go test -tags integration ./internal/render -count=1
       - name: Build and unit test (Windows)
         if: runner.os == 'Windows'

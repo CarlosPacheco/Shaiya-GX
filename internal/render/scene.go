@@ -233,6 +233,7 @@ type Scene3D struct {
 	effectPass                                                effectPassState
 	effectQueue                                               effectQueue
 	effectPipeline                                            effectPipeline
+	coreEffects                                               effectBatch
 	mapPipeline                                               mapPipeline
 	prog                                                      uint32
 	uWorld, uViewProj, uView, uLight, uAmb, uLit, uMode, uRef int32
@@ -244,6 +245,9 @@ type Scene3D struct {
 	terrainIndirect                                           uint32
 	terrainIndirectBytes                                      uint64
 	terrainCommands                                           []terrainCommand
+	terrainCounts                                             []int32
+	terrainOffsets                                            []uintptr
+	packedMapProgram, packedTranslucentMapProgram             packedMapShader
 	terrainOverlay                                            terrainOverlay
 	terrainHalo                                               terrainHalo
 	View, Proj, SkyProj                                       M4
@@ -271,8 +275,16 @@ func NewScene3D() (*Scene3D, error) {
 	if err != nil {
 		return nil, err
 	}
+	var coreEffects effectBatch
+	if core33 {
+		coreEffects, err = newEffectBatch()
+		if err != nil {
+			gl.DeleteProgram(p)
+			return nil, err
+		}
+	}
 	u := func(n string) int32 { return gl.GetUniformLocation(p, gl.Str(n+"\x00")) }
-	return &Scene3D{prog: p, uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
+	return &Scene3D{prog: p, coreEffects: coreEffects, uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
 		uAmb: u("ambient"), uLit: u("lit"), uMode: u("mode"), uRef: u("alphaRef"), uFogColor: u("fogColor"), uFogRange: u("fogRange"), uTile: u("tileSize"), uTint: u("tint"), uUVOff: u("uvOffset"), uClipPlane: u("clipPlane"), uWaterReflection: u("hasWaterReflection"), uWaterViewport: u("waterViewport"), uWaterNormals: u("hasWaterNormals"), uWaterTime: u("waterTime"), uWaterBelow: u("waterBelow"),
 		LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}, nil
 }
@@ -281,7 +293,9 @@ func NewScene3D() (*Scene3D, error) {
 // scope back-face culling only for proven coincident front/back surfaces.
 func (s *Scene3D) Begin() {
 	s.worldUniformsValid = false
-	gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
+	if !core33 {
+		gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
+	}
 	gl.Enable(gl.DEPTH_TEST)
 	s.applyDepthMode()
 	gl.DepthMask(true)
@@ -457,7 +471,10 @@ func (s *Scene3D) blend(on bool) {
 
 // SetWrap sets a texture's addressing (terrain tiles repeat).
 func (t *Texture) SetWrap(repeat bool) {
-	t.repeat = repeat
+	if core33 && t.wrapKnown && t.repeat == repeat {
+		return
+	}
+	t.repeat, t.wrapKnown = repeat, true
 	mode := int32(gl.CLAMP_TO_EDGE)
 	if repeat {
 		mode = gl.REPEAT

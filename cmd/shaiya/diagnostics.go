@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"runtime/debug"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/app"
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 )
@@ -22,8 +23,8 @@ type clientDiagnostics struct {
 
 func startDiagnostics() *clientDiagnostics {
 	var directories []string
-	if exe, err := os.Executable(); err == nil {
-		directories = append(directories, filepath.Join(filepath.Dir(exe), "logs"))
+	if dir, err := app.ExecutableClientFolder(); err == nil {
+		directories = append(directories, filepath.Join(dir, "logs"))
 	}
 	if cache, err := os.UserCacheDir(); err == nil {
 		directories = append(directories, filepath.Join(cache, "Shaiya GX", "logs"))

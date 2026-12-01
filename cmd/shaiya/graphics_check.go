@@ -10,8 +10,15 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
+func graphicsAPI(options render.InitOptions) platform.GraphicsAPI {
+	if options.Compatibility {
+		return platform.GL33
+	}
+	return platform.GL45
+}
+
 func checkGraphics(options render.InitOptions) error {
-	win, err := platform.Open(platform.Config{Title: "Shaiya GX graphics check", Width: 128, Height: 128, Debug: options.Debug, Hidden: true})
+	win, err := platform.Open(platform.Config{Title: "Shaiya GX graphics check", Width: 128, Height: 128, Debug: options.Debug, GraphicsAPI: graphicsAPI(options), Hidden: true})
 	if err != nil {
 		return err
 	}

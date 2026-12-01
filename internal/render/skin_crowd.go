@@ -27,6 +27,7 @@ type SkinGroup struct {
 type CrowdPalettes struct {
 	Matrices []M4
 	buffer   uint32
+	texture  uint32
 	capacity int
 	uploaded int
 }
@@ -59,7 +60,11 @@ func (p *CrowdPalettes) bind() int {
 		gl.NamedBufferSubData(p.buffer, p.uploaded, written, unsafe.Pointer(&p.Matrices[p.uploaded/64]))
 		p.uploaded = size
 	}
-	gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 5, p.buffer)
+	if core33 {
+		bindBufferTexture(10, gl.RGBA32F, p.buffer, &p.texture)
+	} else {
+		gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 5, p.buffer)
+	}
 	return written
 }
 
@@ -67,6 +72,9 @@ func (p *CrowdPalettes) Delete() {
 	if p.buffer != 0 {
 		gl.DeleteBuffers(1, &p.buffer)
 		removeGPUBytes(uint64(p.capacity))
+	}
+	if p.texture != 0 {
+		gl.DeleteTextures(1, &p.texture)
 	}
 	*p = CrowdPalettes{}
 }
@@ -84,7 +92,11 @@ func (k *Skinner) uploadCrowdBuffer(i int, size int, data unsafe.Pointer) {
 	removeGPUBytes(k.crowdBytes[i])
 	k.crowdBytes[i] = uint64(size)
 	addGPUBytes(k.crowdBytes[i])
-	gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, [...]uint32{4, 6}[i], k.crowdBuffers[i])
+	if core33 {
+		bindBufferTexture(9, gl.RGBA32I, k.crowdBuffers[i], &k.crowdTexture)
+	} else {
+		gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, [...]uint32{4, 6}[i], k.crowdBuffers[i])
+	}
 }
 
 func (k *Skinner) uploadCrowdInstances(instances []SkinInstance) {

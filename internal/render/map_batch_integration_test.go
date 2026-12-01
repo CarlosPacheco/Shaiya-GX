@@ -17,21 +17,24 @@ func TestBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires GL")
 	}
-	t.Run("automatic", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, false) })
-	t.Run("core", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, true) })
+	if runtime.GOOS != "darwin" && os.Getenv("GX_TEST_GL33_ONLY") != "1" {
+		t.Run("automatic", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, false) })
+		t.Run("core attributes", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, true) })
+	}
+	t.Run("OpenGL 3.3", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false) })
 }
 
-func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, core bool) {
+func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.GraphicsAPI, core bool) {
 	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const width, height = 128, 32
-	win, err := platform.Open(platform.Config{Width: width, Height: height, Hidden: true, Debug: true})
+	win, err := platform.Open(platform.Config{GraphicsAPI: api, Width: width, Height: height, Hidden: true, Debug: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err := InitWithOptions(InitOptions{DisableBindless: true, DisableDrawParameters: core, Debug: true}); err != nil {
+	if err := InitWithOptions(InitOptions{Compatibility: api == platform.GL33, DisableBindless: true, DisableDrawParameters: core, Debug: true}); err != nil {
 		t.Fatal(err)
 	}
 	s, err := NewScene3D()
@@ -39,10 +42,10 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, core bool) {
 		t.Fatal(err)
 	}
 	defer s.Delete()
-	if !mapIndirectSupported {
+	if api == platform.GL45 && !mapIndirectSupported {
 		t.Skip("requires shader storage blocks")
 	}
-	if s.mapPrograms().bound == 0 {
+	if api == platform.GL45 && s.mapPrograms().bound == 0 {
 		t.Fatal("bound map program failed to link")
 	}
 	if core && !s.mapPrograms().materialAttribute {

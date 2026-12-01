@@ -20,6 +20,7 @@ type Sprites struct {
 	uGrayscale             int32
 	nameDepth              float32
 	depth                  *Texture
+	depthFBO               uint32
 	depthValid             bool
 	depthReversed          bool
 	depthReadValid         bool
@@ -140,7 +141,7 @@ func (s *Sprites) Delete() {
 		return
 	}
 	s.ResetHoverDepth()
-	s.depth.Delete()
+	s.deleteNameDepth()
 	gl.DeleteVertexArrays(1, &s.vao)
 	gl.DeleteBuffers(1, &s.vbo)
 	gl.DeleteProgram(s.prog)

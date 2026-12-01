@@ -86,13 +86,24 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	frames := clientMeasureInt(t, "GX_MEASURE_FRAMES", 900, 30, 30000)
 	width := clientMeasureInt(t, "GX_MEASURE_WIDTH", 1280, 320, 3840)
 	height := clientMeasureInt(t, "GX_MEASURE_HEIGHT", 720, 200, 2160)
+	api := platform.DefaultGraphicsAPI()
+	if value := os.Getenv("GX_MEASURE_API"); value != "" {
+		var err error
+		api, err = parseGraphicsAPI(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	debugGL := os.Getenv("GX_MEASURE_GL_DEBUG") == "1"
 	startSetup := time.Now()
-	win, err := platform.Open(platform.Config{Title: "GX client baseline", Width: width, Height: height, Hidden: true, VSync: false})
+	win, err := platform.Open(platform.Config{GraphicsAPI: api, Debug: debugGL, Title: "GX client baseline", Width: width, Height: height, Hidden: true, VSync: false})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer win.Close()
 	if err = render.InitWithOptions(render.InitOptions{
+		Compatibility:         api == platform.GL33,
+		Debug:                 debugGL,
 		DisableBindless:       os.Getenv("GX_MEASURE_NO_BINDLESS") == "1",
 		DisableDrawParameters: os.Getenv("GX_MEASURE_NO_DRAW_PARAMETERS") == "1",
 	}); err != nil {

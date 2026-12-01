@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -32,6 +33,16 @@ func configINIPath() (string, error) {
 	if clientFolder != "" {
 		return filepath.Join(clientFolder, configININame), nil
 	}
+	dir, err := ExecutableClientFolder()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, configININame), nil
+}
+
+// ExecutableClientFolder locates the portable data and configuration directory.
+// A macOS bundle keeps mutable data beside the app, outside the signed bundle.
+func ExecutableClientFolder() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", err
@@ -39,7 +50,54 @@ func configINIPath() (string, error) {
 	if resolved, e := filepath.EvalSymlinks(exe); e == nil {
 		exe = resolved
 	}
-	return filepath.Join(filepath.Dir(exe), configININame), nil
+	dir := filepath.Dir(exe)
+	if runtime.GOOS == "darwin" && filepath.Base(dir) == "MacOS" {
+		contents := filepath.Dir(dir)
+		bundle := filepath.Dir(contents)
+		if filepath.Base(contents) == "Contents" && filepath.Ext(bundle) == ".app" {
+			dir = filepath.Dir(bundle)
+		}
+	}
+	return dir, nil
+}
+
+// ReadGraphicsAPI reads the startup setting independently of in-game options.
+func ReadGraphicsAPI() (platform.GraphicsAPI, error) {
+	selection := platform.DefaultGraphicsAPI()
+	path, err := configINIPath()
+	if err != nil {
+		return selection, err
+	}
+	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return selection, nil
+	}
+	if err != nil {
+		return selection, err
+	}
+	for _, section := range ini.Parse(raw) {
+		if strings.EqualFold(section.Name, "GX") {
+			if value, ok := section.Get("API"); ok {
+				selected, err := parseGraphicsAPI(value)
+				if err != nil {
+					return selection, fmt.Errorf("%s: %w", path, err)
+				}
+				return selected, nil
+			}
+		}
+	}
+	return selection, nil
+}
+
+func parseGraphicsAPI(value string) (platform.GraphicsAPI, error) {
+	switch value {
+	case "3":
+		return platform.GL33, nil
+	case "4":
+		return platform.GL45, nil
+	default:
+		return 0, fmt.Errorf("[GX] API=%q must be 3 (OpenGL 3.3) or 4 (OpenGL 4.5)", value)
+	}
 }
 
 var levelNames = [3]string{"LOW", "MIDDLE", "HIGH"}
@@ -167,6 +225,21 @@ var configFields = func() []iniField {
 		boolField("GX", "ANTI_ALIASING", func(s *ui.ClientSettings) *bool { return &s.AntiAliasing }, false),
 		boolField("GX", "OTHER_SHADOWS", func(s *ui.ClientSettings) *bool { return &s.OtherShadows }, false),
 		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),
+		{"GX", "API",
+			func(s *ui.ClientSettings) string {
+				api := s.GraphicsAPI
+				if api == 0 {
+					api = platform.DefaultGraphicsAPI()
+				}
+				return strconv.Itoa(int(api))
+			},
+			func(s *ui.ClientSettings, value string) error {
+				api, err := parseGraphicsAPI(value)
+				if err == nil {
+					s.GraphicsAPI = api
+				}
+				return err
+			}},
 		boolField("GX", "VSYNC", func(s *ui.ClientSettings) *bool { return &s.VSync }, false),
 		boolField("GX", "ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.EnchantEffects }, false),
 		boolField("GX", "MAP_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MapEffects }, false),

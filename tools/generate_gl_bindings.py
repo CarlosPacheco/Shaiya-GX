@@ -17,6 +17,12 @@ GLOW = 'github.com/go-gl/glow@v0.0.0-20260331232744-394d535962b3'
 HELPERS = {'GoStr', 'Init', 'InitWithProcAddrFunc', 'Ptr', 'Str', 'Strs'}
 
 
+# These commands have GX compatibility implementations in compatibility.go.
+COMPAT_COMMANDS = set("""
+BindTextureUnit BindTextures BlitNamedFramebuffer CheckNamedFramebufferStatus CompressedTextureSubImage2D CopyTextureSubImage2D CreateBuffers CreateFramebuffers CreateQueries CreateRenderbuffers CreateTextures CreateVertexArrays DeleteVertexArrays EnableVertexArrayAttrib GenerateTextureMipmap GetNamedBufferParameteri64v GetNamedBufferSubData GetNamedFramebufferParameteriv GetTextureSubImage NamedBufferData NamedBufferStorage NamedBufferSubData NamedFramebufferRenderbuffer NamedFramebufferTexture NamedRenderbufferStorage NamedRenderbufferStorageMultisample ProgramUniform1i TextureParameteri TextureStorage2D TextureSubImage2D VertexArrayAttribBinding VertexArrayAttribFormat VertexArrayAttribIFormat VertexArrayBindingDivisor VertexArrayElementBuffer VertexArrayVertexBuffer
+""".split())
+
+
 def used_symbols():
     symbols = set()
     binding_import = re.compile(r'^[ \t]*(?:import[ \t]+)?(?:(\w+)[ \t]+)?"' + re.escape(IMPORT) + r'"', re.M)
@@ -29,7 +35,10 @@ def used_symbols():
             if match:
                 alias = match[1] or 'gl'
                 symbols.update(re.findall(r'\b' + alias + r'\.([A-Z][a-zA-Z0-9_]*)', text))
-    return symbols - HELPERS
+    compat = (PACKAGE / 'compatibility.go').read_text()
+    symbols.update(re.findall(r'\b(?:native)?([A-Z][A-Za-z0-9_]*)\(', compat))
+    symbols.update(re.findall(r'\b[A-Z][A-Z0-9_]+\b', compat))
+    return (symbols - HELPERS) | COMPAT_COMMANDS
 
 
 def main():
@@ -40,6 +49,8 @@ def main():
     if 'MultiDrawElementsIndirectWithOffset' in symbols:
         symbols.remove('MultiDrawElementsIndirectWithOffset')
         symbols.add('MultiDrawElementsIndirect')
+    symbols = {symbol.removesuffix('WithOffsets') for symbol in symbols}
+    symbols = {symbol.removesuffix('WithOffset') for symbol in symbols}
     restriction = {
         'Enums': sorted('GL_' + symbol for symbol in symbols if symbol.isupper()),
         'Functions': sorted('gl' + symbol for symbol in symbols if not symbol.isupper()),
@@ -58,6 +69,14 @@ def main():
         params = ElementTree.SubElement(overload, 'parameterChanges')
         offset = ElementTree.SubElement(params, 'change', {'index': '2'})
         ElementTree.SubElement(offset, 'type', {'signature': 'uintptr_t'})
+        for name in ('MultiDrawElements', 'MultiDrawElementsBaseVertex'):
+            overload = ElementTree.SubElement(tree.getroot(), 'overload', {
+                'name': f'gl{name}',
+                'overloadName': f'{name}WithOffsets',
+            })
+            params = ElementTree.SubElement(overload, 'parameterChanges')
+            offsets = ElementTree.SubElement(params, 'change', {'index': '3'})
+            ElementTree.SubElement(offsets, 'type', {'signature': 'const uintptr_t *'})
         tree.write(overloads)
         subset = tmp / 'symbols.json'
         subset.write_text(json.dumps(restriction))
@@ -81,7 +100,32 @@ def main():
         # glow already installs its C trampoline. Passing the Go function's
         # address adds a Go pointer to the C call without serving a purpose.
         package = generated / 'package.go'
-        package.write_text(package.read_text().replace('(C.GLDEBUGPROC)(unsafe.Pointer(&callback))', 'nil'))
+        content = package.read_text().replace('(C.GLDEBUGPROC)(unsafe.Pointer(&callback))', 'nil')
+        for name in sorted(COMPAT_COMMANDS):
+            content = content.replace(f'func {name}(', f'func native{name}(')
+        marker = 'func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {'
+        content = content.replace(marker, marker + '\n\tcompatibility = false\n\treturn initCommands(getProcAddr, nil)\n}\n\n'
+                                  'func initCommands(getProcAddr func(string) unsafe.Pointer, optional map[string]bool) error {')
+        content = re.sub(r'if (gp\w+) == nil {\n(\s*)return errors.New\("(gl\w+)"\)',
+                         r'if \1 == nil && !optional["\3"] {\n\2return errors.New("\3")', content)
+        native = set()
+        for feature in ElementTree.parse(xml / 'spec/gl.xml').getroot().findall('feature'):
+            if feature.get('api') != 'gl' or tuple(map(int, feature.get('number').split('.'))) > (3, 3):
+                continue
+            for group in feature:
+                if group.get('profile') not in (None, 'core'):
+                    continue
+                names = {command.get('name') for command in group.findall('command')}
+                if group.tag == 'require':
+                    native.update(names)
+                elif group.tag == 'remove':
+                    native.difference_update(names)
+        loaded = set(re.findall(r'getProcAddr\("(gl\w+)"\)', content))
+        content += '\nfunc DebugAvailable() bool { return gpDebugMessageCallback != nil }\n'
+        content += '\nvar post33 = map[string]bool{\n'
+        content += ''.join(f'\t"{name}": true,\n' for name in sorted(loaded - native))
+        content += '}\n'
+        package.write_text(content)
         shutil.copytree(generated, PACKAGE, dirs_exist_ok=True)
         shutil.copyfile(glow / 'LICENSE', PACKAGE / 'LICENSE')
 

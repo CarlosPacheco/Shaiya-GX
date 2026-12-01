@@ -8,7 +8,10 @@ game data and maps.
 GX runs natively on **Linux and Windows**, with Linux as the primary
 development platform. The client and server are written in **Go**, chosen for
 its performance and straightforward code that contributors can learn,
-modify, and maintain. The client renders with **OpenGL 4.5**.
+modify, and maintain. The client defaults to **OpenGL 4.5** on Linux and
+Windows. The **OpenGL 3.3 Core** compatibility renderer is selectable in
+`CONFIG.INI` and is the default for the macOS client bundle.
+See [client builds and graphics settings](docs/building.md#graphics-api).
 
 [![A player exploring a village in Shaiya GX](gallery/2026-11-29-in-game.png)](gallery/2026-11-29-in-game.png)
 

@@ -60,18 +60,9 @@ func clientMain() (code int) {
 	flag.Parse()
 	clientlog.SetVerbose(*verbose || *glCheck)
 	graphics := render.InitOptions{Debug: *debug, DisableBindless: *noBindless, DisableDrawParameters: *noDrawParameters}
-	if *glCheck {
-		interactive = false
-		if err := checkGraphics(graphics); err != nil {
-			diagnostics.fail(err, false, nil)
-			return 1
-		}
-		return 0
-	}
 	interactive = *shot == "" && *autoplay == ""
 	if *dataDir == "" {
-		if exe, err := os.Executable(); err == nil {
-			dir := filepath.Dir(exe)
+		if dir, err := app.ExecutableClientFolder(); err == nil {
 			if info, err := os.Stat(filepath.Join(dir, "data")); err == nil && info.IsDir() {
 				*dataDir = filepath.Join(dir, "data")
 			}
@@ -81,13 +72,29 @@ func clientMain() (code int) {
 		diagnostics.fail(fmt.Errorf("-autoplay-cast-slot must be 0..10"), interactive, nil)
 		return 1
 	}
+	if *dataDir != "" {
+		diagnostics.data(*dataDir)
+		if abs, err := filepath.Abs(*dataDir); err == nil {
+			app.SetClientFolder(filepath.Dir(abs))
+		}
+	}
+	api, err := app.ReadGraphicsAPI()
+	if err != nil {
+		diagnostics.fail(err, interactive && !*glCheck, nil)
+		return 1
+	}
+	graphics.Compatibility = api == platform.GL33
+	if *glCheck {
+		interactive = false
+		if err := checkGraphics(graphics); err != nil {
+			diagnostics.fail(err, false, nil)
+			return 1
+		}
+		return 0
+	}
 	if *dataDir == "" {
 		diagnostics.fail(fmt.Errorf("place the data folder beside Shaiya GX, or set -data / SHAIYA_DATA"), interactive, nil)
 		return 1
-	}
-	diagnostics.data(*dataDir)
-	if abs, err := filepath.Abs(*dataDir); err == nil {
-		app.SetClientFolder(filepath.Dir(abs))
 	}
 	if *mapPreview != "" {
 		interactive = false
@@ -123,7 +130,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			restoreSize = false
 		}
 	})
-	win, err := platform.Open(platform.Config{Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h, Debug: graphics.Debug, VSync: true,
+	win, err := platform.Open(platform.Config{Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h, Debug: graphics.Debug, GraphicsAPI: graphicsAPI(graphics), VSync: true,
 		Hidden: shot != "" || autoUser != "", RememberSize: true, RestoreSize: restoreSize})
 	if err != nil {
 		return err

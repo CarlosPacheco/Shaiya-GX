@@ -11,6 +11,7 @@ import (
 )
 
 type Texture struct {
+	wrapKnown     bool
 	Opaque        bool // proven full alpha coverage at every authored mip
 	EmptyMask     bool // all terrain alpha samples are below the overlay threshold
 	bytes         uint64
@@ -57,6 +58,10 @@ func configureTextureFormats(s3tc, dxt1 bool) {
 	for _, format := range [...]img.Format{img.FormatDXT1, img.FormatDXT3, img.FormatDXT5} {
 		var supported int32
 		if s3tc || (format == img.FormatDXT1 && dxt1) {
+			if core33 {
+				compressedDDS[format] = true
+				continue
+			}
 			gl.GetInternalformativ(gl.TEXTURE_2D, dxtFormat(format), gl.INTERNALFORMAT_SUPPORTED, 1, &supported)
 		}
 		compressedDDS[format] = supported != 0
@@ -82,6 +87,9 @@ func diffuseTexture(t *Texture) *Texture {
 // Views share the original texel storage and give each wrap mode its own
 // texture state. Ordinary draws can still change wrapping on the original.
 func (t *Texture) samplingView(repeat bool) *textureSamplingView {
+	if core33 {
+		return nil
+	}
 	index := 0
 	mode := int32(gl.CLAMP_TO_EDGE)
 	if repeat {
@@ -159,7 +167,7 @@ func fullMipCount(w, h int) int32 {
 func uploadTexture(t img.Texture, world bool) *Texture {
 	var id uint32
 	gl.CreateTextures(gl.TEXTURE_2D, 1, &id)
-	tex := &Texture{ID: id}
+	tex := &Texture{ID: id, wrapKnown: true}
 	if world {
 		tex.Opaque = img.Opaque(t)
 		tex.EmptyMask = !tex.Opaque && img.TerrainMaskEmpty(t)
@@ -182,13 +190,17 @@ func uploadTexture(t img.Texture, world bool) *Texture {
 		}
 		tex.bytes = textureStorageBytes(d.W, d.H, int(levels), block)
 		if compressed {
-			gl.TextureStorage2D(id, levels, dxtFormat(d.Format), int32(d.W), int32(d.H))
+			if !core33 {
+				gl.TextureStorage2D(id, levels, dxtFormat(d.Format), int32(d.W), int32(d.H))
+			}
 		} else {
 			gl.TextureStorage2D(id, levels, gl.RGBA8, int32(d.W), int32(d.H))
 		}
 		w, h := d.W, d.H
 		for i, l := range d.Levels {
-			if compressed {
+			if compressed && core33 {
+				gl.DefineCompressedTextureLevel(id, int32(i), int32(w), int32(h), dxtFormat(d.Format), int32(len(l)), unsafe.Pointer(&l[0]))
+			} else if compressed {
 				gl.CompressedTextureSubImage2D(id, int32(i), 0, 0, int32(w), int32(h), dxtFormat(d.Format), int32(len(l)), unsafe.Pointer(&l[0]))
 			} else {
 				pixels, err := d.LevelRGBA(i)

@@ -2,7 +2,7 @@
 
 Use the explicit integration measurement to establish a baseline before changing
 rendering or animation. It runs the real application with locally owned loose
-assets in a hidden OpenGL 4.5 window. It does not connect to a game server, change
+assets in a hidden OpenGL window. It does not connect to a game server, change
 production code paths, edit a database, or replace personal client settings.
 
 ## Run on Linux
@@ -30,6 +30,9 @@ and advancing 1/60-second simulation steps. Warmup is complete scene readiness a
 zero animation step followed by 120 advancing frames. Missing stress actors,
 missing idle animations, failed glow or an unverified visible-water reflection
 fail the fixture rather than silently producing an easier scene.
+
+Set `GX_MEASURE_API=3` or `GX_MEASURE_API=4` before running the integration
+measurement to compare the two renderers at the same settings.
 
 ## Cases
 

@@ -13,17 +13,18 @@ import (
 )
 
 func TestWaterClipStaticAndSkinnedGL(t *testing.T) {
-	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
-		t.Skip("requires local GL context")
-	}
+	testOpenGLProfiles(t, testWaterClipStaticAndSkinnedGL)
+}
+
+func testWaterClipStaticAndSkinnedGL(t *testing.T, api platform.GraphicsAPI) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	win, err := platform.Open(platform.Config{Title: "water clip", Width: 64, Height: 64, Hidden: true, Debug: true})
+	win, err := platform.Open(platform.Config{GraphicsAPI: api, Title: "water clip", Width: 64, Height: 64, Hidden: true, Debug: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err = Init(true); err != nil {
+	if err = InitWithOptions(InitOptions{Compatibility: api == platform.GL33, Debug: true}); err != nil {
 		t.Fatal(err)
 	}
 	s, err := NewScene3D()

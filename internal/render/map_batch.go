@@ -18,6 +18,7 @@ const (
 // uploads only its ordered draw commands, materials and placement IDs.
 type MapBatch struct {
 	Transforms []M4
+	packed     packedMap
 
 	vao                                     uint32
 	boundVertexCapacity, boundIndexCapacity int
@@ -281,6 +282,11 @@ func (b *MapBatch) Draw(s *Scene3D) {
 		b.visible = b.visible[:0]
 		return
 	}
+	if b.drawPacked(s, false) {
+		clear(b.draws)
+		b.draws, b.visible = b.draws[:0], b.visible[:0]
+		return
+	}
 	p := s.mapPrograms()
 	if s.Shadow || (p.draw == 0 && p.bound == 0) || len(b.draws) < 4 || !b.prepare(p.draw != 0, p.materialAttribute) {
 		b.drawSerial(s, b.draws)
@@ -303,6 +309,12 @@ func (b *MapBatch) DrawTranslucent(s *Scene3D) {
 		return
 	}
 	s.BeginTranslucentWorldModels()
+	if b.drawPacked(s, true) {
+		s.EndTranslucentWorldModels()
+		clear(b.draws)
+		b.draws, b.visible = b.draws[:0], b.visible[:0]
+		return
+	}
 	p := s.mapPrograms()
 	if (p.draw == 0 && p.bound == 0) || len(b.draws) < 2 || !b.prepareMode(p.draw != 0, p.materialAttribute, true) {
 		for _, d := range b.draws {
@@ -453,6 +465,14 @@ func (b *MapBatch) drawIndirect(s *Scene3D, p *mapPipeline, translucent bool) {
 // Reclaim dead meshes on residency changes. Retain packed copies of surviving
 // resources until the discarded space is worth rebuilding.
 func (b *MapBatch) Trim() {
+	if core33 {
+		for key := range b.packed.locations {
+			if key.mesh.vbo == 0 {
+				b.packed.close()
+				break
+			}
+		}
+	}
 	dead := 0
 	for m := range b.meshes {
 		if m.vbo == 0 {
@@ -475,6 +495,7 @@ func (b *MapBatch) releaseGeometry() {
 }
 
 func (b *MapBatch) Delete() {
+	b.packed.close()
 	b.releaseGeometry()
 	for _, buf := range []*effectUpload{&b.placements, &b.references, &b.matrices, &b.commands, &b.materials} {
 		buf.delete()

@@ -41,7 +41,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	}
 	window, err := platform.Open(platform.Config{
 		Title: "GX Studio — " + stem + " · WASD / Q E · Right-drag · Home to reset",
-		Width: width, Height: height, VSync: true, Debug: options.Debug, Hidden: parent != 0,
+		Width: width, Height: height, VSync: true, Debug: options.Debug, GraphicsAPI: graphicsAPI(options), Hidden: parent != 0,
 	})
 	if err != nil {
 		return err

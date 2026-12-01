@@ -3,7 +3,6 @@
 package render
 
 import (
-	"os"
 	"runtime"
 	"testing"
 
@@ -13,18 +12,19 @@ import (
 )
 
 func TestTerrainHaloMovesWithFeetGL(t *testing.T) {
-	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
-		t.Skip("requires a local OpenGL context")
-	}
+	testOpenGLProfiles(t, testTerrainHaloMovesWithFeetGL)
+}
+
+func testTerrainHaloMovesWithFeetGL(t *testing.T, api platform.GraphicsAPI) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const size = 128
-	window, err := platform.Open(platform.Config{Width: size, Height: size, Hidden: true})
+	window, err := platform.Open(platform.Config{GraphicsAPI: api, Width: size, Height: size, Hidden: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer window.Close()
-	if err := Init(true); err != nil {
+	if err := InitWithOptions(InitOptions{Compatibility: api == platform.GL33, Debug: true}); err != nil {
 		t.Fatal(err)
 	}
 	scene, err := NewScene3D()

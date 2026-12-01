@@ -20,7 +20,8 @@ func (s *Scene3D) Delete() {
 		s.effectStream.Delete()
 	}
 	s.effectPipeline.delete()
-	for _, program := range [...]uint32{s.mapPipeline.draw, s.mapPipeline.bound, s.mapPipeline.compute, s.terrainOverlay.prog, s.terrainHalo.program} {
+	s.coreEffects.delete()
+	for _, program := range [...]uint32{s.mapPipeline.draw, s.mapPipeline.bound, s.mapPipeline.compute, s.terrainOverlay.prog, s.terrainHalo.program, s.packedMapProgram.program, s.packedTranslucentMapProgram.program} {
 		if program != 0 {
 			gl.DeleteProgram(program)
 		}

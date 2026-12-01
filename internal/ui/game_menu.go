@@ -55,6 +55,7 @@ type GameMenu struct {
 // Only settings with a runtime consumer are editable. Other original controls
 // remain visible in their original art until their subsystems are implemented.
 type ClientSettings struct {
+	GraphicsAPI                               platform.GraphicsAPI
 	DisplayMode                               platform.DisplayMode
 	ChatRows                                  [2]int
 	ChatFilters                               uint8 `json:",omitempty"`
@@ -87,7 +88,7 @@ type ClientSettings struct {
 }
 
 func DefaultClientSettings() ClientSettings {
-	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
+	return ClientSettings{GraphicsAPI: platform.DefaultGraphicsAPI(), AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
 		EnchantEffects: true, MapEffects: true, MobEffects: true, OtherShadows: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}

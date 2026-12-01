@@ -17,9 +17,10 @@ type EffectKeyVertex struct {
 type EffectPose [4]float32
 
 type EffectGeometry struct {
-	mesh  *Mesh
-	keys  uint32
-	bytes uint64
+	mesh        *Mesh
+	keys        uint32
+	coreTexture uint32
+	bytes       uint64
 }
 
 // EffectGeometryCache owns GPU topology and key vertices for one asset owner.
@@ -32,7 +33,7 @@ type EffectGeometryCache struct {
 func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []uint32, keyVertices int, sample func() []EffectKeyVertex) *EffectGeometry {
 	const byteLimit = 32 << 20
 	const maxGeometries = 256
-	if c == nil || len(vertices) == 0 || len(indices) == 0 || keyVertices != 0 && !sceneStorageSupported {
+	if c == nil || len(vertices) == 0 || len(indices) == 0 || keyVertices != 0 && !sceneStorageSupported && (!core33 || keyVertices > coreTextureBufferTexels/2) {
 		return nil
 	}
 	if g, ok := c.entries[id]; ok {
@@ -67,6 +68,9 @@ func (c *EffectGeometryCache) Delete() {
 	for _, g := range c.entries {
 		g.mesh.Delete()
 		if g.keys != 0 {
+			if g.coreTexture != 0 {
+				gl.DeleteTextures(1, &g.coreTexture)
+			}
 			gl.DeleteBuffers(1, &g.keys)
 			removeGPUBytes(g.bytes)
 		}
@@ -88,6 +92,15 @@ func (s *Scene3D) DrawEffectGeometry(g *EffectGeometry, t *Texture, worlds []M4,
 		return
 	}
 	if s.queueEffect(g.mesh, t, worlds, colors, poses, g, src, dst, true) {
+		return
+	}
+	if core33 {
+		s.effectMaterial(t, src, dst, true)
+		previous := s.effectPass
+		s.effectPass = effectPassState{src: src, dst: dst}
+		s.queueCoreEffect(g.mesh, t, worlds, colors, poses, g, src, dst, true)
+		s.flushCoreEffects()
+		s.effectPass = previous
 		return
 	}
 	s.flushEffectQueue()

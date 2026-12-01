@@ -44,8 +44,26 @@ layout(std140, binding=0) uniform BonePalette { mat4 bones[256]; };
 uniform int boneCount;
 #ifdef SKIN_CROWD
 struct CrowdInstance { mat4 model; mat4 modelView; mat4 modelViewProj; ivec4 palette; };
+#ifdef CORE_SKIN_CROWD
+uniform isamplerBuffer skinInstances;
+uniform samplerBuffer skinPalettes;
+CrowdInstance loadInstance(int id) {
+ int i = id*13;
+ mat4 model = mat4(intBitsToFloat(texelFetch(skinInstances,i)),intBitsToFloat(texelFetch(skinInstances,i+1)),intBitsToFloat(texelFetch(skinInstances,i+2)),intBitsToFloat(texelFetch(skinInstances,i+3)));
+ mat4 view = mat4(intBitsToFloat(texelFetch(skinInstances,i+4)),intBitsToFloat(texelFetch(skinInstances,i+5)),intBitsToFloat(texelFetch(skinInstances,i+6)),intBitsToFloat(texelFetch(skinInstances,i+7)));
+ mat4 proj = mat4(intBitsToFloat(texelFetch(skinInstances,i+8)),intBitsToFloat(texelFetch(skinInstances,i+9)),intBitsToFloat(texelFetch(skinInstances,i+10)),intBitsToFloat(texelFetch(skinInstances,i+11)));
+ return CrowdInstance(model, view, proj, texelFetch(skinInstances,i+12));
+}
+mat4 loadBone(int i) {
+ i *= 4;
+ return mat4(texelFetch(skinPalettes,i),texelFetch(skinPalettes,i+1),texelFetch(skinPalettes,i+2),texelFetch(skinPalettes,i+3));
+}
+#else
 layout(std430, binding=4) readonly buffer CrowdInstances { CrowdInstance instances[]; };
 layout(std430, binding=5) readonly buffer CrowdPalettes { mat4 crowdBones[]; };
+CrowdInstance loadInstance(int i) { return instances[i]; }
+mat4 loadBone(int i) { return crowdBones[i]; }
+#endif
 #ifdef SKIN_INDIRECT
 struct SkinMaterial { uvec2 handle; float alphaRef; float ambient; };
 layout(std430, binding=6) readonly buffer CrowdMaterials { SkinMaterial materials[]; };
@@ -56,7 +74,7 @@ mat4 skinBone(int i, int base) { return crowdBones[base+i]; }
 #else
 uniform int crowdBase;
 mat4 skinBone(int i, int base) {
-	return crowdBase == 0 ? bones[i] : crowdBones[base+i];
+	return crowdBase == 0 ? bones[i] : loadBone(base+i);
 }
 #endif
 #else
@@ -92,7 +110,7 @@ void main() {
 		CrowdInstance instance = instances[gl_BaseInstanceARB+gl_InstanceID];
 	#else
 	if (crowdBase != 0) {
-		CrowdInstance instance = instances[crowdBase-1+gl_InstanceID];
+		CrowdInstance instance = loadInstance(crowdBase-1+gl_InstanceID);
 	#endif
 		count = instance.palette.y;
 		base = instance.palette.x;
@@ -199,6 +217,7 @@ type Skinner struct {
 	uCorpseFade                                        int32
 	opacity                                            float32
 	uCrowdBase                                         int32
+	crowdTexture                                       uint32
 	crowdBuffers                                       [2]uint32 // instance and material buffers
 	crowdBytes                                         [2]uint64
 	indirect                                           *Skinner
@@ -211,11 +230,18 @@ func NewSkinner() (*Skinner, error) {
 	name := "skinned meshes"
 	if skinCrowdSupported {
 		vertex = strings.Replace(vertex, "#version 450 core\n", "#version 450 core\n#define SKIN_CROWD\n", 1)
+		if core33 {
+			vertex = strings.Replace(vertex, "#define SKIN_CROWD\n", "#define SKIN_CROWD\n#define CORE_SKIN_CROWD\n", 1)
+		}
 		name = "skinned instancing"
 	}
 	p, err := Program(name, vertex, sceneFS)
 	if err != nil {
 		return nil, err
+	}
+	if core33 && skinCrowdSupported {
+		gl.ProgramUniform1i(p, gl.GetUniformLocation(p, gl.Str("skinInstances\x00")), 9)
+		gl.ProgramUniform1i(p, gl.GetUniformLocation(p, gl.Str("skinPalettes\x00")), 10)
 	}
 	var palette uint32
 	gl.CreateBuffers(1, &palette)
@@ -318,6 +344,9 @@ func (k *Skinner) Delete() {
 		return
 	}
 	gl.DeleteBuffers(1, &k.palette)
+	if k.crowdTexture != 0 {
+		gl.DeleteTextures(1, &k.crowdTexture)
+	}
 	gl.DeleteProgram(k.prog)
 	if k.indirect != nil {
 		gl.DeleteProgram(k.indirect.prog)

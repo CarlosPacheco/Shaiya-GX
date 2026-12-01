@@ -23,7 +23,23 @@ type Window struct {
 	maximized    bool
 }
 
+// GraphicsAPI identifies the OpenGL Core profile requested by the client.
+type GraphicsAPI int
+
+const (
+	GL33 GraphicsAPI = 3
+	GL45 GraphicsAPI = 4
+)
+
+func DefaultGraphicsAPI() GraphicsAPI {
+	if runtime.GOOS == "darwin" {
+		return GL33
+	}
+	return GL45
+}
+
 type Config struct {
+	GraphicsAPI   GraphicsAPI
 	Title         string
 	IconDir       string
 	Width, Height int
@@ -34,7 +50,7 @@ type Config struct {
 	RestoreSize   bool // explicit command-line dimensions override saved size
 }
 
-// Open initializes GLFW and creates a window with a GL 4.5 core context.
+// Open initializes GLFW and creates a window with the selected Core profile.
 func Open(c Config) (*Window, error) {
 	prepareGPU() // driver selection must precede GLFW/context initialization
 	var saved windowState
@@ -50,8 +66,16 @@ func Open(c Config) (*Window, error) {
 	if err := glfw.Init(); err != nil {
 		return nil, fmt.Errorf("initialize GLFW: %w", err)
 	}
-	glfw.WindowHint(glfw.ContextVersionMajor, 4)
-	glfw.WindowHint(glfw.ContextVersionMinor, 5)
+	api := c.GraphicsAPI
+	if api == 0 {
+		api = DefaultGraphicsAPI()
+	}
+	major, minor := 4, 5
+	if api == GL33 {
+		major, minor = 3, 3
+	}
+	glfw.WindowHint(glfw.ContextVersionMajor, major)
+	glfw.WindowHint(glfw.ContextVersionMinor, minor)
 	glfw.WindowHint(glfw.OpenGLProfile, glfw.OpenGLCoreProfile)
 	glfw.WindowHint(glfw.OpenGLForwardCompatible, glfw.True)
 	if c.Debug {
@@ -65,8 +89,8 @@ func Open(c Config) (*Window, error) {
 	if glfw.GetPlatform() == glfw.PlatformWin32 {
 		contextAPI = "WGL"
 	}
-	clientlog.Debugf("Creating %s context: OpenGL 4.5 core forward-compatible, window=%dx%d debug=%t hidden=%t vsync=%t",
-		contextAPI, c.Width, c.Height, c.Debug, c.Hidden, c.VSync)
+	clientlog.Debugf("Creating %s context: OpenGL %d.%d core forward-compatible, window=%dx%d debug=%t hidden=%t vsync=%t",
+		contextAPI, major, minor, c.Width, c.Height, c.Debug, c.Hidden, c.VSync)
 	// Desktops match these to the shaiya-gx.desktop launcher for its icon
 	// (Wayland toplevels cannot set one themselves).
 	glfw.WindowHintString(glfw.WaylandAppID, "shaiya-gx")
@@ -75,10 +99,10 @@ func Open(c Config) (*Window, error) {
 	w, err := glfw.CreateWindow(c.Width, c.Height, c.Title, nil, nil)
 	if err != nil {
 		glfw.Terminate()
-		return nil, fmt.Errorf("create %s context (OpenGL 4.5 core is required): %w", contextAPI, err)
+		return nil, fmt.Errorf("create %s context (OpenGL %d.%d Core, [GX] API=%d in CONFIG.INI): %w", contextAPI, major, minor, api, err)
 	}
 	// Wayland has no client window icons; the desktop entry supplies it.
-	if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland {
+	if c.IconDir != "" && runtime.GOOS != "darwin" && glfw.GetPlatform() != glfw.PlatformWayland {
 		if icons := icon.Images(c.IconDir); len(icons) != 0 {
 			w.SetIcon(icons)
 		}
