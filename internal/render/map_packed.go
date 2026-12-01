@@ -156,12 +156,16 @@ func (p *packedMapShader) init(translucent bool) error {
 	return nil
 }
 
-type packedMapKey struct {
+type packedMapMaterial struct {
 	mesh              *Mesh
 	texture, lightmap *Texture
-	placement         uint32
 	unlit             bool
 	alpha             float32
+}
+
+type packedMapKey struct {
+	packedMapMaterial
+	placement uint32
 }
 
 type packedMapLocation struct {
@@ -239,7 +243,8 @@ type packedMap struct {
 	passes                        [2]packedMapPass
 	poses                         packedMapPoses
 	bound                         [3]uint32
-	locations                     map[packedMapKey]packedMapLocation
+	locations                     map[packedMapMaterial]map[uint32]packedMapLocation
+	locationCount                 int
 	indexOffsets                  map[*Mesh]int
 	attributeData                 []uint32
 }
@@ -273,11 +278,11 @@ func (p *packedMapPoses) begin() {
 	p.lo, p.hi = len(p.records), 0
 }
 
-func (p *packedMapPass) location(batch *packedMap, index int, key packedMapKey, maxRecords int) (packedMapLocation, bool) {
+func (p *packedMapPass) location(batch *packedMap, index int, key packedMapKey, locations map[uint32]packedMapLocation, maxRecords int) (packedMapLocation, bool) {
 	if index < len(p.visible) && p.visible[index].key == key {
 		return p.visible[index].location, true
 	}
-	location, ok := batch.location(key, maxRecords)
+	location, ok := batch.location(key, locations, maxRecords)
 	if ok {
 		entry := packedMapVisible{key, location}
 		if index == len(p.visible) {
@@ -338,14 +343,14 @@ func (p *packedMapPoses) close() {
 	}
 }
 
-func (p *packedMap) location(key packedMapKey, maxRecords int) (packedMapLocation, bool) {
-	if loc, ok := p.locations[key]; ok {
+func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLocation, maxRecords int) (packedMapLocation, bool) {
+	if loc, ok := locations[key.placement]; ok {
 		return loc, true
 	}
 	m := key.mesh
 	indexBytes := int(m.Count) * int(m.indexBytes)
 	vertexBytes := int(m.bytes) - indexBytes
-	if !m.immutable || vertexBytes <= 0 || vertexBytes%vertexSize != 0 || indexBytes <= 0 || len(p.locations) >= maxRecords ||
+	if !m.immutable || vertexBytes <= 0 || vertexBytes%vertexSize != 0 || indexBytes <= 0 || p.locationCount >= maxRecords ||
 		p.vertices.used+vertexBytes > defaultMapMaxVertices {
 		return packedMapLocation{}, false
 	}
@@ -363,7 +368,7 @@ func (p *packedMap) location(key packedMapKey, maxRecords int) (packedMapLocatio
 		}
 		p.indexOffsets[m] = indexOffset
 	}
-	loc := packedMapLocation{int32(p.vertices.used / vertexSize), uintptr(indexOffset), uint32(len(p.locations))}
+	loc := packedMapLocation{int32(p.vertices.used / vertexSize), uintptr(indexOffset), uint32(p.locationCount)}
 	vertexCount := vertexBytes / vertexSize
 	attrBytes := vertexCount * 4
 	p.vertices.reserve(p.vertices.used + vertexBytes)
@@ -379,10 +384,8 @@ func (p *packedMap) location(key packedMapKey, maxRecords int) (packedMapLocatio
 	gl.NamedBufferSubData(p.attributes.id, p.attributes.used, attrBytes, unsafe.Pointer(&data[0]))
 	p.vertices.used += vertexBytes
 	p.attributes.used += attrBytes
-	if p.locations == nil {
-		p.locations = make(map[packedMapKey]packedMapLocation)
-	}
-	p.locations[key] = loc
+	locations[key.placement] = loc
+	p.locationCount++
 	return loc, true
 }
 
@@ -501,7 +504,16 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 func (b *MapBatch) preparePacked(pass *packedMapPass, translucent bool) bool {
 	p := &b.packed
 	pass.counts, pass.bases, pass.offsets, pass.runs = pass.counts[:0], pass.bases[:0], pass.offsets[:0], pass.runs[:0]
+	if p.locations == nil {
+		p.locations = make(map[packedMapMaterial]map[uint32]packedMapLocation)
+	}
 	for _, draw := range b.draws {
+		material := packedMapMaterial{draw.mesh, draw.tex, draw.lightmap, draw.unlit, draw.alpha}
+		locations := p.locations[material]
+		if locations == nil {
+			locations = make(map[uint32]packedMapLocation)
+			p.locations[material] = locations
+		}
 		kind, cull := draw.mesh.indexType, !translucent && draw.lightmap == nil && draw.mesh.CullBack
 		if len(pass.runs) == 0 || pass.runs[len(pass.runs)-1].kind != kind || pass.runs[len(pass.runs)-1].cull != cull {
 			pass.runs = append(pass.runs, packedMapRun{start: len(pass.counts), kind: kind, cull: cull})
@@ -519,8 +531,8 @@ func (b *MapBatch) preparePacked(pass *packedMapPass, translucent bool) bool {
 			run.texture(draw.lightmap)
 		}
 		for _, id := range b.visible[draw.first : draw.first+draw.count] {
-			key := packedMapKey{draw.mesh, draw.tex, draw.lightmap, id, draw.unlit, draw.alpha}
-			loc, ok := pass.location(p, len(pass.counts), key, coreTextureBufferTexels/packedMapRecordTexels)
+			key := packedMapKey{material, id}
+			loc, ok := pass.location(p, len(pass.counts), key, locations, coreTextureBufferTexels/packedMapRecordTexels)
 			if !ok {
 				return false
 			}
