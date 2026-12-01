@@ -124,9 +124,12 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	a.gameMenu.Settings = ui.DefaultClientSettings()
 	switch variant {
 	case "default":
-	case "moving-camera":
+	case "moving-camera", "moving-camera-no-reflection":
 		if sceneName != "water-visible" {
-			t.Fatal("moving-camera requires the water-visible scene")
+			t.Fatalf("%s requires the water-visible scene", variant)
+		}
+		if variant == "moving-camera-no-reflection" {
+			a.gameMenu.Settings.Water = false
 		}
 	case "geometry-medium":
 		a.gameMenu.Settings.Details = 1
@@ -236,7 +239,7 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	cameraStep := 0
 	camera := func() {
 		eye, target := eye, target
-		if variant == "moving-camera" {
+		if variant == "moving-camera" || variant == "moving-camera-no-reflection" {
 			cameraStep++
 			offset := render.V3{float32(cameraStep%120) * .015, 0, 0}
 			eye, target = eye.Add(offset), target.Add(offset)
