@@ -1632,7 +1632,7 @@ Declarations: [packet.UseItem](../../server/internal/packet/packet.go#L122), [pr
 
 **S→C serializers:** [buildUseItemResult (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L114)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L744), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L102), [confirmedItems (internal/app/item_cooldowns.go)](../../internal/app/item_cooldowns.go#L65), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L479), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L193), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L299)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L744), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L102), [confirmedItems (internal/app/item_cooldowns.go)](../../internal/app/item_cooldowns.go#L65), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L482), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L193), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L299)
 
 ### Wire layouts and validation
 
@@ -2030,9 +2030,9 @@ if op == proto.UseItem {
 
 </details>
 
-<details><summary>dispatchShortcut — internal/app/revolver.go:479</summary>
+<details><summary>dispatchShortcut — internal/app/revolver.go:482</summary>
 
-[Source branch](../../internal/app/revolver.go#L479)
+[Source branch](../../internal/app/revolver.go#L482)
 
 ```go
 if proto.Op(p) == proto.UseItem || proto.Op(p) == proto.ItemBagToBag {
@@ -2772,7 +2772,7 @@ case proto.MobPeriodicDamage, proto.SkillKeep:
 		// selected or not.
 		if effect.PeriodicHit(r.Skill) && a.wv != nil {
 			if d, ok := a.skillDefinition(r.Skill, r.Level); ok {
-				a.startSkillImpact(r.Target, effect.AttributeDamageLibrary, effect.AttributeDamageSequence(d.Attribute))
+				a.startSkillImpact(0, r.Target, effect.AttributeDamageLibrary, effect.AttributeDamageSequence(d.Attribute))
 			}
 		}
 		if target != a.state.SelfID && target != a.state.Target {
