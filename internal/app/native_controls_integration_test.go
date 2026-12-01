@@ -109,10 +109,18 @@ func TestNativeControlsAgainstRapture(t *testing.T) {
 		t.Fatal("observer did not animate the jump")
 	}
 	maxY := v.pos[1]
+	// The server's minimum jump duration uses wall time. Keep the simulated
+	// airborne steps in sync with it so landing is reported at normal cadence.
+	jumpTicks := time.NewTicker(time.Second / 60)
+	defer jumpTicks.Stop()
 	for range 180 {
+		if v.jumping {
+			<-jumpTicks.C
+		}
 		a.updateWorld(&platform.Input{Space: true}, 1.0/60)
 		maxY = max(maxY, v.pos[1])
 	}
+	jumpTicks.Stop()
 	if v.jumping || math.Abs(float64(v.pos[1]-floor)) > .03 || maxY <= floor+.5 {
 		t.Fatal("jump failed to land or repeated while held", floor, maxY, v.pos)
 	}
@@ -391,14 +399,17 @@ func TestNativeControlsAgainstRapture(t *testing.T) {
 	x, y = a.gameMenu.Origin(1024, 734)
 	a.updateGameMenu(&platform.Input{MouseX: x + 70, MouseY: y + 80 + 6*32, Pressed: true, MouseDown: true}, 1024, 734)
 	a.updateGameMenu(&platform.Input{MouseX: x + 70, MouseY: y + 80 + 6*32, Clicked: true}, 1024, 734)
-	if !a.menuConfirm.Visible || a.menuIntent != ui.MenuCharacters || a.menuPending {
-		t.Fatal("character screen action bypassed confirmation")
+	if a.menuConfirm.Visible || !a.relog.active || a.relog.intent != ui.MenuCharacters || a.relog.sent {
+		t.Fatal("character screen action did not begin the seated logout")
 	}
-	a.updateGameMenu(&platform.Input{Keys: []platform.Key{platform.KeyEnter}}, 1024, 734)
-	if !a.menuPending {
-		t.Fatal("logout did not wait for server acknowledgement")
+	pump(func() bool {
+		a.updateRelog(&platform.Input{}, 1024, 734)
+		return a.relog.sent
+	})
+	if !a.state.Self.Sitting || !a.relogMessage.Visible || !a.menuOpen || a.wv == nil {
+		t.Fatal("logout did not show the countdown while waiting for the server")
 	}
-	pump(func() bool { return !a.menuPending && !a.menuOpen && a.wv == nil })
+	pump(func() bool { return !a.relog.active && !a.menuOpen && a.wv == nil && a.screen == screenCharacters })
 	t.Logf("jump %.3f above ground, landing and remote animation confirmed; walk, strafe, backward, autorun and first person passed", maxY-floor)
 	t.Log("Phoenix mouse chord/right strafe/straight diagonals, 30/60/144 FPS and menu logout acknowledgement passed")
 }
