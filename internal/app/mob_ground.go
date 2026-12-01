@@ -19,11 +19,7 @@ func (c *mobGroundCache) resolve(w *scene.World, p render.V3, known bool, reset 
 		return c.output
 	}
 	c.world, c.input, c.known, c.reset, c.valid = w, p, known, reset, true
-	if known {
-		p = w.MobGroundPosition(p)
-	} else if w != nil && w.HasTerrain() {
-		p[1] = w.Height(p[0], p[2])
-	}
+	p = w.MobGroundPosition(p) // native ground, as for displayed monsters
 	c.output = p
 	return p
 }

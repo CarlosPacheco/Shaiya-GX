@@ -190,8 +190,8 @@ func TestNewDropRecreationSurvivesPickupAndRedrop(t *testing.T) {
 	}
 	d := drops[0]
 	wire, err := proto.DecodeGroundItem(buildMapAddItem(&d)[2:])
-	if err != nil || wire.Y != mob.PosY {
-		t.Fatalf("mob loot packet did not preserve the kill height: %+v, %v", wire, err)
+	if err != nil || wire.Y != 0 {
+		t.Fatalf("mob loot packet not sent with Y 0: %+v, %v", wire, err)
 	}
 	validateRecreationRoll(t, defs.Item(1, 1), d.Item.CraftName, 0)
 	s.handlePickupItem(proto.PickupPacket(d.ID))

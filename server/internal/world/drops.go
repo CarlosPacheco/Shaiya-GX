@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/worlddrops"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/logx"
@@ -141,14 +140,11 @@ func dropPosition(x, z float32) (float32, float32) {
 	return x + float32(rand.IntN(1000))/1000 - 0.5, z + float32(rand.IntN(1000))/1000 - 0.5
 }
 
-// mobDropPosition keeps CMob::GetDropPosRand's scatter around the monster and
-// uses its authoritative height to select the floor.
+// mobDropPosition is CMob::GetDropPosRand: the monster's X/Z scattered by
+// half a unit and Y 0, which the client places on its native ground.
 func mobDropPosition(mob *MapMob) (x, y, z float32) {
-	origin := mapgeometry.Position{mob.PosX, mob.PosY, mob.PosZ}
-	candidate := origin
-	candidate[0], candidate[2] = dropPosition(mob.PosX, mob.PosZ)
-	// The client places the drop on its floor.
-	return candidate[0], candidate[1], candidate[2]
+	x, z = dropPosition(mob.PosX, mob.PosZ)
+	return x, 0, z
 }
 
 // rollMobDrops rolls one kill's loot, registers it on the map and returns

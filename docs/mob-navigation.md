@@ -32,10 +32,15 @@ most once, so results are unchanged. Vectors produced by executing the
 original instructions (4096 line and 1536 A* cases) are in
 `server/internal/world/testdata/svnav/`.
 
-X/Z obey only the mask. World holds no floor geometry, so field mobs, guards
-and drops are sent without a height (the native `0x0601`/`0x0603` layout) and
-the client places them on its own floor. Event mobs with an authored height
-(obelisk bosses, companions, chests) keep the GX layout with that height.
+X/Z obey only the mask. Heights follow the original client (Game.exe
+`0x44ea80`, `0x4312a0`, `0x44e9e0`): it computes every monster height itself,
+on appearance and on each movement step, with the terrain heightfield on field
+maps (`0x5a2c30`) or, on dungeons, a vertical ray from Y = 200 downward that
+takes the first surface hit (`0x5a4d20`); a spawn below -0.4 stays at -0.4.
+GX does the same; the Y in GX mob packets (kept for their segment durations)
+is ignored. Monster drops are sent with Y = 0, as `CMob::GetDropPosRand` does,
+and the client places them on the same native ground; any other item Y is
+kept.
 
 ## Player locomotion
 

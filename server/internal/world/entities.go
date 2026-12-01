@@ -1391,7 +1391,9 @@ func buildNpcMove(n *MapNpc, motion uint8) []byte {
 }
 
 func (m *MapMob) wireHeightKnown() bool {
-	// The height is a hint: the client places the mob on its floor.
+	// The GX layout carries the segment duration for smooth movement. Its Y
+	// is ignored: the client computes every monster height itself, like
+	// Game.exe 0x44ea80.
 	return m.nav != nil || m.spawnHeightKnown
 }
 

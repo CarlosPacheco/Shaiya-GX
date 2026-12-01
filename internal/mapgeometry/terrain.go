@@ -111,3 +111,34 @@ func (g *Geometry) support(x, y, z, tolerance float32, below bool) (float32, boo
 	})
 	return result, found
 }
+
+// NativeGround is the original client's monster and drop height (Game.exe
+// 0x5a2c30 / 0x5a4d20): the terrain heightfield on field maps; on dungeons a
+// vertical ray from Y = 200 straight down, taking the first surface it hits
+// (the highest at X/Z), or 0 when it hits none.
+func (g *Geometry) NativeGround(x, z float32) float32 {
+	if g.HasTerrain() {
+		return g.Height(x, z)
+	}
+	const top = 200
+	best, found := float64(0), false
+	if g.Index == nil {
+		return 0
+	}
+	g.Index.Visit(collision.Box{Min: collision.Vec{float64(x) - .001, -1e6, float64(z) - .001}, Max: collision.Vec{float64(x) + .001, top, float64(z) + .001}}, func(t collision.Triangle) {
+		a, b := t[1].Sub(t[0]), t[2].Sub(t[0])
+		d := a[0]*b[2] - a[2]*b[0]
+		if d == 0 {
+			return
+		}
+		dx, dz := float64(x)-t[0][0], float64(z)-t[0][2]
+		u, v := (dx*b[2]-dz*b[0])/d, (a[0]*dz-a[2]*dx)/d
+		if u < -1e-5 || v < -1e-5 || u+v > 1.00001 {
+			return
+		}
+		if h := t[0][1] + a[1]*u + b[1]*v; h <= top && (!found || h > best) {
+			best, found = h, true
+		}
+	})
+	return float32(best)
+}

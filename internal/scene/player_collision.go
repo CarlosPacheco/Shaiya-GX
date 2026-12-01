@@ -106,49 +106,39 @@ func (w *World) TerrainCollisionTriangles(centre render.V3, radius float32, emit
 	}
 }
 
-// MobGroundPosition refines interpolation against the nearby original surface.
-// Network/entity Y stays authoritative; this only follows the same floor visually.
+// NativeGround is the original client's monster and drop height
+// (mapgeometry.NativeGround): terrain on fields, the highest dungeon surface
+// below Y = 200 elsewhere.
+func (w *World) NativeGround(x, z float32) float32 {
+	if w == nil || w.WLD == nil {
+		return 0
+	}
+	g := mapgeometry.Geometry{Index: w.collision, MapSize: w.WLD.MapSize, Heights: w.WLD.Heights}
+	return g.NativeGround(x, z)
+}
+
+// MobGroundPosition places p at the native monster height.
 func (w *World) MobGroundPosition(p render.V3) render.V3 {
-	if w == nil || w.collision == nil || w.WLD == nil {
+	if w == nil || w.WLD == nil {
 		return p
 	}
-	if y, ok := w.MobFloor(p, .5); ok {
-		p[1] = y
-	}
+	p[1] = w.NativeGround(p[0], p[2])
 	return p
 }
 
-// MobFloor finds the original surface nearest p's height within tolerance,
-// otherwise the first floor below it. World sends only height hints.
-func (w *World) MobFloor(p render.V3, tolerance float32) (float32, bool) {
-	if w == nil || w.collision == nil || w.WLD == nil {
-		return 0, false
+// DropFloor is NativeGround remembered per X/Z: map geometry never changes,
+// and ground items are drawn every frame.
+func (w *World) DropFloor(x, z float32) float32 {
+	key := [2]float32{x, z}
+	if y, ok := w.dropFloors[key]; ok {
+		return y
 	}
-	g := mapgeometry.Geometry{Index: w.collision, MapSize: w.WLD.MapSize, Heights: w.WLD.Heights}
-	if y, ok := g.Support(p[0], p[1], p[2], tolerance); ok {
-		return y, true
-	}
-	return g.Below(p[0], p[1]+.5, p[2], 1e6)
-}
-
-// DropFloor is MobFloor for a resting object, remembered per position: map
-// geometry never changes, and ground items are drawn every frame.
-func (w *World) DropFloor(p render.V3) (float32, bool) {
-	if w == nil {
-		return 0, false
-	}
-	if y, ok := w.dropFloors[p]; ok {
-		return y, !math.IsNaN(float64(y))
-	}
-	y, ok := w.MobFloor(p, .5)
-	if !ok {
-		y = float32(math.NaN())
-	}
+	y := w.NativeGround(x, z)
 	if w.dropFloors == nil || len(w.dropFloors) >= 4096 {
-		w.dropFloors = make(map[render.V3]float32)
+		w.dropFloors = make(map[[2]float32]float32)
 	}
-	w.dropFloors[p] = y
-	return y, ok
+	w.dropFloors[key] = y
+	return y
 }
 
 // GroundPlayer shares server slope/step rules, independent of display meshes.

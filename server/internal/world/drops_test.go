@@ -6,7 +6,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 )
 
-func TestMobDropQuestAndGroupOverflowKeepKillHeight(t *testing.T) {
+func TestMobDropQuestAndGroupOverflowUseNativeGroundHeight(t *testing.T) {
 	s, _ := forgeRuleSession(t)
 	mapID := s.char.MapID
 	t.Cleanup(func() { clearMapItems(mapID) })
@@ -26,8 +26,8 @@ func TestMobDropQuestAndGroupOverflowKeepKillHeight(t *testing.T) {
 		t.Fatalf("expected loot and quest item, got %v", ground)
 	}
 	for _, drop := range ground {
-		if drop.PosY != mob.PosY {
-			t.Fatalf("item %d/%d lost kill height: %g", drop.Item.Type, drop.Item.TypeID, drop.PosY)
+		if drop.PosY != 0 { // CMob::GetDropPosRand: the client grounds Y 0
+			t.Fatalf("item %d/%d drop height %g, want 0", drop.Item.Type, drop.Item.TypeID, drop.PosY)
 		}
 	}
 	clearMapItems(mapID)
@@ -41,7 +41,7 @@ func TestMobDropQuestAndGroupOverflowKeepKillHeight(t *testing.T) {
 	}
 	s.applyLoot(p)
 	ground = itemsOnMap(mapID)
-	if len(ground) != 1 || ground[0].PosY != mob.PosY {
+	if len(ground) != 1 || ground[0].PosY != 0 {
 		t.Fatalf("group overflow did not fall on the kill floor: %v", ground)
 	}
 }

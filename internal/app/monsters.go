@@ -18,8 +18,7 @@ type mobActor struct {
 	pos           render.V3
 	position      remotePosition
 	moveSpeedTier uint8
-	// floorY is the floor the mob last stood on where the map has no terrain;
-	// World sends only its spawn height as a hint.
+	// floorY is the native ground at floorXZ (see updateMobPosition).
 	floorY        float32
 	floorKnown    bool
 	floorXZ       [2]float32 // where floorY was found
@@ -96,24 +95,22 @@ func (a *App) updateMobPosition(m *mobActor) {
 			}
 		}
 	}
-	// Field mobs follow the terrain heightfield. World holds no floor
-	// geometry: in dungeons the mob follows the floor nearest the one it
-	// stood on, starting from the server's spawn height.
-	if w := a.wv.world; w.HasTerrain() {
-		pos[1] = w.Height(pos[0], pos[2])
-	} else if w != nil {
+	// Game.exe 0x44ea80 / 0x4312a0: monster heights never come from the
+	// server. The client places them on the native ground (terrain, or the
+	// highest dungeon surface) when they appear and on every step; a spawn
+	// below -0.4 (water) stays at -0.4.
+	if w := a.wv.world; w != nil {
 		if reset {
 			m.floorKnown = false
-		} else if m.floorKnown {
-			pos[1] = m.floorY
 		}
 		if !m.floorKnown || m.floorXZ != [2]float32{pos[0], pos[2]} {
-			if y, ok := w.MobFloor(pos, 3); ok {
-				pos[1] = y
-				m.floorY, m.floorKnown = y, true
-				m.floorXZ = [2]float32{pos[0], pos[2]}
+			y := w.NativeGround(pos[0], pos[2])
+			if !m.floorKnown && y < -.4 {
+				y = -.4
 			}
+			m.floorY, m.floorKnown, m.floorXZ = y, true, [2]float32{pos[0], pos[2]}
 		}
+		pos[1] = m.floorY
 	}
 	m.pos = pos
 	if reset {
