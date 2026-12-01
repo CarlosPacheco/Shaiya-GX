@@ -19,14 +19,13 @@ func TestBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T) {
 		t.Skip("requires GL")
 	}
 	if runtime.GOOS != "darwin" && os.Getenv("GX_TEST_GL33_ONLY") != "1" {
-		t.Run("automatic", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, false, false) })
-		t.Run("core attributes", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, true, false) })
+		t.Run("automatic", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, false) })
+		t.Run("core attributes", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, true) })
 	}
-	t.Run("OpenGL 3.3", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false, false) })
-	t.Run("OpenGL 3.3 atlas", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false, true) })
+	t.Run("OpenGL 3.3", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false) })
 }
 
-func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.GraphicsAPI, core, forceAtlas bool) {
+func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.GraphicsAPI, core bool) {
 	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -38,11 +37,6 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 	defer win.Close()
 	if err := InitWithOptions(InitOptions{Compatibility: api == platform.GL33, DisableBindless: true, DisableDrawParameters: core, Debug: true}); err != nil {
 		t.Fatal(err)
-	}
-	if forceAtlas {
-		previous := coreTextureBufferTexels
-		coreTextureBufferTexels = 8192
-		defer func() { coreTextureBufferTexels = previous }()
 	}
 	s, err := NewScene3D()
 	if err != nil {
@@ -151,16 +145,12 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		batch.SetStaticTransformPrefix(1)
 		verify()
 
-		// Add enough unique records to grow the texture buffer. Keep the
+		// Add enough unique records to grow the placement atlas. Keep the
 		// old placements visible and add one new placement onscreen.
-		oldStorage := batch.packed.poses.storage.id
 		oldAtlasRows := batch.packed.poses.atlasRows
 		draw := &serial[1]
 		ids := slices.Clone(placements[draw.first : draw.first+draw.count])
-		additional := batch.packed.poses.storage.size/(packedMapRecordTexels*16) + 1
-		if forceAtlas {
-			additional = batch.packed.poses.atlasRows*packedMapAtlasWidth/packedMapRecordTexels + 1
-		}
+		additional := oldAtlasRows*packedMapAtlasWidth/packedMapRecordTexels + 1
 		for range additional {
 			world := Identity()
 			world[12] = 10
@@ -172,12 +162,8 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		draw.first, draw.count = len(placements), len(ids)
 		placements = append(placements, ids...)
 		verify()
-		if forceAtlas {
-			if oldAtlasRows == 0 || batch.packed.poses.atlasRows <= oldAtlasRows {
-				t.Fatal("fixture did not grow the placement atlas")
-			}
-		} else if batch.packed.poses.storage.id == oldStorage {
-			t.Fatal("fixture did not grow the placement buffer")
+		if oldAtlasRows == 0 || batch.packed.poses.atlasRows <= oldAtlasRows {
+			t.Fatal("fixture did not grow the placement atlas")
 		}
 
 		// A projective transform requires the general path. Updates seen

@@ -1,10 +1,10 @@
 package render
 
 import (
+	"fmt"
 	"log"
 	"math"
 	"slices"
-	"strings"
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
@@ -23,13 +23,8 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in vec2 uv2;
 layout(location=4) in uint record;
-#ifdef POSE_ATLAS
 uniform usampler2D placements;
 uvec4 poseTexel(int i) { return texelFetch(placements,ivec2(i&1023,i>>10),0); }
-#else
-uniform usamplerBuffer placements;
-uvec4 poseTexel(int i) { return texelFetch(placements,i); }
-#endif
 uniform mat4 view, projection;
 uniform vec4 cameraEye;
 uniform uint imageIDs[16];
@@ -137,21 +132,16 @@ func (p *packedMapShader) init(translucent bool) error {
 	if translucent {
 		name = "packed translucent map"
 	}
-	vertex := packedMapVS
-	p.recordLimit = coreTextureBufferTexels / packedMapRecordTexels
-	// Small texture buffers can otherwise fill with cached positions from
-	// earlier views. A 2D integer texture gives those drivers more room
-	// without changing the order or grouping of the draw commands.
-	if coreTextureBufferTexels < 1<<20 {
-		var maxSize int32
-		gl.GetIntegerv(gl.MAX_TEXTURE_SIZE, &maxSize)
-		if maxSize >= packedMapAtlasWidth {
-			p.atlasHeight = min(int(maxSize), 4096)
-			p.recordLimit = packedMapAtlasWidth / packedMapRecordTexels * p.atlasHeight
-			vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define POSE_ATLAS 1\n", 1)
-		}
+	// Integer 2D textures keep placement reads consistent on Zink and
+	// avoid the smaller texture-buffer capacity of some 3.3 drivers.
+	var maxSize int32
+	gl.GetIntegerv(gl.MAX_TEXTURE_SIZE, &maxSize)
+	if maxSize < packedMapAtlasWidth {
+		return fmt.Errorf("map placement atlas requires a %d-texel texture, driver reports %d", packedMapAtlasWidth, maxSize)
 	}
-	program, err := Program(name, vertex, packedMapFS)
+	p.atlasHeight = min(int(maxSize), 4096)
+	p.recordLimit = packedMapAtlasWidth / packedMapRecordTexels * p.atlasHeight
+	program, err := Program(name, packedMapVS, packedMapFS)
 	if err != nil {
 		return err
 	}
@@ -275,7 +265,6 @@ type packedMapVisible struct {
 }
 
 type packedMapPoses struct {
-	storage   mapStorage
 	texture   uint32
 	atlasRows int
 	records   [][packedMapRecordTexels * 4]float32
@@ -339,25 +328,7 @@ func (p *packedMapPoses) set(record int, world *M4, key *packedMapKey) {
 	}
 }
 
-func (p *packedMapPoses) bind() {
-	recordBytes := int(unsafe.Sizeof(p.records[0]))
-	// Visibility can discover a handful of new placements per frame. Preserve
-	// the existing records across growth and upload only the modified range.
-	previousBuffer := p.storage.id
-	p.storage.reserve(len(p.records) * recordBytes)
-	if p.lo < p.hi {
-		gl.NamedBufferSubData(p.storage.id, p.lo*recordBytes, (p.hi-p.lo)*recordBytes, unsafe.Pointer(&p.records[p.lo]))
-	}
-	p.storage.used = len(p.records) * recordBytes
-	reattach := p.texture != 0 && previousBuffer != p.storage.id
-	bindBufferTexture(packedMapTextureCount, gl.RGBA32UI, p.storage.id, &p.texture)
-	if reattach {
-		gl.TexBuffer(gl.TEXTURE_BUFFER, gl.RGBA32UI, p.storage.id)
-	}
-	p.lo, p.hi = len(p.records), 0
-}
-
-func (p *packedMapPoses) bindAtlas(maxRows int) {
+func (p *packedMapPoses) bind(maxRows int) {
 	const recordsPerRow = packedMapAtlasWidth / packedMapRecordTexels
 	gl.ActiveTexture(gl.TEXTURE0 + packedMapTextureCount)
 	if p.texture == 0 {
@@ -394,7 +365,6 @@ func (p *packedMapPoses) close() {
 	if p.texture != 0 {
 		gl.DeleteTextures(1, &p.texture)
 	}
-	p.storage.close()
 	removeGPUBytes(uint64(p.atlasRows * packedMapAtlasBytesPerRow))
 }
 
@@ -452,7 +422,7 @@ func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLoc
 }
 
 func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
-	if !core33 || s.Shadow || len(b.draws) < 4 || coreTextureBufferTexels < packedMapRecordTexels {
+	if !core33 || s.Shadow || len(b.draws) < 4 {
 		return false
 	}
 
@@ -539,11 +509,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	gl.Uniform1f(shader.ambient, s.Ambient)
 	gl.Uniform3f(shader.fog, s.FogColor[0], s.FogColor[1], s.FogColor[2])
 	gl.Uniform2f(shader.fogRange, s.FogStart, s.FogEnd)
-	if shader.atlasHeight != 0 {
-		p.poses.bindAtlas(shader.atlasHeight)
-	} else {
-		p.poses.bind()
-	}
+	p.poses.bind(shader.atlasHeight)
 	gl.BindVertexArray(p.vao)
 	var bound [packedMapTextureCount]*Texture
 	gl.FrontFace(gl.CCW)
