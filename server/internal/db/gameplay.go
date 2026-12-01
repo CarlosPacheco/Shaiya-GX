@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
@@ -222,4 +223,54 @@ func CommitStatusItem(change CharacterChange, buffs []AppliedBuff) error {
 		}
 		return saveBuffsTx(c, tx, change.After.ID, buffs)
 	})
+}
+
+// PointCredit adds item-mall points to an account inside a gameplay
+// transaction (an AP card sold to a merchant).
+type PointCredit struct {
+	UserUID, CharID, Amount uint32
+	Code                    string // item key, recorded in the point log
+}
+
+// PointLogAPCard is the PS_GameData_PointLog UseType of a redeemed AP card
+// (1 and 2 are the original purchase and gift).
+const PointLogAPCard = 3
+
+// MaxPoints is the largest balance PS_UserData_Users_Master.Point holds.
+const MaxPoints = 1<<31 - 1
+
+// ErrPointLimit means the credit would exceed MaxPoints.
+var ErrPointLimit = errors.New("point balance limit")
+
+// CommitGameplayCredit commits the plan and the point credit together: the
+// expected inventory guards against a second sale of the same cards, the
+// balance is added in the database (never from session memory) and the
+// credit is logged. It returns the new balance.
+func CommitGameplayCredit(changes []CharacterChange, credit PointCredit) (uint32, error) {
+	pool, err := Pool(GameData)
+	if err != nil {
+		return 0, err
+	}
+	c, cancel := ctx()
+	defer cancel()
+	var balance uint32
+	err = withTx(c, pool, func(tx *sql.Tx) error {
+		if err := commitGameplayTx(c, tx, changes, nil); err != nil {
+			return err
+		}
+		var total int64
+		err := tx.QueryRowContext(c, `UPDATE PS_UserData_Users_Master SET Point=COALESCE(Point,0)+?2 WHERE UserUID=?1 AND COALESCE(Point,0)<=?3-?2 RETURNING Point`,
+			int32(credit.UserUID), int64(credit.Amount), int64(MaxPoints)).Scan(&total)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrPointLimit
+		}
+		if err != nil {
+			return err
+		}
+		balance = uint32(total)
+		_, err = tx.ExecContext(c, `INSERT INTO PS_GameData_PointLog(UseType,UserUID,CharID,UsePoint,ProductCode,TargetName,UseDate,RemainPoint) VALUES(?1,?2,?3,?4,?5,'',CURRENT_TIMESTAMP,?6)`,
+			PointLogAPCard, int32(credit.UserUID), int32(credit.CharID), int64(credit.Amount), credit.Code, total)
+		return err
+	})
+	return balance, err
 }

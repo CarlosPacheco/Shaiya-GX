@@ -74,6 +74,7 @@ func run() error {
 		logger.Printf("GX Server World failed to load data/game (copy the EP4.5 PS_Game/Data files there): %v", err)
 		return err
 	}
+	world.WarnAPCardPrices(logger)
 	world.InitWorldCalendar(logger)
 	world.InitKillCount(logger)
 	if err := world.LoadGuilds(logger); err != nil {

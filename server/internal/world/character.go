@@ -21,6 +21,9 @@ const (
 	specialChangeName           = 51
 	specialResetStats           = 34
 	specialRecreationRune       = 62
+	// specialAPCard (GX): sold to a merchant, each card credits 10^ReqVg
+	// item-mall points to the account (ReqVg 1..4: 10 to 10000).
+	specialAPCard = 70
 
 	InventoryFirstBag  = 1
 	InventoryLastBag   = 5

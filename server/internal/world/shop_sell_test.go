@@ -27,6 +27,7 @@ func TestShopSaleRespectsGoldCap(t *testing.T) {
 			db.MustDefs().Item(item.Type, item.TypeID).Sell = 10
 			s, wire := gmWireSession(t, *fixture.char, false)
 			s.items = fixture.items
+			besideMerchant(t, s)
 			s.handleShopSell(proto.ShopSellPacket(item.Bag, item.Slot, 2))
 			r, err := proto.DecodeShopResult(waitWorldPacket(t, wire, proto.ShopSell))
 			gold, count := tc.gold, item.Count

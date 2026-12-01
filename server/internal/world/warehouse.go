@@ -2,6 +2,8 @@ package world
 
 import (
 	"encoding/binary"
+	"errors"
+	"fmt"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
@@ -280,6 +282,19 @@ func (s *Session) handleShopSell(p []byte) {
 	if def == nil {
 		return
 	}
+	if !s.atMerchant() {
+		s.log.Printf("GX Server World refused sale away from a merchant npc=%d", s.usingNpc)
+		return
+	}
+	cardValue, card := apCardValue(def)
+	if def.Special == specialAPCard && !card {
+		s.log.Printf("GX Server World refused AP card %d/%d with invalid ReqVg %d", it.Type, it.TypeID, def.ReqVg)
+		return
+	}
+	credit := uint64(cardValue) * uint64(count)
+	if credit > db.MaxPoints {
+		return
+	}
 	whole := it.Count == count
 	quest := realType(it.Type) == 27
 	proceeds := uint64(max(def.Sell, 0)) * uint64(count)
@@ -301,13 +316,74 @@ func (s *Session) handleShopSell(p []byte) {
 	if !quest {
 		ch.Money = uint32(uint64(ch.Money) + proceeds)
 	}
-	if err := db.CommitGameplay([]db.CharacterChange{{Before: before, After: after, ItemsBefore: s.items, ItemsAfter: items}}, nil); err != nil {
+	change := []db.CharacterChange{{Before: before, After: after, ItemsBefore: s.items, ItemsAfter: items}}
+	balance := uint32(0)
+	if card {
+		var err error
+		balance, err = db.CommitGameplayCredit(change, db.PointCredit{UserUID: s.accountID, CharID: ch.ID, Amount: uint32(credit), Code: fmt.Sprintf("APCARD_%d", uint32(it.Type)*1000+uint32(it.TypeID))})
+		if errors.Is(err, db.ErrPointLimit) {
+			s.log.Printf("GX Server World refused AP card sale: balance limit")
+			s.send(buildShopSellResult(1, bag, slot, it.Type, it.TypeID, it.Count, before.Money), "0x0703 shop sell (point limit)")
+			return
+		}
+		if err != nil {
+			s.logErr("AP card sale transaction", err)
+			return
+		}
+	} else if err := db.CommitGameplay(change, nil); err != nil {
 		s.logErr("shop sale transaction", err)
 		return
 	}
 	*s.char = after
 	s.items = items
 	s.syncPlayer()
-	s.log.Printf("GX Server World sold item %d/%d count=%d proceeds=%d", it.Type, it.TypeID, count, proceeds)
+	s.log.Printf("GX Server World sold item %d/%d count=%d proceeds=%d points=%d", it.Type, it.TypeID, count, proceeds, credit)
 	s.send(buildShopSellResult(0, bag, slot, it.Type, it.TypeID, remaining, ch.Money), "0x0703 shop sell")
+	if card {
+		s.points = balance
+		s.send(buildCashPoints(balance), "0x2605 cash points (AP card)")
+	}
+}
+
+// merchantRange bounds the distance to the merchant a sale goes through.
+const merchantRange = 20
+
+// atMerchant: the player is talking (0x0E04) to a shop NPC on this map
+// within reach. Sales need it, as the original shop window does.
+func (s *Session) atMerchant() bool {
+	if s.usingNpc == 0 || s.char == nil {
+		return false
+	}
+	npc, ok := npcOnMap(s.char.MapID, s.usingNpc)
+	return ok && npc.Type == npcTypeShop && DistanceXZ(s.char.PosX, s.char.PosZ, npc.PosX, npc.PosZ) <= merchantRange
+}
+
+// apCardValue is the points one AP card credits: 10^ReqVg for ReqVg 1..4.
+func apCardValue(def *db.ItemDef) (uint32, bool) {
+	if def == nil || def.Special != specialAPCard || def.ReqVg < 1 || def.ReqVg > 4 {
+		return 0, false
+	}
+	value := uint32(1)
+	for range def.ReqVg {
+		value *= 10
+	}
+	return value, true
+}
+
+// WarnAPCardPrices logs Item Mall products that cost fewer points than their
+// AP cards credit when sold. Prices are the operator's choice; this only
+// points out a product that would mint points.
+func WarnAPCardPrices(log interface{ Printf(string, ...any) }) {
+	defs := db.MustDefs()
+	for code, p := range defs.Products {
+		var value uint64
+		for _, it := range p.Items {
+			if v, ok := apCardValue(defs.Item(it.Type, it.TypeID)); ok {
+				value += uint64(v) * uint64(it.Count)
+			}
+		}
+		if value > uint64(p.BuyCost) {
+			log.Printf("GX Server World warning: Item Mall product %s costs %d points but its AP cards credit %d", code, p.BuyCost, value)
+		}
+	}
 }
