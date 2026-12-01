@@ -12,6 +12,7 @@ type TerrainOcclusion struct {
 	view, projection, vp M4
 	depth                []float32
 	covered              bool
+	nearestCorner        int
 	Culled               int
 }
 
@@ -20,6 +21,14 @@ func NewTerrainOcclusion(w, h int) *TerrainOcclusion {
 }
 func (o *TerrainOcclusion) Reset(view, projection M4) {
 	o.view, o.projection, o.vp = view, projection, view.Mul(projection)
+	// Clip-space W is affine in world position. Its minimum over a box
+	// gives the corner with the largest reciprocal depth when W is positive.
+	o.nearestCorner = 0
+	for axis := range 3 {
+		if o.vp[4*axis+3] < 0 {
+			o.nearestCorner |= 1 << axis
+		}
+	}
 	clear(o.depth)
 	o.covered = false
 	o.Culled = 0
@@ -124,7 +133,8 @@ func (o *TerrainOcclusion) BoxHidden(lo, hi V3) bool {
 	minX, minY := float32(math.MaxFloat32), float32(math.MaxFloat32)
 	maxX, maxY, near := float32(-math.MaxFloat32), float32(-math.MaxFloat32), float32(0)
 	xs, ys, zs := [2]float32{lo[0], hi[0]}, [2]float32{lo[1], hi[1]}, [2]float32{lo[2], hi[2]}
-	for i := 0; i < 8; i++ {
+	for corner := 0; corner < 8; corner++ {
+		i := corner ^ o.nearestCorner
 		q, ok := o.project(V3{xs[i&1], ys[(i>>1)&1], zs[i>>2]})
 		if !ok {
 			return false
