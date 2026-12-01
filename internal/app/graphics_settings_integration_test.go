@@ -118,25 +118,27 @@ func TestDetailsSliderPreviewsWorldBeforeSavingGL(t *testing.T) {
 	a.gameMenu.Open(ui.MenuGraphics)
 	x, y := a.gameMenu.Origin(width, height)
 	a.Draw(width, height)
-	high := a.scene3d.Proj
+	if a.scaledTarget != nil {
+		t.Fatal("high detail rendered below the window resolution")
+	}
+	scaled := func(w, h int) bool { return a.scaledTarget.Matches(w, h) }
 
 	a.gameMenuControls(&platform.Input{MouseX: x + 275, MouseY: y + 284, Pressed: true, MouseDown: true}, width, height)
 	a.gameMenuControls(&platform.Input{MouseX: x + 155, MouseY: y + 284, MouseDown: true}, width, height)
 	a.Draw(width, height)
-	medium := a.scene3d.Proj
-	if a.scene3d.GeometryReduction != 1 || medium == high {
-		t.Fatal("medium detail did not render during the drag")
+	if !scaled(scaledSize(width, height, 1)) {
+		t.Fatal("medium detail did not render at 75% during the drag")
 	}
 	a.gameMenuControls(&platform.Input{MouseX: x + 35, MouseY: y + 284, MouseDown: true}, width, height)
 	a.Draw(width, height)
-	if a.scene3d.GeometryReduction != 2 || a.scene3d.Proj == medium || a.gameMenu.SavedSettings().Details != 2 {
+	if !scaled(scaledSize(width, height, 0)) || a.gameMenu.SavedSettings().Details != 2 {
 		t.Fatal("low detail did not preview independently of the saved value")
 	}
 	a.gameMenuControls(&platform.Input{MouseX: x + 35, MouseY: y + 284, Clicked: true}, width, height)
 	a.gameMenuControls(&platform.Input{Keys: []platform.Key{platform.KeyEscape}}, width, height)
 	a.Draw(width, height)
-	if a.scene3d.GeometryReduction != 0 || a.scene3d.Proj != high {
-		t.Fatal("cancel did not restore the high-detail projection")
+	if a.scaledTarget != nil {
+		t.Fatal("cancel did not restore full resolution")
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
 		t.Fatalf("details preview GL error %#x", code)

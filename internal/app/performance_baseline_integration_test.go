@@ -295,7 +295,7 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		if !a.wv.world.WaterVisible(a.scene3d.View, a.scene3d.Proj) {
 			t.Fatal("water fixture did not show a water surface")
 		}
-		wantsReflection := a.gameMenu.Settings.Water && a.gameMenu.Settings.Details > 0
+		wantsReflection := a.gameMenu.Settings.Water
 		if (a.wv.draws.Reflected > 0 || a.wv.draws.ReflectionReused) != wantsReflection {
 			t.Fatalf("water fixture reflection draws = %d, expected reflection = %t", a.wv.draws.Reflected, wantsReflection)
 		}

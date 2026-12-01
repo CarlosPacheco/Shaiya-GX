@@ -825,7 +825,6 @@ func (a *App) drawWorldView(w, h int) {
 	settings := a.clientSettings()
 	s.HideWeaponEffects = !settings.EnchantEffects
 	s.HideMapEffects = !settings.MapEffects
-	s.GeometryReduction = 2 - settings.Details
 	s.SetCameraView(eye, target, render.V3{0, 1, 0})
 	aspect := projectionAspect(w, h)
 	distanceScale := []float32{.5, .75, 1}[settings.VisualDistance]

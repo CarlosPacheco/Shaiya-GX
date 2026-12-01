@@ -249,11 +249,12 @@ ranges glow0–2, brightness0–4, details0–2 and distance0–2. Glow uses nat
 neighbor/center weights (0/0,22/17,44/35). Brightness applies the windowed power
 curve and +10 black offset to the completed game frame, including UI, without
 changing desktop gamma. The original byte input divisor is256 (`0x541540`).
-Details uses the original slider and defaults to the rightmost position,
-which keeps full quality. The middle and leftmost positions only select
-simplified static meshes (LOD 1 and LOD 2) for every map object at any
-distance, including shadows; view range, vegetation, water reflections and
-shadows are left to their own options. Moving
+Details uses the original slider and sets the resolution of the 3D scene:
+the rightmost position (default) draws it at the window resolution, the
+middle at 75% and the leftmost at 50%, stretched to the window. Glow runs at
+the reduced size; the interface, text and name plates stay at full
+resolution. View range, vegetation, water and shadows keep their own options.
+Moving
 the slider applies the changes immediately. Cancel restores the saved setting.
 Distance uses
 half/three-quarter/full view and fog ranges; this scaling is an implementation

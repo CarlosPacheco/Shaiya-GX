@@ -242,12 +242,11 @@ ranges glow0–2, brightness0–4, details0–2 and distance0–2. Glow uses nat
 neighbor/center weights (0/0,22/17,44/35). Brightness applies the windowed power
 curve and +10 black offset to the completed game frame, including UI, without
 changing desktop gamma. The original byte input divisor is256 (`0x541540`).
-Details defaults to **2 (High)**, which keeps full quality with the subpixel
-static-object LOD. Medium and Low only select simplified static meshes (LOD 1
-and LOD 2) for every map object at any distance, including shadows; view
-range, vegetation, water reflections and shadows are left to their own
-options. Preset changes clear LOD hysteresis so restoring High restores its
-previous image. Distance uses
+Details defaults to **2 (High)** and sets the resolution of the 3D scene:
+High draws it at the window resolution, Medium at 75% and Low at 50%,
+stretched to the window. Glow runs at the reduced size; the interface, text
+and name plates stay at full resolution. View range, vegetation, water and
+shadows keep their own options. Distance uses
 half/three-quarter/full view and fog ranges; this scaling is an implementation
 adaptation, not a claim that the entire native distance pipeline is recovered.
 The Etc. Option area lists two options per row: Own/Other Shadows, Own Cape

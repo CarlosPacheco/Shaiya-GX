@@ -180,7 +180,6 @@ void main() {
 // Scene3D holds the shared 3D program and per-frame camera state.
 type Scene3D struct {
 	StaticObjectLOD                                           bool
-	GeometryReduction                                         int // Details: 0 high, 1 medium (LOD 1), 2 low (LOD 2)
 	ViewportW, ViewportH                                      int
 	uniformWorld, uniformView, uniformVP                      M4
 	worldUniformsValid                                        bool

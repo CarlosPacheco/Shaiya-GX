@@ -217,6 +217,8 @@ type App struct {
 	sceneGlow                           *render.SceneGlow
 	sceneGlowFailed                     bool
 	msaaTarget                          *render.MSAATarget
+	scaledTarget                        *render.ScaledTarget
+	scaledFailed                        bool
 	aaSamples                           []int
 	msaaFailed                          bool
 	menuShadow                          *render.ShadowMap
@@ -718,46 +720,7 @@ func (a *App) Draw(w, h int) {
 	a.frameTarget.PresentBrightness(a.clientSettings().Brightness)
 }
 
-func (a *App) drawFrame(w, h int) {
-	restoreAlpha := render.KeepSceneAlphaOpaque()
-	defer restoreAlpha()
-	a.sprites.InvalidateNameDepth()
-	if a.performance.meter == nil {
-		a.performance.meter = render.NewFrameMeter()
-	}
-	a.performance.meter.Begin()
-	a.performance.sample(a.frameDT)
-	render.ResetDrawCalls()
-	started := time.Now()
-	defer func() { a.performance.meter.End(); a.performance.drawCPU = time.Since(started) }()
-	if a.loading.active && !a.loading.started {
-		a.drawMapLoading(w, h)
-		return
-	}
-	msaa := a.beginSceneAntialias(w, h)
-	if a.screen == screenLogin || a.screen == screenServers {
-		if ls := a.loginBackdrop(); ls != nil {
-			ls.Update(a.frameDT)
-			ls.Draw(a.scene3d, projectionAspect(w, h))
-		}
-	}
-	if a.screen == screenWorld {
-		a.drawWorldView(w, h)
-	}
-	if a.screen == screenCharacters && a.state != nil && (a.state.Phase == game.PhaseCharSelect || a.state.Phase == game.PhaseLoading) {
-		fury := a.state.Faction.Faction == 1
-		if a.creating {
-			a.drawCreation(w, h)
-		} else {
-			a.drawWorld(a.selectWorld(fury), selectEye, selectTarget, w, h)
-		}
-	}
-	// Resolve before the loading screen so it never draws into the MSAA target.
-	a.endSceneAntialias(msaa)
-	if a.loading.active {
-		a.drawMapLoading(w, h)
-		return
-	}
+func (a *App) applySceneGlow() {
 	if a.scene3d.ReverseDepth && !a.sceneGlowFailed {
 		if a.sceneGlow == nil {
 			var err error
@@ -774,6 +737,64 @@ func (a *App) drawFrame(w, h int) {
 				a.sceneGlowFailed = true
 			}
 		}
+	}
+}
+
+func (a *App) drawFrame(w, h int) {
+	restoreAlpha := render.KeepSceneAlphaOpaque()
+	defer restoreAlpha()
+	a.sprites.InvalidateNameDepth()
+	if a.performance.meter == nil {
+		a.performance.meter = render.NewFrameMeter()
+	}
+	a.performance.meter.Begin()
+	a.performance.sample(a.frameDT)
+	render.ResetDrawCalls()
+	started := time.Now()
+	defer func() { a.performance.meter.End(); a.performance.drawCPU = time.Since(started) }()
+	if a.loading.active && !a.loading.started {
+		a.drawMapLoading(w, h)
+		return
+	}
+	// Details renders the 3D scene at a lower resolution (sw x sh); the
+	// glow and UI that follow stay at the window resolution.
+	sw, sh := w, h
+	scaled := a.beginSceneScale(w, h)
+	if scaled != nil {
+		sw, sh = scaledSize(w, h, a.clientSettings().Details)
+	}
+	msaa := a.beginSceneAntialias(sw, sh)
+	if a.screen == screenLogin || a.screen == screenServers {
+		if ls := a.loginBackdrop(); ls != nil {
+			ls.Update(a.frameDT)
+			ls.Draw(a.scene3d, projectionAspect(sw, sh))
+		}
+	}
+	if a.screen == screenWorld {
+		a.drawWorldView(sw, sh)
+	}
+	if a.screen == screenCharacters && a.state != nil && (a.state.Phase == game.PhaseCharSelect || a.state.Phase == game.PhaseLoading) {
+		fury := a.state.Faction.Faction == 1
+		if a.creating {
+			a.drawCreation(sw, sh)
+		} else {
+			a.drawWorld(a.selectWorld(fury), selectEye, selectTarget, sw, sh)
+		}
+	}
+	// Resolve before the loading screen so it never draws into the MSAA target.
+	a.endSceneAntialias(msaa)
+	if !a.loading.active {
+		// Glow blurs the whole scene; at a reduced Details scale it runs on
+		// the small target before the stretch.
+		a.applySceneGlow()
+	}
+	if scaled != nil {
+		scaled.Resolve()
+		a.scene3d.ViewportW, a.scene3d.ViewportH = w, h
+	}
+	if a.loading.active {
+		a.drawMapLoading(w, h)
+		return
 	}
 	if a.editorPreview {
 		render.SetUIScale(1)

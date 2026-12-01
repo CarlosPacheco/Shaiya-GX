@@ -110,26 +110,12 @@ func projectedLODError(error float32, center render.V3, radius float32, s *rende
 	fy := float32(math.Abs(float64(s.Proj[5]))) * float32(s.ViewportH) * .5 * (1 + (float32(math.Abs(float64(y)))+radius)/z)
 	return error / (z - error) * max(fx, fy)
 }
-// chooseLOD keeps the default quality's sub-pixel selection. The reduced
-// Details positions force LOD 1 (medium) or LOD 2 (low) on every static
-// object at any distance, shadows included, falling back to the nearest
-// available finer level.
+// chooseLOD uses a static LOD only below one pixel of projected error.
 func (e *fieldDrawEntry) chooseLOD(s *render.Scene3D, center render.V3, radius float32) int {
-	if !s.StaticObjectLOD || e.object.rotor != nil {
+	if !s.StaticObjectLOD || s.Shadow || e.object.rotor != nil {
 		return 0
 	}
 	m := e.batch.model
-	if s.GeometryReduction > 0 {
-		for level := min(s.GeometryReduction, 2); level > 0; level-- {
-			if m.lodAvailable[level-1] {
-				return level
-			}
-		}
-		return 0
-	}
-	if s.Shadow {
-		return 0
-	}
 	for level := 2; level > 0; level-- {
 		if !m.lodAvailable[level-1] {
 			continue

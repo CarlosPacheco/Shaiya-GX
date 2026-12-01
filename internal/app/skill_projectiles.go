@@ -23,7 +23,7 @@ type skillProjectile struct {
 	follow bool
 }
 type skillImpact struct {
-	source           uint32 // caster; 0 when the effect has no owner
+	source           uint32     // caster; 0 when the effect has no owner
 	fixedWorld       *render.M4 // Native area announcements capture their release location.
 	authoredLifetime bool
 	positionOnly     bool // world-aligned spawn anchor, without actor rotation
