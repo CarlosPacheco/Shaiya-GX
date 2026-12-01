@@ -249,15 +249,11 @@ ranges glow0–2, brightness0–4, details0–2 and distance0–2. Glow uses nat
 neighbor/center weights (0/0,22/17,44/35). Brightness applies the windowed power
 curve and +10 black offset to the completed game frame, including UI, without
 changing desktop gamma. The original byte input divisor is256 (`0x541540`).
-Details uses the original slider and defaults to the rightmost position.
-The middle position allows up to 4 pixels of static-mesh error, thins grass
-beyond 12 units and limits ordinary trees to 135 units. The leftmost position
-allows up to 12 pixels of static-mesh error, hides decorative grass, and
-limits ordinary trees to 55 units. Large landmark trees remain eligible
-within the view range. The middle and leftmost positions cap the view range
-at 260 and 120 units respectively and shorten fog to match. The leftmost
-position also skips water reflections and the local character's dynamic
-shadow. Texture filtering and collision are independent of Details. Moving
+Details uses the original slider and defaults to the rightmost position,
+which keeps full quality. The middle and leftmost positions only select
+simplified static meshes (LOD 1 and LOD 2) for every map object at any
+distance, including shadows; view range, vegetation, water reflections and
+shadows are left to their own options. Moving
 the slider applies the changes immediately. Cancel restores the saved setting.
 Distance uses
 half/three-quarter/full view and fog ranges; this scaling is an implementation

@@ -349,10 +349,6 @@ func (s *fieldStream) drawWithClipCulling(r *render.Scene3D, clipCulling bool) {
 				!frustum.SphereVisible(center, radius) || occlusion.SphereHidden(center, radius) {
 				continue
 			}
-			if !entry.detailVisible(r, center, radius) {
-				visible.state = 2
-				continue
-			}
 			if entry.vani == nil {
 				visible.lod = uint8(entry.chooseLOD(r, center, radius))
 			}

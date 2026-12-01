@@ -5,7 +5,7 @@ import "github.com/Spelunkern/Shaiya-GX/internal/render"
 // Own Shadows: the local character always casts the projected silhouette.
 // Other actors are handled by drawOtherShadows (blob_shadows.go).
 func (a *App) drawSelfShadow() {
-	if a.scene3d.GeometryReduction >= 2 || !a.clientSettings().Shadows || a.state.Self.Concealed {
+	if !a.clientSettings().Shadows || a.state.Self.Concealed {
 		return
 	}
 	v := a.wv

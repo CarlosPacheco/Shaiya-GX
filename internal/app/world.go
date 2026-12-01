@@ -840,12 +840,6 @@ func (a *App) drawWorldView(w, h int) {
 		v.world.EnableAsyncStreaming()
 	}
 	v.world.UpdateVisible(eye, radius)
-	switch s.GeometryReduction {
-	case 1:
-		far = min(far*.75, 260)
-	case 2:
-		far = min(far*.55, 120)
-	}
 	s.Proj = render.PerspectiveFovLH(nativeWorldFOV, aspect, 0.1, far)
 	s.SkyProj = render.PerspectiveFovLH(nativeWorldFOV, aspect, 10, 100000)
 	v.world.PrepareTerrainOcclusion(s, eye)
@@ -856,10 +850,6 @@ func (a *App) drawWorldView(w, h int) {
 	}
 	v.weather.update(a.weatherForView(), float32(a.frameDT), eye.Add(forward).Add(render.V3{0, 15, 0}))
 	weatherColor, weatherNear, weatherFar := v.weather.fog(v.world.FogColor, v.world.FogStart*distanceScale, v.world.FogEnd*distanceScale)
-	if s.GeometryReduction > 0 {
-		weatherFar = min(weatherFar, far)
-		weatherNear = min(weatherNear, weatherFar*.65)
-	}
 	s.FogColor, s.FogStart, s.FogEnd = weatherColor, weatherNear, weatherFar
 	if v.weather.blend > 0 {
 		render.ClearBackground(weatherColor)
@@ -903,7 +893,7 @@ func (a *App) drawWorldView(w, h int) {
 	if settings.Water && v.world.HasWater() {
 		a.assets.ClothPasses = 2
 	}
-	waterEffect := settings.Water && s.GeometryReduction < 2 && (underwater || eye[1] > 0)
+	waterEffect := settings.Water && (underwater || eye[1] > 0)
 	surfaceVisible, reflectionRegion := v.world.WaterCoverage(s.View, s.Proj, waterEffect && !underwater)
 	waterVisible := waterEffect && surfaceVisible
 	if waterVisible {

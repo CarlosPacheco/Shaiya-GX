@@ -18,7 +18,6 @@ type cellKey struct{ x, z int }
 type cellObject struct {
 	resourceID      int
 	detailClass     uint8 // 1: grass, 2: tree; structural objects are always retained
-	detailRank      uint8
 	drawCenter      [3]float32
 	drawRadius      float32
 	drawBoundsValid bool

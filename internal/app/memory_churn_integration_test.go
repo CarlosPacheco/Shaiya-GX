@@ -112,7 +112,7 @@ func TestClientMemoryChurn(t *testing.T) {
 		for f := 0; f < 180; f++ {
 			if f%30 == 0 {
 				for k := 0; k < 20; k++ {
-					a.startSkillImpactAt(base+uint32((k*13+f)%300), effects[(k+wave)%len(effects)], 0, 0)
+					a.startSkillImpactAt(0, base+uint32((k*13+f)%300), effects[(k+wave)%len(effects)], 0, 0)
 				}
 			}
 			frame(1.0 / 60)

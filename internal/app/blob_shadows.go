@@ -47,7 +47,7 @@ type shadowCaster struct {
 func (a *App) drawOtherShadows() {
 	v := a.wv
 	s := a.scene3d
-	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || s.GeometryReduction >= 2 || !a.clientSettings().OtherShadows {
+	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || !a.clientSettings().OtherShadows {
 		return
 	}
 	b := &v.blobs
