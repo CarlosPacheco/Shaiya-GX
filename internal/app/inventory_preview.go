@@ -8,6 +8,8 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
+const equipmentPreviewFOV = 34 * math.Pi / 180
+
 // The full-body opening starts below the title at y=33 and ends at the bags.
 // Fit height, not the wider bind-pose arm span, to preserve the reference size.
 // A separate actor owns its idle time, sharing only cached geometry/assets.
@@ -29,8 +31,19 @@ func (a *App) drawInventoryPreview(w, h int) {
 	if v.preview == nil {
 		return
 	}
+	base := ap
+	base.CostumeActive = false
+	base.CostumeParts = [5]uint16{}
+	if v.previewFrameDistance <= 0 || base != v.previewFrameAppearance {
+		reference := v.preview
+		if ap.CostumeActive {
+			reference, _ = scene.BuildCharacter(a.assets, base, "000_normal")
+		}
+		v.previewFrameAppearance = base
+		v.previewFrameCenter, v.previewFrameDistance = reference.InventoryFrame(equipmentPreviewFOV, base.HeightScale())
+	}
 	x, y := a.inventoryUI.Origin(w, h)
-	a.drawEquipmentActor(v.preview, ap, x+54, y+33, 136, 217, w, h)
+	a.drawFramedActor(v.preview, ap, x+54, y+33, 136, 217, w, h, 0, v.previewFrameCenter, v.previewFrameDistance)
 }
 
 func (a *App) drawEquipmentActor(actor *scene.Character, ap scene.Appearance, x, y, width, height, w, h int) {
@@ -40,13 +53,16 @@ func (a *App) drawEquipmentActor(actor *scene.Character, ap scene.Appearance, x,
 // drawTurnedActor is drawEquipmentActor turned by yaw radians, with the
 // camera pulled back by pull (1 keeps the inventory framing).
 func (a *App) drawTurnedActor(actor *scene.Character, ap scene.Appearance, x, y, width, height, w, h int, yaw, pull float32) {
+	centerY, distance := actor.InventoryFrame(equipmentPreviewFOV, ap.HeightScale())
+	a.drawFramedActor(actor, ap, x, y, width, height, w, h, yaw, centerY, distance*pull)
+}
+
+func (a *App) drawFramedActor(actor *scene.Character, ap scene.Appearance, x, y, width, height, w, h int, yaw, centerY, distance float32) {
 	a.sprites.Flush()
 	render.InViewport(x, y, width, height, h, func() {
 		s := a.actorPreviewScene()
-		centerY, distance := actor.InventoryFrame(34*math.Pi/180, ap.HeightScale())
-		distance *= pull
 		s.SetCameraView(render.V3{0, centerY, distance}, render.V3{0, centerY, 0}, render.V3{0, 1, 0})
-		s.Proj = render.PerspectiveFovLH(34*math.Pi/180, float32(width)/float32(height), .1, 100)
+		s.Proj = render.PerspectiveFovLH(equipmentPreviewFOV, float32(width)/float32(height), .1, 100)
 		s.FogStart, s.FogEnd = 10000, 20000
 		// Match the world character's frontal fill instead of lighting its back.
 		s.LightDir = render.V3{-1, -1, -1}

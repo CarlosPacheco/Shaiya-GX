@@ -15,7 +15,7 @@ import (
 const MallWidth, MallHeight = 776, 578
 
 // MallCategories are the tabs: Popular, Essentials, Buffs, Packages,
-// Costumes and Pets (the last two have no catalog entries yet).
+// Costumes and Pets.
 const MallCategories = 6
 const GiftBoxWidth, GiftBoxHeight = 333, 315
 

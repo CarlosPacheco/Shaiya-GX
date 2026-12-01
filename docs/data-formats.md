@@ -501,7 +501,8 @@ envelope and its plaintext starts with a little-endian uint32 row count. Each
 boots, face and helmet. GX preserves the character's face and hair. The five
 clothing selectors reference records in the corresponding character body's MLT
 files, including index zero. Weapon, shield and cloak selection use the real
-equipment and **Hide helmet** applies to costume helmets too.
+equipment and **Hide helmet** applies to costume helmets too. The inventory
+preview uses the equipped armor to frame the actor while drawing the costume.
 
 A missing or unsupported part leaves the entire original appearance visible.
 World still equips the item and applies its configured stats and recreation.

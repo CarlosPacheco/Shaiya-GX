@@ -12,22 +12,24 @@ import (
 )
 
 type inventoryView struct {
-	servicePosition         ui.WindowPosition // temporary placement during a merchant or warehouse visit
-	open, selected, pending bool
-	bag                     uint8
-	hover                   [2]uint8
-	hovered                 bool
-	source                  [2]uint8
-	deadline                float64
-	cooldowns               map[uint8]float64
-	tap                     map[[2]uint8]float64 // use highlight on a bag cell until this time
-	restoration             *potionRestoration
-	message                 string
-	pressedItem, dragging   bool
-	pressX, pressY          int
-	preview                 *scene.Character
-	previewAppearance       scene.Appearance
-	previewLoaded           bool
+	servicePosition                          ui.WindowPosition // temporary placement during a merchant or warehouse visit
+	open, selected, pending                  bool
+	bag                                      uint8
+	hover                                    [2]uint8
+	hovered                                  bool
+	source                                   [2]uint8
+	deadline                                 float64
+	cooldowns                                map[uint8]float64
+	tap                                      map[[2]uint8]float64 // use highlight on a bag cell until this time
+	restoration                              *potionRestoration
+	message                                  string
+	pressedItem, dragging                    bool
+	pressX, pressY                           int
+	preview                                  *scene.Character
+	previewAppearance                        scene.Appearance
+	previewLoaded                            bool
+	previewFrameAppearance                   scene.Appearance
+	previewFrameCenter, previewFrameDistance float32
 }
 
 func (v *inventoryView) pressItem(key [2]uint8, in *platform.Input) {

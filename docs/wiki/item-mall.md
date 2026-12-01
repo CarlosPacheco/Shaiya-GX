@@ -12,7 +12,8 @@ Cash.SData retains its native binary layout: product count (uint32), followed by
 index/category/icon/price (four uint32 values), 24 item ID (uint32) and quantity
 (uint8) pairs, and name/code/description (each byte length uint32 plus text).
 Encrypted original SData and plaintext binary tables are supported. Categories
-1–4 are visible tabs; category 0 preserves hidden legacy products. Codes fit
+1–6 are visible tabs, including Costumes (5) and Pets (6). Category 0 preserves
+hidden legacy products. Codes fit
 20 ASCII bytes. Packed item IDs use type * 1000 + type ID.
 
 The local testing catalog retains all 310 products, including the added supplies
