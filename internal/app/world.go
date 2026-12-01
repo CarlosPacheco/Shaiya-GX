@@ -235,12 +235,20 @@ func (v *worldView) rotateEye(yaw, pitch float64) {
 	c, s := float32(math.Cos(yaw)), float32(math.Sin(yaw))
 	off = render.V3{off[0]*c - off[2]*s, off[1], off[0]*s + off[2]*c}
 	yawed := t.Add(off)
+	if off[0]*off[0]+off[2]*off[2] < 1e-6 {
+		// A vertical orbit has no pitch axis; place the eye behind the
+		// character again instead of leaving it stuck at the pole.
+		length := max(off.Len(), 1)
+		off = v.facing.Scale(-length * .9).Add(render.V3{0, length * .4, 0})
+	}
 	if pitch != 0 {
 		axis := off.Cross(render.V3{0, 1, 0}).Norm()
 		rotated := rotateAxis(off, axis, float32(pitch))
 		dir := t.Add(rotated).Sub(v.cameraOrigin()).Norm()
-		if dir[1] >= .95 || dir[1] <= -.95 {
-			// Native 0x4397d0 rejects the complete orbit at a pole.
+		current := t.Add(off).Sub(v.cameraOrigin()).Norm()
+		// Native 0x4397d0 rejects the complete orbit at a pole; an orbit
+		// already beyond it may still turn back toward the horizon.
+		if (dir[1] >= .95 || dir[1] <= -.95) && math.Abs(float64(dir[1])) >= math.Abs(float64(current[1])) {
 			return
 		}
 		off = rotated

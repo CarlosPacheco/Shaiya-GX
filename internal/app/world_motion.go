@@ -311,6 +311,12 @@ func (a *App) confirmedPosition(p []byte) {
 			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
 		}
 		v.place(pos)
+		if proto.Op(p) != proto.CharacterMove {
+			// A relocation can land on very different ground: rebuild the
+			// orbit behind the character instead of carrying the old offset.
+			v.resetCamera()
+			v.rotateEye(0, 0) // keep the eye above the new terrain
+		}
 		v.combatHeading = render.V3{}
 		v.approachTarget = 0
 		v.snapRenderedCamera()
