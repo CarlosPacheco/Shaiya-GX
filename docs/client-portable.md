@@ -26,12 +26,13 @@ Keep `Client/data/` beside the client executables.
 The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) in `GX Studio/`. Current GX Studio builds target Windows and Linux.
 
 Client packages now include `data/Vehicle/bones.ini` alongside fonts; merge both.
-Server packages include the pinned player and structural dungeon mob
-geometry catalogs, the approved development seed and the offline
-mount-definition migration tool.
+Starting with gx-v0.1.25, GX Server packages omit the former movement and
+dungeon geometry catalogs. Player collision and floor detection run in the
+client. Server packages still include the distributable SVMAP files, the
+development seed and the offline mount-definition migration tool.
 
 The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.tar.gz)
-has the same `Client/` and `Server/` layout, with fonts and the server seed/maps/physics.
+has the same `Client/` and `Server/` layout, with fonts, server maps and the development seed.
 Supply loose client data matching the binary release. Original client
 resources are not included in the source repository or GitHub binary archives.
 
