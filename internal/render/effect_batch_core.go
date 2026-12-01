@@ -214,6 +214,8 @@ func (s *Scene3D) flushCoreEffects() {
 func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
 	b := &s.coreEffects
 	limit := min(16384, coreTextureBufferTexels/7)
+	relative := s.cameraValid && s.View == s.cameraView
+	perspective := sparseEffectPerspective(s.projection)
 	for start := 0; start < len(worlds); {
 		if len(b.instances) == limit {
 			s.flushCoreEffects()
@@ -223,7 +225,7 @@ func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]
 		old := len(b.instances)
 		b.instances = slices.Grow(b.instances, n)[:old+n]
 		for i, world := range worlds[start : start+n] {
-			mvp := s.modelView(world).Mul(s.projection)
+			mvp := s.effectMVP(world, relative, perspective)
 			record := &b.instances[old+i]
 			copy(record[:16], mvp[:])
 			copy(record[16:20], colors[start+i][:])
