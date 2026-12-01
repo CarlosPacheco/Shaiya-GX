@@ -1,29 +1,39 @@
 # Shaiya GX portable client and server
 
-## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/1glA9sNc1ujzWfJvLDFyJk-zTPYSTxFl_/view?usp=sharing)
+## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/13WCaePY_u8RnW8_WalPb2gEyTnqxDhBJ/view?usp=sharing)
 
-**gx-v0.1.25 for Windows and Linux.** This Google Drive package includes both
-executables, GX Server, client game data, fonts and the development database.
+**gx-v0.1.26 for Windows, Linux and macOS (Apple Silicon and Intel).** This
+Google Drive package includes the clients, GX Server, GX Studio, client game
+data, fonts and the development database.
 **Everything is included; no separate data download is needed.**
 Extract the entire package into a writable folder:
 
 ```text
-Shaiya GX gx-v0.1.25 Portable/
+Shaiya GX Portable/
   Client/
-    Shaiya GX
-    Shaiya GX.exe
-    data/
+    Shaiya GX                        Linux
+    Shaiya GX.exe                    Windows
+    Shaiya GX (Apple Silicon).app    macOS
+    Shaiya GX (Intel).app            macOS
+    data/                            shared by every client
   Server/
-    build/
+    build/                           Linux and Windows
+    build/macos-arm64/  build/macos-amd64/
     data/
+    Start GX Server.sh / .bat / .command
+  GX Studio/
+  Start GX Studio.sh / .bat / .command
 ```
 
-Start `Server/build/gx_console` on Linux or `Server/build/gx_console.exe` on Windows,
-then enter `start server` in the console. Open `Client/Shaiya GX` or `Client/Shaiya GX.exe`.
-Keep `Client/data/` beside the client executables.
+Start the server with `Server/Start GX Server.bat` on Windows,
+`Server/Start GX Server.sh` on Linux or `Server/Start GX Server.command` on macOS,
+then enter `start server` in the console. Open the client for your system in `Client/`.
+Keep `Client/data/` beside the clients. The macOS apps are ad hoc signed, not
+notarized: if macOS blocks the first launch, allow it in System Settings →
+Privacy & Security.
 
 **Latest binary update: [GitHub Releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).**
-The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) in `GX Studio/`. Current GX Studio builds target Windows and Linux.
+The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) for every platform in `GX Studio/`.
 
 Client packages now include `data/Vehicle/bones.ini` alongside fonts; merge both.
 Starting with gx-v0.1.25, GX Server packages omit the former movement and

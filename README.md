@@ -18,8 +18,8 @@ The client and server are written in **Go**. See the
 
 ## Download and play
 
-The [gx-v0.1.25 complete portable build](https://drive.google.com/file/d/1glA9sNc1ujzWfJvLDFyJk-zTPYSTxFl_/view?usp=sharing)
-bundles the Windows and Linux client, GX Server, game data, a development
+The [gx-v0.1.26 complete portable build](https://drive.google.com/file/d/13WCaePY_u8RnW8_WalPb2gEyTnqxDhBJ/view?usp=sharing)
+bundles the Windows, Linux and macOS clients, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source
 or setting up a separate database. This archived build uses the graphics
