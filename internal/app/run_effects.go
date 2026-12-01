@@ -38,7 +38,8 @@ func (a *App) updateRunEffects() {
 	}
 	clear(v.runEffects[len(alive):])
 	v.runEffects = alive
-	if !a.clientSettings().SkillEffects {
+	settings := a.clientSettings()
+	if !settings.SkillEffects && !settings.OtherSkillEffects {
 		return
 	}
 	if v.runEffectAt == nil {
@@ -50,6 +51,9 @@ func (a *App) updateRunEffects() {
 		}
 	}
 	spawn := func(id uint32, faction uint8, pos, facing render.V3) {
+		if !a.skillEffectsShown(id) {
+			return
+		}
 		if last, ok := v.runEffectAt[id]; ok && a.clock-last <= .1 {
 			return
 		}
@@ -89,10 +93,9 @@ func (a *App) updateRunEffects() {
 }
 
 func (a *App) drawRunEffects() {
-	if !a.clientSettings().SkillEffects {
-		return
-	}
 	for _, e := range a.wv.runEffects {
-		e.instance.Draw(a.scene3d)
+		if a.skillEffectsShown(e.source) {
+			e.instance.Draw(a.scene3d)
+		}
 	}
 }

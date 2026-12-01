@@ -255,8 +255,12 @@ restores its previous image. These optional budgets are GX adaptations, not a
 claim of recovered native quality rules. Distance uses
 half/three-quarter/full view and fog ranges; this scaling is an implementation
 adaptation, not a claim that the entire native distance pipeline is recovered.
-Checked Cape/Helmet boxes mean visible; the stored hide flags remain compatible
-with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
+The Etc. Option area lists Shadows, Capes, Helmets, Skill Effects and
+Enchant Effects with separate **Own** and **Others** columns, followed by Map
+Effects, Water Surface, Mob Effects, Anti Aliasing and VSync. Own covers your
+character; Others covers other players, and effects without an owner such as
+fireworks or NPC quest markers. Checked Cape/Helmet boxes mean visible; the
+stored hide flags remain compatible with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
 persists them. Opening Options remains nonmodal.
 
 Guild's side navigation now reaches the original Buddy, Block and Search Party

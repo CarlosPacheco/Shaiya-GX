@@ -23,7 +23,7 @@ func (a *App) confirmedFirecracker(p []byte) {
 		sound = "mob_explosion002.ogg"
 	}
 	a.playSound(sound, event.X, event.Z)
-	if !a.clientSettings().SkillEffects || len(a.wv.impacts) >= 32 {
+	if !a.skillEffectsShown(0) || len(a.wv.impacts) >= 32 {
 		return
 	}
 	if instance := a.loadSkillEffect(fmt.Sprintf("Effect/%dflarebomb.EFT", event.Variant), 0); instance != nil {

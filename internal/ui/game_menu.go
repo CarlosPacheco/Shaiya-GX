@@ -62,7 +62,8 @@ type ClientSettings struct {
 	Music, Effects, Ambient                   float64
 	CharacterSound, RiskSensor                bool
 	Glow, Brightness, Details, VisualDistance int
-	HideCloak, HideHelmet                     bool
+	HideCloak, HideHelmet                     bool // own character
+	HideOtherCloak, HideOtherHelmet           bool // other players
 	MouseSensitivity                          int
 	UseMouse, InvertY, SwapMouse              bool
 	Bindings                                  platform.KeyBindings
@@ -70,14 +71,16 @@ type ClientSettings struct {
 	BannedWords                               bool `json:",omitempty"`
 	Shadows, Water, SkillEffects              bool
 	// GX graphics toggles split from the original Effect On/Off.
-	EnchantEffects, MapEffects bool
-	MobEffects                 bool
-	OtherShadows               bool // Shadows is Own Shadows
-	AntiAliasing               bool // MSAA 4x, the only GX antialiasing mode
-	VSync                      bool
-	// Unlabeled checkboxes reserved in the graphics page for future options;
-	// they toggle and persist but nothing reads them yet. Slots 0-7 now hold
-	// named options, kept in the array for saved-file layout.
+	// SkillEffects and EnchantEffects are the player's own; the Other* pair
+	// covers other players (and effects without an owner).
+	EnchantEffects, MapEffects             bool
+	OtherSkillEffects, OtherEnchantEffects bool
+	MobEffects                             bool
+	OtherShadows                           bool // Shadows is Own Shadows
+	AntiAliasing                           bool // MSAA 4x, the only GX antialiasing mode
+	VSync                                  bool
+	// Former unlabeled reserve checkboxes of the graphics page. They are no
+	// longer shown; the array keeps the saved-file layout.
 	Spare [13]bool `json:",omitempty"`
 	// "Other Setup" of the User Option page. The original's All Windows and
 	// Re-open UI checkboxes had no effect and were removed.
@@ -90,6 +93,7 @@ func DefaultClientSettings() ClientSettings {
 	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
 		EnchantEffects: true, MapEffects: true, MobEffects: true, OtherShadows: true,
+		OtherSkillEffects: true, OtherEnchantEffects: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
 
@@ -327,6 +331,8 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.OtherShadows = true
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2
 			m.Settings.HideCloak, m.Settings.HideHelmet = false, false
+			m.Settings.HideOtherCloak, m.Settings.HideOtherHelmet = false, false
+			m.Settings.OtherSkillEffects, m.Settings.OtherEnchantEffects = true, true
 			m.Settings.DisplayMode = platform.DisplayMode{}
 			m.Settings.AntiAliasing, m.Settings.MobEffects = defaults.AntiAliasing, defaults.MobEffects
 			m.Settings.Spare = defaults.Spare
@@ -418,7 +424,7 @@ func (m *GameMenu) checkSelected(c menuCheck) bool {
 	if c.value == nil {
 		return false
 	}
-	if c.value == &m.Settings.HideCloak || c.value == &m.Settings.HideHelmet {
+	if c.value == &m.Settings.HideCloak || c.value == &m.Settings.HideHelmet || c.value == &m.Settings.HideOtherCloak || c.value == &m.Settings.HideOtherHelmet {
 		return !*c.value
 	}
 	return *c.value
@@ -436,15 +442,19 @@ func (m *GameMenu) checks() []menuCheck {
 			{34, 332, &s.RejectTrade}, {137, 332, &s.ShakeScreen}, {241, 332, &s.WordBalloon},
 			{34, 358, &s.HideDamage}}
 	case MenuGraphics:
-		// Grouped by type: shadows, environment, appearance,
-		// effects (two rows), rendering; the last two rows stay spare.
-		return []menuCheck{{35, 404, &s.Shadows}, {156, 404, &s.OtherShadows},
-			{35, 429, &s.MapEffects}, {156, 429, &s.Water},
-			{35, 451, &s.HideCloak}, {156, 451, &s.HideHelmet},
-			{35, 499, &s.SkillEffects}, {156, 499, &s.EnchantEffects},
-			{35, 523, &s.MobEffects}, {156, 523, &s.Spare[0]},
-			{35, 547, &s.AntiAliasing}, {156, 547, &s.VSync},
-			{35, 571, &s.Spare[9]}, {156, 571, &s.Spare[10]}, {35, 595, &s.Spare[11]}, {156, 595, &s.Spare[12]}}
+		// Etc. Option grid of tools/patch_option_graphic.py: rows every 24 px
+		// from 404 (header). Five Own/Others pairs, then single toggles.
+		const own, others, left, right = 190, 245, 35, 156
+		row := func(i int) int { return 404 + 24*i }
+		return []menuCheck{
+			{own, row(1), &s.Shadows}, {others, row(1), &s.OtherShadows},
+			{own, row(2), &s.HideCloak}, {others, row(2), &s.HideOtherCloak},
+			{own, row(3), &s.HideHelmet}, {others, row(3), &s.HideOtherHelmet},
+			{own, row(4), &s.SkillEffects}, {others, row(4), &s.OtherSkillEffects},
+			{own, row(5), &s.EnchantEffects}, {others, row(5), &s.OtherEnchantEffects},
+			{left, row(6), &s.MapEffects}, {right, row(6), &s.Water},
+			{left, row(7), &s.MobEffects},
+			{left, row(8), &s.AntiAliasing}, {right, row(8), &s.VSync}}
 	}
 	return nil
 }

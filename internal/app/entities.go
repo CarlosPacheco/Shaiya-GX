@@ -126,8 +126,8 @@ func (a *App) prepareRemotePlayers() {
 		if form := a.state.PlayerForms[id]; form.Kind == proto.FormDisguise {
 			sh = form.Shape
 		}
-		hideCloak := settings.HideCloak && sh.Equipment[7][0] != 0
-		hideHelmet := settings.HideHelmet && sh.Equipment[0][0] != 0
+		hideCloak := settings.HideOtherCloak && sh.Equipment[7][0] != 0
+		hideHelmet := settings.HideOtherHelmet && sh.Equipment[0][0] != 0
 		cached := v.actors[id]
 		newEntity := cached == nil || cached.entity != e
 		if newEntity {
@@ -295,7 +295,7 @@ func (a *App) prepareRemotePlayers() {
 			a.updateMountSounds(cached.mount, stepAction, stepTime, sh.Race, e.X, e.Y, e.Z)
 			cached.mount.World = render.Basis(pos, fwd.Scale(-1), render.V3{0, 1, 0})
 			pos = mountRise(&cached.mountBlend, float32(a.frameDT), pos, cached.mount.Seat())
-			cached.mount.PrepareEffects(float32(a.frameDT), a.clientSettings().SkillEffects, true, &a.vehicle.effectBudget)
+			cached.mount.PrepareEffects(float32(a.frameDT), a.clientSettings().OtherSkillEffects, true, &a.vehicle.effectBudget)
 		}
 		c.World = scale.Mul(render.Basis(pos, fwd.Scale(-1), render.V3{0, 1, 0}))
 		a.prepareSpirit(cached, e)

@@ -33,6 +33,7 @@ func skillReleaseLibrary(r proto.SkillResult, d sdata.Skill, weapon uint8) (stri
 }
 
 type skillRelease struct {
+	source   uint32
 	instance *scene.Effect
 	age      float32
 }
@@ -59,7 +60,7 @@ func (a *App) startSkillReleaseEffect(r proto.SkillResult, d sdata.Skill) {
 		elapsed = actor.Time
 	}
 	advanceSkillEffect(instance, elapsed)
-	a.wv.releaseEffects = append(a.wv.releaseEffects, skillRelease{instance, elapsed})
+	a.wv.releaseEffects = append(a.wv.releaseEffects, skillRelease{r.Source, instance, elapsed})
 }
 
 func (a *App) skillReleaseMatrix(r proto.SkillResult) (render.M4, bool) {

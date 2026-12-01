@@ -21,6 +21,7 @@ type skillAreaParticle struct {
 	groundAge     float32
 }
 type skillAreaShower struct {
+	source                uint32
 	center, side, forward render.V3
 	radius                int
 	remaining, credit     float32
@@ -59,7 +60,7 @@ func (a *App) startSkillAreaShower(r proto.SkillResult, d sdata.Skill, file stri
 		}
 	}
 	side := render.V3{-dir[2], 0, dir[0]}
-	shower := skillAreaShower{center: center, side: side, forward: dir.Scale(-1), radius: max(1, int(d.ApplyRange)), remaining: profile.Duration, profile: profile, file: file}
+	shower := skillAreaShower{source: r.Source, center: center, side: side, forward: dir.Scale(-1), radius: max(1, int(d.ApplyRange)), remaining: profile.Duration, profile: profile, file: file}
 	a.wv.areaShowers = append(a.wv.areaShowers, shower)
 }
 func (a *App) updateSkillAreaShowers(dt float32) {
@@ -104,7 +105,7 @@ func (a *App) updateSkillAreaShowers(dt float32) {
 							m := render.Identity()
 							m[12], m[13], m[14] = p.pos[0], floor+shower.profile.ImpactHeight, p.pos[2]
 							x.SetTransform(m)
-							a.wv.impacts = append(a.wv.impacts, skillImpact{instance: x, fixedWorld: &m})
+							a.wv.impacts = append(a.wv.impacts, skillImpact{source: shower.source, instance: x, fixedWorld: &m})
 						}
 					}
 				}

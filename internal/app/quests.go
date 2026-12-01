@@ -151,7 +151,7 @@ func (a *App) confirmedQuest(p []byte) {
 		result, err := proto.DecodeQuestEnd(p)
 		if err == nil {
 			if result.Success != 0 && a.wv != nil && a.assets != nil {
-				a.startSkillImpact(a.state.SelfID, "Effect/up.EFT", 1)
+				a.startSkillImpact(a.state.SelfID, a.state.SelfID, "Effect/up.EFT", 1)
 				a.playSound("bgm_quest02.wav", a.wv.pos[0], a.wv.pos[2])
 			}
 			delete(a.questTracker.expanded, result.ID)

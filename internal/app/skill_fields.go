@@ -32,5 +32,5 @@ func (a *App) placeField(f proto.Field) {
 		m[13] = a.wv.world.Height(f.X, f.Z)
 	}
 	x.SetTransform(m)
-	a.wv.impacts = append(a.wv.impacts, skillImpact{instance: x, authoredLifetime: true, fixedWorld: &m})
+	a.wv.impacts = append(a.wv.impacts, skillImpact{source: f.Owner, instance: x, authoredLifetime: true, fixedWorld: &m})
 }

@@ -69,7 +69,7 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 		// selected or not.
 		if effect.PeriodicHit(r.Skill) && a.wv != nil {
 			if d, ok := a.skillDefinition(r.Skill, r.Level); ok {
-				a.startSkillImpact(r.Target, effect.AttributeDamageLibrary, effect.AttributeDamageSequence(d.Attribute))
+				a.startSkillImpact(0, r.Target, effect.AttributeDamageLibrary, effect.AttributeDamageSequence(d.Attribute))
 			}
 		}
 		if target != a.state.SelfID && target != a.state.Target {

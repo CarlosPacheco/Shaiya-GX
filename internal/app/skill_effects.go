@@ -108,12 +108,21 @@ func (a *App) updateCastEffects() {
 	v.castEffects = alive
 }
 
-func (a *App) drawCastEffects() {
-	if !a.clientSettings().SkillEffects {
-		return
+// skillEffectsShown applies Own or Other Skill Effects by the caster.
+// Effects without an owner (0) follow the other-players option.
+func (a *App) skillEffectsShown(source uint32) bool {
+	settings := a.clientSettings()
+	if source != 0 && a.state != nil && source == a.state.SelfID {
+		return settings.SkillEffects
 	}
+	return settings.OtherSkillEffects
+}
+
+func (a *App) drawCastEffects() {
 	for _, e := range a.wv.castEffects {
-		a.wv.visibleEffects = append(a.wv.visibleEffects, e.instance)
+		if a.skillEffectsShown(e.source) {
+			a.wv.visibleEffects = append(a.wv.visibleEffects, e.instance)
+		}
 	}
 	a.wv.drawQueuedEffects(a.scene3d)
 }

@@ -128,7 +128,7 @@ func (a *App) finishPhysicalProjectile(p *physicalProjectile) {
 	if r.Result <= 1 {
 		a.playSound(p.impactSound, p.destination[0], p.destination[2])
 		if p.impact != "" {
-			a.startSkillImpact(r.Target, p.impact, p.sequence)
+			a.startSkillImpact(r.Source, r.Target, p.impact, p.sequence)
 		}
 	}
 	a.reactToMobHit(p.mob)

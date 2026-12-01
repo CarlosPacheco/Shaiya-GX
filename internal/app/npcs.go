@@ -170,7 +170,7 @@ func (a *App) drawNPCs() {
 }
 
 func (a *App) prepareNPCQuestEffect(n *npcActor, e *game.Entity, pos render.V3, budget *int) {
-	if !a.clientSettings().SkillEffects || pos.Sub(a.wv.pos).Len() > 45 {
+	if !a.skillEffectsShown(0) || pos.Sub(a.wv.pos).Len() > 45 {
 		n.questEffect = nil
 		return
 	}

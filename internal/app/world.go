@@ -1039,7 +1039,12 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 		return
 	}
 	a.drawGroundItems()
+	// Own and Other Enchant Effects: the flag is read when each actor is
+	// drawn or queued, so set it before each group.
+	settings := a.clientSettings()
+	a.scene3d.HideWeaponEffects = !settings.EnchantEffects
 	a.drawSelf()
+	a.scene3d.HideWeaponEffects = !settings.OtherEnchantEffects
 	a.drawRemotePlayers()
 	a.drawMonsters()
 	a.drawTransforms()

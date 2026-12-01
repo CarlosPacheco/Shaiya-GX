@@ -5,9 +5,9 @@
 * adds 146 px of black Etc. Option area (and shifts the bottom frame down) so
   four more unlabeled checkboxes fit.
 
-* paints the extra checkbox frames for rendering and effects;
-* relabels every row, grouped by type: shadows, environment, appearance,
-  effects, rendering (see LABELS);
+* lays the Etc. Option area out as an Own/Others grid (shadows, capes,
+  helmets, skill and enchant effects) followed by single toggles (map
+  effects, water, mob effects, anti aliasing, vsync), in evenly spaced rows;
 * fills the grown area with real panel bands so it does not look stretched.
 
 Usage: tools/patch_option_graphic.py <data dir> [pristine.png] [font.ttf]
@@ -20,6 +20,11 @@ from PIL import Image, ImageDraw, ImageFont
 from option_art import load_option_art
 
 GROW, SPLIT = 146, 469
+# Etc. Option grid (art coordinates); GameMenu.checks uses the same values.
+ROW0, ROW = 404, 24
+LEFT_X, RIGHT_X, OWN_X, OTHERS_X = 35, 156, 190, 245
+PAIRS = ["Shadows", "Capes", "Helmets", "Skill Effects", "Enchant Effects"]
+SINGLES = [("Map Effects", "Water Surface"), ("Mob Effects", None), ("Anti Aliasing", "VSync")]
 LABEL_SIZE = 11          # extra black rows inserted before row 469 (below the last checkbox)
 data = Path(sys.argv[1])
 root = Path(__file__).resolve().parents[1]
@@ -48,33 +53,48 @@ patch = out.crop((141, 82, 157, 104))
 for x in range(150, 290, 16):
     out.paste(patch, (x, 82))
 d = ImageDraw.Draw(out)
-# Erase every original row label; all rows are relabelled below, grouped
-# by type.
-for y in (404, 429, 451):
-    out.paste(blank.crop((0, 0, 98, BAND)), (52, y - 5))
-for y in (404, 429):
-    out.paste(blank.crop((0, 0, 118, BAND)), (173, y - 5))
+# Clear the whole original Etc. Option interior (its rows and the gap left by
+# "Effect On/Off") with the same panel bands as the grown area, then lay out
+# nine evenly spaced rows: a header, five Own/Others pairs and three rows of
+# single toggles. Keep in sync with GameMenu.checks.
+for i, y in enumerate(range(ROW0 - 7, SPLIT, BAND)):
+    piece = band if i % 2 == 0 else band.transpose(Image.FLIP_TOP_BOTTOM)
+    out.paste(piece.crop((0, 0, W, min(BAND, SPLIT - y))), (0, y))
 box = src.crop((32, 401, 54, 421))
-SPARE = [(35, 499), (156, 499), (156, 451)] + [(x, y) for y in (523, 547, 571, 595) for x in (35, 156)]
-for cx, cy in SPARE:
-    out.paste(box, (cx - 3, cy - 3))
-
-# Labels of the spare checkboxes now in use, in the style of the original
-# "Shadow Effect" rows (bold, 1 px tracking, drop shadow).
-LABELS = {(35, 404): "Own Shadows", (156, 404): "Other Shadows",
-          (35, 429): "Map Effects", (156, 429): "Water Surface",
-          (35, 451): "Cape On/Off", (156, 451): "Helmet On/Off",
-          (35, 499): "Skill Effects", (156, 499): "Enchant Effects",
-          (35, 523): "Mob Effects",
-          (35, 547): "Anti Aliasing", (156, 547): "VSync"}
 font = ImageFont.truetype(font_path, LABEL_SIZE)
 d.fontmode = "L"                  # the row labels are antialiased, unlike "Resolution"
-for (cx, cy), label in LABELS.items():
+
+
+def text_width(label):
+    return sum(d.textlength(ch, font=font) + 1.5 for ch in label) - 1.5
+
+
+def label_at(x, y, label):
+    """Bold, 1 px tracking and a drop shadow, like the original rows."""
     for dx, dy, fill in ((1, 1, (0, 0, 0, 220)), (0, 0, (226, 222, 214, 255))):
-        x = cx + 21 + dx
-        for ch in label:          # bold = two passes; the labels below use 1 px tracking
-            d.text((x, cy + 2 + dy), ch, font=font, fill=fill)
-            d.text((x + 1, cy + 2 + dy), ch, font=font, fill=fill)
-            x += d.textlength(ch, font=font) + 1.5
+        cx = x + dx
+        for ch in label:
+            d.text((cx, y + 2 + dy), ch, font=font, fill=fill)
+            d.text((cx + 1, y + 2 + dy), ch, font=font, fill=fill)
+            cx += d.textlength(ch, font=font) + 1.5
+
+
+def checkbox(x, y):
+    out.paste(box, (x - 3, y - 3))
+
+
+for column, title in ((OWN_X, "Own"), (OTHERS_X, "Others")):
+    label_at(column + 8 - round(text_width(title) / 2), ROW0, title)
+for row, label in enumerate(PAIRS, 1):
+    y = ROW0 + row * ROW
+    label_at(LEFT_X, y, label)
+    checkbox(OWN_X, y)
+    checkbox(OTHERS_X, y)
+for row, pair in enumerate(SINGLES, 1 + len(PAIRS)):
+    y = ROW0 + row * ROW
+    for x, label in zip((LEFT_X, RIGHT_X), pair):
+        if label:
+            checkbox(x, y)
+            label_at(x + 21, y, label)
 out.save(target)
 print("patched", target)

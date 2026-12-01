@@ -98,7 +98,7 @@ func (a *App) prepareTransform(id uint32, mob uint16, budget *int) {
 		a.assets.Missing[err.Error()] = true
 	}
 	t.actor.Update(float32(a.frameDT))
-	t.actor.PrepareEffects(float32(a.frameDT), a.clientSettings().SkillEffects, true, budget)
+	t.actor.PrepareEffects(float32(a.frameDT), a.skillEffectsShown(id), true, budget)
 }
 
 func (a *App) playFormAttack(id uint32, slot uint8) bool {

@@ -84,7 +84,7 @@ func (a *App) updatePlayerFeedback() {
 			continue
 		}
 		if effect := a.loadSkillEffect(file, sequence); effect != nil {
-			impact := skillImpact{target: cue.id, instance: effect, authoredLifetime: true}
+			impact := skillImpact{source: cue.id, target: cue.id, instance: effect, authoredLifetime: true}
 			if cue.kind == proto.PlayerSpawnFeedback {
 				matrix := render.Identity()
 				matrix[12], matrix[13], matrix[14] = cue.pos[0], cue.pos[1], cue.pos[2]

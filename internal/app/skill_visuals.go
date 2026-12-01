@@ -90,7 +90,7 @@ func (a *App) startSkillResultEffects(r proto.SkillResult) {
 			slot := scene.SkillAction(d.Animation, d.Attack, d.Effect, a.playerWeapon(r.Source), a.attackVariant)
 			if actor != nil && actor.PlayingAction(slot) && actor.ContactTime() > 0 {
 				if actor.Time >= actor.ContactTime() {
-					a.startSkillImpactAt(r.Target, impact, int(r.Level)-1, actor.Time-actor.ContactTime())
+					a.startSkillImpactAt(r.Source, r.Target, impact, int(r.Level)-1, actor.Time-actor.ContactTime())
 					return
 				}
 				if len(a.wv.impactCues) < 32 {
@@ -99,7 +99,7 @@ func (a *App) startSkillResultEffects(r proto.SkillResult) {
 				return
 			}
 		}
-		a.startSkillImpactAt(r.Target, impact, int(r.Level)-1, elapsed)
+		a.startSkillImpactAt(r.Source, r.Target, impact, int(r.Level)-1, elapsed)
 	}
 }
 
@@ -137,7 +137,7 @@ func (a *App) startSoulBurnImpact(r proto.SkillResult) {
 	m := render.Identity()
 	m[12], m[13], m[14] = pos[0], pos[1], pos[2]
 	x.SetTransform(m)
-	a.wv.impacts = append(a.wv.impacts, skillImpact{instance: x, fixedWorld: &m, authoredLifetime: true})
+	a.wv.impacts = append(a.wv.impacts, skillImpact{source: r.Source, instance: x, fixedWorld: &m, authoredLifetime: true})
 }
 
 // Area, party and additional hits have already announced the cast; render an
@@ -158,7 +158,7 @@ func (a *App) startSkillSecondaryEffect(r proto.SkillResult) {
 		return
 	}
 	if file, sequence := skillSecondaryLibrary(r, d); file != "" {
-		a.startSkillImpact(r.Target, file, sequence)
+		a.startSkillImpact(r.Source, r.Target, file, sequence)
 	}
 }
 
@@ -196,7 +196,7 @@ func (a *App) updateSkillImpactCues() {
 			continue
 		}
 		if due {
-			a.startSkillImpactAt(cue.target, cue.file, cue.sequence, max(0, cue.actor.Time-cue.time))
+			a.startSkillImpactAt(cue.source, cue.target, cue.file, cue.sequence, max(0, cue.actor.Time-cue.time))
 		} else {
 			kept = append(kept, cue)
 		}
@@ -205,11 +205,12 @@ func (a *App) updateSkillImpactCues() {
 	a.wv.impactCues = kept
 }
 
-func (a *App) startSkillImpact(target uint32, file string, sequence int) {
-	a.startSkillImpactAt(target, file, sequence, 0)
+// startSkillImpact plays an impact of a skill cast by source on target.
+func (a *App) startSkillImpact(source, target uint32, file string, sequence int) {
+	a.startSkillImpactAt(source, target, file, sequence, 0)
 }
 
-func (a *App) startSkillImpactAt(target uint32, file string, sequence int, elapsed float32) {
+func (a *App) startSkillImpactAt(source, target uint32, file string, sequence int, elapsed float32) {
 	if len(a.wv.impacts) >= 32 {
 		return
 	}
@@ -223,6 +224,6 @@ func (a *App) startSkillImpactAt(target uint32, file string, sequence int, elaps
 		}
 		elapsed = min(max(0, elapsed), 2)
 		advanceSkillEffect(x, elapsed)
-		a.wv.impacts = append(a.wv.impacts, skillImpact{target: target, instance: x, age: elapsed})
+		a.wv.impacts = append(a.wv.impacts, skillImpact{source: source, target: target, instance: x, age: elapsed})
 	}
 }

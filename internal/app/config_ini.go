@@ -188,6 +188,10 @@ var configFields = func() []iniField {
 		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),
 		boolField("GX", "VSYNC", func(s *ui.ClientSettings) *bool { return &s.VSync }, false),
 		boolField("GX", "ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.EnchantEffects }, false),
+		boolField("GX", "OTHER_CLOAK", func(s *ui.ClientSettings) *bool { return &s.HideOtherCloak }, true),
+		boolField("GX", "OTHER_HELMET", func(s *ui.ClientSettings) *bool { return &s.HideOtherHelmet }, true),
+		boolField("GX", "OTHER_SKILL_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.OtherSkillEffects }, false),
+		boolField("GX", "OTHER_ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.OtherEnchantEffects }, false),
 		boolField("GX", "MAP_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MapEffects }, false),
 		{"GX", "SPARE",
 			func(s *ui.ClientSettings) string {

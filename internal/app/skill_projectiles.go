@@ -8,6 +8,7 @@ import (
 )
 
 type skillProjectile struct {
+	source     uint32
 	target     uint32
 	sequence   int
 	impact     string
@@ -22,6 +23,7 @@ type skillProjectile struct {
 	follow bool
 }
 type skillImpact struct {
+	source           uint32 // caster; 0 when the effect has no owner
 	fixedWorld       *render.M4 // Native area announcements capture their release location.
 	authoredLifetime bool
 	positionOnly     bool // world-aligned spawn anchor, without actor rotation
@@ -55,7 +57,7 @@ func (a *App) startSkillProjectile(r proto.SkillResult, file, impact, sound stri
 	if actor := a.playerActor(r.Source); actor != nil && actor.ActionActive() {
 		elapsed = actor.Time
 	}
-	p := skillProjectile{target: r.Target, sequence: int(r.Level) - 1, impact: impact, sound: sound, pos: source.Add(render.V3{0, 1.6, 0}), instance: x, delay: .4, age: elapsed, follow: r.ID >= 164 && r.ID <= 167}
+	p := skillProjectile{source: r.Source, target: r.Target, sequence: int(r.Level) - 1, impact: impact, sound: sound, pos: source.Add(render.V3{0, 1.6, 0}), instance: x, delay: .4, age: elapsed, follow: r.ID >= 164 && r.ID <= 167}
 	target, _ := a.effectPosition(r.Target)
 	target[1] += .9
 	flightElapsed := max(0, elapsed-p.delay)
@@ -70,7 +72,7 @@ func (a *App) startSkillProjectile(r proto.SkillResult, file, impact, sound stri
 				travel = distance / p.speed
 			}
 			a.playEntitySound(r.Target, p.sound)
-			a.startSkillImpactAt(r.Target, impact, p.sequence, max(0, flightElapsed-travel))
+			a.startSkillImpactAt(r.Source, r.Target, impact, p.sequence, max(0, flightElapsed-travel))
 			return
 		}
 		p.setTransform(render.Basis(p.pos, dir, render.V3{0, 1, 0}))
@@ -146,7 +148,7 @@ func (a *App) updateResolvedEffects() {
 					p.instance.FinishMeteor()
 				}
 				a.playEntitySound(p.target, p.sound)
-				a.startSkillImpact(p.target, p.impact, p.sequence)
+				a.startSkillImpact(p.source, p.target, p.impact, p.sequence)
 			}
 			p.setTransform(render.Basis(p.pos, dir, render.V3{0, 1, 0}))
 		}
@@ -193,25 +195,29 @@ func (a *App) updateResolvedEffects() {
 
 func (a *App) drawResolvedEffects() {
 	a.drawPhysicalProjectiles()
-	if !a.clientSettings().SkillEffects {
-		return
-	}
 	v := a.wv
 	for _, area := range v.areaShowers {
+		if !a.skillEffectsShown(area.source) {
+			continue
+		}
 		for _, p := range area.particles {
 			v.visibleEffects = append(v.visibleEffects, p.instance)
 		}
 	}
 	for _, r := range v.releaseEffects {
-		v.visibleEffects = append(v.visibleEffects, r.instance)
+		if a.skillEffectsShown(r.source) {
+			v.visibleEffects = append(v.visibleEffects, r.instance)
+		}
 	}
 	for _, p := range v.projectiles {
-		if p.age >= p.delay || p.arrived {
+		if (p.age >= p.delay || p.arrived) && a.skillEffectsShown(p.source) {
 			v.visibleEffects = append(v.visibleEffects, p.instance)
 		}
 	}
 	for _, p := range v.impacts {
-		v.visibleEffects = append(v.visibleEffects, p.instance)
+		if a.skillEffectsShown(p.source) {
+			v.visibleEffects = append(v.visibleEffects, p.instance)
+		}
 	}
 	v.drawQueuedEffects(a.scene3d)
 }

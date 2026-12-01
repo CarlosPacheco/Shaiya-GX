@@ -200,7 +200,7 @@ func (a *App) appearanceChanged(id uint32) {
 		if m, ok := a.effectTargetMatrix(id); ok {
 			x.SetTransform(m)
 		}
-		a.wv.impacts = append(a.wv.impacts, skillImpact{target: id, instance: x, authoredLifetime: true})
+		a.wv.impacts = append(a.wv.impacts, skillImpact{source: id, target: id, instance: x, authoredLifetime: true})
 	}
 }
 

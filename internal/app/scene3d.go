@@ -185,11 +185,21 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 		}
 	}
 	settings := a.clientSettings()
-	ap.ShowHelmet = !settings.HideHelmet
-	if settings.HideCloak {
+	hideHelmet, hideCloak := settings.HideOtherHelmet, settings.HideOtherCloak
+	if a.ownSlot(c) {
+		hideHelmet, hideCloak = settings.HideHelmet, settings.HideCloak
+	}
+	ap.ShowHelmet = !hideHelmet
+	if hideCloak {
 		ap.CloakType = 0
 	}
 	return ap
+}
+
+// ownSlot reports the player's own character. Before entering the world
+// (character selection) every listed character is the player's own.
+func (a *App) ownSlot(c *proto.CharacterSlot) bool {
+	return a.state == nil || a.state.SelfID == 0 || c.ID == a.state.SelfID
 }
 
 func weaponEnchantFromCraft(craft string) uint8 {
