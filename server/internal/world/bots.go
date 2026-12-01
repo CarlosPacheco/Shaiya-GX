@@ -94,8 +94,8 @@ func (s *Session) gmBots(args []string) error {
 		homes = append(homes, home)
 	}
 	for i, home := range homes {
-		if worldBots.nextID < 0x60000000 {
-			worldBots.nextID = 0x60000000
+		if worldBots.nextID < proto.BotIDBase {
+			worldBots.nextID = proto.BotIDBase
 		}
 		for {
 			worldBots.nextID++

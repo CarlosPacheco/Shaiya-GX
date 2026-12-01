@@ -21,6 +21,10 @@ type playerPlate struct {
 }
 
 type remoteActor struct {
+	botFloorXZ      [2]float32
+	botFloorHint    float32
+	botFloorY       float32
+	botFloorKnown   bool
 	sounds          actorSoundMemory
 	climbing        bool
 	entity          *game.Entity
@@ -244,6 +248,9 @@ func (a *App) prepareRemotePlayers() {
 		}
 		scale := (scene.Appearance{Height: sh.Height}).ScaleMatrix()
 		pos := cached.position.update(e, a.clock)
+		if proto.IsBotID(e.ID) && !e.Mounted && e.ClimbMode == 0 {
+			pos = cached.botFloor(v.world, pos)
+		}
 		if e.ClimbMode != 0 && !e.Dead && !e.Mounted {
 			pos = v.world.LadderVisual(pos, -1)
 		}
@@ -814,4 +821,20 @@ func mountRise(blend *float32, dt float32, ground, seat render.V3) render.V3 {
 	t := *blend
 	t = t * t * (3 - 2*t)
 	return ground.Add(seat.Sub(ground).Scale(t))
+}
+
+// botFloor places a GM test bot on the client's floor. The server repeats the
+// summoner's height for every bot, so that height is only a hint: the nearest
+// floor at or just above it wins, as for the player's own entry position. The
+// result is reused until the bot moves to another spot.
+func (r *remoteActor) botFloor(w *scene.World, pos render.V3) render.V3 {
+	if w == nil {
+		return pos
+	}
+	if !r.botFloorKnown || r.botFloorXZ != [2]float32{pos[0], pos[2]} || r.botFloorHint != pos[1] {
+		r.botFloorXZ, r.botFloorHint = [2]float32{pos[0], pos[2]}, pos[1]
+		r.botFloorY, r.botFloorKnown = w.EntryPosition(pos)[1], true
+	}
+	pos[1] = r.botFloorY
+	return pos
 }
