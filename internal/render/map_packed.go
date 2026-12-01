@@ -236,14 +236,13 @@ func (r *packedMapRun) texture(t *Texture) (int, bool) {
 type packedMap struct {
 	vertices, indices, attributes mapStorage
 	vao                           uint32
-	poses                         [2]packedMapPoses
+	passes                        [2]packedMapPass
+	poses                         packedMapPoses
 	bound                         [3]uint32
 	locations                     map[packedMapKey]packedMapLocation
 	attributeData                 []uint32
 }
 
-// Keep the ordered visible draws and placement updates for each pass. The
-// camera matrices are shader uniforms so a new view needs no pose upload.
 type packedMapVisible struct {
 	key      packedMapKey
 	location packedMapLocation
@@ -255,21 +254,25 @@ type packedMapPoses struct {
 	records         [][packedMapRecordTexels * 4]float32
 	valid           []bool
 	lo, hi          int
-	visible         []packedMapVisible
-	draws           []mapDraw
-	ids             []uint32
-	translucent     bool
-	counts          []int32
-	offsets         []uintptr
-	bases           []int32
-	runs            []packedMapRun
+}
+
+// Each camera keeps its own draw order over the shared placement buffer.
+type packedMapPass struct {
+	visible     []packedMapVisible
+	draws       []mapDraw
+	ids         []uint32
+	translucent bool
+	counts      []int32
+	offsets     []uintptr
+	bases       []int32
+	runs        []packedMapRun
 }
 
 func (p *packedMapPoses) begin() {
 	p.lo, p.hi = len(p.records), 0
 }
 
-func (p *packedMapPoses) location(batch *packedMap, index int, key packedMapKey, maxRecords int) (packedMapLocation, bool) {
+func (p *packedMapPass) location(batch *packedMap, index int, key packedMapKey, maxRecords int) (packedMapLocation, bool) {
 	if index < len(p.visible) && p.visible[index].key == key {
 		return p.visible[index].location, true
 	}
@@ -285,24 +288,24 @@ func (p *packedMapPoses) location(batch *packedMap, index int, key packedMapKey,
 	return location, ok
 }
 
-func (p *packedMapPoses) set(record int, world M4, texture, lightmap *Texture, unlit bool, alpha float32) {
+func (p *packedMapPoses) set(record int, world *M4, key *packedMapKey) {
 	if n := record + 1 - len(p.records); n > 0 {
 		p.records = slices.Grow(p.records, n)[:record+1]
 		p.valid = slices.Grow(p.valid, n)[:record+1]
 		clear(p.valid[record+1-n:])
 	}
 	data := &p.records[record]
-	if p.valid[record] && M4(data[:16]) == world {
+	if p.valid[record] && *(*M4)(data[:16]) == *world {
 		return
 	}
 	p.valid[record] = true
 	p.lo, p.hi = min(p.lo, record), max(p.hi, record+1)
 	copy(data[:16], world[:])
-	data[16], data[17] = math.Float32frombits(texture.ID), 0
-	data[18], data[19] = alpha, -1
-	if lightmap != nil {
-		data[17], data[19] = math.Float32frombits(lightmap.ID), 0
-	} else if unlit {
+	data[16], data[17] = math.Float32frombits(diffuseTexture(key.texture).ID), 0
+	data[18], data[19] = key.alpha, -1
+	if key.lightmap != nil {
+		data[17], data[18], data[19] = math.Float32frombits(key.lightmap.ID), NativeWorldAlphaRef(true), 0
+	} else if key.unlit {
 		data[19] = -2
 	}
 }
@@ -382,7 +385,8 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	if s.ClipPlane != [4]float32{} {
 		viewSlot = 1
 	}
-	poses := &p.poses[viewSlot]
+	pass := &p.passes[viewSlot]
+	poses := &p.poses
 	shader := &s.packedMapProgram
 	if translucent {
 		shader = &s.packedTranslucentMapProgram
@@ -397,23 +401,24 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		return false
 	}
 	poses.begin()
-	if poses.translucent != translucent || !slices.Equal(poses.draws, b.draws) || !slices.Equal(poses.ids, b.visible) {
-		clear(poses.draws)
-		poses.draws, poses.ids = poses.draws[:0], poses.ids[:0]
-		if !b.preparePacked(poses, translucent) {
+	if pass.translucent != translucent || !slices.Equal(pass.draws, b.draws) || !slices.Equal(pass.ids, b.visible) {
+		clear(pass.draws)
+		pass.draws, pass.ids = pass.draws[:0], pass.ids[:0]
+		if !b.preparePacked(pass, translucent) {
 			return false
 		}
-		poses.draws = append(poses.draws, b.draws...)
-		poses.ids = append(poses.ids, b.visible...)
-		poses.translucent = translucent
+		pass.draws = append(pass.draws, b.draws...)
+		pass.ids = append(pass.ids, b.visible...)
+		pass.translucent = translucent
 	}
-	for _, entry := range poses.visible {
-		key := entry.key
-		world, alpha := b.Transforms[key.placement], key.alpha
-		if key.lightmap != nil {
-			world, alpha = Identity(), NativeWorldAlphaRef(true)
+	identity := Identity()
+	for i := range pass.visible {
+		entry := &pass.visible[i]
+		world := &identity
+		if entry.key.lightmap == nil {
+			world = &b.Transforms[entry.key.placement]
 		}
-		poses.set(int(entry.location.record), world, diffuseTexture(key.texture), key.lightmap, key.unlit, alpha)
+		poses.set(int(entry.location.record), world, &entry.key)
 	}
 	if p.vao == 0 {
 		gl.CreateVertexArrays(1, &p.vao)
@@ -450,7 +455,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	gl.FrontFace(gl.CCW)
 	gl.Disable(gl.CULL_FACE)
 	var cull bool
-	for i, run := range poses.runs {
+	for i, run := range pass.runs {
 		var ids [packedMapTextureCount]uint32
 		for slot, tex := range run.textures[:run.textureCount] {
 			ids[slot] = tex.ID
@@ -461,9 +466,9 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		}
 		gl.Uniform1uiv(shader.imageIDs, int32(run.textureCount), &ids[0])
 		gl.Uniform1i(shader.imageCount, int32(run.textureCount))
-		end := len(poses.counts)
-		if i+1 < len(poses.runs) {
-			end = poses.runs[i+1].start
+		end := len(pass.counts)
+		if i+1 < len(pass.runs) {
+			end = pass.runs[i+1].start
 		}
 		if cull != run.cull {
 			if run.cull {
@@ -473,60 +478,57 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 			}
 			cull = run.cull
 		}
-		gl.MultiDrawElementsBaseVertexWithOffsets(gl.TRIANGLES, &poses.counts[run.start], run.kind, &poses.offsets[run.start], int32(end-run.start), &poses.bases[run.start])
+		gl.MultiDrawElementsBaseVertexWithOffsets(gl.TRIANGLES, &pass.counts[run.start], run.kind, &pass.offsets[run.start], int32(end-run.start), &pass.bases[run.start])
 		drawCalls++
 	}
-	endModelFaces(poses.runs[len(poses.runs)-1].cull)
+	endModelFaces(pass.runs[len(pass.runs)-1].cull)
 	gl.UseProgram(s.prog)
 	s.worldUniformsValid = false
 	return true
 }
 
-func (b *MapBatch) preparePacked(poses *packedMapPoses, translucent bool) bool {
+func (b *MapBatch) preparePacked(pass *packedMapPass, translucent bool) bool {
 	p := &b.packed
-	poses.counts, poses.bases, poses.offsets, poses.runs = poses.counts[:0], poses.bases[:0], poses.offsets[:0], poses.runs[:0]
+	pass.counts, pass.bases, pass.offsets, pass.runs = pass.counts[:0], pass.bases[:0], pass.offsets[:0], pass.runs[:0]
 	for _, draw := range b.draws {
 		for _, id := range b.visible[draw.first : draw.first+draw.count] {
 			kind, cull := draw.mesh.indexType, !translucent && draw.lightmap == nil && draw.mesh.CullBack
-			if len(poses.runs) == 0 || poses.runs[len(poses.runs)-1].kind != kind || poses.runs[len(poses.runs)-1].cull != cull {
-				poses.runs = append(poses.runs, packedMapRun{start: len(poses.counts), kind: kind, cull: cull})
+			if len(pass.runs) == 0 || pass.runs[len(pass.runs)-1].kind != kind || pass.runs[len(pass.runs)-1].cull != cull {
+				pass.runs = append(pass.runs, packedMapRun{start: len(pass.counts), kind: kind, cull: cull})
 			}
-			run := &poses.runs[len(poses.runs)-1]
+			run := &pass.runs[len(pass.runs)-1]
 			texture := diffuseTexture(draw.tex)
 			oldCount := run.textureCount
 			_, dOK := run.texture(texture)
 			_, lOK := run.texture(draw.lightmap)
 			if !dOK || !lOK {
 				run.textureCount = oldCount
-				poses.runs = append(poses.runs, packedMapRun{start: len(poses.counts), kind: kind, cull: cull})
-				run = &poses.runs[len(poses.runs)-1]
+				pass.runs = append(pass.runs, packedMapRun{start: len(pass.counts), kind: kind, cull: cull})
+				run = &pass.runs[len(pass.runs)-1]
 				run.texture(texture)
 				run.texture(draw.lightmap)
 			}
 			key := packedMapKey{draw.mesh, draw.tex, draw.lightmap, id, draw.unlit, draw.alpha}
-			loc, ok := poses.location(p, len(poses.counts), key, coreTextureBufferTexels/packedMapRecordTexels)
+			loc, ok := pass.location(p, len(pass.counts), key, coreTextureBufferTexels/packedMapRecordTexels)
 			if !ok {
-				clear(poses.valid)
 				return false
 			}
 
-			poses.counts = append(poses.counts, draw.mesh.Count)
-			poses.bases = append(poses.bases, loc.vertex)
-			poses.offsets = append(poses.offsets, loc.index)
+			pass.counts = append(pass.counts, draw.mesh.Count)
+			pass.bases = append(pass.bases, loc.vertex)
+			pass.offsets = append(pass.offsets, loc.index)
 		}
 	}
-	clear(poses.visible[len(poses.counts):])
-	poses.visible = poses.visible[:len(poses.counts)]
-	return len(poses.runs) < len(poses.counts)
+	clear(pass.visible[len(pass.counts):])
+	pass.visible = pass.visible[:len(pass.counts)]
+	return len(pass.runs) < len(pass.counts)
 }
 
 func (p *packedMap) close() {
 	if p.vao != 0 {
 		gl.DeleteVertexArrays(1, &p.vao)
 	}
-	for i := range p.poses {
-		p.poses[i].close()
-	}
+	p.poses.close()
 	p.vertices.close()
 	p.indices.close()
 	p.attributes.close()

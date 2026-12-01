@@ -127,6 +127,11 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 	verify()
 	if api == platform.GL33 {
 		s.View[12] = .125
+		s.ClipPlane = [4]float32{0, 0, 0, 1}
+		verify()
+		batch.Transforms[1][13] = .5
+		s.View = Identity()
+		s.ClipPlane = [4]float32{}
 		verify()
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
