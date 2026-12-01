@@ -238,23 +238,23 @@ back to .local/runtime.env for local overrides. SQLite needs no credentials.
 |---|---|
 | [`ServerID`](../../server/internal/config/config.go#L15)<br>`const ServerID = 1` | See the source definition and the subsystem ownership contract. |
 | [`LoadRuntimeEnv`](../../server/internal/config/config.go#L19)<br>`func LoadRuntimeEnv() error` | LoadRuntimeEnv reads KEY=VALUE lines from .local/runtime.env into the process environment without overriding variables that are already set. |
-| [`LoadRuntimeEnvFrom`](../../server/internal/config/config.go#L45)<br>`func LoadRuntimeEnvFrom(root string) error` | LoadRuntimeEnvFrom is LoadRuntimeEnv for the checkout at root. |
-| [`env`](../../server/internal/config/config.go#L92)<br>`func env(key, fallback string) string` | See the source definition and the subsystem ownership contract. |
-| [`DatabasePath`](../../server/internal/config/config.go#L100)<br>`func DatabasePath() string` | DatabasePath is the mutable runtime copy, never the versioned seed. |
-| [`DatabaseSeed`](../../server/internal/config/config.go#L101)<br>`func DatabaseSeed() string` | See the source definition and the subsystem ownership contract. |
-| [`DSN`](../../server/internal/config/config.go#L104)<br>`func DSN(_ string) (string, error)` | DSN applies connection settings to every connection, including both servers. |
-| [`ReadDSN`](../../server/internal/config/config.go#L109)<br>`func ReadDSN() (string, error)` | ReadDSN opens a WAL reader that cannot mutate gameplay data. |
-| [`sqliteDSN`](../../server/internal/config/config.go#L111)<br>`func sqliteDSN(readOnly bool) (string, error)` | See the source definition and the subsystem ownership contract. |
-| [`DataDir`](../../server/internal/config/config.go#L135)<br>`func DataDir() string` | DataDir holds map data (data/maps/*.svmap). |
-| [`PublicIP`](../../server/internal/config/config.go#L138)<br>`func PublicIP() string` | PublicIP is the world address sent to clients after server selection. |
-| [`LoginListen`](../../server/internal/config/config.go#L140)<br>`func LoginListen() string` | See the source definition and the subsystem ownership contract. |
-| [`WorldListen`](../../server/internal/config/config.go#L141)<br>`func WorldListen() string` | See the source definition and the subsystem ownership contract. |
-| [`DefaultCombatDEXFirst`](../../server/internal/config/config.go#L144)<br>`const DefaultCombatDEXFirst = 500` | See the source definition and the subsystem ownership contract. |
-| [`DefaultCombatDEXSecond`](../../server/internal/config/config.go#L145)<br>`const DefaultCombatDEXSecond = 800` | See the source definition and the subsystem ownership contract. |
-| [`CombatDEXThresholds`](../../server/internal/config/config.go#L149)<br>`func CombatDEXThresholds() (uint32, uint32, error)` | CombatDEXThresholds reads the two points where DEX gains change rate. |
-| [`resolvePaths`](../../server/internal/config/config.go#L164)<br>`func resolvePaths(root string)` | Launchers and direct binaries resolve storage/data against their checkout. |
-| [`sqliteURIPath`](../../server/internal/config/config.go#L176)<br>`func sqliteURIPath(path string) string` | A Windows drive is part of the URI path, never its authority. Without the leading slash net/url emits file://C:/..., which SQLite rejects. |
-| [`FallDamageEnabled`](../../server/internal/config/config.go#L184)<br>`func FallDamageEnabled() bool` | FallDamageEnabled defaults to the GX landing rule; an explicit false opts out. |
+| [`LoadRuntimeEnvFrom`](../../server/internal/config/config.go#L46)<br>`func LoadRuntimeEnvFrom(root string) error` | LoadRuntimeEnvFrom is LoadRuntimeEnv for the checkout at root. |
+| [`env`](../../server/internal/config/config.go#L93)<br>`func env(key, fallback string) string` | See the source definition and the subsystem ownership contract. |
+| [`DatabasePath`](../../server/internal/config/config.go#L101)<br>`func DatabasePath() string` | DatabasePath is the mutable runtime copy, never the versioned seed. |
+| [`DatabaseSeed`](../../server/internal/config/config.go#L102)<br>`func DatabaseSeed() string` | See the source definition and the subsystem ownership contract. |
+| [`DSN`](../../server/internal/config/config.go#L105)<br>`func DSN(_ string) (string, error)` | DSN applies connection settings to every connection, including both servers. |
+| [`ReadDSN`](../../server/internal/config/config.go#L110)<br>`func ReadDSN() (string, error)` | ReadDSN opens a WAL reader that cannot mutate gameplay data. |
+| [`sqliteDSN`](../../server/internal/config/config.go#L112)<br>`func sqliteDSN(readOnly bool) (string, error)` | See the source definition and the subsystem ownership contract. |
+| [`DataDir`](../../server/internal/config/config.go#L136)<br>`func DataDir() string` | DataDir holds map data (data/maps/*.svmap). |
+| [`PublicIP`](../../server/internal/config/config.go#L139)<br>`func PublicIP() string` | PublicIP is the world address sent to clients after server selection. |
+| [`LoginListen`](../../server/internal/config/config.go#L141)<br>`func LoginListen() string` | See the source definition and the subsystem ownership contract. |
+| [`WorldListen`](../../server/internal/config/config.go#L142)<br>`func WorldListen() string` | See the source definition and the subsystem ownership contract. |
+| [`DefaultCombatDEXFirst`](../../server/internal/config/config.go#L145)<br>`const DefaultCombatDEXFirst = 500` | See the source definition and the subsystem ownership contract. |
+| [`DefaultCombatDEXSecond`](../../server/internal/config/config.go#L146)<br>`const DefaultCombatDEXSecond = 800` | See the source definition and the subsystem ownership contract. |
+| [`CombatDEXThresholds`](../../server/internal/config/config.go#L150)<br>`func CombatDEXThresholds() (uint32, uint32, error)` | CombatDEXThresholds reads the two points where DEX gains change rate. |
+| [`resolvePaths`](../../server/internal/config/config.go#L165)<br>`func resolvePaths(root string)` | Launchers and direct binaries resolve storage/data against their checkout. |
+| [`sqliteURIPath`](../../server/internal/config/config.go#L177)<br>`func sqliteURIPath(path string) string` | A Windows drive is part of the URI path, never its authority. Without the leading slash net/url emits file://C:/..., which SQLite rejects. |
+| [`FallDamageEnabled`](../../server/internal/config/config.go#L185)<br>`func FallDamageEnabled() bool` | FallDamageEnabled defaults to the GX landing rule; an explicit false opts out. |
 
 ### gameini.go
 
@@ -299,7 +299,7 @@ type NetworkPolicy struct {
 
 Terminal process lifecycle, executable-scoped status/stop, detached launch and safe database initialization.
 
-Tests: [stop_unix_test.go](../../server/internal/control/stop_unix_test.go).
+Tests: [root_test.go](../../server/internal/control/root_test.go), [stop_unix_test.go](../../server/internal/control/stop_unix_test.go).
 
 ### control.go
 
@@ -315,17 +315,19 @@ Direct GX dependencies: `server/internal/controlplane`.
 |---|---|
 | [`Servers`](../../server/internal/control/control.go#L19)<br>`var Servers` | Servers are started in this order and stopped together. |
 | [`exeName`](../../server/internal/control/control.go#L21)<br>`func exeName(name string) string` | See the source definition and the subsystem ownership contract. |
-| [`RepoRoot`](../../server/internal/control/control.go#L30)<br>`func RepoRoot() string` | RepoRoot is the parent of the build/ directory holding the running executable. |
-| [`binPath`](../../server/internal/control/control.go#L41)<br>`func binPath(name string) string` | See the source definition and the subsystem ownership contract. |
-| [`pids`](../../server/internal/control/control.go#L44)<br>`func pids(name string) []int` | pids lists running processes started from this checkout's build/<name>. |
-| [`Running`](../../server/internal/control/control.go#L64)<br>`func Running(name string) bool` | Running reports whether the named server is running. |
-| [`AllRunning`](../../server/internal/control/control.go#L67)<br>`func AllRunning() bool` | AllRunning reports whether every server is running. |
-| [`AnyRunning`](../../server/internal/control/control.go#L77)<br>`func AnyRunning() bool` | AnyRunning reports whether at least one server is running. |
-| [`Stop`](../../server/internal/control/control.go#L87)<br>`func Stop(name string)` | Stop requests graceful shutdown before falling back to force termination. |
-| [`Start`](../../server/internal/control/control.go#L123)<br>`func Start(name string) error` | Start launches the named server detached, from the repository root. |
-| [`startupGrace`](../../server/internal/control/control.go#L140)<br>`const startupGrace = 3 * time.Second` | startupGrace is how long a fresh server gets to fail before it counts as up. |
-| [`StartAll`](../../server/internal/control/control.go#L145)<br>`func StartAll() error` | StartAll starts the database, then (re)starts every server, stopping old instances first. A server that exits during startupGrace is reported with the last line of its log. |
-| [`StopAll`](../../server/internal/control/control.go#L165)<br>`func StopAll()` | StopAll stops every server and then the database. |
+| [`binDir`](../../server/internal/control/control.go#L30)<br>`func binDir() string` | binDir is the directory of the running executable: build/, or a per-platform build/<platform>/ (macOS binaries in a combined portable). |
+| [`RepoRoot`](../../server/internal/control/control.go#L43)<br>`func RepoRoot() string` | RepoRoot is the parent of the build/ directory holding the running executable, directly or through a per-platform subdirectory. |
+| [`serverRoot`](../../server/internal/control/control.go#L45)<br>`func serverRoot(dir string) string` | See the source definition and the subsystem ownership contract. |
+| [`binPath`](../../server/internal/control/control.go#L53)<br>`func binPath(name string) string` | binPath is a server program beside the running one. |
+| [`pids`](../../server/internal/control/control.go#L56)<br>`func pids(name string) []int` | pids lists running processes started from this checkout's build/<name>. |
+| [`Running`](../../server/internal/control/control.go#L76)<br>`func Running(name string) bool` | Running reports whether the named server is running. |
+| [`AllRunning`](../../server/internal/control/control.go#L79)<br>`func AllRunning() bool` | AllRunning reports whether every server is running. |
+| [`AnyRunning`](../../server/internal/control/control.go#L89)<br>`func AnyRunning() bool` | AnyRunning reports whether at least one server is running. |
+| [`Stop`](../../server/internal/control/control.go#L99)<br>`func Stop(name string)` | Stop requests graceful shutdown before falling back to force termination. |
+| [`Start`](../../server/internal/control/control.go#L135)<br>`func Start(name string) error` | Start launches the named server detached, from the repository root. |
+| [`startupGrace`](../../server/internal/control/control.go#L152)<br>`const startupGrace = 3 * time.Second` | startupGrace is how long a fresh server gets to fail before it counts as up. |
+| [`StartAll`](../../server/internal/control/control.go#L157)<br>`func StartAll() error` | StartAll starts the database, then (re)starts every server, stopping old instances first. A server that exits during startupGrace is reported with the last line of its log. |
+| [`StopAll`](../../server/internal/control/control.go#L177)<br>`func StopAll()` | StopAll stops every server and then the database. |
 
 ### database.go
 
