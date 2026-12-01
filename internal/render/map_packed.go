@@ -240,6 +240,7 @@ type packedMap struct {
 	poses                         packedMapPoses
 	bound                         [3]uint32
 	locations                     map[packedMapKey]packedMapLocation
+	indexOffsets                  map[*Mesh]int
 	attributeData                 []uint32
 }
 
@@ -344,19 +345,30 @@ func (p *packedMap) location(key packedMapKey, maxRecords int) (packedMapLocatio
 	m := key.mesh
 	indexBytes := int(m.Count) * int(m.indexBytes)
 	vertexBytes := int(m.bytes) - indexBytes
-	indexOffset := (p.indices.used + 3) &^ 3
 	if !m.immutable || vertexBytes <= 0 || vertexBytes%vertexSize != 0 || indexBytes <= 0 || len(p.locations) >= maxRecords ||
-		p.vertices.used+vertexBytes > defaultMapMaxVertices || indexOffset+indexBytes > defaultMapMaxIndices {
+		p.vertices.used+vertexBytes > defaultMapMaxVertices {
 		return packedMapLocation{}, false
+	}
+	indexOffset, resident := p.indexOffsets[m]
+	if !resident {
+		indexOffset = (p.indices.used + 3) &^ 3
+		if indexOffset+indexBytes > defaultMapMaxIndices {
+			return packedMapLocation{}, false
+		}
+		p.indices.reserve(indexOffset + indexBytes)
+		copyMapBuffer(m.ebo, p.indices.id, 0, indexOffset, indexBytes)
+		p.indices.used = indexOffset + indexBytes
+		if p.indexOffsets == nil {
+			p.indexOffsets = make(map[*Mesh]int)
+		}
+		p.indexOffsets[m] = indexOffset
 	}
 	loc := packedMapLocation{int32(p.vertices.used / vertexSize), uintptr(indexOffset), uint32(len(p.locations))}
 	vertexCount := vertexBytes / vertexSize
 	attrBytes := vertexCount * 4
 	p.vertices.reserve(p.vertices.used + vertexBytes)
 	p.attributes.reserve(p.attributes.used + attrBytes)
-	p.indices.reserve(indexOffset + indexBytes)
 	copyMapBuffer(m.vbo, p.vertices.id, 0, p.vertices.used, vertexBytes)
-	copyMapBuffer(m.ebo, p.indices.id, 0, indexOffset, indexBytes)
 	if cap(p.attributeData) < vertexCount {
 		p.attributeData = make([]uint32, vertexCount)
 	}
@@ -367,7 +379,6 @@ func (p *packedMap) location(key packedMapKey, maxRecords int) (packedMapLocatio
 	gl.NamedBufferSubData(p.attributes.id, p.attributes.used, attrBytes, unsafe.Pointer(&data[0]))
 	p.vertices.used += vertexBytes
 	p.attributes.used += attrBytes
-	p.indices.used = indexOffset + indexBytes
 	if p.locations == nil {
 		p.locations = make(map[packedMapKey]packedMapLocation)
 	}

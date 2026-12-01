@@ -126,6 +126,9 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 	}
 	verify()
 	if api == platform.GL33 {
+		if meshes, placements := len(batch.packed.indexOffsets), len(batch.packed.locations); meshes != len(serial) || placements <= meshes {
+			t.Fatalf("expected one index range per mesh, got %d ranges for %d meshes and %d placements", meshes, len(serial), placements)
+		}
 		s.View[12] = .125
 		s.ClipPlane = [4]float32{0, 0, 0, 1}
 		verify()
