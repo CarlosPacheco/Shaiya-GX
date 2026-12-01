@@ -327,23 +327,29 @@ func TestMapBatchTranslucentPixelParityGL(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name            string
+		api             platform.GraphicsAPI
 		disableBindless bool
 		disableDrawParm bool
 	}{
-		{"bindless", false, false},
-		{"bound", true, false},
-		{"core", true, true},
+		{"bindless", platform.GL45, false, false},
+		{"bound", platform.GL45, true, false},
+		{"core", platform.GL45, true, true},
+		{"compatibility", platform.GL33, false, false},
 	} {
+		if tc.api == platform.GL45 && (runtime.GOOS == "darwin" || os.Getenv("GX_TEST_GL33_ONLY") == "1") {
+			continue
+		}
 		t.Run(tc.name, func(t *testing.T) {
 			runtime.LockOSThread()
 			defer runtime.UnlockOSThread()
 			const width, height = 96, 96
-			win, err := platform.Open(platform.Config{Width: width, Height: height, Hidden: true, Debug: true})
+			win, err := platform.Open(platform.Config{GraphicsAPI: tc.api, Width: width, Height: height, Hidden: true, Debug: true})
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer win.Close()
 			if err := InitWithOptions(InitOptions{
+				Compatibility:         tc.api == platform.GL33,
 				DisableBindless:       tc.disableBindless,
 				DisableDrawParameters: tc.disableDrawParm,
 				Debug:                 true,
@@ -355,15 +361,17 @@ func TestMapBatchTranslucentPixelParityGL(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer s.Delete()
-			if !mapIndirectSupported {
-				t.Skip("requires shader storage blocks")
-			}
-			p := s.mapPrograms()
-			if p.draw == 0 && p.bound == 0 {
-				t.Fatal("map indirect program failed to link")
-			}
-			if tc.disableDrawParm && !p.materialAttribute {
-				t.Fatal("expected core material attribute path")
+			if tc.api == platform.GL45 {
+				if !mapIndirectSupported {
+					t.Skip("requires shader storage blocks")
+				}
+				p := s.mapPrograms()
+				if p.draw == 0 && p.bound == 0 {
+					t.Fatal("map indirect program failed to link")
+				}
+				if tc.disableDrawParm && !p.materialAttribute {
+					t.Fatal("expected core material attribute path")
+				}
 			}
 			s.View = Identity()
 			s.Proj = Identity()
@@ -495,8 +503,12 @@ func TestMapBatchTranslucentPixelParityGL(t *testing.T) {
 			begin()
 			ResetDrawCalls()
 			batch.DrawTranslucent(s)
-			if calls := DrawCalls(); calls != 3 {
-				t.Fatalf("expected 3 ordered draw calls (indirect, serial, indirect), got %d", calls)
+			wantCalls := 3 // Indirect, serial, indirect.
+			if tc.api == platform.GL33 {
+				wantCalls = len(withMutable) // One serial draw per layer.
+			}
+			if calls := DrawCalls(); calls != wantCalls {
+				t.Fatalf("expected %d ordered draw calls, got %d", wantCalls, calls)
 			}
 			if got := read(); !bytes.Equal(got, wantMixed) {
 				t.Fatal("ordered fallback translucent pixels differ from serial reference")
