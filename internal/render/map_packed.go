@@ -1,9 +1,11 @@
 package render
 
 import (
+	"fmt"
 	"log"
 	"math"
 	"slices"
+	"strings"
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
@@ -11,6 +13,7 @@ import (
 
 const packedMapTextureCount = 16
 const packedMapRecordTexels = 4
+const packedMapMaxPosePages = 8
 
 const packedMapVS = `#version 330 core
 layout(location=0) in vec3 position;
@@ -18,7 +21,25 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in vec2 uv2;
 layout(location=4) in uint record;
+#ifdef POSE_PAGES
+uniform usamplerBuffer placements[8];
+uniform int recordsPerPage;
+uvec4 poseTexel(int page,int i) {
+	switch(page) {
+	case 0:return texelFetch(placements[0],i);
+	case 1:return texelFetch(placements[1],i);
+	case 2:return texelFetch(placements[2],i);
+	case 3:return texelFetch(placements[3],i);
+	case 4:return texelFetch(placements[4],i);
+	case 5:return texelFetch(placements[5],i);
+	case 6:return texelFetch(placements[6],i);
+	default:return texelFetch(placements[7],i);
+	}
+}
+#else
 uniform usamplerBuffer placements;
+uvec4 poseTexel(int page,int i) { return texelFetch(placements,i); }
+#endif
 uniform mat4 view, projection;
 uniform vec4 cameraEye;
 uniform uint imageIDs[16];
@@ -36,9 +57,15 @@ int imageSlot(uint id) {
 	return 0;
 }
 void main() {
-	int i=int(record)*4;
-	uvec4 x = texelFetch(placements,i), y = texelFetch(placements,i+1);
-	uvec4 z = texelFetch(placements,i+2), t = texelFetch(placements,i+3);
+	int localRecord=int(record);
+	int page=0;
+	#ifdef POSE_PAGES
+	page=localRecord/recordsPerPage;
+	localRecord-=page*recordsPerPage;
+	#endif
+	int i=localRecord*4;
+	uvec4 x=poseTexel(page,i), y=poseTexel(page,i+1);
+	uvec4 z=poseTexel(page,i+2), t=poseTexel(page,i+3);
 	mat4 world=mat4(vec4(uintBitsToFloat(x.xyz),0),vec4(uintBitsToFloat(y.xyz),0),
 	                vec4(uintBitsToFloat(z.xyz),0),vec4(uintBitsToFloat(t.xyz),1));
 	uvec4 material=uvec4(x.w,y.w,z.w,t.w);
@@ -118,6 +145,7 @@ type packedMapShader struct {
 	clip, light, ambient, fog, fogRange int32
 	imageIDs, imageCount                int32
 	view, projection, eye               int32
+	recordsPerPage, pageCount           int
 }
 
 func (p *packedMapShader) init(translucent bool) error {
@@ -125,7 +153,17 @@ func (p *packedMapShader) init(translucent bool) error {
 	if translucent {
 		name = "packed translucent map"
 	}
-	program, err := Program(name, packedMapVS, packedMapFS)
+	vertex := packedMapVS
+	recordsPerPage := coreTextureBufferTexels / packedMapRecordTexels
+	p.recordsPerPage, p.pageCount = recordsPerPage, 1
+	usePages := recordsPerPage < defaultMapMaxVertices/vertexSize
+	// Bind the pages simultaneously so a sorted translucent pass never
+	// has to reorder or split draws as their placements cross pages.
+	if usePages {
+		p.pageCount = packedMapMaxPosePages
+		vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define POSE_PAGES 1\n", 1)
+	}
+	program, err := Program(name, vertex, packedMapFS)
 	if err != nil {
 		return err
 	}
@@ -143,7 +181,14 @@ func (p *packedMapShader) init(translucent bool) error {
 		units[i] = int32(i)
 	}
 	gl.Uniform1iv(location("images[0]"), int32(len(units)), &units[0])
-	gl.Uniform1i(location("placements"), packedMapTextureCount)
+	if usePages {
+		gl.Uniform1i(location("recordsPerPage"), int32(recordsPerPage))
+		for page := range packedMapMaxPosePages {
+			gl.Uniform1i(location(fmt.Sprintf("placements[%d]", page)), int32(packedMapTextureCount+page))
+		}
+	} else {
+		gl.Uniform1i(location("placements"), packedMapTextureCount)
+	}
 	gl.UseProgram(uint32(old))
 	return nil
 }
@@ -171,9 +216,9 @@ type mapStorage struct {
 	size, used int
 }
 
-func (b *mapStorage) reserve(want int) {
+func (b *mapStorage) reserve(want int) bool {
 	if want <= b.size {
-		return
+		return false
 	}
 	size := max(want, max(64<<10, b.size*2))
 	var id uint32
@@ -186,6 +231,7 @@ func (b *mapStorage) reserve(want int) {
 	removeGPUBytes(uint64(b.size))
 	addGPUBytes(uint64(size))
 	b.id, b.size = id, size
+	return true
 }
 
 func copyMapBuffer(from, to uint32, fromOffset, toOffset, size int) {
@@ -233,7 +279,8 @@ type packedMap struct {
 	vertices, indices, attributes mapStorage
 	vao                           uint32
 	passes                        [2]packedMapPass
-	poses                         packedMapPoses
+	poses                         []packedMapPoses
+	static                        []bool
 	bound                         [3]uint32
 	locations                     map[packedMapMaterial]map[uint32]packedMapLocation
 	locationCount                 int
@@ -251,7 +298,6 @@ type packedMapPoses struct {
 	texture uint32
 	records [][packedMapRecordTexels * 4]float32
 	valid   []bool
-	static  []bool
 	lo, hi  int
 }
 
@@ -311,7 +357,7 @@ func (p *packedMapPoses) set(record int, world *M4, key *packedMapKey) {
 	}
 }
 
-func (p *packedMapPoses) bind() {
+func (p *packedMapPoses) bind(unit uint32) {
 	recordBytes := int(unsafe.Sizeof(p.records[0]))
 	// Visibility can discover a handful of new placements per frame. Preserve
 	// the existing records across growth and upload only the modified range.
@@ -322,7 +368,7 @@ func (p *packedMapPoses) bind() {
 	}
 	p.storage.used = len(p.records) * recordBytes
 	reattach := p.texture != 0 && previousBuffer != p.storage.id
-	bindBufferTexture(packedMapTextureCount, gl.RGBA32UI, p.storage.id, &p.texture)
+	bindBufferTexture(unit, gl.RGBA32UI, p.storage.id, &p.texture)
 	if reattach {
 		gl.TexBuffer(gl.TEXTURE_BUFFER, gl.RGBA32UI, p.storage.id)
 	}
@@ -353,7 +399,9 @@ func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLoc
 		if indexOffset+indexBytes > defaultMapMaxIndices {
 			return packedMapLocation{}, false
 		}
-		p.indices.reserve(indexOffset + indexBytes)
+		if p.indices.reserve(indexOffset + indexBytes) {
+			p.bound = [3]uint32{}
+		}
 		copyMapBuffer(m.ebo, p.indices.id, 0, indexOffset, indexBytes)
 		p.indices.used = indexOffset + indexBytes
 		if p.indexOffsets == nil {
@@ -364,8 +412,13 @@ func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLoc
 	loc := packedMapLocation{int32(p.vertices.used / vertexSize), uintptr(indexOffset), uint32(p.locationCount)}
 	vertexCount := vertexBytes / vertexSize
 	attrBytes := vertexCount * 4
-	p.vertices.reserve(p.vertices.used + vertexBytes)
-	p.attributes.reserve(p.attributes.used + attrBytes)
+	// A buffer name can be reused after more than one growth in one plan.
+	// Invalidate the VAO even if the final name matches its old name.
+	verticesGrew := p.vertices.reserve(p.vertices.used + vertexBytes)
+	attributesGrew := p.attributes.reserve(p.attributes.used + attrBytes)
+	if verticesGrew || attributesGrew {
+		p.bound = [3]uint32{}
+	}
 	copyMapBuffer(m.vbo, p.vertices.id, 0, p.vertices.used, vertexBytes)
 	if cap(p.attributeData) < vertexCount {
 		p.attributeData = make([]uint32, vertexCount)
@@ -383,7 +436,7 @@ func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLoc
 }
 
 func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
-	if !core33 || s.Shadow || len(b.draws) < 4 || coreTextureBufferTexels < packedMapRecordTexels*len(b.draws) {
+	if !core33 || s.Shadow || len(b.draws) < 4 || coreTextureBufferTexels < packedMapRecordTexels {
 		return false
 	}
 
@@ -393,7 +446,6 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		viewSlot = 1
 	}
 	pass := &p.passes[viewSlot]
-	poses := &p.poses
 	shader := &s.packedMapProgram
 	if translucent {
 		shader = &s.packedTranslucentMapProgram
@@ -410,24 +462,32 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	if pass.translucent != translucent || !slices.Equal(pass.draws, b.draws) || !slices.Equal(pass.ids, b.visible) {
 		clear(pass.draws)
 		pass.draws, pass.ids = pass.draws[:0], pass.ids[:0]
-		if !b.preparePacked(pass, translucent) {
+		if !b.preparePacked(pass, translucent, shader.recordsPerPage*shader.pageCount) {
 			return false
 		}
 		pass.draws = append(pass.draws, b.draws...)
 		pass.ids = append(pass.ids, b.visible...)
 		pass.translucent = translucent
 	}
-	if b.staticTransformPrefix != 0 && len(poses.static) < p.locationCount {
-		end := len(poses.static)
-		poses.static = slices.Grow(poses.static, p.locationCount-end)[:p.locationCount]
-		clear(poses.static[end:])
+	pageSize := shader.recordsPerPage
+	pages := (p.locationCount + pageSize - 1) / pageSize
+	if len(p.poses) < pages {
+		p.poses = slices.Grow(p.poses, pages-len(p.poses))[:pages]
 	}
+	if b.staticTransformPrefix != 0 && len(p.static) < p.locationCount {
+		end := len(p.static)
+		p.static = slices.Grow(p.static, p.locationCount-end)[:p.locationCount]
+		clear(p.static[end:])
+	}
+	var usedPages uint32
 	identity := Identity()
 	for i := range pass.visible {
 		entry := &pass.visible[i]
 		record := int(entry.location.record)
+		page := record / pageSize
+		usedPages |= 1 << page
 		static := entry.key.placement < uint32(b.staticTransformPrefix)
-		if static && poses.static[record] {
+		if static && p.static[record] {
 			continue
 		}
 		world := &identity
@@ -437,9 +497,9 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		if world[3] != 0 || world[7] != 0 || world[11] != 0 || world[15] != 1 {
 			return false
 		}
-		poses.set(record, world, &entry.key)
+		p.poses[page].set(record-page*pageSize, world, &entry.key)
 		if static {
-			poses.static[record] = true
+			p.static[record] = true
 		}
 	}
 	if p.vao == 0 {
@@ -471,7 +531,11 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	gl.Uniform1f(shader.ambient, s.Ambient)
 	gl.Uniform3f(shader.fog, s.FogColor[0], s.FogColor[1], s.FogColor[2])
 	gl.Uniform2f(shader.fogRange, s.FogStart, s.FogEnd)
-	poses.bind()
+	for page := range pages {
+		if usedPages&(1<<page) != 0 {
+			p.poses[page].bind(uint32(packedMapTextureCount + page))
+		}
+	}
 	gl.BindVertexArray(p.vao)
 	var bound [packedMapTextureCount]*Texture
 	gl.FrontFace(gl.CCW)
@@ -509,7 +573,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	return true
 }
 
-func (b *MapBatch) preparePacked(pass *packedMapPass, translucent bool) bool {
+func (b *MapBatch) preparePacked(pass *packedMapPass, translucent bool, maxRecords int) bool {
 	p := &b.packed
 	pass.counts, pass.bases, pass.offsets, pass.runs = pass.counts[:0], pass.bases[:0], pass.offsets[:0], pass.runs[:0]
 	if p.locations == nil {
@@ -540,7 +604,7 @@ func (b *MapBatch) preparePacked(pass *packedMapPass, translucent bool) bool {
 		}
 		for _, id := range b.visible[draw.first : draw.first+draw.count] {
 			key := packedMapKey{material, id}
-			loc, ok := pass.location(p, len(pass.counts), key, locations, coreTextureBufferTexels/packedMapRecordTexels)
+			loc, ok := pass.location(p, len(pass.counts), key, locations, maxRecords)
 			if !ok {
 				return false
 			}
@@ -559,7 +623,9 @@ func (p *packedMap) close() {
 	if p.vao != 0 {
 		gl.DeleteVertexArrays(1, &p.vao)
 	}
-	p.poses.close()
+	for i := range p.poses {
+		p.poses[i].close()
+	}
 	p.vertices.close()
 	p.indices.close()
 	p.attributes.close()

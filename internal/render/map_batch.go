@@ -79,7 +79,7 @@ func (b *MapBatch) ResetTransforms() {
 // until the next call. Any transforms appended after the prefix may change.
 func (b *MapBatch) SetStaticTransformPrefix(count int) {
 	b.staticTransformPrefix = count
-	clear(b.packed.poses.static)
+	clear(b.packed.static)
 }
 
 func (b *MapBatch) Add(mesh *Mesh, tex, lightmap *Texture, alpha float32, first, count int) {

@@ -19,13 +19,14 @@ func TestBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T) {
 		t.Skip("requires GL")
 	}
 	if runtime.GOOS != "darwin" && os.Getenv("GX_TEST_GL33_ONLY") != "1" {
-		t.Run("automatic", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, false) })
-		t.Run("core attributes", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, true) })
+		t.Run("automatic", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, false, false) })
+		t.Run("core attributes", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, true, false) })
 	}
-	t.Run("OpenGL 3.3", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false) })
+	t.Run("OpenGL 3.3", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false, false) })
+	t.Run("OpenGL 3.3 pages", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false, true) })
 }
 
-func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.GraphicsAPI, core bool) {
+func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.GraphicsAPI, core, forcePages bool) {
 	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -37,6 +38,11 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 	defer win.Close()
 	if err := InitWithOptions(InitOptions{Compatibility: api == platform.GL33, DisableBindless: true, DisableDrawParameters: core, Debug: true}); err != nil {
 		t.Fatal(err)
+	}
+	if forcePages {
+		previous := coreTextureBufferTexels
+		coreTextureBufferTexels = 8192
+		defer func() { coreTextureBufferTexels = previous }()
 	}
 	s, err := NewScene3D()
 	if err != nil {
@@ -99,7 +105,9 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 	}
 	serial := append([]mapDraw(nil), batch.draws...)
 	placements := slices.Clone(batch.visible)
+	checks := 0
 	verify := func() {
+		checks++
 		t.Helper()
 		begin()
 		for _, d := range serial {
@@ -121,7 +129,7 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 			t.Fatalf("expected two ordered submissions after filling the texture units, got %d", calls)
 		}
 		if got := read(); !bytes.Equal(got, want) {
-			t.Fatal("bound batches differ from direct draws")
+			t.Fatalf("bound batches differ from direct draws on check %d", checks)
 		}
 	}
 	verify()
@@ -145,10 +153,14 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 
 		// Add enough unique records to grow the texture buffer. Keep the
 		// old placements visible and add one new placement onscreen.
-		oldStorage := batch.packed.poses.storage.id
+		oldStorage := batch.packed.poses[0].storage.id
 		draw := &serial[1]
 		ids := slices.Clone(placements[draw.first : draw.first+draw.count])
-		for range batch.packed.poses.storage.size/(packedMapRecordTexels*16) + 1 {
+		additional := batch.packed.poses[0].storage.size/(packedMapRecordTexels*16) + 1
+		if forcePages {
+			additional = coreTextureBufferTexels/packedMapRecordTexels + 1
+		}
+		for range additional {
 			world := Identity()
 			world[12] = 10
 			ids = append(ids, uint32(len(batch.Transforms)))
@@ -159,7 +171,10 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		draw.first, draw.count = len(placements), len(ids)
 		placements = append(placements, ids...)
 		verify()
-		if batch.packed.poses.storage.id == oldStorage {
+		if forcePages && len(batch.packed.poses) < 2 {
+			t.Fatal("fixture did not draw from multiple placement pages")
+		}
+		if batch.packed.poses[0].storage.id == oldStorage {
 			t.Fatal("fixture did not grow the placement buffer")
 		}
 
