@@ -15,30 +15,41 @@ import (
 const mountItemType = 42
 
 type mallPreview struct {
-	loaded     bool
-	appearance scene.Appearance
-	mount      int // -1 when the character is shown
-	race       uint8
-	actor      *scene.Character
-	vehicle    *scene.Vehicle
+	loaded       bool
+	appearance   scene.Appearance
+	mount        int // -1 unless previewing a mount
+	petModel     int // -1 unless previewing a pet
+	race         uint8
+	actor        *scene.Character
+	vehicle      *scene.Vehicle
+	pet          *scene.CreatureActor
+	petLo, petHi render.V3
+	petFramed    bool
 }
 
 // mallPreviewTarget returns the appearance wearing the selected product's
-// equipment, or the vehicle record when the product is a mount.
-func (a *App) mallPreviewTarget(base scene.Appearance) (scene.Appearance, int) {
+// equipment, or the model selector of a standalone mount or pet.
+func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mount, pet int) {
 	products := a.mall.products[a.mallUI.Category]
-	if a.mallUI.Selected < 0 || a.mallUI.Selected >= len(products) {
-		return base, -1
+	index := a.mallUI.Selected
+	if index < 0 || index >= len(products) {
+		if a.mallUI.Category != ui.MallCategories-1 || len(products) == 0 {
+			return base, -1, -1
+		}
+		index = 0 // Preview the first pet without selecting it for purchase.
 	}
-	ap := base
-	for _, id := range products[a.mallUI.Selected].ItemIDs {
+	ap = base
+	for _, id := range products[index].ItemIDs {
 		typ, typeID := uint8(id/1000), uint8(id%1000)
 		def := a.itemsItem(typ, typeID)
 		if def == nil {
 			continue
 		}
 		if typ == mountItemType {
-			return base, int(def.Range)
+			return base, int(def.Range), -1
+		}
+		if typ == proto.PetType {
+			return base, -1, int(def.Model)
 		}
 		slots := inventoryEquipSlots(typ)
 		if len(slots) == 0 {
@@ -66,12 +77,25 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (scene.Appearance, int) {
 		case proto.WeaponSkinSlot:
 			ap.WeaponSkinActive, ap.WeaponSkinModel = false, 0
 			a.assets.ApplyWeaponSkin(&ap, uint16(model))
+			if !ap.WeaponSkinActive {
+				// Show a compatible reference weapon when the player has no
+				// supported weapon equipped. Prefer the original dagger family.
+				for _, typ := range [...]uint8{10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15} {
+					try := ap
+					try.WeaponType, try.WeaponModel, try.WeaponEnchant = typ, 0, 0
+					a.assets.ApplyWeaponSkin(&try, uint16(model))
+					if try.WeaponSkinActive {
+						ap = try
+						break
+					}
+				}
+			}
 		case proto.CostumeSlot:
 			ap.CostumeActive, ap.CostumeParts = false, [5]uint16{}
 			a.assets.ApplyCostume(&ap, uint16(model))
 		}
 	}
-	return ap, -1
+	return ap, -1, -1
 }
 
 func (a *App) drawMallPreview(w, h int) {
@@ -80,14 +104,25 @@ func (a *App) drawMallPreview(w, h int) {
 		return
 	}
 	base := a.appearance(&slot)
-	ap, mount := a.mallPreviewTarget(base)
+	ap, mount, pet := a.mallPreviewTarget(base)
 	p := &a.mall.preview
-	if !p.loaded || p.appearance != ap || p.mount != mount || p.race != slot.Race {
-		*p = mallPreview{loaded: true, appearance: ap, mount: mount, race: slot.Race}
+	if !p.loaded || p.appearance != ap || p.mount != mount || p.petModel != pet || p.race != slot.Race {
+		*p = mallPreview{loaded: true, appearance: ap, mount: mount, petModel: pet, race: slot.Race}
 		var err error
 		if mount >= 0 {
 			if p.vehicle, err = a.assets.BuildVehicle(slot.Race, uint8(mount)); err != nil {
 				log.Printf("mall preview mount: %v", err)
+			}
+		} else if pet >= 0 {
+			p.pet = a.assets.BuildPet(uint8(pet))
+			if p.pet != nil {
+				// Flying pets rise above their bind pose. Frame the animated
+				// pose once to keep the camera steady while the idle clip runs.
+				p.pet.World = render.Identity()
+				p.petLo, p.petHi, p.petFramed = p.pet.WorldBounds()
+				if !p.petFramed {
+					p.petLo, p.petHi, p.petFramed = p.pet.PreviewBounds()
+				}
 			}
 		} else if p.actor, err = scene.BuildCharacter(a.assets, ap, "000_normal"); err != nil {
 			log.Printf("mall preview: %v", err)
@@ -99,19 +134,24 @@ func (a *App) drawMallPreview(w, h int) {
 	px, py, pw, ph := ui.MallPreviewRect()
 	switch {
 	case p.vehicle != nil:
-		a.drawMallVehicle(p.vehicle, x+px, y+py, pw, ph, w, h)
+		if lo, hi, ok := p.vehicle.PreviewBounds(); ok {
+			a.drawMallCompanion(p.vehicle.Character, p.vehicle.Update, lo, hi, 1, x+px, y+py, pw, ph, w, h)
+		}
+	case p.petFramed:
+		a.drawMallCompanion(p.pet.Character, p.pet.Update, p.petLo, p.petHi, p.pet.Definition.VisualScale(), x+px, y+py, pw, ph, w, h)
 	case p.actor != nil:
 		// Inventory framing pulled back a little, so equipped weapons show.
-		a.drawTurnedActor(p.actor, ap, x+px, y+py, pw, ph, w, h, a.mallUI.PreviewYaw, 1.2)
+		pullback := float32(1.2)
+		if ap.WeaponSkinActive {
+			pullback = 1.6
+		}
+		a.drawTurnedActor(p.actor, ap, x+px, y+py, pw, ph, w, h, a.mallUI.PreviewYaw, pullback)
 	}
 }
 
-// drawMallVehicle frames the whole mount, turned three quarters to the viewer.
-func (a *App) drawMallVehicle(v *scene.Vehicle, x, y, width, height, w, h int) {
-	lo, hi, ok := v.PreviewBounds()
-	if !ok {
-		return
-	}
+// drawMallCompanion frames a standalone animated model.
+func (a *App) drawMallCompanion(v *scene.Character, update func(float32), lo, hi render.V3, scale float32, x, y, width, height, w, h int) {
+	lo, hi = lo.Scale(scale), hi.Scale(scale)
 	const fov = 34 * math.Pi / 180
 	center := lo.Add(hi).Scale(.5)
 	size := hi.Sub(lo)
@@ -124,15 +164,21 @@ func (a *App) drawMallVehicle(v *scene.Vehicle, x, y, width, height, w, h int) {
 	render.InViewport(x, y, width, height, h, func() {
 		s := a.actorPreviewScene()
 		s.SetCameraView(render.V3{0, center[1], distance}, render.V3{0, center[1], 0}, render.V3{0, 1, 0})
-		s.Proj = render.PerspectiveFovLH(fov, float32(width)/float32(height), .1, 100)
+		s.Proj = render.PerspectiveFovLH(fov, float32(width)/float32(height), .01, 100)
 		s.FogStart, s.FogEnd = 10000, 20000
 		s.LightDir = render.V3{-1, -1, -1}
 		s.CharacterAmbient = 1
 		s.Begin()
 		yaw := float32(-35*math.Pi/180) + a.mallUI.PreviewYaw
 		facing := render.V3{float32(math.Sin(float64(yaw))), 0, -float32(math.Cos(float64(yaw)))}
-		v.World = render.Basis(render.V3{-center[0], 0, -center[2]}, facing, render.V3{0, 1, 0})
-		v.Update(float32(a.frameDT))
+		v.World = render.Basis(render.V3{}, facing, render.V3{0, 1, 0})
+		for i := range 12 {
+			v.World[i] *= scale
+		}
+		modelCenter := center.Scale(1 / scale)
+		v.World[12] = -modelCenter[0]*v.World[0] - modelCenter[2]*v.World[8]
+		v.World[14] = -modelCenter[0]*v.World[2] - modelCenter[2]*v.World[10]
+		update(float32(a.frameDT))
 		v.Draw(a.skinner, &s)
 		s.End()
 	})

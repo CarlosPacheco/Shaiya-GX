@@ -92,6 +92,8 @@ func (s *Assets) BuildPet(modelID uint8) *CreatureActor {
 		if part.tex == nil || part.mesh.Count == 0 {
 			return nil
 		}
+		// Pet meshes contain thin surfaces visible from either side.
+		part.twoSided = true
 	}
 	return actor
 }
