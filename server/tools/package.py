@@ -195,7 +195,7 @@ def build_package(platform, output, go):
     with tempfile.TemporaryDirectory(prefix=".package-", dir=output) as temporary:
         root = Path(temporary) / name
         (root / "build").mkdir(parents=True)
-        environment = dict(os.environ, CGO_ENABLED="0", GOOS=system, GOARCH=architecture, GOTOOLCHAIN="local")
+        environment = dict(os.environ, CGO_ENABLED="0", GOOS="darwin" if system == "macos" else system, GOARCH=architecture, GOTOOLCHAIN="local")
         for program in PROGRAMS:
             subprocess.run([go, "build", "-trimpath", "-ldflags=-s -w", "-o", str(root / "build" / (program + suffix)),
                             "./cmd/" + program], cwd=ROOT, env=environment, check=True)
@@ -225,7 +225,10 @@ def build_package(platform, output, go):
         files = {str(path.relative_to(root)).replace(os.sep, "/"): checksum(path)
                  for path in sorted(root.rglob("*")) if path.is_file()}
         (root / "package.manifest.json").write_text(json.dumps({"platform": platform, "files": files}, indent=2) + "\n")
-        if (system == "linux" and sys.platform.startswith("linux") or system == "windows" and sys.platform == "win32") and host_platform.machine().lower() in ("x86_64", "amd64"):
+        native_system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}.get(host_platform.system())
+        machine = host_platform.machine().lower()
+        native_arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(machine, machine)
+        if (system, architecture) == (native_system, native_arch):
             verify_native(root)
         staged = Path(temporary) / (name + ".tar.gz")
         with tarfile.open(staged, "w:gz", compresslevel=6) as archive:
@@ -238,7 +241,7 @@ def build_package(platform, output, go):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--platform", action="append", choices=("linux-amd64", "windows-amd64"))
+    parser.add_argument("--platform", action="append", choices=("linux-amd64", "windows-amd64", "macos-arm64", "macos-amd64"))
     parser.add_argument("--output", type=Path, default=ROOT / "out/portable")
     args = parser.parse_args()
     go = shutil.which("go")
