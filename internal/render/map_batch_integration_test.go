@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"os"
 	"runtime"
+	"slices"
 	"testing"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
@@ -96,26 +97,37 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		gl.ReadPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
 		return pixels
 	}
-	begin()
 	serial := append([]mapDraw(nil), batch.draws...)
-	for _, d := range serial {
-		if d.lightmap != nil {
-			s.drawLightmapped(d.mesh, d.tex, d.lightmap, true)
-		} else {
-			for _, id := range batch.visible[d.first : d.first+d.count] {
-				s.DrawVisibleWorldModel(d.mesh, d.tex, batch.Transforms[id], d.alpha)
+	placements := slices.Clone(batch.visible)
+	verify := func() {
+		t.Helper()
+		begin()
+		for _, d := range serial {
+			if d.lightmap != nil {
+				s.drawLightmapped(d.mesh, d.tex, d.lightmap, true)
+			} else {
+				for _, id := range placements[d.first : d.first+d.count] {
+					s.DrawVisibleWorldModel(d.mesh, d.tex, batch.Transforms[id], d.alpha)
+				}
 			}
 		}
+		want := read()
+		begin()
+		batch.draws = append(batch.draws[:0], serial...)
+		batch.visible = append(batch.visible[:0], placements...)
+		ResetDrawCalls()
+		batch.Draw(s)
+		if calls := DrawCalls(); calls != 2 {
+			t.Fatalf("expected two ordered submissions after filling the texture units, got %d", calls)
+		}
+		if got := read(); !bytes.Equal(got, want) {
+			t.Fatal("bound batches differ from direct draws")
+		}
 	}
-	want := read()
-	begin()
-	ResetDrawCalls()
-	batch.Draw(s)
-	if calls := DrawCalls(); calls != 2 {
-		t.Fatalf("expected two ordered submissions after filling the texture units, got %d", calls)
-	}
-	if got := read(); !bytes.Equal(got, want) {
-		t.Fatal("bound batches differ from direct draws")
+	verify()
+	if api == platform.GL33 {
+		s.View[12] = .125
+		verify()
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
 		t.Fatalf("GL error %#x", code)

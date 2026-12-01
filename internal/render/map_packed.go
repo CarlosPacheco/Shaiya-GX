@@ -10,7 +10,7 @@ import (
 )
 
 const packedMapTextureCount = 16
-const packedMapRecordTexels = 10
+const packedMapRecordTexels = 5
 
 const packedMapVS = `#version 330 core
 layout(location=0) in vec3 position;
@@ -19,6 +19,8 @@ layout(location=2) in vec2 uv;
 layout(location=3) in vec2 uv2;
 layout(location=4) in uint record;
 uniform usamplerBuffer placements;
+uniform mat4 view, projection;
+uniform vec4 cameraEye;
 uniform uint imageIDs[16];
 uniform int imageCount;
 uniform vec4 clipPlane;
@@ -38,17 +40,31 @@ int imageSlot(uint id) {
 	return 0;
 }
 void main() {
-	int i=int(record)*10;
+	int i=int(record)*5;
 	vec4 local=vec4(position,1);
-	gl_Position=loadMatrix(i+5)*local;
-	vDepth=dot(uintBitsToFloat(texelFetch(placements,i+4)),local);
-	uvec4 material=texelFetch(placements,i+9);
+	mat4 world=loadMatrix(i);
+	vec4 absolute=world*local;
+	vec4 eyeSpace;
+	if (cameraEye.w==0.0) {
+		eyeSpace=view*absolute;
+	} else {
+		vec3 delta=mat3(view)*(world[3].xyz-cameraEye.xyz);
+		if (world[0].w==0.0 && world[1].w==0.0 && world[2].w==0.0 && world[3].w==1.0) {
+			eyeSpace=vec4(mat3(view)*(mat3(world)*position)+delta,1.0);
+		} else {
+			mat4 modelView=view*world;
+			modelView[3].xyz=delta;
+			eyeSpace=modelView*local;
+		}
+	}
+	gl_Position=projection*eyeSpace;
+	vDepth=eyeSpace.z;
+	uvec4 material=texelFetch(placements,i+4);
 	float lighting=uintBitsToFloat(material.w);
 	bool clipped=any(notEqual(clipPlane,vec4(0.0)));
 	vDiffuse=1.0;
 	if (clipped || lighting==-1.0) {
-		mat4 world=loadMatrix(i);
-		if (clipped) gl_ClipDistance[0]=dot(world*local,clipPlane);
+		if (clipped) gl_ClipDistance[0]=dot(absolute,clipPlane);
 		if (lighting==-1.0) {
 			vec3 n=normalize((world*vec4(normal,0)).xyz);
 			vDiffuse=clamp(ambient+max(0.0,dot(n,-normalize(lightDir))),0.0,1.0);
@@ -109,6 +125,7 @@ type packedMapShader struct {
 	program                             uint32
 	clip, light, ambient, fog, fogRange int32
 	imageIDs, imageCount                int32
+	view, projection, eye               int32
 }
 
 func (p *packedMapShader) init(translucent bool) error {
@@ -124,6 +141,7 @@ func (p *packedMapShader) init(translucent bool) error {
 	location := func(name string) int32 { return gl.GetUniformLocation(program, gl.Str(name+"\x00")) }
 	p.clip, p.light, p.ambient = location("clipPlane"), location("lightDir"), location("ambient")
 	p.fog, p.fogRange = location("fogColor"), location("fogRange")
+	p.view, p.projection, p.eye = location("view"), location("projection"), location("cameraEye")
 	p.imageIDs, p.imageCount = location("imageIDs[0]"), location("imageCount")
 	var old int32
 	gl.GetIntegerv(gl.CURRENT_PROGRAM, &old)
@@ -224,40 +242,30 @@ type packedMap struct {
 	attributeData                 []uint32
 }
 
-// The main view and clipped reflection can consume the same resident
-// geometry with different projections. Cache their poses independently.
+// Keep the ordered visible draws and placement updates for each pass. The
+// camera matrices are shader uniforms so a new view needs no pose upload.
 type packedMapVisible struct {
 	key      packedMapKey
 	location packedMapLocation
 }
 
 type packedMapPoses struct {
-	buffer, texture  uint32
-	bytes            uint64
-	view, projection M4
-	eye              V3
-	relative         bool
-	perspective      bool
-	records          [][packedMapRecordTexels * 4]float32
-	valid            []bool
-	lo, hi           int
-	visible          []packedMapVisible
-	draws            []mapDraw
-	ids              []uint32
-	translucent      bool
-	counts           []int32
-	offsets          []uintptr
-	bases            []int32
-	runs             []packedMapRun
+	buffer, texture uint32
+	bytes           uint64
+	records         [][packedMapRecordTexels * 4]float32
+	valid           []bool
+	lo, hi          int
+	visible         []packedMapVisible
+	draws           []mapDraw
+	ids             []uint32
+	translucent     bool
+	counts          []int32
+	offsets         []uintptr
+	bases           []int32
+	runs            []packedMapRun
 }
 
-func (p *packedMapPoses) begin(s *Scene3D) {
-	relative := s.cameraValid && s.View == s.cameraView
-	if s.View != p.view || s.projection != p.projection || relative != p.relative || s.cameraEye != p.eye {
-		clear(p.valid)
-		p.view, p.projection, p.relative, p.eye = s.View, s.projection, relative, s.cameraEye
-		p.perspective = sparseEffectPerspective(s.projection)
-	}
+func (p *packedMapPoses) begin() {
 	p.lo, p.hi = len(p.records), 0
 }
 
@@ -277,7 +285,7 @@ func (p *packedMapPoses) location(batch *packedMap, index int, key packedMapKey,
 	return location, ok
 }
 
-func (p *packedMapPoses) set(s *Scene3D, record int, world M4, texture, lightmap *Texture, unlit bool, alpha float32) {
+func (p *packedMapPoses) set(record int, world M4, texture, lightmap *Texture, unlit bool, alpha float32) {
 	if n := record + 1 - len(p.records); n > 0 {
 		p.records = slices.Grow(p.records, n)[:record+1]
 		p.valid = slices.Grow(p.valid, n)[:record+1]
@@ -289,17 +297,13 @@ func (p *packedMapPoses) set(s *Scene3D, record int, world M4, texture, lightmap
 	}
 	p.valid[record] = true
 	p.lo, p.hi = min(p.lo, record), max(p.hi, record+1)
-	mv := s.affineModelView(world, p.relative)
-	mvp := projectView(mv, p.projection, p.perspective)
 	copy(data[:16], world[:])
-	data[16], data[17], data[18], data[19] = mv[2], mv[6], mv[10], mv[14]
-	copy(data[20:36], mvp[:])
-	data[36], data[37] = math.Float32frombits(texture.ID), 0
-	data[38], data[39] = alpha, -1
+	data[16], data[17] = math.Float32frombits(texture.ID), 0
+	data[18], data[19] = alpha, -1
 	if lightmap != nil {
-		data[37], data[39] = math.Float32frombits(lightmap.ID), 0
+		data[17], data[19] = math.Float32frombits(lightmap.ID), 0
 	} else if unlit {
-		data[39] = -2
+		data[19] = -2
 	}
 }
 
@@ -392,7 +396,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	if shader.program == 0 {
 		return false
 	}
-	poses.begin(s)
+	poses.begin()
 	if poses.translucent != translucent || !slices.Equal(poses.draws, b.draws) || !slices.Equal(poses.ids, b.visible) {
 		clear(poses.draws)
 		poses.draws, poses.ids = poses.draws[:0], poses.ids[:0]
@@ -409,7 +413,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		if key.lightmap != nil {
 			world, alpha = Identity(), NativeWorldAlphaRef(true)
 		}
-		poses.set(s, int(entry.location.record), world, diffuseTexture(key.texture), key.lightmap, key.unlit, alpha)
+		poses.set(int(entry.location.record), world, diffuseTexture(key.texture), key.lightmap, key.unlit, alpha)
 	}
 	if p.vao == 0 {
 		gl.CreateVertexArrays(1, &p.vao)
@@ -428,6 +432,13 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		s.blend(false)
 	}
 	gl.UseProgram(shader.program)
+	gl.UniformMatrix4fv(shader.view, 1, false, &s.View[0])
+	gl.UniformMatrix4fv(shader.projection, 1, false, &s.projection[0])
+	relative := float32(0)
+	if s.cameraValid && s.View == s.cameraView {
+		relative = 1
+	}
+	gl.Uniform4f(shader.eye, s.cameraEye[0], s.cameraEye[1], s.cameraEye[2], relative)
 	gl.Uniform4fv(shader.clip, 1, &s.ClipPlane[0])
 	gl.Uniform3f(shader.light, s.LightDir[0], s.LightDir[1], s.LightDir[2])
 	gl.Uniform1f(shader.ambient, s.Ambient)
