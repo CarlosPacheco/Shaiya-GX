@@ -1,8 +1,10 @@
 package scene
 
 import (
+	"cmp"
 	"math"
 	"runtime"
+	"slices"
 	"sync"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -22,9 +24,47 @@ func PrepareCrowdCloth(characters []*Character, s *render.Scene3D) {
 	prepareCharacterCloth(characters, s)
 }
 
+// crowdClothBudget is how many remote capes nearest to the camera keep the
+// native solver on every frame in a crowd; the rest use the reduced LOD.
+const crowdClothBudget = 16
+
+type clothRank struct {
+	cloak *cloakInstance
+	score float32
+}
+
+var clothRanks []clothRank // main thread only
+
+// rankCrowdCloth leaves the nearest capes at full detail and marks the rest.
+// Capes already at full detail get a margin so the set does not flicker at
+// its border.
+func rankCrowdCloth(characters []*Character, s *render.Scene3D) {
+	ranks := clothRanks[:0]
+	for _, c := range characters {
+		if c == nil || c.cloak == nil {
+			continue
+		}
+		origin := render.V3{c.World[12], c.World[13], c.World[14]}
+		score := transformPoint(origin, s.View).Len()
+		if !c.cloak.overBudget {
+			score *= .85
+		}
+		ranks = append(ranks, clothRank{c.cloak, score})
+	}
+	slices.SortFunc(ranks, func(a, b clothRank) int { return cmp.Compare(a.score, b.score) })
+	for i, r := range ranks {
+		r.cloak.overBudget = i >= crowdClothBudget
+	}
+	clear(ranks)
+	clothRanks = ranks[:0]
+}
+
 func prepareCharacterCloth(characters []*Character, s *render.Scene3D) {
 	if len(characters) < MinCrowdActors {
 		return
+	}
+	if s != nil && !s.Shadow && s.ClipPlane == [4]float32{} {
+		rankCrowdCloth(characters, s)
 	}
 	forEachCrowdCharacter(characters, func(_ int, c *Character) {
 		if c.cloak != nil && c.clip != nil && !c.Hidden && c.CorpseFade < 1 {
@@ -81,15 +121,19 @@ func (c *Character) prepareCrowdCloak(s *render.Scene3D) {
 	origin := render.V3{c.World[12], c.World[13], c.World[14]}
 	depth := transformPoint(origin, s.View)[2]
 	height := float32(s.ViewportH) * s.Proj[5] * render.V3{c.World[4], c.World[5], c.World[6]}.Len() / max(depth, .01)
-	reduced := cloak.geometry.grid != nil && (height < 38 || cloak.usingGrid && height < 44)
-	if height >= 72 || !cloak.initialized || origin.Sub(render.V3{cloak.world[12], cloak.world[13], cloak.world[14]}).Len() > .8 {
-		cloak.lodInterval = 0
+	// Outside the full-detail budget a cape always uses the reduced grid:
+	// the native solver's substeps follow the elapsed time, so a lower rate
+	// alone would not save work.
+	reduced := cloak.geometry.grid != nil && (cloak.overBudget || height < 38 || cloak.usingGrid && height < 44)
+	if !cloak.overBudget && height >= 72 || !cloak.initialized || origin.Sub(render.V3{cloak.world[12], cloak.world[13], cloak.world[14]}).Len() > .8 {
+		cloak.lodInterval, cloak.lod, cloak.lerping = 0, false, false
 		cloak.updateGrid(c.World, c.finals(), 50, reduced)
 		return
 	}
 	interval := 1.0 / 30
 	budget := 5
-	if height < 38 {
+	// Over-budget capes ease between updates, so a lower rate stays smooth.
+	if height < 38 || cloak.overBudget {
 		interval = 1.0 / 20
 	}
 	if height < 24 {
@@ -107,11 +151,18 @@ func (c *Character) prepareCrowdCloak(s *render.Scene3D) {
 	}
 	if c.enchantTime < cloak.lodAt {
 		cloak.reused = true
+		if cloak.lerping {
+			cloak.applyLerp(c.enchantTime)
+		}
 		return
 	}
 	cloak.lodAt += interval
 	if cloak.lodAt <= c.enchantTime {
 		cloak.lodAt = c.enchantTime + interval
 	}
+	from := cloak.snapshot(cloak.lerpFrom)
+	cloak.lod = true
 	cloak.updateGrid(c.World, c.finals(), budget, reduced)
+	cloak.lod = false
+	cloak.beginLerp(from, c.enchantTime, interval)
 }

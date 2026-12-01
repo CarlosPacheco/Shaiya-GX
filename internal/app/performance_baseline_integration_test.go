@@ -136,6 +136,8 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		a.gameMenu.Settings.Water = false
 	case "pvp-plates":
 		// Every player carries a PvP rank and a party badge, as in mass PvP.
+	case "pvp-capes":
+		// Every player wears a cape, as in mass PvP.
 	default:
 		t.Fatalf("unknown measurement variant %q", variant)
 	}
@@ -199,6 +201,9 @@ func TestClientPerformanceBaseline(t *testing.T) {
 				e.Shape = &proto.UserShape{ID: id, Race: uint8(i % 4), Gender: uint8(i / 4 % 2), Class: [4][3]uint8{{0, 1, 5}, {2, 3, 4}, {2, 3, 4}, {0, 1, 2}}[i%4][i/8%3], Height: 2, Name: fmt.Sprintf("Actor%03d", i)}
 				if i%2 == 0 {
 					e.Shape.Equipment[5] = [3]uint8{1, 1, 0}
+				}
+				if variant == "pvp-capes" {
+					e.Shape.Equipment[7] = [3]uint8{24, uint8(1 + i%40), 0}
 				}
 				if variant == "pvp-plates" {
 					e.PvPKills, e.PartyBadge = uint32(50+i*37), uint8(1+i%2)

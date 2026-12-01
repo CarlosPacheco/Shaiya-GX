@@ -26,6 +26,10 @@ type clothNative struct {
 	forces  []render.V3
 
 	contacts [clothNativeSlots]clothNativeContact
+	// filled bounds the slots that may differ from the cleared state; every
+	// slot at or past it is cleared. The original clears all 1000 slots on
+	// every pass; clearing only this prefix leaves the same table.
+	filled int
 	centers  [4]render.V3
 	radii    [4]float32
 
@@ -83,7 +87,7 @@ func clothBodyType(a Appearance) int {
 func f32sqrt(v float32) float32 { return float32(math.Sqrt(float64(v))) }
 
 func newClothNative(p *clothPhysics, body int) *clothNative {
-	n := &clothNative{p: p, mode: p.mode, body: body, random: 1}
+	n := &clothNative{p: p, mode: p.mode, body: body, random: 1, filled: clothNativeSlots}
 	count := len(p.rest)
 	n.display = append([]render.V3(nil), p.positions...)
 	n.forces = make([]render.V3, count)
@@ -470,9 +474,10 @@ func (n *clothNative) integrate(h float32) {
 // 0x583370: ground clamp, then spheres from slot 3 to slot 0. Inside and near
 // contacts share one table and both start writing at its first slot.
 func (n *clothNative) detectContacts() int {
-	for i := range n.contacts {
+	for i := range n.contacts[:n.filled] {
 		n.contacts[i] = clothNativeContact{node: -1, radius: -1}
 	}
+	n.filled = 0
 	if n.far {
 		return 0
 	}
@@ -484,6 +489,7 @@ func (n *clothNative) detectContacts() int {
 		inverse := 1 / f32sqrt(sum)
 		if near < clothNativeSlots {
 			n.contacts[near] = clothNativeContact{node: node, vector: render.V3{inverse * d[0], inverse * d[1], inverse * d[2]}, radius: n.contacts[near].radius}
+			n.filled = max(n.filled, near+1)
 		}
 		near++
 		state = 1
@@ -491,6 +497,7 @@ func (n *clothNative) detectContacts() int {
 	recordInside := func(node, sphere int, advance bool) {
 		if inside < clothNativeSlots {
 			n.contacts[inside] = clothNativeContact{node: node, vector: n.centers[sphere], radius: n.radii[sphere]}
+			n.filled = max(n.filled, inside+1)
 		}
 		if advance {
 			inside++
@@ -555,7 +562,7 @@ func (n *clothNative) detectContacts() int {
 // vector by the depth recomputed after the integration.
 func (n *clothNative) pushOut(scale float32) {
 	p := n.p
-	for _, c := range n.contacts {
+	for _, c := range n.contacts[:n.filled] {
 		if c.radius == -1 {
 			break
 		}
@@ -574,7 +581,7 @@ func (n *clothNative) pushOut(scale float32) {
 // 0x581890: halve the tangential velocity and reflect the normal one.
 func (n *clothNative) respond() {
 	p := n.p
-	for _, c := range n.contacts {
+	for _, c := range n.contacts[:n.filled] {
 		if c.node == -1 {
 			continue
 		}

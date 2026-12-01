@@ -45,6 +45,13 @@ type cloakInstance struct {
 	body       int
 	// detached capes (UI portraits) ignore the world's terrain and water.
 	detached bool
+	// Crowd LOD: overBudget marks a remote cape beyond the nearest ones that
+	// keep the native solver every frame. It updates at a lower rate (lod)
+	// with a single water pass, and its drawn surface eases between updates.
+	overBudget, lod       bool
+	lerpFrom, lerpTo      []render.V3
+	lerpStart, lerpLength float64
+	lerping               bool
 }
 
 var cloakIDs atomic.Uint64
@@ -262,6 +269,39 @@ func (c *cloakInstance) setClothPosition(i int, point render.V3) {
 		c.min[axis], c.max[axis] = min(c.min[axis], value), max(c.max[axis], value)
 	}
 }
+
+// beginLerp keeps the surface drawn before an LOD update and eases toward the
+// new one over the update interval, instead of jumping at a low rate.
+func (c *cloakInstance) beginLerp(from []render.V3, now, length float64) {
+	c.lerpTo = c.lerpTo[:0]
+	for _, v := range c.vertices {
+		c.lerpTo = append(c.lerpTo, v.Pos)
+	}
+	c.lerpFrom, c.lerpStart, c.lerpLength, c.lerping = from, now, length, true
+	c.applyLerp(now)
+}
+
+func (c *cloakInstance) applyLerp(now float64) {
+	t := float32(min(max((now-c.lerpStart)/c.lerpLength, 0), 1))
+	for i, to := range c.lerpTo {
+		from := c.lerpFrom[i]
+		c.setClothPosition(i, from.Add(to.Sub(from).Scale(t)))
+	}
+	c.version++
+	if t >= 1 {
+		c.lerping = false
+	}
+}
+
+// snapshot copies the drawn surface into buffer for a following lerp.
+func (c *cloakInstance) snapshot(buffer []render.V3) []render.V3 {
+	buffer = buffer[:0]
+	for _, v := range c.vertices {
+		buffer = append(buffer, v.Pos)
+	}
+	return buffer
+}
+
 func (c *cloakInstance) draw(s *render.Scene3D, world render.M4, concealed bool) {
 	s.Begin()
 	c.drawInPass(s, world, concealed)
@@ -312,7 +352,7 @@ func (c *cloakInstance) updateNative(world render.M4, finals []render.M4, reset 
 	dt := min(c.elapsed, .25)
 	c.elapsed = 0
 	passes := 1
-	if c.assets != nil && c.assets.ClothPasses > 1 && !c.detached {
+	if c.assets != nil && c.assets.ClothPasses > 1 && !c.detached && !c.lod {
 		passes = c.assets.ClothPasses
 	}
 	if dt > 0 {
