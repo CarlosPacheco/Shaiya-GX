@@ -104,10 +104,12 @@ The publication check inspects staged source and, with `--history`, reachable hi
 
 `.github/workflows/ci.yml` builds and tests on native Linux and Windows runners, including server integration, portable startup from a relocated directory containing spaces, and console Start/Stop isolation from a second running installation. Portable packages are uploaded as workflow artifacts. Tagged GX releases publish the portable archives and checksums. A green run does not establish full visual parity: graphical tests need licensed local assets and a real OpenGL context.
 
-Windows CI also starts the client executable and checks its startup log. That
-check covers process loading before the game data and graphics initialization.
-Linux CI checks OpenGL startup and runs asset-free renderer integration tests
-using Mesa software rendering under Xvfb.
+Windows CI checks executable startup and attempts the OpenGL 3.3 smoke test
+with `API=3`. The macOS job verifies the signed Intel and Apple Silicon
+bundles and attempts the smoke test on Apple Silicon. A runner that cannot
+create a graphics context reports a warning. Linux CI checks OpenGL startup
+and runs asset-free renderer integration tests with Mesa software rendering
+under Xvfb.
 
 ## Local assets and graphics checks
 
