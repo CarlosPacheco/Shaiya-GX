@@ -1,9 +1,11 @@
 package scene
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"math"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/meshopt"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
 type staticLODCPU struct {
@@ -15,69 +17,48 @@ type staticMeshLOD struct {
 	mesh  *render.Mesh
 	error float32
 }
-type lodVertexKey struct {
-	position [3]int32
-	normal   [3]int32
-	uv       [2]int32
-}
 
-// Cluster only vertices with closely matching normals/UVs. Track actual maximum
-// displacement, keep original representatives, and discard collapsed triangles.
-// Selection is limited by projected error, never by an arbitrary world distance.
-func simplifyStatic(mesh world.SMODMesh, grid int) staticLODCPU {
+// Static LOD targets: share of the original triangles and the largest
+// deviation allowed, relative to the mesh extent. LOD 1 serves Details
+// Medium, LOD 2 Details Low.
+var staticLODTargets = [2]struct {
+	ratio, maxError float32
+	sloppy          bool
+}{{.5, .05, false}, {.2, .2, true}}
+
+// simplifyStatic reduces one SMOD mesh with meshoptimizer's quadric
+// simplifier (welding split vertices, keeping UV seams). Meshes it cannot
+// reduce by at least 10% get no LOD.
+func simplifyStatic(mesh world.SMODMesh, ratio, maxError float32, sloppy bool) staticLODCPU {
 	if len(mesh.Faces) < 64 || len(mesh.Vertices) == 0 {
 		return staticLODCPU{}
 	}
-	lo, hi := render.V3(mesh.Vertices[0].Pos), render.V3(mesh.Vertices[0].Pos)
+	vertices := make([]float32, 0, len(mesh.Vertices)*meshopt.VertexFloats)
 	for _, v := range mesh.Vertices {
-		for a, p := range v.Pos {
-			lo[a] = min(lo[a], p)
-			hi[a] = max(hi[a], p)
-		}
+		vertices = append(vertices, v.Pos[0], v.Pos[1], v.Pos[2], v.Normal[0], v.Normal[1], v.Normal[2], v.UV[0], v.UV[1])
 	}
-	step := max(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]) / float32(grid)
-	if step <= 0 || math.IsNaN(float64(step)) || math.IsInf(float64(step), 0) {
-		return staticLODCPU{}
-	}
-	result := staticLODCPU{}
-	groups := map[lodVertexKey]uint32{}
-	remap := make([]uint32, len(mesh.Vertices))
-	for i, v := range mesh.Vertices {
-		key := lodVertexKey{}
-		for a := range 3 {
-			key.position[a] = int32(math.Floor(float64((v.Pos[a] - lo[a]) / step)))
-			key.normal[a] = int32(math.Round(float64(v.Normal[a] * 16)))
-		}
-		for a := range 2 {
-			key.uv[a] = int32(math.Round(float64(v.UV[a] * 32)))
-		}
-		j, ok := groups[key]
-		if !ok {
-			j = uint32(len(result.vertices))
-			groups[key] = j
-			result.vertices = append(result.vertices, render.Vertex{Pos: render.V3(v.Pos), Normal: render.V3(v.Normal), UV: v.UV})
-		}
-		remap[i] = j
-		result.error = max(result.error, render.V3(v.Pos).Sub(result.vertices[j].Pos).Len())
-	}
+	indices := make([]uint32, 0, len(mesh.Faces)*3)
 	for _, f := range mesh.Faces {
-		if int(f[0]) >= len(remap) || int(f[1]) >= len(remap) || int(f[2]) >= len(remap) {
-			continue
-		}
-		a, b, c := remap[f[0]], remap[f[1]], remap[f[2]]
-		if a != b && b != c && a != c {
-			result.indices = append(result.indices, a, b, c)
-		}
+		indices = append(indices, uint32(f[0]), uint32(f[1]), uint32(f[2]))
 	}
-	if len(result.indices) == 0 || len(result.indices)*100 > len(mesh.Faces)*3*90 {
+	outVertices, outIndices, deviation, ok := meshopt.Simplify(vertices, indices, ratio, maxError, sloppy)
+	if !ok || len(outIndices)*100 > len(indices)*90 {
 		return staticLODCPU{}
+	}
+	result := staticLODCPU{indices: outIndices, error: deviation}
+	for i := 0; i < len(outVertices); i += meshopt.VertexFloats {
+		v := outVertices[i : i+meshopt.VertexFloats]
+		result.vertices = append(result.vertices, render.Vertex{Pos: render.V3{v[0], v[1], v[2]}, Normal: render.V3{v[3], v[4], v[5]}, UV: [2]float32{v[6], v[7]}})
 	}
 	return result
 }
 func buildStaticLODs(sm *world.SMOD) [][]staticLODCPU {
 	result := make([][]staticLODCPU, len(sm.Meshes))
 	for i, m := range sm.Meshes {
-		result[i] = []staticLODCPU{simplifyStatic(m, 32), simplifyStatic(m, 16)}
+		result[i] = make([]staticLODCPU, len(staticLODTargets))
+		for level, t := range staticLODTargets {
+			result[i][level] = simplifyStatic(m, t.ratio, t.maxError, t.sloppy)
+		}
 	}
 	return result
 }
@@ -110,6 +91,7 @@ func projectedLODError(error float32, center render.V3, radius float32, s *rende
 	fy := float32(math.Abs(float64(s.Proj[5]))) * float32(s.ViewportH) * .5 * (1 + (float32(math.Abs(float64(y)))+radius)/z)
 	return error / (z - error) * max(fx, fy)
 }
+
 // chooseLOD keeps the default quality's sub-pixel selection. The reduced
 // Details positions force LOD 1 (medium) or LOD 2 (low) on every static
 // object at any distance, shadows included, falling back to the nearest
