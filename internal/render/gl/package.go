@@ -887,6 +887,8 @@ const (
 	RGBA                               = 0x1908
 	RGBA32F                            = 0x8814
 	RGBA32I                            = 0x8D82
+	RGBA_INTEGER                       = 0x8D99
+	MAX_TEXTURE_SIZE                   = 0x0D33
 	RGBA32UI                           = 0x8D70
 	RGBA8                              = 0x8058
 	SAMPLES                            = 0x80A9

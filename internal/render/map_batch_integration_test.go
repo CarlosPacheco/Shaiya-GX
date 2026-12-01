@@ -23,10 +23,10 @@ func TestBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T) {
 		t.Run("core attributes", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL45, true, false) })
 	}
 	t.Run("OpenGL 3.3", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false, false) })
-	t.Run("OpenGL 3.3 pages", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false, true) })
+	t.Run("OpenGL 3.3 atlas", func(t *testing.T) { testBoundMapBatchPreservesMaterialsAndOrderGL(t, platform.GL33, false, true) })
 }
 
-func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.GraphicsAPI, core, forcePages bool) {
+func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.GraphicsAPI, core, forceAtlas bool) {
 	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -39,7 +39,7 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 	if err := InitWithOptions(InitOptions{Compatibility: api == platform.GL33, DisableBindless: true, DisableDrawParameters: core, Debug: true}); err != nil {
 		t.Fatal(err)
 	}
-	if forcePages {
+	if forceAtlas {
 		previous := coreTextureBufferTexels
 		coreTextureBufferTexels = 8192
 		defer func() { coreTextureBufferTexels = previous }()
@@ -153,12 +153,13 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 
 		// Add enough unique records to grow the texture buffer. Keep the
 		// old placements visible and add one new placement onscreen.
-		oldStorage := batch.packed.poses[0].storage.id
+		oldStorage := batch.packed.poses.storage.id
+		oldAtlasRows := batch.packed.poses.atlasRows
 		draw := &serial[1]
 		ids := slices.Clone(placements[draw.first : draw.first+draw.count])
-		additional := batch.packed.poses[0].storage.size/(packedMapRecordTexels*16) + 1
-		if forcePages {
-			additional = coreTextureBufferTexels/packedMapRecordTexels + 1
+		additional := batch.packed.poses.storage.size/(packedMapRecordTexels*16) + 1
+		if forceAtlas {
+			additional = batch.packed.poses.atlasRows*packedMapAtlasWidth/packedMapRecordTexels + 1
 		}
 		for range additional {
 			world := Identity()
@@ -171,10 +172,11 @@ func testBoundMapBatchPreservesMaterialsAndOrderGL(t *testing.T, api platform.Gr
 		draw.first, draw.count = len(placements), len(ids)
 		placements = append(placements, ids...)
 		verify()
-		if forcePages && len(batch.packed.poses) < 2 {
-			t.Fatal("fixture did not draw from multiple placement pages")
-		}
-		if batch.packed.poses[0].storage.id == oldStorage {
+		if forceAtlas {
+			if oldAtlasRows == 0 || batch.packed.poses.atlasRows <= oldAtlasRows {
+				t.Fatal("fixture did not grow the placement atlas")
+			}
+		} else if batch.packed.poses.storage.id == oldStorage {
 			t.Fatal("fixture did not grow the placement buffer")
 		}
 

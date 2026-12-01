@@ -1,7 +1,6 @@
 package render
 
 import (
-	"fmt"
 	"log"
 	"math"
 	"slices"
@@ -13,7 +12,10 @@ import (
 
 const packedMapTextureCount = 16
 const packedMapRecordTexels = 4
-const packedMapMaxPosePages = 8
+
+// The atlas shader addresses rows with a shift of ten bits.
+const packedMapAtlasWidth = 1 << 10
+const packedMapAtlasBytesPerRow = packedMapAtlasWidth * 16
 
 const packedMapVS = `#version 330 core
 layout(location=0) in vec3 position;
@@ -21,24 +23,12 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in vec2 uv2;
 layout(location=4) in uint record;
-#ifdef POSE_PAGES
-uniform usamplerBuffer placements[8];
-uniform int recordsPerPage;
-uvec4 poseTexel(int page,int i) {
-	switch(page) {
-	case 0:return texelFetch(placements[0],i);
-	case 1:return texelFetch(placements[1],i);
-	case 2:return texelFetch(placements[2],i);
-	case 3:return texelFetch(placements[3],i);
-	case 4:return texelFetch(placements[4],i);
-	case 5:return texelFetch(placements[5],i);
-	case 6:return texelFetch(placements[6],i);
-	default:return texelFetch(placements[7],i);
-	}
-}
+#ifdef POSE_ATLAS
+uniform usampler2D placements;
+uvec4 poseTexel(int i) { return texelFetch(placements,ivec2(i&1023,i>>10),0); }
 #else
 uniform usamplerBuffer placements;
-uvec4 poseTexel(int page,int i) { return texelFetch(placements,i); }
+uvec4 poseTexel(int i) { return texelFetch(placements,i); }
 #endif
 uniform mat4 view, projection;
 uniform vec4 cameraEye;
@@ -57,15 +47,9 @@ int imageSlot(uint id) {
 	return 0;
 }
 void main() {
-	int localRecord=int(record);
-	int page=0;
-	#ifdef POSE_PAGES
-	page=localRecord/recordsPerPage;
-	localRecord-=page*recordsPerPage;
-	#endif
-	int i=localRecord*4;
-	uvec4 x=poseTexel(page,i), y=poseTexel(page,i+1);
-	uvec4 z=poseTexel(page,i+2), t=poseTexel(page,i+3);
+	int i=int(record)*4;
+	uvec4 x=poseTexel(i), y=poseTexel(i+1);
+	uvec4 z=poseTexel(i+2), t=poseTexel(i+3);
 	mat4 world=mat4(vec4(uintBitsToFloat(x.xyz),0),vec4(uintBitsToFloat(y.xyz),0),
 	                vec4(uintBitsToFloat(z.xyz),0),vec4(uintBitsToFloat(t.xyz),1));
 	uvec4 material=uvec4(x.w,y.w,z.w,t.w);
@@ -145,7 +129,7 @@ type packedMapShader struct {
 	clip, light, ambient, fog, fogRange int32
 	imageIDs, imageCount                int32
 	view, projection, eye               int32
-	recordsPerPage, pageCount           int
+	recordLimit, atlasHeight            int
 }
 
 func (p *packedMapShader) init(translucent bool) error {
@@ -154,14 +138,18 @@ func (p *packedMapShader) init(translucent bool) error {
 		name = "packed translucent map"
 	}
 	vertex := packedMapVS
-	recordsPerPage := coreTextureBufferTexels / packedMapRecordTexels
-	p.recordsPerPage, p.pageCount = recordsPerPage, 1
-	usePages := recordsPerPage < defaultMapMaxVertices/vertexSize
-	// Bind the pages simultaneously so a sorted translucent pass never
-	// has to reorder or split draws as their placements cross pages.
-	if usePages {
-		p.pageCount = packedMapMaxPosePages
-		vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define POSE_PAGES 1\n", 1)
+	p.recordLimit = coreTextureBufferTexels / packedMapRecordTexels
+	// Small texture buffers can otherwise fill with cached positions from
+	// earlier views. A 2D integer texture gives those drivers more room
+	// without changing the order or grouping of the draw commands.
+	if coreTextureBufferTexels < 1<<20 {
+		var maxSize int32
+		gl.GetIntegerv(gl.MAX_TEXTURE_SIZE, &maxSize)
+		if maxSize >= packedMapAtlasWidth {
+			p.atlasHeight = min(int(maxSize), 4096)
+			p.recordLimit = packedMapAtlasWidth / packedMapRecordTexels * p.atlasHeight
+			vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define POSE_ATLAS 1\n", 1)
+		}
 	}
 	program, err := Program(name, vertex, packedMapFS)
 	if err != nil {
@@ -181,14 +169,7 @@ func (p *packedMapShader) init(translucent bool) error {
 		units[i] = int32(i)
 	}
 	gl.Uniform1iv(location("images[0]"), int32(len(units)), &units[0])
-	if usePages {
-		gl.Uniform1i(location("recordsPerPage"), int32(recordsPerPage))
-		for page := range packedMapMaxPosePages {
-			gl.Uniform1i(location(fmt.Sprintf("placements[%d]", page)), int32(packedMapTextureCount+page))
-		}
-	} else {
-		gl.Uniform1i(location("placements"), packedMapTextureCount)
-	}
+	gl.Uniform1i(location("placements"), packedMapTextureCount)
 	gl.UseProgram(uint32(old))
 	return nil
 }
@@ -279,7 +260,7 @@ type packedMap struct {
 	vertices, indices, attributes mapStorage
 	vao                           uint32
 	passes                        [2]packedMapPass
-	poses                         []packedMapPoses
+	poses                         packedMapPoses
 	static                        []bool
 	bound                         [3]uint32
 	locations                     map[packedMapMaterial]map[uint32]packedMapLocation
@@ -294,11 +275,12 @@ type packedMapVisible struct {
 }
 
 type packedMapPoses struct {
-	storage mapStorage
-	texture uint32
-	records [][packedMapRecordTexels * 4]float32
-	valid   []bool
-	lo, hi  int
+	storage   mapStorage
+	texture   uint32
+	atlasRows int
+	records   [][packedMapRecordTexels * 4]float32
+	valid     []bool
+	lo, hi    int
 }
 
 // Each camera keeps its own draw order over the shared placement buffer.
@@ -357,7 +339,7 @@ func (p *packedMapPoses) set(record int, world *M4, key *packedMapKey) {
 	}
 }
 
-func (p *packedMapPoses) bind(unit uint32) {
+func (p *packedMapPoses) bind() {
 	recordBytes := int(unsafe.Sizeof(p.records[0]))
 	// Visibility can discover a handful of new placements per frame. Preserve
 	// the existing records across growth and upload only the modified range.
@@ -368,9 +350,42 @@ func (p *packedMapPoses) bind(unit uint32) {
 	}
 	p.storage.used = len(p.records) * recordBytes
 	reattach := p.texture != 0 && previousBuffer != p.storage.id
-	bindBufferTexture(unit, gl.RGBA32UI, p.storage.id, &p.texture)
+	bindBufferTexture(packedMapTextureCount, gl.RGBA32UI, p.storage.id, &p.texture)
 	if reattach {
 		gl.TexBuffer(gl.TEXTURE_BUFFER, gl.RGBA32UI, p.storage.id)
+	}
+	p.lo, p.hi = len(p.records), 0
+}
+
+func (p *packedMapPoses) bindAtlas(maxRows int) {
+	const recordsPerRow = packedMapAtlasWidth / packedMapRecordTexels
+	gl.ActiveTexture(gl.TEXTURE0 + packedMapTextureCount)
+	if p.texture == 0 {
+		gl.GenTextures(1, &p.texture)
+		gl.BindTexture(gl.TEXTURE_2D, p.texture)
+		gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+		gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	} else {
+		gl.BindTexture(gl.TEXTURE_2D, p.texture)
+	}
+	rows := (len(p.records) + recordsPerRow - 1) / recordsPerRow
+	if rows > p.atlasRows {
+		capacity := min(maxRows, max(rows, max(16, p.atlasRows*2)))
+		gl.TexImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, packedMapAtlasWidth, int32(capacity), 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, nil)
+		removeGPUBytes(uint64(p.atlasRows * packedMapAtlasBytesPerRow))
+		addGPUBytes(uint64(capacity * packedMapAtlasBytesPerRow))
+		p.atlasRows = capacity
+		p.lo, p.hi = 0, len(p.records)
+	}
+	if p.lo < p.hi {
+		// Upload whole dirty rows, then the populated part of the last row.
+		firstRow, endRow := p.lo/recordsPerRow, p.hi/recordsPerRow
+		if firstRow < endRow {
+			gl.TexSubImage2D(gl.TEXTURE_2D, 0, 0, int32(firstRow), packedMapAtlasWidth, int32(endRow-firstRow), gl.RGBA_INTEGER, gl.UNSIGNED_INT, unsafe.Pointer(&p.records[firstRow*recordsPerRow]))
+		}
+		if remainder := p.hi % recordsPerRow; remainder != 0 {
+			gl.TexSubImage2D(gl.TEXTURE_2D, 0, 0, int32(endRow), int32(remainder*packedMapRecordTexels), 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, unsafe.Pointer(&p.records[endRow*recordsPerRow]))
+		}
 	}
 	p.lo, p.hi = len(p.records), 0
 }
@@ -380,6 +395,7 @@ func (p *packedMapPoses) close() {
 		gl.DeleteTextures(1, &p.texture)
 	}
 	p.storage.close()
+	removeGPUBytes(uint64(p.atlasRows * packedMapAtlasBytesPerRow))
 }
 
 func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLocation, maxRecords int) (packedMapLocation, bool) {
@@ -462,30 +478,22 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	if pass.translucent != translucent || !slices.Equal(pass.draws, b.draws) || !slices.Equal(pass.ids, b.visible) {
 		clear(pass.draws)
 		pass.draws, pass.ids = pass.draws[:0], pass.ids[:0]
-		if !b.preparePacked(pass, translucent, shader.recordsPerPage*shader.pageCount) {
+		if !b.preparePacked(pass, translucent, shader.recordLimit) {
 			return false
 		}
 		pass.draws = append(pass.draws, b.draws...)
 		pass.ids = append(pass.ids, b.visible...)
 		pass.translucent = translucent
 	}
-	pageSize := shader.recordsPerPage
-	pages := (p.locationCount + pageSize - 1) / pageSize
-	if len(p.poses) < pages {
-		p.poses = slices.Grow(p.poses, pages-len(p.poses))[:pages]
-	}
 	if b.staticTransformPrefix != 0 && len(p.static) < p.locationCount {
 		end := len(p.static)
 		p.static = slices.Grow(p.static, p.locationCount-end)[:p.locationCount]
 		clear(p.static[end:])
 	}
-	var usedPages uint32
 	identity := Identity()
 	for i := range pass.visible {
 		entry := &pass.visible[i]
 		record := int(entry.location.record)
-		page := record / pageSize
-		usedPages |= 1 << page
 		static := entry.key.placement < uint32(b.staticTransformPrefix)
 		if static && p.static[record] {
 			continue
@@ -497,7 +505,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		if world[3] != 0 || world[7] != 0 || world[11] != 0 || world[15] != 1 {
 			return false
 		}
-		p.poses[page].set(record-page*pageSize, world, &entry.key)
+		p.poses.set(record, world, &entry.key)
 		if static {
 			p.static[record] = true
 		}
@@ -531,10 +539,10 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	gl.Uniform1f(shader.ambient, s.Ambient)
 	gl.Uniform3f(shader.fog, s.FogColor[0], s.FogColor[1], s.FogColor[2])
 	gl.Uniform2f(shader.fogRange, s.FogStart, s.FogEnd)
-	for page := range pages {
-		if usedPages&(1<<page) != 0 {
-			p.poses[page].bind(uint32(packedMapTextureCount + page))
-		}
+	if shader.atlasHeight != 0 {
+		p.poses.bindAtlas(shader.atlasHeight)
+	} else {
+		p.poses.bind()
 	}
 	gl.BindVertexArray(p.vao)
 	var bound [packedMapTextureCount]*Texture
@@ -623,9 +631,7 @@ func (p *packedMap) close() {
 	if p.vao != 0 {
 		gl.DeleteVertexArrays(1, &p.vao)
 	}
-	for i := range p.poses {
-		p.poses[i].close()
-	}
+	p.poses.close()
 	p.vertices.close()
 	p.indices.close()
 	p.attributes.close()
