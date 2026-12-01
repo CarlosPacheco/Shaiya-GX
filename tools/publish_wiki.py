@@ -145,6 +145,13 @@ def main():
         subprocess.run(['git', '-C', str(args.checkout), 'add', '--', '*.md'], check=True)
         changed = subprocess.run(['git', '-C', str(args.checkout), 'diff', '--cached', '--quiet']).returncode
         if changed == 1:
+            # A fresh Wiki clone has no identity when the main checkout keeps
+            # it in its own config; reuse that one.
+            for key in ('user.name', 'user.email'):
+                own = subprocess.run(['git', '-C', str(args.checkout), 'config', key], capture_output=True, text=True).stdout.strip()
+                main = subprocess.run(['git', '-C', str(ROOT), 'config', key], capture_output=True, text=True).stdout.strip()
+                if not own and main:
+                    subprocess.run(['git', '-C', str(args.checkout), 'config', key, main], check=True)
             subprocess.run(['git', '-C', str(args.checkout), 'commit', '-m', 'Update Shaiya GX documentation and protocol reference'], check=True)
             subprocess.run(['git', '-C', str(args.checkout), 'push', 'origin', 'HEAD'], check=True)
         elif changed != 0:
