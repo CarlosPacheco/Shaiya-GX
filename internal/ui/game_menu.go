@@ -444,7 +444,7 @@ func (m *GameMenu) checks() []menuCheck {
 	case MenuGraphics:
 		// Etc. Option grid of tools/patch_option_graphic.py: rows every 24 px
 		// from 404 (header). Five Own/Others pairs, then single toggles.
-		const own, others, left, right = 190, 245, 35, 156
+		const own, others, left, right = 156, 211, 35, 156
 		row := func(i int) int { return 404 + 24*i }
 		return []menuCheck{
 			{own, row(1), &s.Shadows}, {others, row(1), &s.OtherShadows},

@@ -22,7 +22,7 @@ from option_art import load_option_art
 GROW, SPLIT = 146, 469
 # Etc. Option grid (art coordinates); GameMenu.checks uses the same values.
 ROW0, ROW = 404, 24
-LEFT_X, RIGHT_X, OWN_X, OTHERS_X = 35, 156, 190, 245
+LEFT_X, RIGHT_X, OWN_X, OTHERS_X = 35, 156, 156, 211
 PAIRS = ["Shadows", "Capes", "Helmets", "Skill Effects", "Enchant Effects"]
 SINGLES = [("Map Effects", "Water Surface"), ("Mob Effects", None), ("Anti Aliasing", "VSync")]
 LABEL_SIZE = 11          # extra black rows inserted before row 469 (below the last checkbox)
@@ -74,8 +74,8 @@ def label_at(x, y, label):
     for dx, dy, fill in ((1, 1, (0, 0, 0, 220)), (0, 0, (226, 222, 214, 255))):
         cx = x + dx
         for ch in label:
-            d.text((cx, y + 2 + dy), ch, font=font, fill=fill)
-            d.text((cx + 1, y + 2 + dy), ch, font=font, fill=fill)
+            d.text((cx, y + dy), ch, font=font, fill=fill)
+            d.text((cx + 1, y + dy), ch, font=font, fill=fill)
             cx += d.textlength(ch, font=font) + 1.5
 
 
