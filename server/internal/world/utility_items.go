@@ -17,12 +17,13 @@ const (
 
 func (s *Session) resetSkillsWithItem(index int) bool {
 	ch := s.char
-	if s.dead || ch.CurrentHP == 0 {
+	class, ok := db.MustDefs().Classes[db.ClassKey{Race: ch.Race, Job: ch.Class}]
+	if s.dead || ch.CurrentHP == 0 || !ok {
 		return false
 	}
 	var item db.Item
 	if !s.inventoryOperationWithCommit(func() {
-		s.char.SkillPoint = uint16(min(65535, 5+max(0, int(ch.Level)-1)*5))
+		s.char.SkillPoint = addLevelPoints(db.StartingSkillPoints, class.SkillPointsPerLevel, uint32(max(ch.Level, 1)-1))
 		var err error
 		item, err = s.consumeOne(index)
 		s.operation.err = err

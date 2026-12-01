@@ -739,7 +739,7 @@ func (s *Session) createCharacter(nc db.NewCharacter) {
 		reject("name too short")
 		return
 	}
-	if !allowedJob(nc.Race, nc.Class) {
+	if !(db.ClassKey{Race: nc.Race, Job: nc.Class}).Playable() {
 		reject("invalid race, class or mode")
 		return
 	}

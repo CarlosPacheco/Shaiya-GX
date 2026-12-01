@@ -12,7 +12,7 @@ func forgeRuleSession(t *testing.T) (*Session, func(db.Item) db.Item) {
 	old := db.MustDefs()
 	rates := enchantConfig
 	t.Cleanup(func() { db.SetDefsForTest(old); enchantConfig = rates; buildDropCatalog() })
-	defs := &db.Defs{Items: map[db.ItemKey]*db.ItemDef{
+	defs := &db.Defs{Classes: old.Classes, Items: map[db.ItemKey]*db.ItemDef{
 		{Type: 1, TypeID: 1}:     {Type: 1, TypeID: 1, Count: 1, Slot: 6, Server: 3, ReqWis: 9, ReqLuc: 25043, Grade: 1},
 		{Type: 16, TypeID: 1}:    {Type: 16, TypeID: 1, Count: 1, Slot: 6, Server: 3, ReqWis: 9},
 		{Type: 30, TypeID: 1}:    {Type: 30, TypeID: 1, Count: 1, Slot: 1, ReqLevel: 1, ReqIg: 30, ReqVg: 1},

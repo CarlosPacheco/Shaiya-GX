@@ -1,6 +1,7 @@
 package world
 
 import (
+	"maps"
 	"testing"
 	"time"
 
@@ -12,6 +13,11 @@ func TestSkillResetStoneKeepsCooldownAfterLearningAgain(t *testing.T) {
 	s, add := forgeRuleSession(t)
 	const skillID = 64001
 	defs := db.MustDefs()
+	defs.Classes = maps.Clone(defs.Classes)
+	key := db.ClassKey{Race: s.char.Race, Job: s.char.Class}
+	progression := defs.Classes[key]
+	progression.SkillPointsPerLevel = 4
+	defs.Classes[key] = progression
 	defs.Items[db.ItemKey{Type: 100, TypeID: 48}] = &db.ItemDef{Type: 100, TypeID: 48, Special: specialSkillReset}
 	defs.Skills = map[db.SkillKey]*db.SkillDef{{SkillID: skillID, Level: 1}: {
 		SkillID: skillID, SkillLevel: 1, TypeShow: 1, SkillPointCost: 3, ClassEligible: [6]bool{true},
@@ -35,7 +41,7 @@ func TestSkillResetStoneKeepsCooldownAfterLearningAgain(t *testing.T) {
 		}
 	})
 	s.handleUseItem(proto.UseItemPacket(1, 1))
-	if s.char.SkillPoint != 50 || len(s.skills) != 0 || len(s.quickSlots) != 1 || s.items[0].Count != 1 {
+	if s.char.SkillPoint != 41 || len(s.skills) != 0 || len(s.quickSlots) != 1 || s.items[0].Count != 1 {
 		t.Fatal("invalid reset state")
 	}
 	saved, err := db.ResetSkillCooldowns(s.char.ID)
@@ -47,7 +53,7 @@ func TestSkillResetStoneKeepsCooldownAfterLearningAgain(t *testing.T) {
 	if len(s.skills) != 1 || s.skillReady(skillID) || s.skills[0].Delay <= 0 {
 		t.Fatal("relearning bypassed cooldown")
 	}
-	if s.char.SkillPoint != 47 {
+	if s.char.SkillPoint != 38 {
 		t.Fatal("wrong points after relearning")
 	}
 }

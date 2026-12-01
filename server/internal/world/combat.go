@@ -488,13 +488,14 @@ func (s *Session) persist() {
 func applyExpGain(ch *db.Character, gained uint32) (levels uint16, credited uint32) {
 	defs := db.MustDefs()
 	limit := defs.LevelCap
-	if ch.Level >= limit || gained == 0 {
+	class, ok := defs.Classes[db.ClassKey{Race: ch.Race, Job: ch.Class}]
+	if ch.Level >= limit || gained == 0 || !ok {
 		return 0, 0
 	}
 	before := ch.Exp
 	ch.Exp = min(satAdd(ch.Exp, gained), defs.Exp[limit-1])
 	for ch.Level < limit && ch.Exp >= defs.Exp[ch.Level] {
-		levelUp(ch)
+		levelUp(ch, class)
 		levels++
 	}
 	if levels > 0 {

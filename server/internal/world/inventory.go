@@ -357,7 +357,10 @@ func (s *Session) handleUseItem(p []byte) {
 	case specialResetStats:
 		var res db.Item
 		if !s.inventoryOperation(func() {
-			resetStats(s.char)
+			if !resetStats(s.char) {
+				s.operation.err = fmt.Errorf("class progression is unavailable")
+				return
+			}
 			res, s.operation.err = s.consumeOne(i)
 		}) {
 			reject("stat reset could not be saved")

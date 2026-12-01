@@ -200,6 +200,7 @@ type BaseItemKey struct{ Family, Job uint8 }
 
 // Defs holds every PS_GameDefs table the world needs.
 type Defs struct {
+	Classes      map[ClassKey]ClassProgression
 	Items        map[ItemKey]*ItemDef
 	ItemsByGrade map[uint16][]*ItemDef
 	Skills       map[SkillKey]*SkillDef
@@ -324,6 +325,11 @@ func loadDefs() (*Defs, error) {
 		BaseItems: map[BaseItemKey][]BaseItem{}}
 	c, cancel := longCtx()
 	defer cancel()
+
+	d.Classes, err = loadClassProgression(c, pool)
+	if err != nil {
+		return nil, fmt.Errorf("load ClassProgression: %w", err)
+	}
 
 	rows, err := pool.QueryContext(c, `SELECT ItemID, COALESCE(ItemName,''), Type, TypeID, Reqlevel, Country,
 		Attackfighter, Defensefighter, Patrolrogue, Shootrogue, Attackmage, Defensemage, Grow,

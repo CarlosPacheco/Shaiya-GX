@@ -132,6 +132,21 @@ GX World loads `PS_GameDefs_ExpDefs` from SQLite at startup. Each consecutive
 The highest configured level is the cap. Experience stops at the threshold
 used to reach that level. Restart GX World after editing the table.
 
+## Class progression
+
+GX World loads `PS_GameDefs_ClassProgression` from SQLite at startup. The
+table has one row for each playable `(Race, Job)` pair. The six `Base*`
+columns are the starting attributes, including the racial bonus. The six
+`Level*` columns are automatic gains on each level-up.
+`StatPointsPerLevel` and `SkillPointsPerLevel` control unspent points
+awarded on level-up. Restart GX World to apply changes.
+
+Existing character records keep their saved attributes and points. Future
+level-ups use the configured gains. A stat reset rebuilds the base attributes
+from the current table and refunds any excess allocated points. A skill
+reset recalculates the skill-point budget from the configured level gains. Base HP,
+MP and SP by job and level still come from `PS_GameDefs_StatusDefs`.
+
 ## Global server notices
 
 `data/game/Notices.ini` uses `[Notice_N]` sections with `Message`,

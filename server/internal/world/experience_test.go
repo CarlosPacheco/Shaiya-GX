@@ -11,7 +11,7 @@ import (
 func TestExperienceUsesSharedCapAndCreditsOnlyRemainingXP(t *testing.T) {
 	old := db.MustDefs()
 	t.Cleanup(func() { db.SetDefsForTest(old) })
-	db.SetDefsForTest(&db.Defs{Exp: map[uint16]uint32{1: 200, 2: 600, 3: 600}, LevelCap: 3})
+	db.SetDefsForTest(&db.Defs{Classes: old.Classes, Exp: map[uint16]uint32{1: 200, 2: 600, 3: 600}, LevelCap: 3})
 	for mode := uint8(0); mode <= 3; mode++ {
 		ch := db.Character{Level: 1, Mode: mode, Exp: 100}
 		if levels, xp := applyExpGain(&ch, 1000); levels != 2 || xp != 500 || ch.Level != 3 || ch.Exp != 600 {
@@ -83,7 +83,7 @@ func TestPartyExperienceRangeTruncationAndRaidFloor(t *testing.T) {
 func TestPerfectPartyAwardThresholds(t *testing.T) {
 	old := db.MustDefs()
 	t.Cleanup(func() { db.SetDefsForTest(old) })
-	db.SetDefsForTest(&db.Defs{Exp: map[uint16]uint32{1: 200, 2: 600, 3: 600}, LevelCap: 3})
+	db.SetDefsForTest(&db.Defs{Classes: old.Classes, Exp: map[uint16]uint32{1: 200, 2: 600, 3: 600}, LevelCap: 3})
 	for _, tc := range []struct {
 		start, amount uint32
 		level         uint16

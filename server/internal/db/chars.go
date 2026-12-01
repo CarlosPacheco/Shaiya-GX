@@ -278,7 +278,7 @@ func CreateCharacterWithItems(account Account, nc NewCharacter, items []Item) (u
 			sql.Named("family", nc.Race), sql.Named("grow", nc.Mode), sql.Named("hair", nc.Hair),
 			sql.Named("face", nc.Face), sql.Named("size", nc.Height), sql.Named("job", nc.Class),
 			sql.Named("sex", nc.Gender), sql.Named("level", int16(1)), sql.Named("statpoint", int16(0)),
-			sql.Named("skillpoint", int16(5)), sql.Named("str", int16(nc.Str)), sql.Named("dex", int16(nc.Dex)),
+			sql.Named("skillpoint", int16(StartingSkillPoints)), sql.Named("str", int16(nc.Str)), sql.Named("dex", int16(nc.Dex)),
 			sql.Named("rec", int16(nc.Rec)), sql.Named("int", int16(nc.Int)), sql.Named("luc", int16(nc.Luc)),
 			sql.Named("wis", int16(nc.Wis)), sql.Named("hp", int16(nc.HP)), sql.Named("mp", int16(nc.MP)), sql.Named("sp", int16(nc.SP)),
 			sql.Named("map", int16(nc.MapID)), sql.Named("dir", int16(0)), sql.Named("exp", int32(0)),

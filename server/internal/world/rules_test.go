@@ -39,7 +39,8 @@ func TestStartingStatsAndJobs(t *testing.T) {
 	if [6]uint16{str, dex, rec, intel, wis, luc} != [6]uint16{14, 12, 9, 8, 7, 15} {
 		t.Errorf("human fighter stats = %v", []uint16{str, dex, rec, intel, wis, luc})
 	}
-	if !allowedJob(0, 5) || allowedJob(0, 2) || !allowedJob(3, 3) || allowedJob(4, 0) {
+	if !(db.ClassKey{Race: 0, Job: 5}).Playable() || (db.ClassKey{Race: 0, Job: 2}).Playable() ||
+		!(db.ClassKey{Race: 3, Job: 3}).Playable() || (db.ClassKey{Race: 4, Job: 0}).Playable() {
 		t.Error("family/job mask mismatch")
 	}
 }
@@ -47,8 +48,9 @@ func TestStartingStatsAndJobs(t *testing.T) {
 func TestLevelUpAndReset(t *testing.T) {
 	ch := &db.Character{Race: 2, Class: 4, Level: 1}
 	ch.Str, ch.Dex, ch.Rec, ch.Int, ch.Wis, ch.Luc = startingStats(ch.Race, ch.Class)
+	class := db.MustDefs().Classes[db.ClassKey{Race: ch.Race, Job: ch.Class}]
 	for range 9 {
-		levelUp(ch)
+		levelUp(ch, class)
 	}
 	if ch.Level != 10 || ch.Int != 26 || ch.StatPoint != 81 || ch.SkillPoint != 45 {
 		t.Errorf("after 9 level-ups: level %d int %d stat %d skill %d", ch.Level, ch.Int, ch.StatPoint, ch.SkillPoint)
@@ -153,5 +155,60 @@ func TestGuildRankingSchedule(t *testing.T) {
 	late := []grbSlot{{Day: 6, Hour: 23, Hours: 2}}
 	if !grbOpen(late, at(0, 0, 30)) || grbOpen(late, at(0, 1, 0)) {
 		t.Error("wrapped slot open window wrong")
+	}
+}
+
+func TestClassProgressionUsesSQLiteForCreationLevelUpAndReset(t *testing.T) {
+	original := db.MustDefs()
+	pool, err := db.Pool(db.GameDefs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(`UPDATE PS_GameDefs_ClassProgression
+		SET BaseStr=27, LevelStr=2, LevelDex=3, StatPointsPerLevel=7, SkillPointsPerLevel=4
+		WHERE Race=0 AND Job=0`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(`UPDATE PS_GameDefs_ClassProgression
+			SET BaseStr=14, LevelStr=1, LevelDex=0, StatPointsPerLevel=9, SkillPointsPerLevel=5
+			WHERE Race=0 AND Job=0`); err != nil {
+			t.Error(err)
+		}
+		db.SetDefsForTest(original)
+	})
+	defs, err := db.ReloadDefsForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	account := testAccount(t)
+	session, _ := gmWireSession(t, db.Character{}, false)
+	session.account, session.accountID = account, uint32(account.UserUID)
+	session.createCharacter(db.NewCharacter{Name: "ClassProgression"})
+	id, ok, err := db.CharacterIDInSlot(session.accountID, 0)
+	if err != nil || !ok {
+		t.Fatalf("creation failed: %v", err)
+	}
+	t.Cleanup(func() {
+		if _, err := pool.Exec(`DELETE FROM PS_GameData_Chars WHERE CharID=?`, id); err != nil {
+			t.Error(err)
+		}
+	})
+	ch, err := db.CharacterByID(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ch.Str != 27 || ch.Dex != 12 || ch.Level != 1 || ch.StatPoint != 0 || ch.SkillPoint != 5 {
+		t.Fatalf("wrong creation stats: %+v", ch)
+	}
+
+	if levels, _ := applyExpGain(&ch, defs.Exp[2]); levels != 2 ||
+		ch.Str != 31 || ch.Dex != 18 || ch.StatPoint != 14 || ch.SkillPoint != 13 {
+		t.Fatalf("wrong level gains: %+v", ch)
+	}
+	ch.Rec += 3
+	ch.StatPoint -= 3
+	if !resetStats(&ch) || ch.Str != 31 || ch.Dex != 18 || ch.Rec != 9 || ch.StatPoint != 14 || ch.SkillPoint != 13 {
+		t.Fatalf("wrong reset stats: %+v", ch)
 	}
 }

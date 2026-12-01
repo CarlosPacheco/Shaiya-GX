@@ -113,7 +113,7 @@ func TestEquipRules(t *testing.T) {
 	defs := db.MustDefs()
 	for family := uint8(0); family < 4; family++ {
 		for job := uint8(0); job < 6; job++ {
-			if !allowedJob(family, job) {
+			if !(db.ClassKey{Race: family, Job: job}).Playable() {
 				continue
 			}
 			ch := db.Character{Level: 1, Race: family, Class: job, Mode: 1}

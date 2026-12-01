@@ -13,34 +13,9 @@ import (
 // Packet widths follow the 5.4 client, whose readers were checked in the
 // client source.
 
-// allowedJob is the family/job mask of CUser::PacketCharacter (0x0046bf20):
-// humans fighter/defender/priest, elves ranger/archer/mage, vail
-// ranger/mage/oracle, deatheaters warrior/guardian/hunter.
-func allowedJob(family, job uint8) bool {
-	masks := [4]uint32{0x23, 0x1c, 0x34, 0x0b}
-	return family < 4 && job < 6 && masks[family]&(1<<job) != 0
-}
-
-// startingStats are CUser::ProcessCharacterCreate (0x00480e90)'s base
-// stats per job (str, dex, rec, int, wis, luc) plus the family bonus.
 func startingStats(family, job uint8) (str, dex, rec, intel, wis, luc uint16) {
-	base := [6][6]uint16{{14, 12, 9, 8, 7, 11}, {10, 9, 12, 10, 10, 10}, {10, 15, 9, 7, 8, 12},
-		{11, 10, 10, 7, 10, 13}, {7, 9, 9, 15, 12, 9}, {8, 9, 10, 12, 14, 8}}
-	b := base[job]
-	str, dex, rec, intel, wis, luc = b[0], b[1], b[2], b[3], b[4], b[5]
-	switch family {
-	case 0:
-		luc += 4
-	case 1:
-		dex += 4
-	case 2:
-		intel += 2
-		wis += 2
-	case 3:
-		rec += 2
-		str += 2
-	}
-	return
+	b := db.MustDefs().Classes[db.ClassKey{Race: family, Job: job}].Base
+	return b.Str, b.Dex, b.Rec, b.Int, b.Wis, b.Luc
 }
 
 // familyPoolBonus is the per-family flat HP/MP/SP of CUser::InitEquipment.
@@ -96,7 +71,9 @@ func newCharacterPools(family, job uint8, rec, dex, wis uint16) (hp, mp, sp uint
 	const m float32 = 1.5
 	h, s, p := uint32(float32(st.HP)*m), uint32(float32(st.SP)*m), uint32(float32(st.MP)*m)
 	fh, fm, fs := familyPoolBonus(family)
-	return uint16(h + fh + uint32(rec)*5), uint16(p + fm + uint32(wis)*5), uint16(s + fs + uint32(dex)*5)
+	return uint16(min(math.MaxInt16, h+fh+uint32(rec)*5)),
+		uint16(min(math.MaxInt16, p+fm+uint32(wis)*5)),
+		uint16(min(math.MaxInt16, s+fs+uint32(dex)*5))
 }
 
 // starterItems places BaseItemsDefs as CGameData::LoadBaseItem (0x004bf800)
@@ -123,28 +100,24 @@ func starterItems(family, job uint8) []db.Item {
 	return out
 }
 
-// levelUp is StatusRules::level_up (CUser level-up path): +1 to the job's
-// primary stat, nine stat points and five skill points, and the pools follow
-// the new level.
-func levelUp(ch *db.Character) {
-	ch.Level++
-	switch ch.Class {
-	case 0:
-		ch.Str++
-	case 1:
-		ch.Rec++
-	case 2:
-		ch.Dex++
-	case 3:
-		ch.Luc++
-	case 4:
-		ch.Int++
-	case 5:
-		ch.Wis++
-	}
+func addLevelPoints(current, perLevel uint16, levels uint32) uint16 {
+	return uint16(min(math.MaxInt16, uint32(current)+uint32(perLevel)*levels))
+}
 
-	ch.StatPoint += 9
-	ch.SkillPoint += 5
+func addLevelAttributes(ch *db.Character, gain db.Attributes, levels uint32) {
+	ch.Str = addLevelPoints(ch.Str, gain.Str, levels)
+	ch.Dex = addLevelPoints(ch.Dex, gain.Dex, levels)
+	ch.Rec = addLevelPoints(ch.Rec, gain.Rec, levels)
+	ch.Int = addLevelPoints(ch.Int, gain.Int, levels)
+	ch.Wis = addLevelPoints(ch.Wis, gain.Wis, levels)
+	ch.Luc = addLevelPoints(ch.Luc, gain.Luc, levels)
+}
+
+func levelUp(ch *db.Character, class db.ClassProgression) {
+	ch.Level++
+	addLevelAttributes(ch, class.PerLevel, 1)
+	ch.StatPoint = addLevelPoints(ch.StatPoint, class.StatPointsPerLevel, 1)
+	ch.SkillPoint = addLevelPoints(ch.SkillPoint, class.SkillPointsPerLevel, 1)
 }
 
 // mobExperience is CMob::GetExp (0x00491690) without the event
@@ -172,23 +145,20 @@ func sittingRecovery(maxValue uint32, extraPct int32, flat uint32) uint32 {
 	return uint32(max(v, 0))
 }
 
-// resetStats undoes stat allocation: the job's starting stats plus the
-// automatic +1 per level, and every stat point the levels granted.
-func resetStats(ch *db.Character) {
-	allocated := int(ch.Str) + int(ch.Dex) + int(ch.Rec) + int(ch.Int) + int(ch.Wis) + int(ch.Luc)
-	ch.Str, ch.Dex, ch.Rec, ch.Int, ch.Wis, ch.Luc = startingStats(ch.Race, ch.Class)
-	probe := db.Character{Class: ch.Class, Level: 1}
-	for probe.Level < ch.Level {
-		levelUp(&probe)
+// resetStats restores the configured base and automatic gains, refunding
+// allocated points while preserving unspent points and reward claims.
+func resetStats(ch *db.Character) bool {
+	class, ok := db.MustDefs().Classes[db.ClassKey{Race: ch.Race, Job: ch.Class}]
+	if !ok {
+		return false
 	}
-	ch.Str += probe.Str
-	ch.Dex += probe.Dex
-	ch.Rec += probe.Rec
-	ch.Int += probe.Int
-	ch.Wis += probe.Wis
-	ch.Luc += probe.Luc
+	allocated := int(ch.Str) + int(ch.Dex) + int(ch.Rec) + int(ch.Int) + int(ch.Wis) + int(ch.Luc)
+	b := class.Base
+	ch.Str, ch.Dex, ch.Rec, ch.Int, ch.Wis, ch.Luc = b.Str, b.Dex, b.Rec, b.Int, b.Wis, b.Luc
+	addLevelAttributes(ch, class.PerLevel, uint32(max(ch.Level, 1)-1))
 	base := int(ch.Str) + int(ch.Dex) + int(ch.Rec) + int(ch.Int) + int(ch.Wis) + int(ch.Luc)
-	ch.StatPoint = uint16(min(65535, int(ch.StatPoint)+max(0, allocated-base)))
+	ch.StatPoint = uint16(min(math.MaxInt16, int(ch.StatPoint)+max(0, allocated-base)))
+	return true
 }
 
 // equipSlotRealType is the real item type each equipment slot takes in
