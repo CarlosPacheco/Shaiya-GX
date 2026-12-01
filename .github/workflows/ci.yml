@@ -160,7 +160,7 @@ jobs:
             if ($code -eq 0 -and $log -match 'OpenGL startup check passed') {
               exit 0
             }
-            if ($code -ne 0 -and $log -match 'WGL: (A forward compatible OpenGL context requested but WGL_ARB_create_context is unavailable|OpenGL profile requested but WGL_ARB_create_context_profile is unavailable|Driver does not support OpenGL version 3\.3)') {
+            if ($code -ne 0 -and $log -match 'WGL: (A forward compatible OpenGL context requested but WGL_ARB_create_context is unavailable|OpenGL profile requested but WGL_ARB_create_context_profile is unavailable|Driver does not support OpenGL version 3\.3|The driver does not appear to support OpenGL)') {
               Write-Host '::warning::The hosted Windows graphics session cannot create an OpenGL 3.3 Core context.'
               exit 0
             }

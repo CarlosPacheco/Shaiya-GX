@@ -6,6 +6,15 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
+// The indirect planners use 4.5 texture handles. Set the profile explicitly
+// when these unit tests run after a compatibility context in the same process.
+func useModernRendererForPlanTest(t *testing.T) {
+	t.Helper()
+	previous := core33
+	core33 = false
+	t.Cleanup(func() { core33 = previous })
+}
+
 func TestMapBatchDefaultLimits(t *testing.T) {
 	var b MapBatch
 	if got := b.vertexLimit(); got != 128<<20 {
@@ -17,6 +26,7 @@ func TestMapBatchDefaultLimits(t *testing.T) {
 }
 
 func TestMapBatchPartialFallbackOnOverflow(t *testing.T) {
+	useModernRendererForPlanTest(t)
 	const indexBytes = 4
 	const count = 3
 	meshBytes := uint64(count*vertexSize + count*indexBytes)
@@ -97,6 +107,7 @@ func TestMapBatchPartialFallbackOnOverflow(t *testing.T) {
 }
 
 func TestMapBatchTranslucentOrderedFallbackPlan(t *testing.T) {
+	useModernRendererForPlanTest(t)
 	const indexBytes = 4
 	const count = 3
 	meshBytes := uint64(count*vertexSize + count*indexBytes)
@@ -197,6 +208,7 @@ func TestMapBatchTranslucentOrderedFallbackPlan(t *testing.T) {
 }
 
 func TestEffectIndirectPartialFallbackPlan(t *testing.T) {
+	useModernRendererForPlanTest(t)
 	const indexBytes = 4
 	const count = 6
 	meshBytes := uint64(4*vertexSize + count*indexBytes)
