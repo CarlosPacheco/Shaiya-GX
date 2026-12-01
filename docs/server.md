@@ -186,3 +186,10 @@ receives the new balance at once. Sales need a shop NPC in use within 20
 units. World warns at start about Item Mall products that cost fewer points
 than their AP cards credit. `tools/add_ap_cards.py` defines the four cards
 (items 100251–100254) in `Item.SData` and SQLite.
+
+## Percentage potions
+
+Potions with special 17 restore a percentage of the maximum HP, SP or MP
+given in ConstHP/SP/MP. `tools/percent_potions.py` turns the native healing,
+stamina, mana and super potions, whose descriptions state a percentage but
+whose data held fixed amounts, into such potions, like the Etain Potion.
