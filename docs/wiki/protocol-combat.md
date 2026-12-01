@@ -1504,7 +1504,7 @@ Declarations: [packet.LevelUpSelf](../../server/internal/packet/packet.go#L79), 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L640)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L641)
 
 **Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L980), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L173), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L101)
 
@@ -1514,7 +1514,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L640)
+[Source definition](../../server/internal/world/combat.go#L641)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 
@@ -1867,7 +1867,10 @@ func (s *Session) handleUseItem(p []byte) {
 	case specialResetStats:
 		var res db.Item
 		if !s.inventoryOperation(func() {
-			resetStats(s.char)
+			if !resetStats(s.char) {
+				s.operation.err = fmt.Errorf("class progression is unavailable")
+				return
+			}
 			res, s.operation.err = s.consumeOne(i)
 		}) {
 			reject("stat reset could not be saved")
@@ -7210,7 +7213,7 @@ Declarations: [packet.LevelUpOther](../../server/internal/packet/packet.go#L80),
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L640)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L641)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L980), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L173)
 
@@ -7220,7 +7223,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L640)
+[Source definition](../../server/internal/world/combat.go#L641)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 

@@ -23,7 +23,7 @@ then enter `start server` in the console. Open `Client/Shaiya GX` or `Client/Sha
 Keep `Client/data/` beside the client executables.
 
 **Latest binary update: [GitHub Releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).**
-The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) in `GX Studio/`, with Windows, Linux and macOS builds.
+The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) in `GX Studio/`. Current GX Studio builds target Windows and Linux.
 
 Client packages now include `data/Vehicle/bones.ini` alongside fonts; merge both.
 Server packages include the pinned player and structural dungeon mob

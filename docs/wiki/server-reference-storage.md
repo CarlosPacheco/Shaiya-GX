@@ -212,6 +212,40 @@ type NewCharacter struct {
 
 </details>
 
+### class_progression.go
+
+[server/internal/db/class_progression.go](../../server/internal/db/class_progression.go#L1)
+
+| Declaration | Responsibility / source comment |
+|---|---|
+| [`ClassKey`](../../server/internal/db/class_progression.go#L10)<br>`type ClassKey` | ClassKey identifies a playable race and job pair. |
+| [`StartingSkillPoints`](../../server/internal/db/class_progression.go#L12)<br>`const StartingSkillPoints = 5` | See the source definition and the subsystem ownership contract. |
+| [`Playable`](../../server/internal/db/class_progression.go#L14)<br>`func (k ClassKey) Playable() bool` | See the source definition and the subsystem ownership contract. |
+| [`Attributes`](../../server/internal/db/class_progression.go#L19)<br>`type Attributes` | See the source definition and the subsystem ownership contract. |
+| [`ClassProgression`](../../server/internal/db/class_progression.go#L23)<br>`type ClassProgression` | See the source definition and the subsystem ownership contract. |
+| [`loadClassStats`](../../server/internal/db/class_progression.go#L28)<br>`func loadClassStats(ctx context.Context, pool *sql.DB) (map[ClassKey]ClassProgression, error)` | See the source definition and the subsystem ownership contract. |
+
+<details><summary>Type definitions and owned fields</summary>
+
+```go
+type ClassKey struct{ Race, Job uint8 }
+```
+
+```go
+type Attributes struct {
+	Str, Dex, Rec, Int, Wis, Luc uint16
+}
+```
+
+```go
+type ClassProgression struct {
+	Base, PerLevel                          Attributes
+	StatPointsPerLevel, SkillPointsPerLevel uint16
+}
+```
+
+</details>
+
 ### db.go
 
 [server/internal/db/db.go](../../server/internal/db/db.go#L1)
@@ -269,25 +303,25 @@ Direct GX dependencies: `internal/element`, `internal/itemstack`, `internal/pote
 | [`BaseItem`](../../server/internal/db/defs.go#L192)<br>`type BaseItem` | BaseItem is a BaseItemsDefs row: an item a new character of that family and job starts with, in inventory bag 1 at Slot. |
 | [`BaseItemKey`](../../server/internal/db/defs.go#L199)<br>`type BaseItemKey` | BaseItemKey indexes BaseItemsDefs by family (race) and job. |
 | [`Defs`](../../server/internal/db/defs.go#L202)<br>`type Defs` | Defs holds every PS_GameDefs table the world needs. |
-| [`defsOnce`](../../server/internal/db/defs.go#L217)<br>`var defsOnce sync.Once` | See the source definition and the subsystem ownership contract. |
-| [`defs`](../../server/internal/db/defs.go#L218)<br>`var defs *Defs` | See the source definition and the subsystem ownership contract. |
-| [`defsErr`](../../server/internal/db/defs.go#L219)<br>`var defsErr error` | See the source definition and the subsystem ownership contract. |
-| [`SetDefsForTest`](../../server/internal/db/defs.go#L223)<br>`func SetDefsForTest(d *Defs)` | SetDefsForTest installs definitions without a database (unit tests). |
-| [`ReloadDefsForTest`](../../server/internal/db/defs.go#L229)<br>`func ReloadDefsForTest() (*Defs, error)` | ReloadDefsForTest replaces test definitions with the database's again. |
-| [`Definitions`](../../server/internal/db/defs.go#L236)<br>`func Definitions() (*Defs, error)` | Definitions returns the cached definitions, loading them on first use. |
-| [`MustDefs`](../../server/internal/db/defs.go#L242)<br>`func MustDefs() *Defs` | MustDefs is for code paths that run only after a successful startup load. |
-| [`clampU8`](../../server/internal/db/defs.go#L250)<br>`func clampU8(v int64) uint8` | See the source definition and the subsystem ownership contract. |
-| [`clampU16`](../../server/internal/db/defs.go#L254)<br>`func clampU16(v int64) uint16` | See the source definition and the subsystem ownership contract. |
-| [`normalizeSkill`](../../server/internal/db/defs.go#L259)<br>`func normalizeSkill(s *SkillDef, defenceType, fixRange uint8, keep uint32, aggro uint16, need [15]uint8, shield uint8)` | normalizeSkill applies CGameData::LoadConstSkill's load-time rules. |
-| [`MobRespawnSeconds`](../../server/internal/db/defs.go#L305)<br>`func MobRespawnSeconds(special uint8) uint64` | MobRespawnSeconds maps Mobs.Attackspecial3 to the respawn delay. |
-| [`loadDefs`](../../server/internal/db/defs.go#L316)<br>`func loadDefs() (*Defs, error)` | See the source definition and the subsystem ownership contract. |
-| [`loadSkillCatalog`](../../server/internal/db/defs.go#L588)<br>`func loadSkillCatalog(ctx context.Context, pool *sql.DB, table, levelColumn string) (map[SkillKey]*SkillDef, error)` | See the source definition and the subsystem ownership contract. |
-| [`Item`](../../server/internal/db/defs.go#L646)<br>`func (d *Defs) Item(itemType, typeID uint8) *ItemDef` | Item returns the definition for (type, typeID), or nil. |
-| [`Skill`](../../server/internal/db/defs.go#L649)<br>`func (d *Defs) Skill(skillID uint16, level uint8) *SkillDef` | Skill returns the definition for (skillID, level), or nil. |
-| [`NPCSkillWireLevel`](../../server/internal/db/defs.go#L654)<br>`const NPCSkillWireLevel = 100` | NPCSkillWireLevel distinguishes NPC effects from player effects on the wire. |
-| [`NPCSkill`](../../server/internal/db/defs.go#L657)<br>`func (d *Defs) NPCSkill(skillID uint16) *SkillDef` | NPCSkill selects rank one from the independent NPC catalog. |
-| [`EffectSkill`](../../server/internal/db/defs.go#L662)<br>`func (d *Defs) EffectSkill(skillID uint16, wireLevel uint8) *SkillDef` | EffectSkill resolves a stored or transmitted effect's level discriminator. |
-| [`MobQuestItem`](../../server/internal/db/defs.go#L671)<br>`func MobQuestItem(index int32) ItemKey` | MobQuestItem decodes LoadConstMob's quest-only index. This is not the ordinary Type*1000+TypeID format. Native item IDs are truncated to a byte. |
+| [`defsOnce`](../../server/internal/db/defs.go#L218)<br>`var defsOnce sync.Once` | See the source definition and the subsystem ownership contract. |
+| [`defs`](../../server/internal/db/defs.go#L219)<br>`var defs *Defs` | See the source definition and the subsystem ownership contract. |
+| [`defsErr`](../../server/internal/db/defs.go#L220)<br>`var defsErr error` | See the source definition and the subsystem ownership contract. |
+| [`SetDefsForTest`](../../server/internal/db/defs.go#L224)<br>`func SetDefsForTest(d *Defs)` | SetDefsForTest installs definitions without a database (unit tests). |
+| [`ReloadDefsForTest`](../../server/internal/db/defs.go#L230)<br>`func ReloadDefsForTest() (*Defs, error)` | ReloadDefsForTest replaces test definitions with the database's again. |
+| [`Definitions`](../../server/internal/db/defs.go#L237)<br>`func Definitions() (*Defs, error)` | Definitions returns the cached definitions, loading them on first use. |
+| [`MustDefs`](../../server/internal/db/defs.go#L243)<br>`func MustDefs() *Defs` | MustDefs is for code paths that run only after a successful startup load. |
+| [`clampU8`](../../server/internal/db/defs.go#L251)<br>`func clampU8(v int64) uint8` | See the source definition and the subsystem ownership contract. |
+| [`clampU16`](../../server/internal/db/defs.go#L255)<br>`func clampU16(v int64) uint16` | See the source definition and the subsystem ownership contract. |
+| [`normalizeSkill`](../../server/internal/db/defs.go#L260)<br>`func normalizeSkill(s *SkillDef, defenceType, fixRange uint8, keep uint32, aggro uint16, need [15]uint8, shield uint8)` | normalizeSkill applies CGameData::LoadConstSkill's load-time rules. |
+| [`MobRespawnSeconds`](../../server/internal/db/defs.go#L306)<br>`func MobRespawnSeconds(special uint8) uint64` | MobRespawnSeconds maps Mobs.Attackspecial3 to the respawn delay. |
+| [`loadDefs`](../../server/internal/db/defs.go#L317)<br>`func loadDefs() (*Defs, error)` | See the source definition and the subsystem ownership contract. |
+| [`loadSkillCatalog`](../../server/internal/db/defs.go#L594)<br>`func loadSkillCatalog(ctx context.Context, pool *sql.DB, table, levelColumn string) (map[SkillKey]*SkillDef, error)` | See the source definition and the subsystem ownership contract. |
+| [`Item`](../../server/internal/db/defs.go#L652)<br>`func (d *Defs) Item(itemType, typeID uint8) *ItemDef` | Item returns the definition for (type, typeID), or nil. |
+| [`Skill`](../../server/internal/db/defs.go#L655)<br>`func (d *Defs) Skill(skillID uint16, level uint8) *SkillDef` | Skill returns the definition for (skillID, level), or nil. |
+| [`NPCSkillWireLevel`](../../server/internal/db/defs.go#L660)<br>`const NPCSkillWireLevel = 100` | NPCSkillWireLevel distinguishes NPC effects from player effects on the wire. |
+| [`NPCSkill`](../../server/internal/db/defs.go#L663)<br>`func (d *Defs) NPCSkill(skillID uint16) *SkillDef` | NPCSkill selects rank one from the independent NPC catalog. |
+| [`EffectSkill`](../../server/internal/db/defs.go#L668)<br>`func (d *Defs) EffectSkill(skillID uint16, wireLevel uint8) *SkillDef` | EffectSkill resolves a stored or transmitted effect's level discriminator. |
+| [`MobQuestItem`](../../server/internal/db/defs.go#L677)<br>`func MobQuestItem(index int32) ItemKey` | MobQuestItem decodes LoadConstMob's quest-only index. This is not the ordinary Type*1000+TypeID format. Native item IDs are truncated to a byte. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -489,6 +523,7 @@ type BaseItemKey struct{ Family, Job uint8 }
 
 ```go
 type Defs struct {
+	Classes      map[ClassKey]ClassProgression
 	Items        map[ItemKey]*ItemDef
 	ItemsByGrade map[uint16][]*ItemDef
 	Skills       map[SkillKey]*SkillDef
@@ -864,8 +899,9 @@ Direct GX dependencies: `internal/blessingrules`, `internal/enchantrules`, `inte
 | [`removeGrowthModesMigration`](../../server/internal/db/migrations.go#L46)<br>`var removeGrowthModesMigration string` | See the source definition and the subsystem ownership contract. |
 | [`consumableStacksMigration`](../../server/internal/db/migrations.go#L49)<br>`var consumableStacksMigration string` | See the source definition and the subsystem ownership contract. |
 | [`forgeHammersMigration`](../../server/internal/db/migrations.go#L52)<br>`var forgeHammersMigration string` | See the source definition and the subsystem ownership contract. |
-| [`migrations`](../../server/internal/db/migrations.go#L54)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
-| [`migrate`](../../server/internal/db/migrations.go#L237)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
+| [`classProgressionMigration`](../../server/internal/db/migrations.go#L55)<br>`var classProgressionMigration string` | See the source definition and the subsystem ownership contract. |
+| [`migrations`](../../server/internal/db/migrations.go#L57)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
+| [`migrate`](../../server/internal/db/migrations.go#L242)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
 
 <details><summary>Type definitions and owned fields</summary>
 

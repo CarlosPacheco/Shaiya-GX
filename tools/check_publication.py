@@ -73,6 +73,14 @@ DOCUMENTATION_IMAGES = {
 # Pin the exact distributed blob for both staged and historical checks.
 NPC_QUEST_SEED = 'internal/npcquest/seed.sql'
 NPC_QUEST_SEED_SHA256 = '09e5c678f69bdcd4a338df0d6a0272506e89d9a2619735524bec27e3f33de465'
+# Retired Wiki illustrations published in 39c045b. Only these historical blobs
+# are allowed, so the removed paths remain unavailable for new staged files.
+HISTORICAL_GEOMETRY_IMAGES = {
+    'docs/wiki/media/samples/gxcol.png': '24e4ecec809f23742ee41bbd5ee3050c7aa549ad',
+    'docs/wiki/media/samples/gxnav.png': '9ddc08509c9828783ca079f9947824445a9c58da',
+    'docs/wiki/media/samples/gxphysics.png': 'dcff5380cb3ec77c4990f1a94549b7a630c9fff4',
+}
+
 SECRETS = [re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'),
            re.compile(rb'\bgh[pousr]_[A-Za-z0-9]{30,}\b'),
            re.compile(rb'\bgithub_pat_[A-Za-z0-9_]{40,}\b'),
@@ -137,7 +145,7 @@ def main():
             oid, _, path = line.partition(b' ')
             if path:
                 path = path.decode()
-                if forbidden(path, historical=True):
+                if forbidden(path, historical=True) and HISTORICAL_GEOMETRY_IMAGES.get(path) != oid.decode():
                     errors.append(f'forbidden history path: {path}')
                 blobs.setdefault(oid.decode(), path)
     reader = subprocess.Popen(['git', 'cat-file', '--batch'], stdin=subprocess.PIPE,

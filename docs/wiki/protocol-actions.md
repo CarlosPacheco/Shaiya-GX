@@ -521,7 +521,7 @@ type InventoryItem struct {
 
 <details><summary>handleItemBagToBag — server/internal/world/inventory.go</summary>
 
-[Source definition](../../server/internal/world/inventory.go#L761)
+[Source definition](../../server/internal/world/inventory.go#L764)
 
 ```go
 func (s *Session) handleItemBagToBag(p []byte) {
@@ -864,7 +864,7 @@ type InventoryItem struct {
 
 <details><summary>handlePickupItem — server/internal/world/inventory.go</summary>
 
-[Source definition](../../server/internal/world/inventory.go#L627)
+[Source definition](../../server/internal/world/inventory.go#L630)
 
 **Field operations in source order** — `packet.U32(p[2:])`.
 
@@ -1143,7 +1143,7 @@ type Reader struct {
 
 <details><summary>handleDropItem — server/internal/world/inventory.go</summary>
 
-[Source definition](../../server/internal/world/inventory.go#L546)
+[Source definition](../../server/internal/world/inventory.go#L549)
 
 **Field operations in source order** — `r.U8()` → `r.U8()` → `r.Count()`.
 
@@ -1267,7 +1267,7 @@ Declarations: [packet.ExpGain](../../server/internal/packet/packet.go#L41), [pro
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildExpGain (server/internal/world/combat.go)](../../server/internal/world/combat.go#L631)
+**S→C serializers:** [buildExpGain (server/internal/world/combat.go)](../../server/internal/world/combat.go#L632)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L974), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L158)
 
@@ -1277,7 +1277,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildExpGain — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L631)
+[Source definition](../../server/internal/world/combat.go#L632)
 
 **Field operations in source order** — `w.U32(credited.base)` → `w.U32(credited.perfect)`.
 
@@ -4210,7 +4210,7 @@ type AppearanceChange struct {
 
 <details><summary>handleChangeAppearance — server/internal/world/inventory.go</summary>
 
-[Source definition](../../server/internal/world/inventory.go#L473)
+[Source definition](../../server/internal/world/inventory.go#L476)
 
 ```go
 func (s *Session) handleChangeAppearance(p []byte) {
@@ -4374,7 +4374,7 @@ Source notes: empty; SysMsg 862, Game.exe 0x56b820
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [handleChangeAppearance (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L473)
+**S→C serializers:** [handleChangeAppearance (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L476)
 
 **Client receive paths:** [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L94)
 
@@ -4384,7 +4384,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>handleChangeAppearance — server/internal/world/inventory.go</summary>
 
-[Source definition](../../server/internal/world/inventory.go#L473)
+[Source definition](../../server/internal/world/inventory.go#L476)
 
 ```go
 func (s *Session) handleChangeAppearance(p []byte) {
