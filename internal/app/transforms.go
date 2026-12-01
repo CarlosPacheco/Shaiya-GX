@@ -2,6 +2,7 @@ package app
 
 import (
 	"log"
+	"math"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -10,12 +11,39 @@ import (
 
 // transformActor is the monster a transformed character (Degeneration) is shown
 // as. The character's own model is hidden and the creature takes its place:
-// same position and heading, walking while the character moves.
+// same position, walking while the character moves. Creatures have no
+// strafe or backward clips, so a moving creature faces its direction of
+// travel; standing or attacking, it faces where the character faces.
 type transformActor struct {
 	typeID  uint16
 	actor   *scene.CreatureActor
 	last    render.V3
 	movedAt float64
+	travel  render.V3 // last horizontal direction of travel
+	yaw     float64   // drawn heading, eased toward its target
+	turned  bool
+	placed  bool
+}
+
+// transformTurnRate is how fast a transformed creature turns, in 1/s.
+const transformTurnRate = 12
+
+// turnToward eases yaw toward want along the shorter way round; rate is the
+// fraction of the remaining angle covered (capped at 1).
+func turnToward(yaw, want, rate float64) float64 {
+	delta := math.Remainder(want-yaw, 2*math.Pi)
+	return yaw + delta*min(1, rate)
+}
+
+// transformWorld orients the character's world matrix toward forward while
+// keeping its position and scale.
+func transformWorld(world render.M4, forward render.V3) render.M4 {
+	scale := render.V3{world[0], world[1], world[2]}.Len()
+	m := render.Basis(render.V3{world[12], world[13], world[14]}, forward, render.V3{0, 1, 0})
+	for i := range 11 {
+		m[i] *= scale
+	}
+	return m
 }
 
 func (a *App) transformedCharacter(id uint32) *scene.Character {
@@ -85,13 +113,36 @@ func (a *App) prepareTransform(id uint32, mob uint16, budget *int) {
 		return
 	}
 	pos := render.V3{ch.World[12], ch.World[13], ch.World[14]}
-	if pos.Sub(t.last).Len() > .005 {
+	if !t.placed {
+		t.last, t.placed = pos, true
+	}
+	step := pos.Sub(t.last)
+	if step.Len() > .005 {
 		t.movedAt = a.clock
 	}
+	// A jump of several units is a teleport or respawn, not a direction.
+	if step[1] = 0; step.Len() > .001 && step.Len() < 5 {
+		t.travel = step.Norm()
+	}
 	t.last = pos
-	t.actor.SetTransform(ch.World)
+	moving := a.clock-t.movedAt < .2
+	target := render.V3{ch.World[8], 0, ch.World[10]}.Norm()
+	if moving && t.travel.Len() > 0 {
+		target = t.travel
+	}
+	world := ch.World
+	if target.Len() > 0 {
+		want := math.Atan2(float64(target[0]), float64(target[2]))
+		if !t.turned {
+			t.yaw, t.turned = want, true
+		}
+		t.yaw = turnToward(t.yaw, want, a.frameDT*transformTurnRate)
+		sin, cos := math.Sincos(t.yaw)
+		world = transformWorld(ch.World, render.V3{float32(sin), 0, float32(cos)})
+	}
+	t.actor.SetTransform(world)
 	action := 6 // idle
-	if a.clock-t.movedAt < .2 {
+	if moving {
 		action = 0 // walk
 	}
 	if err := t.actor.SetAction(action); err != nil {
