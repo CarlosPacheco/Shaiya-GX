@@ -845,6 +845,7 @@ const (
 	FUNC_REVERSE_SUBTRACT              = 0x800B
 	GEQUAL                             = 0x0206
 	INFO_LOG_LENGTH                    = 0x8B84
+	INT                                = 0x1404
 	INTERNALFORMAT_SUPPORTED           = 0x826F
 	LEQUAL                             = 0x0203
 	LESS                               = 0x0201

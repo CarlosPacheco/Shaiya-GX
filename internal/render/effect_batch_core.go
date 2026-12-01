@@ -130,7 +130,7 @@ type coreEffectDraw struct {
 
 type effectBatch struct {
 	program, placementTexture         uint32
-	placementAtlas                    effectTexels
+	placementAtlas                    vertexTexels
 	placements                        effectUpload
 	clipPlane, firstInstance, hasKeys int32
 	view, projection, eye             int32
@@ -144,7 +144,7 @@ type effectBatch struct {
 
 func newEffectBatch() (effectBatch, error) {
 	vertex := effectBatchVS
-	if coreEffectAtlas {
+	if coreVertexAtlas {
 		vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define EFFECT_ATLAS 1\n", 1)
 	}
 	program, err := Program("effect batches", vertex, effectBatchFS)
@@ -222,9 +222,9 @@ func (s *Scene3D) flushCoreEffects() {
 	gl.UseProgram(b.program)
 	gl.Uniform4fv(b.clipPlane, 1, &s.ClipPlane[0])
 	data := unsafe.Pointer(&b.instances[0])
-	if coreEffectAtlas {
+	if coreVertexAtlas {
 		gl.ActiveTexture(gl.TEXTURE0 + 8)
-		b.placementAtlas.upload(len(b.instances)*effectRecordTexels, data)
+		b.placementAtlas.upload(false, len(b.instances)*effectRecordTexels, data)
 	} else {
 		b.placements.upload(len(b.instances)*int(unsafe.Sizeof(b.instances[0])), data)
 		bindBufferTexture(8, gl.RGBA32F, b.placements.id, &b.placementTexture)
@@ -255,7 +255,7 @@ func (s *Scene3D) flushCoreEffects() {
 			hasKeys := int32(0)
 			if draw.geometry != nil {
 				g := draw.geometry
-				if coreEffectAtlas {
+				if coreVertexAtlas {
 					gl.BindTextureUnit(9, g.coreKeys.id)
 				} else {
 					bindBufferTexture(9, gl.RGBA32F, g.keys, &g.coreTexture)
@@ -293,7 +293,7 @@ func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]
 func (s *Scene3D) queueCoreEffectMode(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool, mode int, flat *effectFlatMesh) {
 	b := &s.coreEffects
 	limit := 16384
-	if !coreEffectAtlas {
+	if !coreVertexAtlas {
 		limit = min(limit, coreTextureBufferTexels/effectRecordTexels)
 	}
 	for start := 0; start < len(worlds); {

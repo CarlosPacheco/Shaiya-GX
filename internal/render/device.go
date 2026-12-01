@@ -19,7 +19,7 @@ import (
 
 var core33 bool
 var coreTextureBufferTexels int
-var coreEffectAtlas bool
+var coreVertexAtlas bool
 
 var skinIndirectSupported bool
 var skinMultidrawSupported bool
@@ -90,11 +90,11 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 	gl.GetIntegerv(gl.MAJOR_VERSION, &major)
 	gl.GetIntegerv(gl.MINOR_VERSION, &minor)
 	renderer := gl.GoStr(gl.GetString(gl.RENDERER))
-	// Zink can return invalid effect vertex data from buffer textures while
+	// Zink can return invalid vertex data from buffer textures while
 	// compiling its pipelines on a cold shader cache.
-	coreEffectAtlas = core33 && strings.HasPrefix(strings.ToLower(renderer), "zink")
-	if coreEffectAtlas {
-		log.Printf("OpenGL effects: using 2D vertex textures for Zink")
+	coreVertexAtlas = core33 && strings.HasPrefix(strings.ToLower(renderer), "zink")
+	if coreVertexAtlas {
+		log.Printf("OpenGL compatibility: using 2D vertex textures for Zink")
 	}
 	log.Printf("OpenGL %s, %s (vendor=%q GLSL=%q)",
 		gl.GoStr(gl.GetString(gl.VERSION)), renderer,

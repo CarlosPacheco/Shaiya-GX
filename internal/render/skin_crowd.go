@@ -25,6 +25,10 @@ type SkinGroup struct {
 // CrowdLimits bounds one submission by the active renderer's upload storage.
 func CrowdLimits() (paletteMatrices, instances int) {
 	const maxPaletteMatrices = 1 << 20 // 64 MiB SSBO budget.
+	if coreVertexAtlas {
+		const texels = vertexTextureWidth * vertexTextureWidth
+		return texels / 4, texels / 13
+	}
 	if core33 {
 		// Four RGBA texels per matrix and thirteen per SkinInstance.
 		return min(maxPaletteMatrices, coreTextureBufferTexels/4), coreTextureBufferTexels / 13
@@ -38,6 +42,7 @@ type CrowdPalettes struct {
 	Matrices []M4
 	buffer   uint32
 	texture  uint32
+	atlas    vertexTexels
 	capacity int
 	uploaded int
 }
@@ -51,6 +56,16 @@ func (p *CrowdPalettes) bind() int {
 	size := len(p.Matrices) * 64
 	if size == 0 {
 		return 0
+	}
+	if coreVertexAtlas {
+		if size == p.uploaded {
+			gl.BindTextureUnit(10, p.atlas.id)
+			return 0
+		}
+		gl.ActiveTexture(gl.TEXTURE0 + 10)
+		p.atlas.upload(false, size/vertexTexelSize, unsafe.Pointer(&p.Matrices[0]))
+		p.uploaded = size
+		return size
 	}
 	if p.buffer == 0 {
 		gl.CreateBuffers(1, &p.buffer)
@@ -87,6 +102,7 @@ func (p *CrowdPalettes) Delete() {
 	if p.texture != 0 {
 		gl.DeleteTextures(1, &p.texture)
 	}
+	p.atlas.delete()
 	*p = CrowdPalettes{}
 }
 
@@ -111,7 +127,14 @@ func (k *Skinner) uploadCrowdBuffer(i int, size int, data unsafe.Pointer) {
 }
 
 func (k *Skinner) uploadCrowdInstances(instances []SkinInstance) {
-	k.uploadCrowdBuffer(0, len(instances)*int(unsafe.Sizeof(instances[0])), unsafe.Pointer(&instances[0]))
+	size := len(instances) * int(unsafe.Sizeof(instances[0]))
+	data := unsafe.Pointer(&instances[0])
+	if coreVertexAtlas {
+		gl.ActiveTexture(gl.TEXTURE0 + 9)
+		k.crowdAtlas.upload(true, size/vertexTexelSize, data)
+		return
+	}
+	k.uploadCrowdBuffer(0, size, data)
 }
 
 // DrawCrowd preserves independent skeletal palettes while sharing material and

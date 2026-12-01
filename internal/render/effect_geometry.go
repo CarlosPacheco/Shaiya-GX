@@ -26,7 +26,7 @@ type EffectGeometry struct {
 	flat        *effectFlatMesh
 	mesh        *Mesh
 	keys        uint32
-	coreKeys    effectTexels
+	coreKeys    vertexTexels
 	coreTexture uint32
 	bytes       uint64
 }
@@ -42,8 +42,8 @@ func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []u
 	const byteLimit = 32 << 20
 	const maxGeometries = 256
 	coreKeyLimit := coreTextureBufferTexels / 2
-	if coreEffectAtlas {
-		coreKeyLimit = effectTextureWidth * effectTextureWidth / 2
+	if coreVertexAtlas {
+		coreKeyLimit = vertexTextureWidth * vertexTextureWidth / 2
 	}
 	if c == nil || len(vertices) == 0 || len(indices) == 0 || keyVertices != 0 && !sceneStorageSupported && (!core33 || keyVertices > coreKeyLimit) {
 		return nil
@@ -55,8 +55,8 @@ func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []u
 		return nil
 	}
 	keyBytes := keyVertices * int(unsafe.Sizeof(EffectKeyVertex{}))
-	if coreEffectAtlas && keyVertices != 0 {
-		keyBytes = effectTexelRows(keyVertices*2) * effectTextureWidth * effectTexelSize
+	if coreVertexAtlas && keyVertices != 0 {
+		keyBytes = vertexTexelRows(keyVertices*2) * vertexTextureWidth * vertexTexelSize
 	}
 	if c.bytes+uint64(keyBytes+len(vertices)*vertexSize+len(indices)*4) > byteLimit {
 		return nil
@@ -79,9 +79,9 @@ func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []u
 	}
 	if keyVertices != 0 {
 		keys := sample()
-		if coreEffectAtlas {
+		if coreVertexAtlas {
 			gl.ActiveTexture(gl.TEXTURE0 + 9)
-			g.coreKeys.upload(len(keys)*2, unsafe.Pointer(&keys[0]))
+			g.coreKeys.upload(false, len(keys)*2, unsafe.Pointer(&keys[0]))
 		} else {
 			gl.CreateBuffers(1, &g.keys)
 			gl.NamedBufferStorage(g.keys, keyBytes, unsafe.Pointer(&keys[0]), 0)
