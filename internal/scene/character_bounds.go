@@ -166,7 +166,7 @@ func (c *Character) WorldBounds() (render.V3, render.V3, bool) {
 }
 
 func (c *Character) Visible(frustum render.Frustum, clip [4]float32) bool {
-	if lo, hi, valid := c.coarseBodyBounds(); valid && (!render.ClipBoxVisible(clip, lo, hi) || !frustum.BoxVisible(lo, hi)) {
+	if lo, hi, valid := c.CoarseBodyBounds(); valid && (!render.ClipBoxVisible(clip, lo, hi) || !frustum.BoxVisible(lo, hi)) {
 		return false
 	}
 	lo, hi, valid := c.WorldBounds()
@@ -174,7 +174,7 @@ func (c *Character) Visible(frustum render.Frustum, clip [4]float32) bool {
 }
 
 func (c *Character) crowdVisible(frustum render.Frustum, clip [4]float32) bool {
-	if lo, hi, valid := c.coarseBodyBounds(); valid {
+	if lo, hi, valid := c.CoarseBodyBounds(); valid {
 		visible, inside := frustum.ClassifyBox(lo, hi, clip)
 		if !visible || inside {
 			return visible

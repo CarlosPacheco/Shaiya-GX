@@ -190,12 +190,12 @@ func (c *Character) envelopeRadius() (float64, bool) {
 	return e.radius, e.valid
 }
 
-// coarseBodyBounds encloses the same geometry as WorldBounds, including a
+// CoarseBodyBounds encloses the same geometry as WorldBounds, including a
 // cloak's skinned shoulders. The separate cloth mesh enters occlusion at draw.
 // Transforming a sphere by a general
 // affine world matrix gives per-axis extents r*length(column), including scale,
 // reflection and shear. An uncertain bound always uses the exact existing path.
-func (c *Character) coarseBodyBounds() (render.V3, render.V3, bool) {
+func (c *Character) CoarseBodyBounds() (render.V3, render.V3, bool) {
 	// The incoming clip's bounds do not cover the outgoing blend pose.
 	if c == nil || c.blendLeft > 0 {
 		return render.V3{}, render.V3{}, false
