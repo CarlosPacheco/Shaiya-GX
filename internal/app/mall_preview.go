@@ -29,12 +29,12 @@ type mallPreview struct {
 
 // mallPreviewTarget returns the appearance wearing the selected product's
 // equipment, or the model selector of a standalone mount or pet.
-func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mount, pet int) {
+func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mount, pet int, show bool) {
 	products := a.mall.products[a.mallUI.Category]
 	index := a.mallUI.Selected
 	if index < 0 || index >= len(products) {
 		if a.mallUI.Category != ui.MallCategories-1 || len(products) == 0 {
-			return base, -1, -1
+			return base, -1, -1, true
 		}
 		index = 0 // Preview the first pet without selecting it for purchase.
 	}
@@ -46,10 +46,10 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mou
 			continue
 		}
 		if typ == mountItemType {
-			return base, int(def.Range), -1
+			return base, int(def.Range), -1, true
 		}
 		if typ == proto.PetType {
-			return base, -1, int(def.Model)
+			return base, -1, int(def.Model), true
 		}
 		slots := inventoryEquipSlots(typ)
 		if len(slots) == 0 {
@@ -78,24 +78,14 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mou
 			ap.WeaponSkinActive, ap.WeaponSkinModel = false, 0
 			a.assets.ApplyWeaponSkin(&ap, uint16(model))
 			if !ap.WeaponSkinActive {
-				// Show a compatible reference weapon when the player has no
-				// supported weapon equipped. Prefer the original dagger family.
-				for _, typ := range [...]uint8{10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15} {
-					try := ap
-					try.WeaponType, try.WeaponModel, try.WeaponEnchant = typ, 0, 0
-					a.assets.ApplyWeaponSkin(&try, uint16(model))
-					if try.WeaponSkinActive {
-						ap = try
-						break
-					}
-				}
+				return ap, -1, -1, false
 			}
 		case proto.CostumeSlot:
 			ap.CostumeActive, ap.CostumeParts = false, [5]uint16{}
 			a.assets.ApplyCostume(&ap, uint16(model))
 		}
 	}
-	return ap, -1, -1
+	return ap, -1, -1, true
 }
 
 func (a *App) drawMallPreview(w, h int) {
@@ -104,7 +94,10 @@ func (a *App) drawMallPreview(w, h int) {
 		return
 	}
 	base := a.appearance(&slot)
-	ap, mount, pet := a.mallPreviewTarget(base)
+	ap, mount, pet, show := a.mallPreviewTarget(base)
+	if !show {
+		return
+	}
 	p := &a.mall.preview
 	if !p.loaded || p.appearance != ap || p.mount != mount || p.petModel != pet || p.race != slot.Race {
 		*p = mallPreview{loaded: true, appearance: ap, mount: mount, petModel: pet, race: slot.Race}
