@@ -126,9 +126,11 @@ func (a *App) prepareTransform(id uint32, mob uint16, budget *int) {
 	}
 	t.last = pos
 	moving := a.clock-t.movedAt < .2
+	// The world matrix's third row points opposite to where the model
+	// looks, so a creature looking along its travel uses -travel.
 	target := render.V3{ch.World[8], 0, ch.World[10]}.Norm()
 	if moving && t.travel.Len() > 0 {
-		target = t.travel
+		target = t.travel.Scale(-1)
 	}
 	world := ch.World
 	if target.Len() > 0 {

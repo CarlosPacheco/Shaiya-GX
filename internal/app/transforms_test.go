@@ -23,7 +23,7 @@ func TestTransformWorldKeepsPositionScaleAndFacing(t *testing.T) {
 		t.Fatal("turning lost position or scale")
 	}
 	if back[8] >= 0 || back[10] >= 0 {
-		t.Fatal("creature did not face its direction of travel")
+		t.Fatal("transformWorld did not use the requested third row")
 	}
 }
 
