@@ -106,8 +106,10 @@ func (a *App) prepareNPCs() {
 		initialized := cached.position.initialized
 		pos := cached.position.updateNPC(e, a.clock, a.npcDefs[key])
 		patrolling := initialized && cached.position.duration > 0 && a.clock < cached.position.start+cached.position.duration
-		if (patrolling || e.Summoned) && v.world.HasTerrain() {
-			pos[1] = v.world.Height(pos[0], pos[2])
+		// Game.exe 0x433420: a moving NPC, and a type 8 guard always, stand
+		// on the native ground (terrain, or the dungeon structure).
+		if (patrolling || e.Summoned || e.NpcType == 8) && v.world != nil && pos != before {
+			pos[1] = v.world.NativeGround(pos[0], pos[2])
 			cached.position.pos = pos
 		}
 		delta := pos.Sub(before)

@@ -34,6 +34,13 @@ func (w *World) prepareCollisions(a *Assets) error {
 	}
 	w.collision = geometry.Index
 	w.physics = geometry
+	if w.WLD.Dungeon {
+		// Monster and drop heights ray against the dungeon structure only,
+		// as Game.exe 0x5a4d20 does (see NativeGround).
+		if structure, err := mapgeometry.LoadDungeonStructure(a.Arc.ReadFile, w.WLD); err == nil {
+			w.nativeStructure = structure
+		}
+	}
 	geometry.SetDynamicClock(w.DynamicTime)
 	w.movingColliders = geometry.Dynamic
 	clientlog.Debugf("collision ready: %d static triangles, %d moving instances, %d resources in %s", geometry.Index.Len(), len(geometry.Dynamic), len(geometry.Sources), time.Since(started))
@@ -112,6 +119,9 @@ func (w *World) TerrainCollisionTriangles(centre render.V3, radius float32, emit
 func (w *World) NativeGround(x, z float32) float32 {
 	if w == nil || w.WLD == nil {
 		return 0
+	}
+	if w.nativeStructure != nil {
+		return w.nativeStructure.NativeGround(x, z)
 	}
 	g := mapgeometry.Geometry{Index: w.collision, MapSize: w.WLD.MapSize, Heights: w.WLD.Heights}
 	return g.NativeGround(x, z)

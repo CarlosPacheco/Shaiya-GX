@@ -114,8 +114,10 @@ func (g *Geometry) support(x, y, z, tolerance float32, below bool) (float32, boo
 
 // NativeGround is the original client's monster and drop height (Game.exe
 // 0x5a2c30 / 0x5a4d20): the terrain heightfield on field maps; on dungeons a
-// vertical ray from Y = 200 straight down, taking the first surface it hits
-// (the highest at X/Z), or 0 when it hits none.
+// vertical ray from Y = 200 straight down, taking the first upward-facing
+// surface it hits (the highest at X/Z), or 0 when it hits none. Use it on the
+// dungeon structure (LoadDungeonStructure): the original tests the dungeon
+// mesh, not placed models.
 func (g *Geometry) NativeGround(x, z float32) float32 {
 	if g.HasTerrain() {
 		return g.Height(x, z)
@@ -127,6 +129,11 @@ func (g *Geometry) NativeGround(x, z float32) float32 {
 	}
 	g.Index.Visit(collision.Box{Min: collision.Vec{float64(x) - .001, -1e6, float64(z) - .001}, Max: collision.Vec{float64(x) + .001, top, float64(z) + .001}}, func(t collision.Triangle) {
 		a, b := t[1].Sub(t[0]), t[2].Sub(t[0])
+		// 0x5a07d0 is single-sided: a downward ray keeps det >= 1e-4,
+		// which is the Y of the unnormalized face normal.
+		if a.Cross(b)[1] < 1e-4 {
+			return
+		}
 		d := a[0]*b[2] - a[2]*b[0]
 		if d == 0 {
 			return
