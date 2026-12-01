@@ -62,3 +62,38 @@ func TestClothNativeMatchesOriginalStepBitForBit(t *testing.T) {
 		t.Fatalf("cloth step differs from the original: hash %#x, node 47 %v", hash, p.positions[47])
 	}
 }
+
+func TestClothNativeContactsUseOnlyTheCurrentDetection(t *testing.T) {
+	p := newClothPhysics([]render.V3{{.252, 1, 0}, {0, 2.252, 0}, {.5, .5, 0}, {.5, 1.5, 0}}, 2, 2, 0)
+	n := newClothNative(p, 0)
+	n.centers[0], n.centers[1] = render.V3{0, 1, 0}, render.V3{0, 2, 0}
+	n.radii[0], n.radii[1] = .25, .25
+	p.velocity[1] = render.V3{0, 1, 0}
+	if state := n.detectContacts(); state != 1 {
+		t.Fatalf("expected two near contacts, got state %d", state)
+	}
+	n.respond()
+	if p.velocity[1][1] >= 0 {
+		t.Fatal("second near contact never responded")
+	}
+
+	p.positions[1] = render.V3{0, 4, 0}
+	p.velocity[0], p.velocity[1] = render.V3{1, 0, 0}, render.V3{3, 4, 5}
+	if state := n.detectContacts(); state != 1 {
+		t.Fatalf("expected one near contact, got state %d", state)
+	}
+	n.respond()
+	if p.velocity[0][0] >= 0 || p.velocity[1] != (render.V3{3, 4, 5}) {
+		t.Fatalf("response used stale contacts: %v", p.velocity)
+	}
+
+	p.positions[1] = render.V3{.1, 2, 0}
+	n.push = render.V3{1, 0, 0}
+	if state := n.detectContacts(); state != -1 {
+		t.Fatalf("expected the inside contact to take priority, got state %d", state)
+	}
+	n.pushOut(1)
+	if p.positions[0] != (render.V3{.252, 1, 0}) || math.Abs(float64(p.positions[1][0]-.25)) > .00001 {
+		t.Fatalf("inside contact displaced the wrong nodes: %v", p.positions)
+	}
+}
