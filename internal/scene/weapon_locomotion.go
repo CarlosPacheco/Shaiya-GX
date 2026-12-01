@@ -66,5 +66,15 @@ func (c *Character) locomotionFile(name string) string {
 	if !strings.Contains(strings.ToLower(file), want) {
 		return ""
 	}
-	return fmt.Sprintf("Character/%s/ANI/%s", c.folder, file)
+	run := 0
+	if name == "002_run" {
+		run = 1
+	}
+	if cache := &c.locomotionPaths[run]; cache.folder != c.folder || cache.file != file || cache.path == "" {
+		*cache = locomotionPath{c.folder, file, fmt.Sprintf("Character/%s/ANI/%s", c.folder, file)}
+	}
+	return c.locomotionPaths[run].path
 }
+
+// locomotionPath reuses the weapon ready/run path requested every frame.
+type locomotionPath struct{ folder, file, path string }

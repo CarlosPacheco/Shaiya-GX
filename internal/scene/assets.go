@@ -40,6 +40,7 @@ type Assets struct {
 	models               map[string]*Model
 	parts                map[string]*skinPart
 	clips                map[string]*Clip
+	clipPaths            map[string]clipResult // exact request, including missing files
 	Missing              map[string]bool
 	byStem               map[string]string
 	monsters             []sdata.Monster
@@ -69,7 +70,7 @@ type Assets struct {
 }
 
 func NewAssets(a *archive.Archive) *Assets {
-	return &Assets{Arc: a, textures: map[string]*render.Texture{}, models: map[string]*Model{}, parts: map[string]*skinPart{}, clips: map[string]*Clip{}, Missing: map[string]bool{}}
+	return &Assets{Arc: a, textures: map[string]*render.Texture{}, models: map[string]*Model{}, parts: map[string]*skinPart{}, clips: map[string]*Clip{}, clipPaths: map[string]clipResult{}, Missing: map[string]bool{}}
 }
 
 // DDSName applies the data's convention: models and worlds name their

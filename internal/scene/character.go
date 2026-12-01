@@ -123,6 +123,7 @@ type Character struct {
 	clipName             string
 	clipPathKey          clipPathKey
 	clipPath             string
+	locomotionPaths      [2]locomotionPath
 	blendFrom            []bonePose
 	blendLeft            float32
 	blendToFirstFrame    bool
@@ -444,7 +445,27 @@ type Clip struct {
 	reach           []boneReach
 }
 
+type clipResult struct {
+	clip *Clip
+	err  error
+}
+
+// Clip is requested every frame by actors whose action did not change or
+// whose file is missing. The exact path answers both without building the
+// case-folded key or touching the archive again.
 func (s *Assets) Clip(file string) (*Clip, error) {
+	if r, ok := s.clipPaths[file]; ok {
+		return r.clip, r.err
+	}
+	if s.clipPaths == nil {
+		s.clipPaths = map[string]clipResult{}
+	}
+	c, err := s.loadClip(file)
+	s.clipPaths[file] = clipResult{c, err}
+	return c, err
+}
+
+func (s *Assets) loadClip(file string) (*Clip, error) {
 	key := "ani:" + strings.ToLower(file)
 	if c, ok := s.clips[key]; ok {
 		return c, nil
