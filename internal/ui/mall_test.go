@@ -18,29 +18,29 @@ func TestMallSelectionScrollingAndGiftClaim(t *testing.T) {
 		a, _ := m.Update(&platform.Input{Clicked: true, MouseX: x + dx, MouseY: y + dy}, 1024, 768, count, busy)
 		return a
 	}
-	if a := click(MallBuyX+8, 410, 20, false); a != MallNone {
+	if a := click(MallBuyX+8, mallButtonY+10, 20, false); a != MallNone {
 		t.Fatal("buy without selection", a)
 	}
-	click(30, 95, 20, false)
+	click(mallListLeft+30, mallListTop+20, 20, false)
 	if m.Selected != 0 {
 		t.Fatal("product selection", m.Selected)
 	}
-	if a := click(MallBuyX+8, 410, 20, true); a != MallNone {
+	if a := click(MallBuyX+8, mallButtonY+10, 20, true); a != MallNone {
 		t.Fatal("busy purchase accepted")
 	}
-	if a := click(MallBuyX+8, 410, 20, false); a != MallBuy {
+	if a := click(MallBuyX+8, mallButtonY+10, 20, false); a != MallBuy {
 		t.Fatal("purchase action", a)
 	}
-	m.Update(&platform.Input{MouseX: x + 50, MouseY: y + 200, Wheel: -120}, 1024, 768, 20, false)
+	m.Update(&platform.Input{MouseX: x + mallListLeft + 50, MouseY: y + mallListTop + 100, Wheel: -120}, 1024, 768, 20, false)
 	if m.Scroll != 1 {
 		t.Fatal("wheel did not scroll", m.Scroll)
 	}
-	m.Update(&platform.Input{Pressed: true, MouseDown: true, MouseX: x + 568 + mallListShift, MouseY: y + 330}, 1024, 768, 20, false)
-	m.Update(&platform.Input{Clicked: true, MouseX: x + 568 + mallListShift, MouseY: y + 330}, 1024, 768, 20, false)
-	if m.Scroll < 5 {
+	m.Update(&platform.Input{Pressed: true, MouseDown: true, MouseX: x + mallScrollX + 3, MouseY: y + mallScrollBottom - 10}, 1024, 768, 20, false)
+	m.Update(&platform.Input{Clicked: true, MouseX: x + mallScrollX + 3, MouseY: y + mallScrollBottom - 10}, 1024, 768, 20, false)
+	if m.Scroll < 3 {
 		t.Fatal("scrollbar did not seek", m.Scroll)
 	}
-	if a := click(MallGiftBoxX+10, 410, 20, false); a != MallShowGifts || !m.GiftOpen {
+	if a := click(MallGiftBoxX+10, mallButtonY+10, 20, false); a != MallShowGifts || !m.GiftOpen {
 		t.Fatal("gift box action", a)
 	}
 	gx, gy := m.GiftOrigin(1024, 768)

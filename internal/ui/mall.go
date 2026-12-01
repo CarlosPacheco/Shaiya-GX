@@ -10,8 +10,13 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// GX widens the original 580 px sheet by mallExtra for the preview.
-const MallWidth, MallHeight = 580 + mallExtra, 446
+// The window follows the ps0085 sheet: preview and points on the left, six
+// category tabs over a two-column, six-row product list on the right.
+const MallWidth, MallHeight = 776, 578
+
+// MallCategories are the tabs: Popular, Essentials, Buffs, Packages,
+// Costumes and Pets (the last two have no catalog entries yet).
+const MallCategories = 6
 const GiftBoxWidth, GiftBoxHeight = 333, 315
 
 type MallProduct struct {
@@ -34,11 +39,12 @@ const (
 	MallCloseGifts
 )
 
-// Mall uses the original 1024x512 and 512x512 EP5 interface sheets.
+// Mall uses the 1024x1024 ps0085 layout sheet (translated) and the EP5
+// 512x512 gift box sheet.
 type Mall struct {
 	Position, GiftPosition                       WindowPosition
 	frame, giftFrame, blank, scrollbar           *render.Texture
-	tabs                                         [4]Button
+	tabs                                         [MallCategories]Button
 	buy, gift, giftBox, close, cancel, giftClose Button
 	arrows                                       [2]Button
 	scrolling, turning                           bool
@@ -58,7 +64,7 @@ func NewMall(t Textures, blank *render.Texture) (*Mall, error) {
 	m := &Mall{frame: ld.get("ins_market.png"), giftFrame: ld.get("ins_market_store.png"), scrollbar: ld.get("scrollbar.png"), blank: blank, Selected: -1, heldProduct: -1, heldGift: -1, heldTab: -1, selectedGift: -1, lastGift: -1}
 	for i := range m.arrows {
 		b := &m.arrows[i]
-		*b = Button{Tex: m.scrollbar, OffX: 565 + mallListShift, OffY: mallListTop + i*(340-mallListTop), DrawW: 16, DrawH: 32, HitW: 13, HitH: 19}
+		*b = Button{Tex: m.scrollbar, OffX: mallScrollX, OffY: mallListTop + i*(mallScrollBottom-mallListTop), DrawW: 16, DrawH: 32, HitW: 13, HitH: 19}
 		for state, col := range []int{0, 1, 1, 1, 2} {
 			b.UV[state] = UV{float32(col) / 8, float32(i) / 2, float32(col+1) / 8, float32(i+1) / 2}
 		}
@@ -66,23 +72,23 @@ func NewMall(t Textures, blank *render.Texture) (*Mall, error) {
 	tabs := ld.get("ins_market_menu_button.png")
 	for i := range m.tabs {
 		b := &m.tabs[i]
-		// GX: the four tabs are compacted over the product list.
-		*b = Button{Tex: tabs, OffX: 16 + i*mallTabStep, OffY: 46, DrawW: mallTabStep * 4 / 3, DrawH: 32, HitW: mallTabStep, HitH: 26, Toggle: true}
+		// Six 128x32 cells on a 768x128 sheet; the plates are 88 px wide.
+		*b = Button{Tex: tabs, OffX: mallTabX + i*mallTabStep, OffY: 46, DrawW: 128, DrawH: 32, HitW: 88, HitH: 26, Toggle: true}
 		for state, row := range []int{0, 1, 2, 1, 3} {
-			b.UV[state] = UV{float32(i) / 4, float32(row) / 4, float32(i+1) / 4, float32(row+1) / 4}
+			b.UV[state] = UV{float32(i) / 6, float32(row) / 4, float32(i+1) / 6, float32(row+1) / 4}
 		}
 	}
 	tex := ld.get("ins_market_button.png")
 	for i, b := range []*Button{&m.buy, &m.gift} {
-		*b = Button{Tex: tex, OffX: []int{MallBuyX, MallGiftX}[i], OffY: 401, DrawW: 128, DrawH: 32, HitW: 86, HitH: 26}
+		*b = Button{Tex: tex, OffX: []int{MallBuyX, MallGiftX}[i], OffY: mallButtonY, DrawW: 128, DrawH: 32, HitW: 86, HitH: 26}
 		for state, row := range []int{0, 1, 2, 2, 3} {
 			b.UV[state] = UV{float32(i) / 2, float32(row) / 8, float32(i+1) / 2, float32(row+1) / 8}
 		}
 	}
-	m.giftBox = Button{Tex: ld.get("ins_market_store_button.png"), OffX: MallGiftBoxX, OffY: 401, DrawW: 128, DrawH: 32, HitW: 107, HitH: 26, UV: FourRowUV}
-	m.cancel = Button{Tex: ld.get("cancel_button.png"), OffX: MallBuyX + mallButtonStep, OffY: 401, DrawW: 128, DrawH: 32, HitW: 65, HitH: 25, UV: FourRowUV}
+	m.giftBox = Button{Tex: ld.get("ins_market_store_button.png"), OffX: MallGiftBoxX, OffY: mallButtonY, DrawW: 128, DrawH: 32, HitW: 107, HitH: 26, UV: FourRowUV}
+	m.cancel = Button{Tex: ld.get("cancel_button.png"), OffX: MallBuyX + mallButtonStep, OffY: mallButtonY, DrawW: 128, DrawH: 32, HitW: 65, HitH: 25, UV: FourRowUV}
 	closeTex := ld.get("talk1_close_button.png")
-	m.close = nativeClose(closeTex, 554+mallExtra, 3)
+	m.close = nativeClose(closeTex, MallWidth-26, 3)
 	m.giftClose = nativeClose(closeTex, 307, 4)
 	return m, ld.err
 }
@@ -99,42 +105,44 @@ func (m *Mall) Reset() {
 	m.heldProduct, m.heldGift, m.heldTab, m.selectedGift, m.lastGift = -1, -1, -1, -1, -1
 }
 
-// GX layout: the product list is compacted to the left half and the right
-// half shows the character (or mount) wearing the selected product.
+// Layout of the ps0085 sheet (window pixels).
 const (
-	mallTabStep     = 92
-	mallColumn      = 178
-	mallListRight   = 386
-	mallListShift   = mallListRight - 12 - 556 // scrollbar strip moved left
-	mallListLeft    = 16
-	mallListTop     = 82
-	mallListRows    = 4
-	mallListBottom  = mallListTop + mallListRows*65
-	mallExtra       = 120
-	mallButtonStep  = 92
-	mallTrack       = 320 - mallListTop - 20
-	mallProductWide = 174
-	mallPointsY     = 337
+	mallTabX         = 214
+	mallTabStep      = 92
+	mallColumn       = 262
+	mallRowHeight    = 68
+	mallListLeft     = 220
+	mallListRight    = 750
+	mallListTop      = 86
+	mallListRows     = 6
+	mallListBottom   = mallListTop + mallListRows*mallRowHeight
+	mallScrollX      = 753
+	mallScrollBottom = 492
+	mallButtonY      = 530
+	mallButtonStep   = 92
+	mallTrack        = mallScrollBottom - mallListTop - 20
+	mallProductWide  = mallColumn - 12
+	mallPointsY      = 484
 	// Bottom buttons: gifts on the left, buy and cancel on the right.
-	MallGiftBoxX = 24
+	MallGiftBoxX = 16
 	MallGiftX    = MallGiftBoxX + 113
 	MallBuyX     = MallWidth - 91 - mallButtonStep
 )
 
+// MallProductRect is the top-left of a visible list cell; its icon box is
+// at (+11, +18).
 func MallProductRect(index int) (int, int) {
-	return 19 + (index%2)*mallColumn, mallListTop + (index/2)*65
+	return mallListLeft + (index%2)*mallColumn, mallListTop + (index/2)*mallRowHeight
 }
 
 // MallPreviewRect is the character viewport, relative to the window.
-func MallPreviewRect() (x, y, w, h int) {
-	return mallListRight + 14, 47, 566 + mallExtra - mallListRight - 14, 282
-}
+func MallPreviewRect() (x, y, w, h int) { return 13, 181, 188, 251 }
 
 func (m *Mall) listCell(x, y, mouseX, mouseY, count int) int {
 	if mouseX < x+mallListLeft || mouseX >= x+mallListLeft+2*mallColumn || mouseY < y+mallListTop || mouseY >= y+mallListBottom {
 		return -1
 	}
-	col, row := (mouseX-x-mallListLeft)/mallColumn, (mouseY-y-mallListTop)/65
+	col, row := (mouseX-x-mallListLeft)/mallColumn, (mouseY-y-mallListTop)/mallRowHeight
 	index := (m.Scroll+row)*2 + col
 	if index >= count {
 		return -1
@@ -185,7 +193,7 @@ func (m *Mall) Update(in *platform.Input, w, h, count int, busy bool) (MallActio
 			m.Scroll = max(0, min(maxScroll, m.Scroll+i*2-1))
 		}
 	}
-	if maxScroll > 0 && in.Pressed && in.MouseX >= x+565+mallListShift && in.MouseX < x+580+mallListShift && in.MouseY >= y+mallListTop+20 && in.MouseY < y+340 {
+	if maxScroll > 0 && in.Pressed && in.MouseX >= x+mallScrollX && in.MouseX < x+mallScrollX+15 && in.MouseY >= y+mallListTop+20 && in.MouseY < y+mallScrollBottom {
 		m.scrolling = true
 	}
 	if m.scrolling {
@@ -229,72 +237,21 @@ func (m *Mall) Update(in *platform.Input, w, h, count int, busy bool) (MallActio
 	return MallNone, m.scrolling || m.turning || inside && (in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0)
 }
 
-// piece copies a frame region (sx,sy,sw,sh) to (dx,dy) at size (dw,dh).
-func (m *Mall) piece(s *render.Sprites, x, y, dx, dy, dw, dh, sx, sy, sw, sh int) {
-	s.Draw(m.frame, float32(x+dx), float32(y+dy), float32(dw), float32(dh), float32(sx)/1024, float32(sy)/512, float32(sx+sw)/1024, float32(sy+sh)/512, white)
-}
-
-func (m *Mall) line(s *render.Sprites, x, y, w, h int, c [4]float32) {
-	if m.blank != nil {
-		s.Draw(m.blank, float32(x), float32(y), float32(w), float32(h), 0, 0, 1, 1, c)
-	}
-}
-
-// drawLayout rebuilds the original sheet into the GX layout: a points panel
-// in place of the identity panel, a narrower list and the preview box.
+// drawLayout draws the translated ps0085 sheet.
 func (m *Mall) drawLayout(s *render.Sprites, x, y int) {
-	s.Draw(m.frame, float32(x), float32(y), 580, MallHeight, 0, 0, 580.0/1024, float32(MallHeight)/512, white)
-	// Widen: the right part of the sheet moves out, the title recentres.
-	m.piece(s, x, y, 360+mallExtra, 0, 220, MallHeight, 360, 0, 220, MallHeight)
-	m.piece(s, x, y, 360, 0, mallExtra, MallHeight, 360, 0, mallExtra, MallHeight)
-	m.piece(s, x, y, 240, 0, 60, 40, 380, 0, 60, 40)
-	m.piece(s, x, y, 240+mallExtra/2, 0, 120, 40, 240, 0, 120, 40)
-	// Wall over the old panels.
-	for dx := 14; dx < mallListRight+14; dx += 126 {
-		w := min(126, mallListRight+14-dx)
-		for _, r := range [][2]int{{44, 82}, {126, 82}, {208, 82}, {290, 74}} {
-			m.piece(s, x, y, dx, r[0], w, r[1], 238, 44, w, r[1])
-		}
-	}
-	// Tab band and the taller list box under it.
-	m.piece(s, x, y, 6, 42, mallListRight-6, 36, 6, 127, mallListRight-6, 36)
-	top := mallListTop - 2
-	m.piece(s, x, y, 16, top, mallListRight-28, 6, 16, 162, mallListRight-28, 6)
-	m.piece(s, x, y, 16, top+6, mallListRight-28, 357-top, 16, 168, mallListRight-28, 189)
-	m.piece(s, x, y, 16, 357, mallListRight-28, 7, 16, 357, mallListRight-28, 7)
-	m.piece(s, x, y, mallListRight-12, top, 12, 364-top, 556, 162, 12, 202)
-	// Preview box and the points panel under it.
-	px, py, pw, ph := MallPreviewRect()
-	m.piece(s, x, y, px, py, pw, ph, 20, 166, 260, 192)
-	edge := [4]float32{55.0 / 255, 55.0 / 255, 54.0 / 255, 1}
-	m.line(s, x+px-1, y+py-1, pw+2, 1, edge)
-	m.line(s, x+px-1, y+py-1, 1, ph+2, edge)
-	m.line(s, x+px+pw, y+py-1, 1, ph+2, edge)
-	m.line(s, x+px-1, y+py+ph, pw+2, 1, edge)
-	// Wall under the preview, around the points panel.
-	for dx := px - 2; dx < px+pw+2; dx += 126 {
-		w := min(126, px+pw+2-dx)
-		m.piece(s, x, y, dx, py+ph+1, w, 364-py-ph, 238, 44, w, 364-py-ph)
-	}
-	// Points strip: as wide as the preview, list-box finish and a gold rule.
-	m.piece(s, x, y, px, mallPointsY, pw, 24, 20, 200, 260, 24)
-	m.line(s, x+px-1, y+mallPointsY-1, pw+2, 1, edge)
-	m.line(s, x+px-1, y+mallPointsY+24, pw+2, 1, edge)
-	m.line(s, x+px-1, y+mallPointsY-1, 1, 26, edge)
-	m.line(s, x+px+pw, y+mallPointsY-1, 1, 26, edge)
-	m.line(s, x+px+8, y+mallPointsY+3, 2, 18, [4]float32{.95, .8, .45, .9})
+	s.Draw(m.frame, float32(x), float32(y), MallWidth, MallHeight, 0, 0, float32(MallWidth)/1024, float32(MallHeight)/1024, white)
 }
 
 func (m *Mall) Draw(s *render.Sprites, f *Font, w, h int, products []MallProduct, pointsLabel string, points uint32, pointsReady, busy bool) {
 	x, y := m.Origin(w, h)
 	m.drawLayout(s, x, y)
-	px, _, pw, _ := MallPreviewRect()
-	f.Draw(s, pointsLabel, x+px+16, y+mallPointsY+5, white, 80)
+	// The sheet carries the "Aeria Points" caption; the value fills its box.
+	_ = pointsLabel
 	pointText := "..."
 	if pointsReady {
 		pointText = fmt.Sprint(points)
 	}
-	f.Draw(s, pointText, x+px+pw-10-f.Width(pointText), y+mallPointsY+5, [4]float32{.95, .8, .45, 1}, 120)
+	f.Draw(s, pointText, x+106-f.Width(pointText), y+mallPointsY, [4]float32{.95, .8, .45, 1}, 92)
 	for i := range m.tabs {
 		b := &m.tabs[i]
 		b.OriginX, b.OriginY, b.Checked = x, y, i == m.Category
@@ -308,17 +265,17 @@ func (m *Mall) Draw(s *render.Sprites, f *Font, w, h int, products []MallProduct
 		p := products[index]
 		dx, dy := MallProductRect(i)
 		if index == m.Selected && m.blank != nil {
-			s.Draw(m.blank, float32(x+dx), float32(y+dy), mallProductWide, 60, 0, 0, 1, 1, [4]float32{.65, .53, .3, .28})
+			s.Draw(m.blank, float32(x+dx+2), float32(y+dy+3), mallProductWide, mallRowHeight-6, 0, 0, 1, 1, [4]float32{.65, .53, .3, .28})
 		}
 		if p.Icon != nil {
-			s.Draw(p.Icon, float32(x+dx+4), float32(y+dy+6), 32, 32, p.UV.U0, p.UV.V0, p.UV.U1, p.UV.V1, white)
-			p.Badge.Draw(s, x+dx+4, y+dy+6, 32, white)
+			s.Draw(p.Icon, float32(x+dx+14), float32(y+dy+21), 32, 32, p.UV.U0, p.UV.V0, p.UV.U1, p.UV.V1, white)
+			p.Badge.Draw(s, x+dx+14, y+dy+21, 32, white)
 		}
-		lines := wrapWords(f, p.Name, mallProductWide-42, 2)
+		lines := wrapWords(f, p.Name, mallProductWide-62, 2)
 		for i, line := range lines {
-			f.Draw(s, line, x+dx+40, y+dy+4+i*15, white, mallProductWide-42)
+			f.Draw(s, line, x+dx+60, y+dy+16+i*15, white, mallProductWide-62)
 		}
-		f.Draw(s, fmt.Sprintf("%d points", p.Cost), x+dx+40, y+dy+8+len(lines)*15, [4]float32{.95, .8, .45, 1}, mallProductWide-42)
+		f.Draw(s, fmt.Sprintf("%d points", p.Cost), x+dx+60, y+dy+20+len(lines)*15, [4]float32{.95, .8, .45, 1}, mallProductWide-62)
 	}
 	for _, b := range []*Button{&m.buy, &m.gift} {
 		b.OriginX, b.OriginY, b.Disabled = x, y, busy || m.Selected < 0 || m.Selected >= len(products)
@@ -338,7 +295,7 @@ func (m *Mall) Draw(s *render.Sprites, f *Font, w, h int, products []MallProduct
 	if last > 0 {
 		thumb += m.Scroll * mallTrack / last
 	}
-	s.Draw(m.scrollbar, float32(x+565+mallListShift), float32(y+thumb), 13, 8, .5, 0, .5+13.0/128, 8.0/64, white)
+	s.Draw(m.scrollbar, float32(x+mallScrollX), float32(y+thumb), 13, 8, .5, 0, .5+13.0/128, 8.0/64, white)
 }
 
 // Gift box uses six pages of 40 slots; only a double click or right click claims.
@@ -445,5 +402,5 @@ func wrapWords(f *Font, text string, width, lines int) []string {
 // the product list, its scrollbar and the rotating preview.
 func MallControlRects() [][4]int {
 	px, py, pw, ph := MallPreviewRect()
-	return [][4]int{{mallListLeft, mallListTop, 2 * mallColumn, mallListBottom - mallListTop}, {565 + mallListShift, mallListTop, 15, 340 - mallListTop + 19}, {px, py, pw, ph}}
+	return [][4]int{{mallListLeft, mallListTop, 2 * mallColumn, mallListBottom - mallListTop}, {mallScrollX, mallListTop, 15, mallScrollBottom - mallListTop + 19}, {px, py, pw, ph}}
 }

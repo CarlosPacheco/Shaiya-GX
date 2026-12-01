@@ -16,7 +16,7 @@ import (
 
 type mallView struct {
 	open     bool
-	products [4][]ui.MallProduct
+	products [ui.MallCategories][]ui.MallProduct
 	modal    ui.MallAction
 	code     string
 	target   ui.TextField
@@ -77,7 +77,7 @@ func (a *App) prepareMall() error {
 		if p.Bag == 0 {
 			continue
 		}
-		category := min(int(p.Bag)-1, 3)
+		category := min(int(p.Bag)-1, ui.MallCategories-1)
 		product := ui.MallProduct{Name: p.Name, Code: p.Code, Description: p.Description, Cost: p.Cost}
 		for _, entry := range p.Items {
 			if entry.ItemID != 0 && !slices.Contains(product.ItemIDs, entry.ItemID) {
