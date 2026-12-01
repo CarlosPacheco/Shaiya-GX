@@ -502,23 +502,23 @@ func (b *MapBatch) preparePacked(pass *packedMapPass, translucent bool) bool {
 	p := &b.packed
 	pass.counts, pass.bases, pass.offsets, pass.runs = pass.counts[:0], pass.bases[:0], pass.offsets[:0], pass.runs[:0]
 	for _, draw := range b.draws {
+		kind, cull := draw.mesh.indexType, !translucent && draw.lightmap == nil && draw.mesh.CullBack
+		if len(pass.runs) == 0 || pass.runs[len(pass.runs)-1].kind != kind || pass.runs[len(pass.runs)-1].cull != cull {
+			pass.runs = append(pass.runs, packedMapRun{start: len(pass.counts), kind: kind, cull: cull})
+		}
+		run := &pass.runs[len(pass.runs)-1]
+		texture := diffuseTexture(draw.tex)
+		oldCount := run.textureCount
+		_, dOK := run.texture(texture)
+		_, lOK := run.texture(draw.lightmap)
+		if !dOK || !lOK {
+			run.textureCount = oldCount
+			pass.runs = append(pass.runs, packedMapRun{start: len(pass.counts), kind: kind, cull: cull})
+			run = &pass.runs[len(pass.runs)-1]
+			run.texture(texture)
+			run.texture(draw.lightmap)
+		}
 		for _, id := range b.visible[draw.first : draw.first+draw.count] {
-			kind, cull := draw.mesh.indexType, !translucent && draw.lightmap == nil && draw.mesh.CullBack
-			if len(pass.runs) == 0 || pass.runs[len(pass.runs)-1].kind != kind || pass.runs[len(pass.runs)-1].cull != cull {
-				pass.runs = append(pass.runs, packedMapRun{start: len(pass.counts), kind: kind, cull: cull})
-			}
-			run := &pass.runs[len(pass.runs)-1]
-			texture := diffuseTexture(draw.tex)
-			oldCount := run.textureCount
-			_, dOK := run.texture(texture)
-			_, lOK := run.texture(draw.lightmap)
-			if !dOK || !lOK {
-				run.textureCount = oldCount
-				pass.runs = append(pass.runs, packedMapRun{start: len(pass.counts), kind: kind, cull: cull})
-				run = &pass.runs[len(pass.runs)-1]
-				run.texture(texture)
-				run.texture(draw.lightmap)
-			}
 			key := packedMapKey{draw.mesh, draw.tex, draw.lightmap, id, draw.unlit, draw.alpha}
 			loc, ok := pass.location(p, len(pass.counts), key, coreTextureBufferTexels/packedMapRecordTexels)
 			if !ok {
