@@ -13,11 +13,15 @@ func MaxSamples() int {
 	return int(n)
 }
 
-// MSAATarget is an offscreen multisampled color + float depth target for the
-// 3D scene. The UI is drawn after Resolve, so text and HUD stay sharp.
+// MSAATarget is an offscreen color + float depth target for the 3D scene,
+// optionally multisampled and optionally smaller than the frame (render
+// scale). The UI is drawn after Resolve, so text and HUD stay sharp.
 type MSAATarget struct {
 	fbo, color, depth  uint32
+	mid, midColor      uint32 // single-sample resolve when MSAA is also scaled
+	midDepth           uint32
 	width, height      int32
+	outW, outH         int32
 	samples            int
 	bytes              uint64
 	parent, readParent int32
@@ -25,34 +29,69 @@ type MSAATarget struct {
 	scissored          bool
 }
 
+// NewMSAATarget is a full-size multisampled target.
 func NewMSAATarget(width, height, samples int) (*MSAATarget, error) {
-	if width <= 0 || height <= 0 || samples < 2 {
+	if samples < 2 {
 		return nil, fmt.Errorf("msaa target: invalid %dx%d x%d", width, height, samples)
 	}
-	t := &MSAATarget{width: int32(width), height: int32(height), samples: samples}
-	gl.CreateFramebuffers(1, &t.fbo)
-	gl.CreateRenderbuffers(1, &t.color)
-	gl.CreateRenderbuffers(1, &t.depth)
-	// Formats match the frame target so the resolve blit is legal for depth too.
-	gl.NamedRenderbufferStorageMultisample(t.color, int32(samples), gl.RGBA8, t.width, t.height)
-	gl.NamedRenderbufferStorageMultisample(t.depth, int32(samples), gl.DEPTH_COMPONENT32F, t.width, t.height)
-	gl.NamedFramebufferRenderbuffer(t.fbo, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, t.color)
-	gl.NamedFramebufferRenderbuffer(t.fbo, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.depth)
-	if status := gl.CheckNamedFramebufferStatus(t.fbo, gl.FRAMEBUFFER); status != gl.FRAMEBUFFER_COMPLETE {
-		t.Delete()
-		return nil, fmt.Errorf("msaa target: framebuffer %#x", status)
+	return NewSceneTarget(width, height, width, height, samples)
+}
+
+// NewSceneTarget renders width x height (samples 0 or 1 = no MSAA) and
+// Resolve scales it to outW x outH in the frame target.
+func NewSceneTarget(width, height, outW, outH, samples int) (*MSAATarget, error) {
+	if width <= 0 || height <= 0 || outW <= 0 || outH <= 0 || samples < 0 {
+		return nil, fmt.Errorf("scene target: invalid %dx%d -> %dx%d x%d", width, height, outW, outH, samples)
 	}
-	t.bytes = uint64(width) * uint64(height) * 8 * uint64(samples)
+	if samples == 1 {
+		samples = 0
+	}
+	t := &MSAATarget{width: int32(width), height: int32(height), outW: int32(outW), outH: int32(outH), samples: samples}
+	attach := func(fbo, color, depth *uint32, n int) error {
+		gl.CreateFramebuffers(1, fbo)
+		gl.CreateRenderbuffers(1, color)
+		gl.CreateRenderbuffers(1, depth)
+		// Formats match the frame target so the resolve blit is legal for depth too.
+		gl.NamedRenderbufferStorageMultisample(*color, int32(n), gl.RGBA8, t.width, t.height)
+		gl.NamedRenderbufferStorageMultisample(*depth, int32(n), gl.DEPTH_COMPONENT32F, t.width, t.height)
+		gl.NamedFramebufferRenderbuffer(*fbo, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, *color)
+		gl.NamedFramebufferRenderbuffer(*fbo, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, *depth)
+		if status := gl.CheckNamedFramebufferStatus(*fbo, gl.FRAMEBUFFER); status != gl.FRAMEBUFFER_COMPLETE {
+			return fmt.Errorf("scene target: framebuffer %#x", status)
+		}
+		return nil
+	}
+	if err := attach(&t.fbo, &t.color, &t.depth, samples); err != nil {
+		t.Delete()
+		return nil, err
+	}
+	t.bytes = uint64(width) * uint64(height) * 8 * uint64(max(samples, 1))
+	if samples > 1 && t.scaled() {
+		if err := attach(&t.mid, &t.midColor, &t.midDepth, 0); err != nil {
+			t.Delete()
+			return nil, err
+		}
+		t.bytes += uint64(width) * uint64(height) * 8
+	}
 	addGPUBytes(t.bytes)
 	return t, nil
 }
 
+func (t *MSAATarget) scaled() bool { return t.width != t.outW || t.height != t.outH }
+
 func (t *MSAATarget) Matches(width, height, samples int) bool {
-	return t != nil && int(t.width) == width && int(t.height) == height && t.samples == samples
+	return t.MatchesScaled(width, height, width, height, samples)
 }
 
-// Begin redirects drawing into the multisampled target, cleared like the
-// frame target (opaque black, current depth clear value).
+func (t *MSAATarget) MatchesScaled(width, height, outW, outH, samples int) bool {
+	if samples == 1 {
+		samples = 0
+	}
+	return t != nil && int(t.width) == width && int(t.height) == height && int(t.outW) == outW && int(t.outH) == outH && t.samples == samples
+}
+
+// Begin redirects drawing into the target, cleared like the frame target
+// (opaque black, current depth clear value).
 func (t *MSAATarget) Begin() {
 	gl.GetIntegerv(gl.DRAW_FRAMEBUFFER_BINDING, &t.parent)
 	gl.GetIntegerv(gl.READ_FRAMEBUFFER_BINDING, &t.readParent)
@@ -78,12 +117,22 @@ func (t *MSAATarget) Begin() {
 	}
 }
 
-// Resolve averages the samples into the target that was bound at Begin
-// (color and depth, so later name/water depth reads still work) and binds it.
+// Resolve averages the samples and scales the scene into the target that was
+// bound at Begin (color and depth, so later name/water depth reads still
+// work) and binds it again.
 func (t *MSAATarget) Resolve() {
 	gl.Disable(gl.SCISSOR_TEST)
-	gl.BlitNamedFramebuffer(t.fbo, uint32(t.parent), 0, 0, t.width, t.height, 0, 0, t.width, t.height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
-	gl.BlitNamedFramebuffer(t.fbo, uint32(t.parent), 0, 0, t.width, t.height, 0, 0, t.width, t.height, gl.DEPTH_BUFFER_BIT, gl.NEAREST)
+	source := t.fbo
+	if t.mid != 0 {
+		gl.BlitNamedFramebuffer(t.fbo, t.mid, 0, 0, t.width, t.height, 0, 0, t.width, t.height, gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT, gl.NEAREST)
+		source = t.mid
+	}
+	filter := uint32(gl.NEAREST)
+	if t.scaled() {
+		filter = gl.LINEAR
+	}
+	gl.BlitNamedFramebuffer(source, uint32(t.parent), 0, 0, t.width, t.height, 0, 0, t.outW, t.outH, gl.COLOR_BUFFER_BIT, filter)
+	gl.BlitNamedFramebuffer(source, uint32(t.parent), 0, 0, t.width, t.height, 0, 0, t.outW, t.outH, gl.DEPTH_BUFFER_BIT, gl.NEAREST)
 	gl.BindFramebuffer(gl.DRAW_FRAMEBUFFER, uint32(t.parent))
 	gl.BindFramebuffer(gl.READ_FRAMEBUFFER, uint32(t.readParent))
 	gl.Viewport(t.viewport[0], t.viewport[1], t.viewport[2], t.viewport[3])
@@ -100,6 +149,11 @@ func (t *MSAATarget) Delete() {
 	gl.DeleteFramebuffers(1, &t.fbo)
 	gl.DeleteRenderbuffers(1, &t.color)
 	gl.DeleteRenderbuffers(1, &t.depth)
+	if t.mid != 0 {
+		gl.DeleteFramebuffers(1, &t.mid)
+		gl.DeleteRenderbuffers(1, &t.midColor)
+		gl.DeleteRenderbuffers(1, &t.midDepth)
+	}
 	removeGPUBytes(t.bytes)
 	*t = MSAATarget{}
 }

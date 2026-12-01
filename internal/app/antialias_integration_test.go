@@ -3,6 +3,7 @@
 package app
 
 import (
+	"fmt"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -91,6 +92,25 @@ func TestAntialiasSceneAndMenuGL(t *testing.T) {
 			t.Fatal("Off retained AA resources")
 		}
 	}
+	for _, on := range []bool{false, true} {
+		a.gameMenu.Settings.AntiAliasing = on
+		for details := 0; details <= 2; details++ {
+			a.gameMenu.Settings.Details = details
+			for frame := 0; frame < 5; frame++ {
+				a.Draw(960, 600)
+			}
+			if code := gl.GetError(); code != gl.NO_ERROR || a.msaaFailed {
+				t.Fatalf("details=%d AA=%v GL error %#x failed=%v", details, on, code, a.msaaFailed)
+			}
+			if (details < 2 || on && len(a.aaSamples) > 0) != (a.msaaTarget != nil) {
+				t.Fatalf("details=%d AA=%v scene target=%v", details, on, a.msaaTarget != nil)
+			}
+			if e = render.SavePNG(filepath.Join(out, fmt.Sprintf("details-%d-aa-%v.png", details, on)), 960, 600); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
+	a.gameMenu.Settings.Details = 2
 	a.menuOpen = true
 	a.gameMenu.Open(ui.MenuGraphics)
 	a.Draw(960, 600)
