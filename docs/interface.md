@@ -784,7 +784,8 @@ click a slot to choose an exact destination. Personal withdrawals charge the
 native fee of 5% of the stack's sell price, truncated to whole gold. Type 94
 withdrawals are free. Insufficient funds use `sysmsg-uni.txt` message 303, as
 in Game.exe at `0x49f4ce` and `0x50e0e6`. Guild storage opens through its own
-banker in the guild house.
+banker in the guild house. Upgrading that banker unlocks more slots. World
+checks the configured capacity for deposits, withdrawals and rearranging.
 
 ## Guild House
 

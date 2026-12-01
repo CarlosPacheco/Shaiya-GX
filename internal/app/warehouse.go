@@ -46,10 +46,7 @@ func (a *App) guildBankAllowed(source, destination [2]uint8) bool {
 		if !ok {
 			return false
 		}
-		if source[1] >= 40 || destination[0] == proto.GuildBankBag && destination[1] >= 40 {
-			a.questMessageID(12207)
-			return false
-		}
+		// World checks the configured slot limit for the current banker level.
 		if destination[0] != proto.GuildBankBag && item.Type != 94 {
 			def := a.itemsItem(item.Type, item.TypeID)
 			if def == nil {

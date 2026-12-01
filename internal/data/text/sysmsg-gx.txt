@@ -302,7 +302,6 @@
 12204		"Unable to close warehouse."
 12205		"Unable to move warehouse item."
 12206		"Only guild administrators can withdraw or rearrange items."
-12207		"This guild bank page is unavailable."
 12208		"Not enough gold for the guild bank withdrawal fee."
 12209		"Your guild rank cannot deposit items."
 12210		"Only guild administrators can replace stored items."

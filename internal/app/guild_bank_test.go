@@ -38,6 +38,26 @@ func TestGuildBankRejectsUnsafeMovesLocally(t *testing.T) {
 	}
 }
 
+func TestGuildBankForwardsMovesBeyondFirstPage(t *testing.T) {
+	a := inputApp()
+	a.state.Guild.ID = 42
+	a.state.Guild.Rank = 1
+	a.state.Guild.Bank = make(map[uint8]proto.InventoryItem)
+	a.state.Details.Money = 10
+	a.items = map[sdata.ItemKey]*sdata.Item{{Type: 25, TypeID: 4}: {Type: 25, TypeID: 4, SellPrice: 100}}
+
+	for _, slot := range []uint8{40, 79, 239} {
+		bank := [2]uint8{proto.GuildBankBag, slot}
+		a.state.Guild.Bank[slot] = proto.InventoryItem{Bag: proto.GuildBankBag, Slot: slot, Type: 25, TypeID: 4, Count: 2}
+		if !a.guildBankAllowed(bank, [2]uint8{proto.GuildBankBag, slot - 1}) {
+			t.Errorf("slot %d rearrangement was blocked before World could check capacity", slot)
+		}
+		if !a.guildBankAllowed(bank, [2]uint8{1, 0}) {
+			t.Errorf("slot %d withdrawal was blocked before World could check capacity", slot)
+		}
+	}
+}
+
 func TestGuildBankPendingIgnoresOtherMembersMoves(t *testing.T) {
 	a := inputApp()
 	packets := make(chan []byte, 2)
