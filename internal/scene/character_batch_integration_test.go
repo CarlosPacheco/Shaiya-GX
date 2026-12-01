@@ -134,28 +134,43 @@ func testCharacterBatchPalettesGL(t *testing.T, api platform.GraphicsAPI, disabl
 		if m >= n/2 {
 			t.Fatalf("expected substantial draw reduction, got %d -> %d", n, m)
 		}
+		if batch.Stats.Cloth != 1 {
+			t.Fatalf("matching capes should share one draw, got %d", batch.Stats.Cloth)
+		}
 		t.Logf("independent palettes and equipment, eye %v, %d -> %d draws", eye, n, m)
 	}
-	if api == platform.GL45 {
-		for _, actor := range actors {
-			actor.cloak.prepared = true
-			actor.World[12] += .1
-		}
-		capture(true)
-		if batch.Stats.ClothUploads != 0 || batch.Stats.ClothBytes != 0 {
-			t.Fatalf("moving unchanged cloth uploaded positions again: %+v", batch.Stats)
-		}
-		for _, actor := range actors {
-			actor.cloak.prepared = true
-		}
-		changed := actors[2].cloak
-		changed.vertices[0].Pos[0] += .2
-		changed.version++
-		capture(true)
-		if want := (len(changed.vertices) + 1) * 16; batch.Stats.ClothUploads != 1 || batch.Stats.ClothBytes != want {
-			t.Fatalf("one updated cloth submitted %+v, want %d bytes", batch.Stats, want)
-		}
+	for _, actor := range actors {
+		actor.cloak.prepared = true
+		actor.World[12] += .1
 	}
+	capture(true)
+	if batch.Stats.ClothUploads != 0 || batch.Stats.ClothBytes != 0 {
+		t.Fatalf("moving unchanged cloth uploaded positions again: %+v", batch.Stats)
+	}
+	for _, actor := range actors {
+		actor.cloak.prepared = true
+	}
+	changed := actors[2].cloak
+	changed.vertices[0].Pos[0] += .2
+	changed.version++
+	capture(true)
+	wantBytes := (len(changed.vertices) + 1) * 16
+	if api == platform.GL33 {
+		wantBytes = len(actors) * len(changed.vertices) * 16
+	}
+	if batch.Stats.ClothUploads != 1 || batch.Stats.ClothBytes != wantBytes {
+		t.Fatalf("one updated cloth submitted %+v, want %d bytes", batch.Stats, wantBytes)
+	}
+	actors[2].SetCloakEmblem([6]uint8{4, 3, 9, 0, 6, 11})
+	if actors[2].cloak.emblem == nil {
+		t.Fatal("missing reference cape emblem")
+	}
+	serialEmblem, _ := capture(false)
+	batchedEmblem, _ := capture(true)
+	if batch.Stats.Cloth <= 1 || !bytes.Equal(serialEmblem, batchedEmblem) {
+		t.Fatalf("cape emblem changed in the crowd pass, stats %+v", batch.Stats)
+	}
+	actors[2].SetCloakEmblem([6]uint8{})
 	for i, actor := range actors {
 		actor.enchantTime = 1.0 + float64(i)*.01
 		actor.attachments[0].enchant = actor.newWeaponEnchant(1, 10)

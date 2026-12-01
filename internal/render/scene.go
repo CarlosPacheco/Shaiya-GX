@@ -20,12 +20,37 @@ layout(location=12) in mat4 instanceWorldViewProj;
 layout(std430, binding=3) readonly buffer EffectColors { vec4 colors[]; };
 struct EffectKey { vec4 position; vec4 uv; };
 layout(std430, binding=5) readonly buffer EffectKeyframes { EffectKey effectKeys[]; };
-struct ClothPlacement { mat4 world; mat4 view; mat4 projection; ivec4 offsets; };
-layout(std430, binding=6) readonly buffer ClothPositions { vec4 clothPositions[]; };
-layout(std430, binding=7) readonly buffer ClothPlacements { ClothPlacement clothPlacements[]; };
-uniform int clothBase;
 uniform int instanceColorOffset;
 uniform int effectPoseOffset;
+#endif
+#if defined(SCENE_STORAGE) || defined(CORE_CLOTH)
+struct ClothPlacement { mat4 world; mat4 view; mat4 projection; ivec4 offsets; };
+uniform int clothBase;
+#ifdef CORE_CLOTH
+#ifdef CLOTH_VERTEX_ATLAS
+uniform sampler2D clothPositions;
+uniform isampler2D clothPlacements;
+vec4 clothPosition(int i) { return texelFetch(clothPositions, ivec2(i&1023,i>>10), 0); }
+ivec4 clothPlacementTexel(int i) { return texelFetch(clothPlacements, ivec2(i&1023,i>>10), 0); }
+#else
+uniform samplerBuffer clothPositions;
+uniform isamplerBuffer clothPlacements;
+vec4 clothPosition(int i) { return texelFetch(clothPositions, i); }
+ivec4 clothPlacementTexel(int i) { return texelFetch(clothPlacements, i); }
+#endif
+ClothPlacement clothPlacement(int i) {
+	i *= 13;
+	mat4 model = mat4(intBitsToFloat(clothPlacementTexel(i)), intBitsToFloat(clothPlacementTexel(i+1)), intBitsToFloat(clothPlacementTexel(i+2)), intBitsToFloat(clothPlacementTexel(i+3)));
+	mat4 view = mat4(intBitsToFloat(clothPlacementTexel(i+4)), intBitsToFloat(clothPlacementTexel(i+5)), intBitsToFloat(clothPlacementTexel(i+6)), intBitsToFloat(clothPlacementTexel(i+7)));
+	mat4 projection = mat4(intBitsToFloat(clothPlacementTexel(i+8)), intBitsToFloat(clothPlacementTexel(i+9)), intBitsToFloat(clothPlacementTexel(i+10)), intBitsToFloat(clothPlacementTexel(i+11)));
+	return ClothPlacement(model, view, projection, clothPlacementTexel(i+12));
+}
+#else
+layout(std430, binding=6) readonly buffer ClothPositions { vec4 clothPositions[]; };
+layout(std430, binding=7) readonly buffer ClothPlacements { ClothPlacement clothPlacements[]; };
+ClothPlacement clothPlacement(int i) { return clothPlacements[i]; }
+vec4 clothPosition(int i) { return clothPositions[i]; }
+#endif
 #endif
 uniform int instanced;
 uniform mat4 world;
@@ -58,14 +83,16 @@ void main() {
 	mat4 mv = instanced != 0 ? instanceWorldView : worldView;
 	mat4 mvp = instanced != 0 ? instanceWorldViewProj : worldViewProj;
 	vEffectColor = vec4(1.0);
-	#ifdef SCENE_STORAGE
+	#if defined(SCENE_STORAGE) || defined(CORE_CLOTH)
 	if (clothBase != 0) {
-		ClothPlacement cloth = clothPlacements[clothBase-1+gl_InstanceID];
-		local = vec4(clothPositions[cloth.offsets.x+gl_VertexID].xyz, 1.0);
+		ClothPlacement cloth = clothPlacement(clothBase-1+gl_InstanceID);
+		local = vec4(clothPosition(cloth.offsets.x+gl_VertexID).xyz, 1.0);
 		wm = cloth.world;
 		mv = cloth.view;
 		mvp = cloth.projection;
 	}
+	#endif
+	#ifdef SCENE_STORAGE
 	if (instanceColorOffset != 0) vEffectColor = colors[instanceColorOffset + gl_InstanceID];
 	#endif
 	gl_Position = mvp * local;
@@ -274,6 +301,12 @@ func NewScene3D() (*Scene3D, error) {
 	vertex := sceneVS
 	if sceneStorageSupported {
 		vertex = strings.Replace(vertex, "#version 450 core\n", "#version 450 core\n#define SCENE_STORAGE\n", 1)
+	} else if core33 {
+		defines := "#define CORE_CLOTH\n"
+		if coreVertexAtlas {
+			defines += "#define CLOTH_VERTEX_ATLAS\n"
+		}
+		vertex = strings.Replace(vertex, "#version 450 core\n", "#version 450 core\n"+defines, 1)
 	}
 	p, err := Program("3D scene", vertex, sceneFS)
 	if err != nil {
@@ -288,6 +321,10 @@ func NewScene3D() (*Scene3D, error) {
 		}
 	}
 	u := func(n string) int32 { return gl.GetUniformLocation(p, gl.Str(n+"\x00")) }
+	if core33 {
+		gl.ProgramUniform1i(p, u("clothPositions"), clothTextureUnit)
+		gl.ProgramUniform1i(p, u("clothPlacements"), clothTextureUnit+1)
+	}
 	return &Scene3D{prog: p, coreEffects: coreEffects, uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
 		uAmb: u("ambient"), uLit: u("lit"), uMode: u("mode"), uRef: u("alphaRef"), uFogColor: u("fogColor"), uFogRange: u("fogRange"), uTile: u("tileSize"), uTint: u("tint"), uUVOff: u("uvOffset"), uClipPlane: u("clipPlane"), uWaterReflection: u("hasWaterReflection"), uWaterViewport: u("waterViewport"), uWaterNormals: u("hasWaterNormals"), uWaterTime: u("waterTime"), uWaterBelow: u("waterBelow"),
 		LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}, nil

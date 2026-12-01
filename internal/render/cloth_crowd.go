@@ -21,11 +21,15 @@ void main() {
 }`
 
 const maxClothPositions = 1 << 20
+const clothTextureUnit = 17
 
 type clothPlacement struct {
 	World, View, Projection M4
 	Offsets                 [4]int32
 }
+
+const clothPlacementTexels = int(unsafe.Sizeof(clothPlacement{})) / vertexTexelSize
+
 type clothMaterial struct {
 	mesh    *Mesh
 	texture *Texture
@@ -56,6 +60,9 @@ type ClothCrowd struct {
 	resetSlots         bool
 	buffers            [2]uint32
 	bytes              [2]int
+	textures           [2]uint32
+	atlases            [2]vertexTexels
+	placements         int
 	Uploaded           int
 	UploadOps          int
 }
@@ -70,11 +77,22 @@ func (b *ClothCrowd) Begin(actors int) {
 }
 
 func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version uint64, vertices []Vertex, world M4) bool {
-	if !sceneStorageSupported {
+	if s.uClothBase < 0 {
 		return false
 	}
 	if mesh.Count == 0 || len(vertices) == 0 {
 		return true
+	}
+	positionLimit := maxClothPositions
+	if core33 {
+		texels := coreTextureBufferTexels
+		if coreVertexAtlas {
+			texels = vertexTextureWidth * vertexTextureWidth
+		}
+		if b.placements >= texels/clothPlacementTexels {
+			return false
+		}
+		positionLimit = min(positionLimit, texels)
 	}
 	if b.slots == nil {
 		b.slots = make(map[uint64]clothSlot)
@@ -82,7 +100,7 @@ func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version
 	}
 	slot, cached := b.slots[id]
 	if !cached {
-		if len(b.positions)+len(vertices) > maxClothPositions {
+		if len(b.positions)+len(vertices) > positionLimit {
 			b.resetSlots = true
 			return false
 		}
@@ -108,6 +126,7 @@ func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version
 		b.groups[i].material = material
 	}
 	view := s.modelView(world)
+	b.placements++
 	group := &b.groups[i]
 	group.placements = append(group.placements, clothPlacement{
 		World: world, View: view, Projection: view.Mul(s.depthProjection(s.Proj)), Offsets: [4]int32{int32(slot.start)},
@@ -125,16 +144,25 @@ func (b *ClothCrowd) bufferData(i, size int, data unsafe.Pointer) {
 	b.bytes[i] = size
 }
 
+func (b *ClothCrowd) upload(i, size int, data unsafe.Pointer) {
+	if coreVertexAtlas {
+		gl.ActiveTexture(gl.TEXTURE0 + clothTextureUnit + uint32(i))
+		b.atlases[i].upload(i == 1, size/vertexTexelSize, data)
+	} else {
+		b.bufferData(i, size, data)
+	}
+}
+
 func (b *ClothCrowd) uploadPositions(s *Scene3D) {
 	size := len(b.positions) * 16
-	if len(b.dirty) == 0 && size <= b.bytes[0] {
+	if len(b.dirty) == 0 && (core33 || size <= b.bytes[0]) {
 		return
 	}
 	changed := 0
 	for _, span := range b.dirty {
 		changed += span.end - span.start + 1 // Include the range header.
 	}
-	if size <= b.bytes[0] && changed*16 < size*3/4 && b.prepareScatter() {
+	if !core33 && size <= b.bytes[0] && changed*16 < size*3/4 && b.prepareScatter() {
 		b.scatter = slices.Grow(b.scatter[:0], changed)[:len(b.dirty)]
 		for i, span := range b.dirty {
 			b.scatter[i] = [4]uint32{uint32(span.start), uint32(len(b.scatter)), uint32(span.end - span.start)}
@@ -155,7 +183,7 @@ func (b *ClothCrowd) uploadPositions(s *Scene3D) {
 		gl.UseProgram(s.prog)
 		b.Uploaded += bytes
 	} else {
-		b.bufferData(0, size, unsafe.Pointer(&b.positions[0]))
+		b.upload(0, size, unsafe.Pointer(&b.positions[0]))
 		b.Uploaded += size
 	}
 	b.UploadOps++
@@ -188,9 +216,17 @@ func (b *ClothCrowd) Draw(s *Scene3D) {
 	for _, group := range b.groups[:count] {
 		b.packed = append(b.packed, group.placements...)
 	}
-	b.bufferData(1, len(b.packed)*int(unsafe.Sizeof(b.packed[0])), unsafe.Pointer(&b.packed[0]))
-	gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 6, b.buffers[0])
-	gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 7, b.buffers[1])
+	b.upload(1, len(b.packed)*int(unsafe.Sizeof(b.packed[0])), unsafe.Pointer(&b.packed[0]))
+	if coreVertexAtlas {
+		gl.BindTextureUnit(clothTextureUnit, b.atlases[0].id)
+		gl.BindTextureUnit(clothTextureUnit+1, b.atlases[1].id)
+	} else if core33 {
+		bindBufferTexture(clothTextureUnit, gl.RGBA32F, b.buffers[0], &b.textures[0])
+		bindBufferTexture(clothTextureUnit+1, gl.RGBA32I, b.buffers[1], &b.textures[1])
+	} else {
+		gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 6, b.buffers[0])
+		gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 7, b.buffers[1])
+	}
 	gl.Uniform1i(s.uMode, 0)
 	gl.Uniform1i(s.uLit, 0)
 	gl.Uniform1f(s.uRef, .5)
@@ -210,6 +246,7 @@ func (b *ClothCrowd) Draw(s *Scene3D) {
 		group.material = clothMaterial{}
 	}
 	gl.Uniform1i(s.uClothBase, 0)
+	b.placements = 0
 	clear(b.materials)
 }
 
@@ -218,6 +255,10 @@ func (b *ClothCrowd) Delete() {
 		gl.DeleteProgram(b.scatterProgram)
 	}
 	for i, buffer := range b.buffers {
+		if b.textures[i] != 0 {
+			gl.DeleteTextures(1, &b.textures[i])
+		}
+		b.atlases[i].delete()
 		if buffer != 0 {
 			gl.DeleteBuffers(1, &b.buffers[i])
 			removeGPUBytes(uint64(b.bytes[i]))

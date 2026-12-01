@@ -315,7 +315,8 @@ func (b *CharacterBatch) flush(k *render.Skinner, s *render.Scene3D) {
 	for _, c := range b.cloaks {
 		cloak := c.cloak
 		if !s.ModelBoundsOccluded(cloak.min, cloak.max, c.World) {
-			if !b.cloth.Queue(s, cloak.geometry.mesh, cloak.geometry.texture, cloak.id, cloak.version, cloak.vertices, c.World) {
+			// Emblems are separate decals that follow each cloak's deformed mesh.
+			if cloak.emblem != nil || !b.cloth.Queue(s, cloak.geometry.mesh, cloak.geometry.texture, cloak.id, cloak.version, cloak.vertices, c.World) {
 				cloak.drawInPass(s, c.World, false)
 			}
 		}
