@@ -18,6 +18,7 @@ import (
 )
 
 var core33 bool
+var nativeClipDepth bool
 var coreTextureBufferTexels int
 var coreVertexAtlas bool
 
@@ -62,6 +63,7 @@ func InitWithOptions(options InitOptions) error {
 
 func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error {
 	graphicsAPILabel = "OpenGL --"
+	nativeClipDepth = false
 	core33 = options.Compatibility
 	var missingBindless []string
 	load := gl.InitWithProcAddrFunc
@@ -119,10 +121,13 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 	gpuBytes, drawCalls = 0, 0
 	gpuCapacity = 0
 	bindless, drawParameters, s3tc, dxt1, debugExtension := false, false, false, false, false
+	clipExtension := false
 	var extensionCount int32
 	gl.GetIntegerv(gl.NUM_EXTENSIONS, &extensionCount)
 	for i := int32(0); i < extensionCount; i++ {
 		switch gl.GoStr(gl.GetStringi(gl.EXTENSIONS, uint32(i))) {
+		case "GL_ARB_clip_control":
+			clipExtension = true
 		case "GL_KHR_debug":
 			debugExtension = true
 		case "GL_ARB_bindless_texture":
@@ -139,6 +144,13 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 			if kib > 0 {
 				gpuCapacity = uint64(kib) * 1024
 			}
+		}
+	}
+	nativeClipDepth = !core33 || clipExtension && gl.LoadClipControlExtension(resolve)
+	if core33 {
+		log.Printf("OpenGL compatibility depth: native clip control=%t", nativeClipDepth)
+		if nativeClipDepth {
+			gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
 		}
 	}
 	var vertexBlocks, fragmentBlocks int32
@@ -207,6 +219,8 @@ func Program(name, vs, fs string) (uint32, error) {
 		vs = strings.ReplaceAll(vs, "std140, binding=0", "std140")
 		samplers = samplerBinding.FindAllStringSubmatch(fs, -1)
 		fs = samplerBinding.ReplaceAllString(fs, "$2")
+	}
+	if core33 && !nativeClipDepth {
 		depth := ""
 		switch name {
 		case "3D scene", "skinned meshes", "skinned instancing", "skinned packed instancing", "personal terrain light", "packed map", "character shadow":

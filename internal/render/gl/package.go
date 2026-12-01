@@ -1252,6 +1252,18 @@ func ClientWaitSync(sync uintptr, flags uint32, timeout uint64) uint32 {
 	return (uint32)(ret)
 }
 
+// LoadClipControlExtension resolves the optional command after the caller
+// verifies that the current context advertises GL_ARB_clip_control.
+func LoadClipControlExtension(resolve func(string) unsafe.Pointer) bool {
+	address := resolve("glClipControl")
+	switch uintptr(address) {
+	case 0, 1, 2, 3, ^uintptr(0):
+		return false
+	}
+	gpClipControl = C.GPCLIPCONTROL(address)
+	return true
+}
+
 // control clip coordinate to window coordinate behavior
 func ClipControl(origin uint32, depth uint32) {
 	C.glowClipControl(gpClipControl, (C.GLenum)(origin), (C.GLenum)(depth))

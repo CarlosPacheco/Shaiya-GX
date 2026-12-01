@@ -334,7 +334,7 @@ func NewScene3D() (*Scene3D, error) {
 // scope back-face culling only for proven coincident front/back surfaces.
 func (s *Scene3D) Begin() {
 	s.worldUniformsValid = false
-	if !core33 {
+	if nativeClipDepth {
 		gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
 	}
 	gl.Enable(gl.DEPTH_TEST)
