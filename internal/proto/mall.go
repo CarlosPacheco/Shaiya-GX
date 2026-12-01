@@ -2,6 +2,9 @@ package proto
 
 import "fmt"
 
+// GXAPCardCredit reports the points credited by a completed merchant sale as a u32.
+const GXAPCardCredit Opcode = 0x7F2E
+
 type MallItem struct {
 	Bag, Slot, Type, TypeID uint8
 	Count                   uint16

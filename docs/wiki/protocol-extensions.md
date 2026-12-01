@@ -55,6 +55,7 @@ Client codecs operate on opcode + body; server packet.Writer emits length + opco
 | [`0x7F2B`](#opcode-7f2b) | GXEquipRefusal |
 | [`0x7F2C`](#opcode-7f2c) | GXQuestMobs |
 | [`0x7F2D`](#opcode-7f2d) | GXGuildHouseServices |
+| [`0x7F2E`](#opcode-7f2e) | GXAPCardCredit |
 
 ## Opcode 7f01
 
@@ -70,7 +71,7 @@ Source notes: GXGMState is a GX-only server response: self ID:u32, GM:u8, turbo:
 
 **S→C serializers:** [gmReply (server/internal/world/gm.go)](../../server/internal/world/gm.go#L22)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1289)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1297)
 
 ### Wire layouts and validation
 
@@ -137,9 +138,9 @@ type GMState struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1289</summary>
+<details><summary>Apply — internal/game/state.go:1297</summary>
 
-[Source branch](../../internal/game/state.go#L1289)
+[Source branch](../../internal/game/state.go#L1297)
 
 ```go
 case proto.GXGMState:
@@ -174,7 +175,7 @@ Source notes: GXVisibility: character ID:u32, concealed:u8. Sent only to authori
 
 **S→C serializers:** [visibilityPacket (server/internal/world/visibility.go)](../../server/internal/world/visibility.go#L27)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1271)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1279)
 
 ### Wire layouts and validation
 
@@ -203,9 +204,9 @@ func (p *ConnectedPlayer) visibilityPacket() []byte {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1271</summary>
+<details><summary>Apply — internal/game/state.go:1279</summary>
 
-[Source branch](../../internal/game/state.go#L1271)
+[Source branch](../../internal/game/state.go#L1279)
 
 ```go
 case proto.GXVisibility:
@@ -399,7 +400,7 @@ Source notes: GXQuestNPCs supplies map metadata, not visible/interactive world e
 
 **S→C serializers:** [questNPCFrames (server/internal/world/quest_map.go)](../../server/internal/world/quest_map.go#L51)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L290)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L291)
 
 ### Wire layouts and validation
 
@@ -448,9 +449,9 @@ func questNPCFrames(mapID uint16, rows []proto.QuestNPC) [][]byte {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:290</summary>
+<details><summary>Apply — internal/game/state.go:291</summary>
 
-[Source branch](../../internal/game/state.go#L290)
+[Source branch](../../internal/game/state.go#L291)
 
 ```go
 case proto.GXQuestNPCs:
@@ -471,9 +472,9 @@ Declarations: [proto.GXMobEnter](../../internal/proto/world.go#L266).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1397)
+**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1400)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L126), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L126), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
 
 ### Wire layouts and validation
 
@@ -481,7 +482,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobEnter — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1397)
+[Source definition](../../server/internal/world/entities.go#L1400)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.Bool(isNew)` → `w.U16(m.MobID)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U8(m.def.Country)` → `w.Bool(heightKnown)`.
 
@@ -588,9 +589,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1303</summary>
+<details><summary>Apply — internal/game/state.go:1311</summary>
 
-[Source branch](../../internal/game/state.go#L1303)
+[Source branch](../../internal/game/state.go#L1311)
 
 ```go
 case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLeave, proto.ChangeAppearance, proto.CharacterEquipment, proto.CharacterShape, proto.CharacterMove, proto.MobEnter, proto.GXMobEnter, proto.MobMove, proto.GXMobMove, proto.MapNpcEnter, proto.MapNpcMove, proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
@@ -654,9 +655,9 @@ Declarations: [proto.GXMobMove](../../internal/proto/world.go#L267).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1419)
+**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1422)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L132), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L132), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
 
 ### Wire layouts and validation
 
@@ -664,7 +665,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobMove — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1419)
+[Source definition](../../server/internal/world/entities.go#L1422)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.U8(motion)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U32(uint32(m.moveDuration / time.Millisecond))`.
 
@@ -758,9 +759,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1303</summary>
+<details><summary>Apply — internal/game/state.go:1311</summary>
 
-[Source branch](../../internal/game/state.go#L1303)
+[Source branch](../../internal/game/state.go#L1311)
 
 ```go
 case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLeave, proto.ChangeAppearance, proto.CharacterEquipment, proto.CharacterShape, proto.CharacterMove, proto.MobEnter, proto.GXMobEnter, proto.MobMove, proto.GXMobMove, proto.MapNpcEnter, proto.MapNpcMove, proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
@@ -814,9 +815,9 @@ Declarations: [proto.GXPhysicsClock](../../internal/proto/world.go#L264).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [sendPhysicsClock (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L336)
+**S→C serializers:** [sendPhysicsClock (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L341)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1261), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L244)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1269), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L244)
 
 ### Wire layouts and validation
 
@@ -824,7 +825,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>sendPhysicsClock — server/internal/world/player_movement.go</summary>
 
-[Source definition](../../server/internal/world/player_movement.go#L336)
+[Source definition](../../server/internal/world/player_movement.go#L341)
 
 **Field operations in source order** — `w.U16(realMap(s.char.MapID))` → `w.U64(math.Float64bits(mapgeometry.PhysicsSeconds()))`.
 
@@ -844,9 +845,9 @@ func (s *Session) sendPhysicsClock() {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1261</summary>
+<details><summary>Apply — internal/game/state.go:1269</summary>
 
-[Source branch](../../internal/game/state.go#L1261)
+[Source branch](../../internal/game/state.go#L1269)
 
 ```go
 case proto.GXPhysicsClock:
@@ -889,9 +890,9 @@ Declarations: [proto.GXPlayerCorrection](../../internal/proto/player_physics.go#
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [correctMovement (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L142)
+**S→C serializers:** [correctMovement (server/internal/world/player_movement.go)](../../server/internal/world/player_movement.go#L143)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1251), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L270)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1259), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L270)
 
 ### Wire layouts and validation
 
@@ -899,7 +900,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>correctMovement — server/internal/world/player_movement.go</summary>
 
-[Source definition](../../server/internal/world/player_movement.go#L142)
+[Source definition](../../server/internal/world/player_movement.go#L143)
 
 **Field operations in source order** — `w.U32(s.char.ID)` → `w.F32(s.char.PosX)` → `w.F32(s.char.PosY)` → `w.F32(s.char.PosZ)` → `w.U8(m.motion)` → `w.U16(m.direction)` → `w.Bool(m.jumping)` → `w.F32(-2.98)` → `w.F32(-2.98)` → `w.F32(0)`.
 
@@ -1001,9 +1002,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1251</summary>
+<details><summary>Apply — internal/game/state.go:1259</summary>
 
-[Source branch](../../internal/game/state.go#L1251)
+[Source branch](../../internal/game/state.go#L1259)
 
 ```go
 case proto.GXPlayerCorrection:
@@ -1139,7 +1140,7 @@ Source notes: GXOJLimits publishes static equipment recreation limits from the s
 
 **S→C serializers:** [sendOJLimits (server/internal/world/oj_limits.go)](../../server/internal/world/oj_limits.go#L32)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L275)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L276)
 
 ### Wire layouts and validation
 
@@ -1220,9 +1221,9 @@ func DecodeOJLimits(p []byte) ([]OJLimit, error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:275</summary>
+<details><summary>Apply — internal/game/state.go:276</summary>
 
-[Source branch](../../internal/game/state.go#L275)
+[Source branch](../../internal/game/state.go#L276)
 
 ```go
 case proto.GXOJLimits:
@@ -1254,7 +1255,7 @@ Source notes: GXChestCloakFits supplies the native chest-dependent cloak fit. It
 
 **S→C serializers:** [sendChestCloakFits (server/internal/world/cloak_fits.go)](../../server/internal/world/cloak_fits.go#L28)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L258)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L259)
 
 ### Wire layouts and validation
 
@@ -1334,9 +1335,9 @@ func DecodeChestCloakFits(p []byte) ([]ChestCloakFit, error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:258</summary>
+<details><summary>Apply — internal/game/state.go:259</summary>
 
-[Source branch](../../internal/game/state.go#L258)
+[Source branch](../../internal/game/state.go#L259)
 
 ```go
 case proto.GXChestCloakFits:
@@ -1368,7 +1369,7 @@ Source notes: GXFallDamage is an additive server notification. Health still uses
 
 **S→C serializers:** [applyEnvironmentalDamage (server/internal/world/fall_damage.go)](../../server/internal/world/fall_damage.go#L27)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L922), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L46), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L124)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L930), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L46), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L126)
 
 ### Wire layouts and validation
 
@@ -1453,9 +1454,9 @@ type FallDamage = EnvironmentalDamage
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:922</summary>
+<details><summary>Apply — internal/game/state.go:930</summary>
 
-[Source branch](../../internal/game/state.go#L922)
+[Source branch](../../internal/game/state.go#L930)
 
 ```go
 case proto.GXFallDamage:
@@ -1480,9 +1481,9 @@ case proto.GXFallDamage:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:124</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:126</summary>
 
-[Source branch](../../internal/app/system_chat.go#L124)
+[Source branch](../../internal/app/system_chat.go#L126)
 
 ```go
 case proto.GXFallDamage:
@@ -1508,7 +1509,7 @@ Source notes: GXLadder is additive. Requests contain guide index + mode; notific
 
 **S→C serializers:** [buildLadderState (server/internal/world/ladders.go)](../../server/internal/world/ladders.go#L21)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L894), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L258)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L902), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L258)
 
 ### Wire layouts and validation
 
@@ -1601,6 +1602,9 @@ func (s *Session) handleLadder(p []byte) {
 	}
 	m := &s.movement
 	if mode == mapgeometry.LadderDetach {
+		if m.ladder.Active {
+			m.ladderExitUntil = now.Add(time.Second)
+		}
 		m.ladder.Active = false
 		m.motion = 0
 		m.fallPeak = m.pos[1]
@@ -1651,9 +1655,9 @@ case packet.Opcode(proto.GXLadder):
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:894</summary>
+<details><summary>Apply — internal/game/state.go:902</summary>
 
-[Source branch](../../internal/game/state.go#L894)
+[Source branch](../../internal/game/state.go#L902)
 
 ```go
 case proto.GXLadder:
@@ -1700,7 +1704,7 @@ Source notes: GXSkillFailure supplies a native SysMsg ID without inventing nativ
 
 **S→C serializers:** [sendSkillMessage (server/internal/world/skill_range.go)](../../server/internal/world/skill_range.go#L49)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L888), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L84), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L19), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L98), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L256)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L896), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L84), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L19), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L98), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L256)
 
 ### Wire layouts and validation
 
@@ -1748,9 +1752,9 @@ type SkillFailure struct{ Skill, Message uint16 }
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:888</summary>
+<details><summary>Apply — internal/game/state.go:896</summary>
 
-[Source branch](../../internal/game/state.go#L888)
+[Source branch](../../internal/game/state.go#L896)
 
 ```go
 case proto.GXSkillFailure:
@@ -1908,7 +1912,7 @@ Source notes: Native requests and invitation messages. 0x021C is also the server
 
 **S→C serializers:** [buildVehicleState (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L379)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L440), [confirmedVehicle (internal/app/vehicle.go)](../../internal/app/vehicle.go#L58)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L441), [confirmedVehicle (internal/app/vehicle.go)](../../internal/app/vehicle.go#L58)
 
 ### Wire layouts and validation
 
@@ -1989,9 +1993,9 @@ func DecodeVehicleState(p []byte) (VehicleState, error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:440</summary>
+<details><summary>Apply — internal/game/state.go:441</summary>
 
-[Source branch](../../internal/game/state.go#L440)
+[Source branch](../../internal/game/state.go#L441)
 
 ```go
 case proto.GXVehicleState:
@@ -2094,7 +2098,7 @@ Source notes: GXSkillDash is a server-authored Stinger trajectory. Native skill 
 
 **S→C serializers:** [buildSkillDash (server/internal/world/skill_dash.go)](../../server/internal/world/skill_dash.go#L83)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1245), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L265)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1253), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L265)
 
 ### Wire layouts and validation
 
@@ -2198,9 +2202,9 @@ func DecodeSkillDash(p []byte) (d SkillDash, err error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1245</summary>
+<details><summary>Apply — internal/game/state.go:1253</summary>
 
-[Source branch](../../internal/game/state.go#L1245)
+[Source branch](../../internal/game/state.go#L1253)
 
 ```go
 case proto.GXSkillDash:
@@ -2241,7 +2245,7 @@ Source notes: GXEnchantRules publishes server enchant bonuses for authoritative 
 
 **S→C serializers:** [sendEnchantRules (server/internal/world/enchant_rules.go)](../../server/internal/world/enchant_rules.go#L80)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L269)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L270)
 
 ### Wire layouts and validation
 
@@ -2440,9 +2444,9 @@ case packet.LoginRequest, packet.Opcode(authwire.Opcode):
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:269</summary>
+<details><summary>Apply — internal/game/state.go:270</summary>
 
-[Source branch](../../internal/game/state.go#L269)
+[Source branch](../../internal/game/state.go#L270)
 
 ```go
 case proto.GXEnchantRules:
@@ -2996,7 +3000,7 @@ Source notes: GXSkillCooldown tells the client that a skill's reuse timer has st
 
 **S→C serializers:** [sendSkillCooldown (server/internal/world/cooldown_reduction.go)](../../server/internal/world/cooldown_reduction.go#L33)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L825), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L41)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L826), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L41)
 
 ### Wire layouts and validation
 
@@ -3045,9 +3049,9 @@ type SkillCooldown struct{ Skill, Seconds, Total uint16 }
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:825</summary>
+<details><summary>Apply — internal/game/state.go:826</summary>
 
-[Source branch](../../internal/game/state.go#L825)
+[Source branch](../../internal/game/state.go#L826)
 
 ```go
 case proto.GXSkillCooldown:
@@ -3101,7 +3105,7 @@ Source notes: GXField announces a field left on the ground (Fire Bush's curtain 
 
 **S→C serializers:** [skillField (server/internal/world/trap.go)](../../server/internal/world/trap.go#L35)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L882), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L56)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L890), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L56)
 
 ### Wire layouts and validation
 
@@ -3181,9 +3185,9 @@ type Field struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:882</summary>
+<details><summary>Apply — internal/game/state.go:890</summary>
 
-[Source branch](../../internal/game/state.go#L882)
+[Source branch](../../internal/game/state.go#L890)
 
 ```go
 case proto.GXField:
@@ -3221,7 +3225,7 @@ Source notes: GXTransform tells the users around a character that it looks like 
 
 **S→C serializers:** [buildTransform (server/internal/world/degeneration.go)](../../server/internal/world/degeneration.go#L31)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L869)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L877)
 
 ### Wire layouts and validation
 
@@ -3272,9 +3276,9 @@ type Transform struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:869</summary>
+<details><summary>Apply — internal/game/state.go:877</summary>
 
-[Source branch](../../internal/game/state.go#L869)
+[Source branch](../../internal/game/state.go#L877)
 
 ```go
 case proto.GXTransform:
@@ -3308,7 +3312,7 @@ Source notes: GXTargetHealth gives the HP of the user the client has selected (t
 
 **S→C serializers:** [sendTargetHealth (server/internal/world/target_effects.go)](../../server/internal/world/target_effects.go#L90)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L844)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L852)
 
 ### Wire layouts and validation
 
@@ -3369,9 +3373,9 @@ type TargetHealth struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:844</summary>
+<details><summary>Apply — internal/game/state.go:852</summary>
 
-[Source branch](../../internal/game/state.go#L844)
+[Source branch](../../internal/game/state.go#L852)
 
 ```go
 case proto.GXTargetHealth:
@@ -3398,7 +3402,7 @@ Source notes: GXKillNotice tells a user that it killed another player: the victi
 
 **S→C serializers:** [notifyKill (server/internal/world/pvpdeath.go)](../../server/internal/world/pvpdeath.go#L240)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L838), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L113)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L839), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L113)
 
 ### Wire layouts and validation
 
@@ -3441,9 +3445,9 @@ func DecodeKillNotice(p []byte) (string, error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:838</summary>
+<details><summary>Apply — internal/game/state.go:839</summary>
 
-[Source branch](../../internal/game/state.go#L838)
+[Source branch](../../internal/game/state.go#L839)
 
 ```go
 case proto.GXKillNotice:
@@ -3481,7 +3485,7 @@ Source notes: GXBlessingSnapshot carries the server's presentation data independ
 
 **S→C serializers:** [blessingSnapshotLocked (server/internal/world/killcount.go)](../../server/internal/world/killcount.go#L299)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L325)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L326)
 
 ### Wire layouts and validation
 
@@ -3568,9 +3572,9 @@ type BlessingSnapshot struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:325</summary>
+<details><summary>Apply — internal/game/state.go:326</summary>
 
-[Source branch](../../internal/game/state.go#L325)
+[Source branch](../../internal/game/state.go#L326)
 
 ```go
 case proto.GXBlessingSnapshot:
@@ -3595,7 +3599,7 @@ Declarations: [proto.GXWeather](../../internal/proto/weather.go#L5).
 
 **S→C serializers:** [updateWeather (server/internal/world/weather.go)](../../server/internal/world/weather.go#L30)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L319)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L320)
 
 ### Wire layouts and validation
 
@@ -3661,9 +3665,9 @@ type Weather struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:319</summary>
+<details><summary>Apply — internal/game/state.go:320</summary>
 
-[Source branch](../../internal/game/state.go#L319)
+[Source branch](../../internal/game/state.go#L320)
 
 ```go
 case proto.GXWeather:
@@ -3690,7 +3694,7 @@ Source notes: GXServerNotice carries a global announcement as native length-pref
 
 **S→C serializers:** [broadcastNotice (server/internal/world/notices.go)](../../server/internal/world/notices.go#L107)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L407), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L142)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L408), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L144)
 
 ### Wire layouts and validation
 
@@ -3740,9 +3744,9 @@ func DecodeServerNotice(payload []byte) (string, error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:407</summary>
+<details><summary>Apply — internal/game/state.go:408</summary>
 
-[Source branch](../../internal/game/state.go#L407)
+[Source branch](../../internal/game/state.go#L408)
 
 ```go
 case proto.GXServerNotice:
@@ -3756,9 +3760,9 @@ case proto.GXServerNotice:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:142</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:144</summary>
 
-[Source branch](../../internal/app/system_chat.go#L142)
+[Source branch](../../internal/app/system_chat.go#L144)
 
 ```go
 case proto.GXServerNotice:
@@ -3785,7 +3789,7 @@ Source notes: GXItemCooldownReset clears the recipient’s item and mount cooldo
 
 **S→C serializers:** [gmCure (server/internal/world/gm.go)](../../server/internal/world/gm.go#L657)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L254), [confirmedItems (internal/app/item_cooldowns.go)](../../internal/app/item_cooldowns.go#L60)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L255), [confirmedItems (internal/app/item_cooldowns.go)](../../internal/app/item_cooldowns.go#L60)
 
 ### Wire layouts and validation
 
@@ -3824,9 +3828,9 @@ func (s *Session) gmCure() error {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:254</summary>
+<details><summary>Apply — internal/game/state.go:255</summary>
 
-[Source branch](../../internal/game/state.go#L254)
+[Source branch](../../internal/game/state.go#L255)
 
 ```go
 case proto.GXItemCooldownReset:
@@ -3962,7 +3966,7 @@ Source notes: GXLootNotice tells a party or raid which member just received an i
 
 **S→C serializers:** [announceLoot (server/internal/world/loot.go)](../../server/internal/world/loot.go#L177)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L831), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L105)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L832), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L105)
 
 ### Wire layouts and validation
 
@@ -4030,9 +4034,9 @@ type LootNotice struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:831</summary>
+<details><summary>Apply — internal/game/state.go:832</summary>
 
-[Source branch](../../internal/game/state.go#L831)
+[Source branch](../../internal/game/state.go#L832)
 
 ```go
 case proto.GXLootNotice:
@@ -4073,7 +4077,7 @@ Declarations: [proto.GXFormAppearance](../../internal/proto/player_forms.go#L6).
 
 **S→C serializers:** [buildFormAppearance (server/internal/world/player_forms.go)](../../server/internal/world/player_forms.go#L110)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L850), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L125)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L858), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L125)
 
 ### Wire layouts and validation
 
@@ -4177,9 +4181,9 @@ type FormAttack struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:850</summary>
+<details><summary>Apply — internal/game/state.go:858</summary>
 
-[Source branch](../../internal/game/state.go#L850)
+[Source branch](../../internal/game/state.go#L858)
 
 ```go
 case proto.GXFormAppearance:
@@ -4224,7 +4228,7 @@ Declarations: [proto.GXEvolutionBar](../../internal/proto/player_forms.go#L7).
 
 **S→C serializers:** [sendEvolutionBar (server/internal/world/evolution.go)](../../server/internal/world/evolution.go#L57)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L863), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L122)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L871), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L122)
 
 ### Wire layouts and validation
 
@@ -4292,9 +4296,9 @@ type EvolutionBar struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:863</summary>
+<details><summary>Apply — internal/game/state.go:871</summary>
 
-[Source branch](../../internal/game/state.go#L863)
+[Source branch](../../internal/game/state.go#L871)
 
 ```go
 case proto.GXEvolutionBar:
@@ -4759,7 +4763,7 @@ Declarations: [proto.GXOxygen](../../internal/proto/oxygen.go#L9).
 
 **S→C serializers:** [sendOxygen (server/internal/world/oxygen.go)](../../server/internal/world/oxygen.go#L19)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L904), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L117)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L912), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L117)
 
 ### Wire layouts and validation
 
@@ -4834,9 +4838,9 @@ type OxygenPhase uint8
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:904</summary>
+<details><summary>Apply — internal/game/state.go:912</summary>
 
-[Source branch](../../internal/game/state.go#L904)
+[Source branch](../../internal/game/state.go#L912)
 
 ```go
 case proto.GXOxygen:
@@ -4874,7 +4878,7 @@ Declarations: [proto.GXDrowningDamage](../../internal/proto/oxygen.go#L10).
 
 **S→C serializers:** [applyEnvironmentalDamage (server/internal/world/fall_damage.go)](../../server/internal/world/fall_damage.go#L27)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L910), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L43), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L115)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L918), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L43), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L117)
 
 ### Wire layouts and validation
 
@@ -4955,9 +4959,9 @@ func DecodeDrowningDamage(p []byte) (EnvironmentalDamage, error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:910</summary>
+<details><summary>Apply — internal/game/state.go:918</summary>
 
-[Source branch](../../internal/game/state.go#L910)
+[Source branch](../../internal/game/state.go#L918)
 
 ```go
 case proto.GXDrowningDamage:
@@ -4982,9 +4986,9 @@ case proto.GXDrowningDamage:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:115</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:117</summary>
 
-[Source branch](../../internal/app/system_chat.go#L115)
+[Source branch](../../internal/app/system_chat.go#L117)
 
 ```go
 case proto.GXDrowningDamage:
@@ -5146,7 +5150,7 @@ Source notes: GXGMModes tells a GM's own client which modes are active: self ID:
 
 **S→C serializers:** [sendGMModes (server/internal/world/gm.go)](../../server/internal/world/gm.go#L43)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1281)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1289)
 
 ### Wire layouts and validation
 
@@ -5206,9 +5210,9 @@ type GMModes struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1281</summary>
+<details><summary>Apply — internal/game/state.go:1289</summary>
 
-[Source branch](../../internal/game/state.go#L1281)
+[Source branch](../../internal/game/state.go#L1289)
 
 ```go
 case proto.GXGMModes:
@@ -5237,7 +5241,7 @@ Source notes: target u32: the target died of drowning
 
 **S→C serializers:** [applyEnvironmentalDamage (server/internal/world/fall_damage.go)](../../server/internal/world/fall_damage.go#L27)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L916), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L120)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L924), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L122)
 
 ### Wire layouts and validation
 
@@ -5325,9 +5329,9 @@ func DecodeDrowningDeath(p []byte) (uint32, error) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:916</summary>
+<details><summary>Apply — internal/game/state.go:924</summary>
 
-[Source branch](../../internal/game/state.go#L916)
+[Source branch](../../internal/game/state.go#L924)
 
 ```go
 case proto.GXDrowningDeath:
@@ -5340,9 +5344,9 @@ case proto.GXDrowningDeath:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:120</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:122</summary>
 
-[Source branch](../../internal/app/system_chat.go#L120)
+[Source branch](../../internal/app/system_chat.go#L122)
 
 ```go
 case proto.GXDrowningDeath:
@@ -5439,7 +5443,7 @@ Source notes: GXQuestMobs supplies monster spawn locations without creating visi
 
 **S→C serializers:** [questMobFrames (server/internal/world/quest_map.go)](../../server/internal/world/quest_map.go#L128)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L286)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L287)
 
 ### Wire layouts and validation
 
@@ -5497,9 +5501,9 @@ func (sh *mapShard) questMobFrames(mapID uint16) (uint64, [][]byte) {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:286</summary>
+<details><summary>Apply — internal/game/state.go:287</summary>
 
-[Source branch](../../internal/game/state.go#L286)
+[Source branch](../../internal/game/state.go#L287)
 
 ```go
 case proto.GXQuestMobs:
@@ -5524,7 +5528,7 @@ Source notes: GXGuildHouseServices follows a GuildEtin request and updates on ho
 
 **S→C serializers:** [houseServicesPacket (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L319)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L92), [Apply (internal/game/state.go)](../../internal/game/state.go#L635)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L92), [Apply (internal/game/state.go)](../../internal/game/state.go#L636)
 
 ### Wire layouts and validation
 
@@ -5637,15 +5641,110 @@ case proto.GXGuildHouseServices:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:635</summary>
+<details><summary>Apply — internal/game/state.go:636</summary>
 
-[Source branch](../../internal/game/state.go#L635)
+[Source branch](../../internal/game/state.go#L636)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
 		if err := s.applyGuild(p); err != nil {
 			return fail(err)
 		}
+```
+
+</details>
+
+## Opcode 7f2e
+
+**`0x7F2E` — GXAPCardCredit**
+
+Reports the AP credited by a completed merchant sale of AP cards as a little-endian uint32. The client shows the amount in green using SysMsg 12385.
+
+Declarations: [proto.GXAPCardCredit](../../internal/proto/mall.go#L6).
+
+Source notes: GXAPCardCredit reports the points credited by a completed merchant sale as a u32.
+
+**C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
+
+**S→C serializers:** [buildAPCardCredit (server/internal/world/warehouse.go)](../../server/internal/world/warehouse.go#L349)
+
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L845), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L115)
+
+### Wire layouts and validation
+
+These are the exact source serializers/decoders. Parameter names and assignments identify fields; conditions identify optional variants. Referenced helpers and domain validation remain authoritative at the linked source.
+
+<details><summary>buildAPCardCredit — server/internal/world/warehouse.go</summary>
+
+[Source definition](../../server/internal/world/warehouse.go#L349)
+
+**Field operations in source order** — `w.U32(credit)`.
+
+```go
+func buildAPCardCredit(credit uint32) []byte {
+	w := packet.New(packet.Opcode(proto.GXAPCardCredit))
+	w.U32(credit)
+	return w.MustFinish()
+}
+```
+
+</details>
+
+<details><summary>NewReader — internal/proto/rw.go</summary>
+
+[Source definition](../../internal/proto/rw.go#L28)
+
+**Field operations in source order** — `binary.LittleEndian.Uint16(payload)`.
+
+```go
+func NewReader(payload []byte) *Reader {
+	r := &Reader{b: payload, off: 2}
+	if len(payload) >= 2 {
+		r.wide = itemstack.Wide(binary.LittleEndian.Uint16(payload))
+	}
+	if len(payload) < 2 {
+		r.err = ErrShort
+	}
+	return r
+}
+```
+
+```go
+type Reader struct {
+	wide bool
+	b    []byte
+	off  int
+	err  error
+}
+```
+
+</details>
+
+### Dispatch and client processing
+
+<details><summary>Apply — internal/game/state.go:845</summary>
+
+[Source branch](../../internal/game/state.go#L845)
+
+```go
+case proto.GXAPCardCredit:
+		r := proto.NewReader(p)
+		credit := r.U32()
+		if r.Err() != nil || r.Remaining() != 0 || credit == 0 {
+			return fail(fmt.Errorf("invalid AP card credit"))
+		}
+		s.LastAPCardCredit = credit
+```
+
+</details>
+
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:115</summary>
+
+[Source branch](../../internal/app/system_chat.go#L115)
+
+```go
+case proto.GXAPCardCredit:
+		a.systemMessage(4, 12385, map[string]string{"v": number(s.LastAPCardCredit)})
 ```
 
 </details>

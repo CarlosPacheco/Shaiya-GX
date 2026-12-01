@@ -57,7 +57,7 @@ Declarations: [packet.PartyRoster](../../server/internal/packet/packet.go#L42), 
 
 **S→C serializers:** [enterParty (server/internal/world/party.go)](../../server/internal/world/party.go#L234)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L62), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L62), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -199,9 +199,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -224,7 +224,7 @@ Declarations: [packet.PartyInvite](../../server/internal/packet/packet.go#L43), 
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L101), [Apply (internal/game/state.go)](../../internal/game/state.go#L653), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L313)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L101), [Apply (internal/game/state.go)](../../internal/game/state.go#L654), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L315)
 
 ### Wire layouts and validation
 
@@ -331,9 +331,9 @@ case proto.PartyInvite:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -344,9 +344,9 @@ case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteN
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:313</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:315</summary>
 
-[Source branch](../../internal/app/system_chat.go#L313)
+[Source branch](../../internal/app/system_chat.go#L315)
 
 ```go
 case proto.PartyInvite, proto.PartyInviteName:
@@ -371,7 +371,7 @@ Declarations: [packet.PartyAnswer](../../server/internal/packet/packet.go#L44), 
 
 **S→C serializers:** [partyError (server/internal/world/party.go)](../../server/internal/world/party.go#L207)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L126), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L126), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -509,9 +509,9 @@ case proto.PartyAnswer:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -534,7 +534,7 @@ Declarations: [packet.PartyJoined](../../server/internal/packet/packet.go#L45), 
 
 **S→C serializers:** [enterParty (server/internal/world/party.go)](../../server/internal/world/party.go#L234)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L88), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L653), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L319)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L88), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L654), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L321)
 
 ### Wire layouts and validation
 
@@ -642,9 +642,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -655,9 +655,9 @@ case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteN
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:319</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:321</summary>
 
-[Source branch](../../internal/app/system_chat.go#L319)
+[Source branch](../../internal/app/system_chat.go#L321)
 
 ```go
 case proto.PartyJoined:
@@ -685,7 +685,7 @@ Declarations: [packet.PartyLeft](../../server/internal/packet/packet.go#L46), [p
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L133), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L653), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L328)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L133), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L654), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L330)
 
 ### Wire layouts and validation
 
@@ -764,9 +764,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -777,9 +777,9 @@ case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteN
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:328</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:330</summary>
 
-[Source branch](../../internal/app/system_chat.go#L328)
+[Source branch](../../internal/app/system_chat.go#L330)
 
 ```go
 case proto.PartyLeft, proto.PartyExpelled:
@@ -802,7 +802,7 @@ Declarations: [packet.PartyExpelled](../../server/internal/packet/packet.go#L47)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L133), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L653), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L328)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L133), [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L654), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L330)
 
 ### Wire layouts and validation
 
@@ -916,9 +916,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -929,9 +929,9 @@ case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteN
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:328</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:330</summary>
 
-[Source branch](../../internal/app/system_chat.go#L328)
+[Source branch](../../internal/app/system_chat.go#L330)
 
 ```go
 case proto.PartyLeft, proto.PartyExpelled:
@@ -954,7 +954,7 @@ Declarations: [packet.PartyLeader](../../server/internal/packet/packet.go#L48), 
 
 **S→C serializers:** [partyIDPacket (server/internal/world/party.go)](../../server/internal/world/party.go#L201)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L148), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L148), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -1072,9 +1072,9 @@ case proto.PartyLeader:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -1097,7 +1097,7 @@ Declarations: [packet.PartyInviteName](../../server/internal/packet/packet.go#L4
 
 **S→C serializers:** [partyInviteTarget (server/internal/world/party.go)](../../server/internal/world/party.go#L365)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L112), [Apply (internal/game/state.go)](../../internal/game/state.go#L653), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L313)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L112), [Apply (internal/game/state.go)](../../internal/game/state.go#L654), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L315)
 
 ### Wire layouts and validation
 
@@ -1259,9 +1259,9 @@ case proto.PartyInviteName:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -1272,9 +1272,9 @@ case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteN
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:313</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:315</summary>
 
-[Source branch](../../internal/app/system_chat.go#L313)
+[Source branch](../../internal/app/system_chat.go#L315)
 
 ```go
 case proto.PartyInvite, proto.PartyInviteName:
@@ -1299,7 +1299,7 @@ Declarations: [packet.RaidRoster](../../server/internal/packet/packet.go#L52), [
 
 **S→C serializers:** [sendRaidRoster (server/internal/world/raid.go)](../../server/internal/world/raid.go#L94)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L21), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L21), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -1455,9 +1455,9 @@ case proto.RaidRoster:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -1480,7 +1480,7 @@ Declarations: [packet.RaidJoined](../../server/internal/packet/packet.go#L53), [
 
 **S→C serializers:** [enterRaid (server/internal/world/raid.go)](../../server/internal/world/raid.go#L65)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L66), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L66), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -1597,9 +1597,9 @@ case proto.RaidJoined:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -1622,7 +1622,7 @@ Declarations: [packet.PartyLeaveAlt](../../server/internal/packet/packet.go#L50)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L241), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L241), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -1703,9 +1703,9 @@ case proto.PartyLeaveAlt, proto.RaidExpel:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -1728,7 +1728,7 @@ Declarations: [packet.RaidConvert](../../server/internal/packet/packet.go#L54), 
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L92), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L92), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -1937,9 +1937,9 @@ case proto.RaidConvert:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -1962,7 +1962,7 @@ Declarations: [packet.RaidDivision](../../server/internal/packet/packet.go#L55),
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L109), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L109), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -2159,9 +2159,9 @@ case proto.RaidDivision, proto.RaidAutoJoin:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -2184,7 +2184,7 @@ Declarations: [packet.RaidAutoJoin](../../server/internal/packet/packet.go#L56),
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L109), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L109), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -2384,9 +2384,9 @@ case proto.RaidDivision, proto.RaidAutoJoin:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -2490,7 +2490,7 @@ Declarations: [packet.RaidSwap](../../server/internal/packet/packet.go#L58), [pr
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L138), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L138), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -2712,9 +2712,9 @@ case proto.RaidSwap:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -2737,7 +2737,7 @@ Declarations: [packet.RaidSubLeader](../../server/internal/packet/packet.go#L59)
 
 **S→C serializers:** [partyIDPacket (server/internal/world/party.go)](../../server/internal/world/party.go#L201)
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L170), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L170), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -2931,9 +2931,9 @@ case proto.RaidSubLeader, proto.RaidLeader:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -2956,7 +2956,7 @@ Declarations: [packet.RaidInvite](../../server/internal/packet/packet.go#L60), [
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L194), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L194), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -3120,9 +3120,9 @@ case proto.RaidInvite, proto.RaidInviteName:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -3145,7 +3145,7 @@ Declarations: [packet.RaidAnswer](../../server/internal/packet/packet.go#L61), [
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L220), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L220), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -3269,9 +3269,9 @@ case proto.RaidAnswer:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -3294,7 +3294,7 @@ Declarations: [packet.RaidDisband](../../server/internal/packet/packet.go#L62), 
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L237), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L237), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -3441,9 +3441,9 @@ case proto.RaidDisband:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -3466,7 +3466,7 @@ Declarations: [packet.RaidLeader](../../server/internal/packet/packet.go#L63), [
 
 **S→C serializers:** [partyIDPacket (server/internal/world/party.go)](../../server/internal/world/party.go#L201)
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L170), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L170), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -3674,9 +3674,9 @@ case proto.RaidSubLeader, proto.RaidLeader:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -3699,7 +3699,7 @@ Declarations: [packet.RaidInviteName](../../server/internal/packet/packet.go#L64
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L194), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L194), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -3863,9 +3863,9 @@ case proto.RaidInvite, proto.RaidInviteName:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -3888,7 +3888,7 @@ Declarations: [packet.RaidError](../../server/internal/packet/packet.go#L65), [p
 
 **S→C serializers:** [raidError (server/internal/world/raid.go)](../../server/internal/world/raid.go#L57)
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L228), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L228), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -3961,9 +3961,9 @@ case proto.RaidError:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -3986,7 +3986,7 @@ Declarations: [packet.RaidExpel](../../server/internal/packet/packet.go#L66), [p
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L241), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L241), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -4113,9 +4113,9 @@ case proto.PartyLeaveAlt, proto.RaidExpel:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -4138,7 +4138,7 @@ Declarations: [packet.PartyPools](../../server/internal/packet/packet.go#L68), [
 
 **S→C serializers:** [partyPools (server/internal/world/party.go)](../../server/internal/world/party.go#L494)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L173), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L173), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -4231,9 +4231,9 @@ case proto.PartyPools:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -4258,7 +4258,7 @@ Source notes: handlers 0x5929a0 / 0x5747b0
 
 **S→C serializers:** [partyEffect (server/internal/world/party.go)](../../server/internal/world/party.go#L170)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -4376,9 +4376,9 @@ case proto.PartyEffectAdd, proto.RaidEffectAdd, proto.PartyEffectRemove, proto.R
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -4403,7 +4403,7 @@ Source notes: handlers 0x592a00 / 0x573b50
 
 **S→C serializers:** [partyEffect (server/internal/world/party.go)](../../server/internal/world/party.go#L170)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -4521,9 +4521,9 @@ case proto.PartyEffectAdd, proto.RaidEffectAdd, proto.PartyEffectRemove, proto.R
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -4548,7 +4548,7 @@ Source notes: 0x592a90 -> 0x573670: id, map, x, y, z
 
 **S→C serializers:** [partyMove (server/internal/world/party.go)](../../server/internal/world/party.go#L136)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L195), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L195), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -4645,9 +4645,9 @@ case proto.PartyMove, proto.RaidMove:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -4670,7 +4670,7 @@ Declarations: [packet.PartyLevel](../../server/internal/packet/packet.go#L69), [
 
 **S→C serializers:** [partyLevel (server/internal/world/party.go)](../../server/internal/world/party.go#L522)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L204), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L204), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -4755,9 +4755,9 @@ case proto.PartyLevel, proto.RaidLevel:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -4780,7 +4780,7 @@ Declarations: [packet.RaidPools](../../server/internal/packet/packet.go#L67), [p
 
 **S→C serializers:** [partyPools (server/internal/world/party.go)](../../server/internal/world/party.go#L494)
 
-**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L268), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyRaid (internal/game/raid.go)](../../internal/game/raid.go#L268), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -4874,9 +4874,9 @@ case proto.RaidPools:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -4899,7 +4899,7 @@ Declarations: [packet.RaidEffectAdd](../../server/internal/packet/packet.go#L74)
 
 **S→C serializers:** [partyEffect (server/internal/world/party.go)](../../server/internal/world/party.go#L170)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -5017,9 +5017,9 @@ case proto.PartyEffectAdd, proto.RaidEffectAdd, proto.PartyEffectRemove, proto.R
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -5042,7 +5042,7 @@ Declarations: [packet.RaidEffectRemove](../../server/internal/packet/packet.go#L
 
 **S→C serializers:** [partyEffect (server/internal/world/party.go)](../../server/internal/world/party.go#L170)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -5160,9 +5160,9 @@ case proto.PartyEffectAdd, proto.RaidEffectAdd, proto.PartyEffectRemove, proto.R
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -5185,7 +5185,7 @@ Declarations: [packet.RaidMove](../../server/internal/packet/packet.go#L71), [pr
 
 **S→C serializers:** [partyMove (server/internal/world/party.go)](../../server/internal/world/party.go#L136)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L195), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L195), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -5282,9 +5282,9 @@ case proto.PartyMove, proto.RaidMove:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -5309,7 +5309,7 @@ Source notes: RaidLevel is the original member level notice, parallel to PartyLe
 
 **S→C serializers:** [partyLevel (server/internal/world/party.go)](../../server/internal/world/party.go#L522)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L204), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L204), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -5394,9 +5394,9 @@ case proto.PartyLevel, proto.RaidLevel:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:

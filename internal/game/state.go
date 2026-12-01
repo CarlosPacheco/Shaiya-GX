@@ -104,6 +104,7 @@ type Event struct {
 }
 
 type State struct {
+	LastAPCardCredit       uint32
 	LastMobSpeech          proto.MobSpeech
 	RaidNotice             string // last 0x1112 raid notice text
 	RaidNoticeSerial       uint64
@@ -841,6 +842,13 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 			return fail(err)
 		}
 		s.LastKillNotice = name
+	case proto.GXAPCardCredit:
+		r := proto.NewReader(p)
+		credit := r.U32()
+		if r.Err() != nil || r.Remaining() != 0 || credit == 0 {
+			return fail(fmt.Errorf("invalid AP card credit"))
+		}
+		s.LastAPCardCredit = credit
 	case proto.GXTargetHealth:
 		result, err := proto.DecodeTargetHealth(p)
 		if err != nil {

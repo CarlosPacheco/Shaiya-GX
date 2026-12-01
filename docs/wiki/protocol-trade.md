@@ -47,7 +47,7 @@ Declarations: [packet.ExchangeRequest](../../server/internal/packet/packet.go#L2
 
 **S→C serializers:** [handleTradeRequest (server/internal/world/trade.go)](../../server/internal/world/trade.go#L157)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L37), [Apply (internal/game/state.go)](../../internal/game/state.go#L647)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L37), [Apply (internal/game/state.go)](../../internal/game/state.go#L648)
 
 ### Wire layouts and validation
 
@@ -152,9 +152,9 @@ case proto.ExchangeRequest:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -177,7 +177,7 @@ Declarations: [packet.ExchangeAnswer](../../server/internal/packet/packet.go#L22
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L44), [Apply (internal/game/state.go)](../../internal/game/state.go#L647)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L44), [Apply (internal/game/state.go)](../../internal/game/state.go#L648)
 
 ### Wire layouts and validation
 
@@ -262,9 +262,9 @@ case proto.ExchangeAnswer:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -287,7 +287,7 @@ Declarations: [packet.ExchangeStart](../../server/internal/packet/packet.go#L230
 
 **S→C serializers:** [buildTradeStart (server/internal/world/trade.go)](../../server/internal/world/trade.go#L136)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L647), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L27)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L27)
 
 ### Wire layouts and validation
 
@@ -348,9 +348,9 @@ case proto.ExchangeStart:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -389,7 +389,7 @@ Declarations: [packet.ExchangeEnd](../../server/internal/packet/packet.go#L231),
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L647), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L34)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L34)
 
 ### Wire layouts and validation
 
@@ -447,9 +447,9 @@ case proto.ExchangeEnd:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -486,7 +486,7 @@ Declarations: [packet.ExchangeReady](../../server/internal/packet/packet.go#L232
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L74), [Apply (internal/game/state.go)](../../internal/game/state.go#L647), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L23)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L74), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L23)
 
 ### Wire layouts and validation
 
@@ -608,9 +608,9 @@ case proto.ExchangeReady, proto.ExchangeConfirm:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -646,7 +646,7 @@ Declarations: [packet.ExchangeAdd](../../server/internal/packet/packet.go#L233),
 
 **S→C serializers:** [handleTradeAdd (server/internal/world/trade.go)](../../server/internal/world/trade.go#L261)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L110), [Apply (internal/game/state.go)](../../internal/game/state.go#L647), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L39)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L110), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L39)
 
 ### Wire layouts and validation
 
@@ -784,9 +784,9 @@ case proto.ExchangeAdd:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -871,7 +871,7 @@ Declarations: [packet.ExchangeAddMoney](../../server/internal/packet/packet.go#L
 
 **S→C serializers:** [buildTradeMoney (server/internal/world/trade.go)](../../server/internal/world/trade.go#L315)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L97), [Apply (internal/game/state.go)](../../internal/game/state.go#L647), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L47)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L97), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L47)
 
 ### Wire layouts and validation
 
@@ -971,9 +971,9 @@ case proto.ExchangeAddMoney:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -1009,7 +1009,7 @@ Declarations: [packet.ExchangeAddDest](../../server/internal/packet/packet.go#L2
 
 **S→C serializers:** [buildTradeAddDest (server/internal/world/trade.go)](../../server/internal/world/trade.go#L232)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L120), [Apply (internal/game/state.go)](../../internal/game/state.go#L647), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L43)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L120), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L43)
 
 ### Wire layouts and validation
 
@@ -1093,9 +1093,9 @@ case proto.ExchangeAddDest:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -1131,7 +1131,7 @@ Declarations: [packet.ExchangeConfirm](../../server/internal/packet/packet.go#L2
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
 
-**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L74), [Apply (internal/game/state.go)](../../internal/game/state.go#L647)
+**Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L74), [Apply (internal/game/state.go)](../../internal/game/state.go#L648)
 
 ### Wire layouts and validation
 
@@ -1257,9 +1257,9 @@ case proto.ExchangeReady, proto.ExchangeConfirm:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:647</summary>
+<details><summary>Apply — internal/game/state.go:648</summary>
 
-[Source branch](../../internal/game/state.go#L647)
+[Source branch](../../internal/game/state.go#L648)
 
 ```go
 case proto.ExchangeRequest, proto.ExchangeAnswer, proto.ExchangeStart, proto.ExchangeEnd, proto.ExchangeReady, proto.ExchangeAdd, proto.ExchangeAddDest, proto.ExchangeAddMoney, proto.ExchangeConfirm:
@@ -1284,7 +1284,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L39), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L101)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L39), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L101)
 
 ### Wire layouts and validation
 
@@ -1504,9 +1504,9 @@ case proto.MyShopBegin:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -1557,7 +1557,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L49), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L123)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L49), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L123)
 
 ### Wire layouts and validation
 
@@ -1750,9 +1750,9 @@ case proto.MyShopCancel:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -1789,7 +1789,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L118)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L118)
 
 ### Wire layouts and validation
 
@@ -1958,9 +1958,9 @@ case proto.MyShopOpen:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -1997,7 +1997,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L55), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L121)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L55), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L121)
 
 ### Wire layouts and validation
 
@@ -2196,9 +2196,9 @@ case proto.MyShopStop:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -2234,7 +2234,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L59), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [updatePersonalMarketModal (internal/app/personal_market.go)](../../internal/app/personal_market.go#L352), [drawPersonalMarketModal (internal/app/personal_market_draw.go)](../../internal/app/personal_market_draw.go#L83)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L59), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [updatePersonalMarketModal (internal/app/personal_market.go)](../../internal/app/personal_market.go#L352), [drawPersonalMarketModal (internal/app/personal_market_draw.go)](../../internal/app/personal_market_draw.go#L83)
 
 ### Wire layouts and validation
 
@@ -2491,9 +2491,9 @@ case proto.MyShopAdd:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -2565,7 +2565,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L68), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L165)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L68), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L165)
 
 ### Wire layouts and validation
 
@@ -2771,9 +2771,9 @@ case proto.MyShopRemove:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -2810,7 +2810,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L77), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [updatePersonalMarketModal (internal/app/personal_market.go)](../../internal/app/personal_market.go#L352), [drawPersonalMarketModal (internal/app/personal_market_draw.go)](../../internal/app/personal_market_draw.go#L83)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L77), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [updatePersonalMarketModal (internal/app/personal_market.go)](../../internal/app/personal_market.go#L352), [drawPersonalMarketModal (internal/app/personal_market_draw.go)](../../internal/app/personal_market_draw.go#L83)
 
 ### Wire layouts and validation
 
@@ -3057,9 +3057,9 @@ case proto.MyShopPrice:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -3131,7 +3131,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L86), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L138)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L86), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L138)
 
 ### Wire layouts and validation
 
@@ -3205,9 +3205,9 @@ case proto.MyShopSold:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -3245,7 +3245,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L97), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L126)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L97), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L126)
 
 ### Wire layouts and validation
 
@@ -3451,9 +3451,9 @@ case proto.MyShopEnter:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -3499,7 +3499,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L139), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L162)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L139), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L162)
 
 ### Wire layouts and validation
 
@@ -3696,9 +3696,9 @@ case proto.MyShopClosed, proto.MyShopLeave:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -3734,7 +3734,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [myShopList (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L420)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L107), [Apply (internal/game/state.go)](../../internal/game/state.go#L639)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L107), [Apply (internal/game/state.go)](../../internal/game/state.go#L640)
 
 ### Wire layouts and validation
 
@@ -3846,9 +3846,9 @@ case proto.MyShopList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -3873,7 +3873,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L139), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L159)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L139), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L159)
 
 ### Wire layouts and validation
 
@@ -3908,9 +3908,9 @@ case proto.MyShopClosed, proto.MyShopLeave:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -3947,7 +3947,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L132), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L142), [updatePersonalMarketModal (internal/app/personal_market.go)](../../internal/app/personal_market.go#L321), [drawPersonalMarketModal (internal/app/personal_market_draw.go)](../../internal/app/personal_market_draw.go#L75)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L132), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L142), [updatePersonalMarketModal (internal/app/personal_market.go)](../../internal/app/personal_market.go#L321), [drawPersonalMarketModal (internal/app/personal_market_draw.go)](../../internal/app/personal_market_draw.go#L75)
 
 ### Wire layouts and validation
 
@@ -4167,9 +4167,9 @@ case proto.MyShopBuy:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -4277,7 +4277,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L119), [Apply (internal/game/state.go)](../../internal/game/state.go#L639), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L165)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L119), [Apply (internal/game/state.go)](../../internal/game/state.go#L640), [confirmedPersonalMarket (internal/app/personal_market.go)](../../internal/app/personal_market.go#L165)
 
 ### Wire layouts and validation
 
@@ -4353,9 +4353,9 @@ case proto.MyShopStock:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:

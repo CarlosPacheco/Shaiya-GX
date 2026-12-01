@@ -112,6 +112,8 @@ func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
 		a.mobDeathMessage(p)
 	case proto.GXKillNotice:
 		a.systemMessage(1, 8, map[string]string{"t": s.LastKillNotice}) // red: "Killed <t>"
+	case proto.GXAPCardCredit:
+		a.systemMessage(4, 12385, map[string]string{"v": number(s.LastAPCardCredit)})
 	case proto.GXDrowningDamage:
 		r := s.LastDrowningDamage
 		if r.Target == s.SelfID {

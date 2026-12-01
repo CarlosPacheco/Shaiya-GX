@@ -60,9 +60,9 @@ Declarations: [packet.CharacterMove](../../server/internal/packet/packet.go#L100
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L218)
 
-**S→C serializers:** [buildCharacterMove (server/internal/world/character.go)](../../server/internal/world/character.go#L524)
+**S→C serializers:** [buildCharacterMove (server/internal/world/character.go)](../../server/internal/world/character.go#L527)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L112), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L326)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L112), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L337)
 
 ### Wire layouts and validation
 
@@ -70,7 +70,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterMove — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L524)
+[Source definition](../../server/internal/world/character.go#L527)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U8(motion)` → `w.U16(direction)` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)`.
 
@@ -301,9 +301,9 @@ case packet.CharacterMove:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1303</summary>
+<details><summary>Apply — internal/game/state.go:1311</summary>
 
-[Source branch](../../internal/game/state.go#L1303)
+[Source branch](../../internal/game/state.go#L1311)
 
 ```go
 case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLeave, proto.ChangeAppearance, proto.CharacterEquipment, proto.CharacterShape, proto.CharacterMove, proto.MobEnter, proto.GXMobEnter, proto.MobMove, proto.GXMobMove, proto.MapNpcEnter, proto.MapNpcMove, proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
@@ -387,7 +387,18 @@ case proto.CharacterMove, proto.CharacterMapTeleport, proto.CharacterResurrect:
 		}
 		v.slope.Frames = 0
 		v.clearVisualCorrection()
-		v.place(render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z})
+		pos := render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z}
+		if proto.Op(p) != proto.CharacterMove && v.world != nil {
+			pos = v.world.EntryPosition(pos)
+			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
+		}
+		v.place(pos)
+		if proto.Op(p) != proto.CharacterMove {
+			// A relocation can land on very different ground: rebuild the
+			// orbit behind the character instead of carrying the old offset.
+			v.resetCamera()
+			v.rotateEye(0, 0) // keep the eye above the new terrain
+		}
 		v.combatHeading = render.V3{}
 		v.approachTarget = 0
 		v.snapRenderedCamera()
@@ -415,9 +426,9 @@ case proto.CharacterMove, proto.CharacterMapTeleport, proto.CharacterResurrect:
 
 </details>
 
-<details><summary>confirmedPosition — internal/app/world_motion.go:326</summary>
+<details><summary>confirmedPosition — internal/app/world_motion.go:337</summary>
 
-[Source branch](../../internal/app/world_motion.go#L326)
+[Source branch](../../internal/app/world_motion.go#L337)
 
 ```go
 if proto.Op(p) == proto.CharacterMove {
@@ -442,7 +453,7 @@ Declarations: [packet.CharacterUserAutoAttack](../../server/internal/packet/pack
 
 **S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L318)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1079), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L176), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L209)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1087), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L176), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L211)
 
 ### Wire layouts and validation
 
@@ -547,9 +558,9 @@ case packet.CharacterUserAutoAttack:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1079</summary>
+<details><summary>Apply — internal/game/state.go:1087</summary>
 
-[Source branch](../../internal/game/state.go#L1079)
+[Source branch](../../internal/game/state.go#L1087)
 
 ```go
 case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack, proto.MobAttackCharacter:
@@ -606,9 +617,9 @@ case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:209</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:211</summary>
 
-[Source branch](../../internal/app/system_chat.go#L209)
+[Source branch](../../internal/app/system_chat.go#L211)
 
 ```go
 case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack, proto.MobAttackCharacter:
@@ -648,9 +659,9 @@ Declarations: [packet.CharacterMobAutoAttack](../../server/internal/packet/packe
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L254)
 
-**S→C serializers:** [buildCharacterMobAttack (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1464)
+**S→C serializers:** [buildCharacterMobAttack (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1467)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1079), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L176), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L209)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1087), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L176), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L211)
 
 ### Wire layouts and validation
 
@@ -658,7 +669,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterMobAttack — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1464)
+[Source definition](../../server/internal/world/entities.go#L1467)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(characterID)` → `w.U32(mobID)` → `w.U16(damage)` → `w.U16(0)` → `w.U16(0)`.
 
@@ -752,9 +763,9 @@ case packet.CharacterMobAutoAttack:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1079</summary>
+<details><summary>Apply — internal/game/state.go:1087</summary>
 
-[Source branch](../../internal/game/state.go#L1079)
+[Source branch](../../internal/game/state.go#L1087)
 
 ```go
 case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack, proto.MobAttackCharacter:
@@ -811,9 +822,9 @@ case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:209</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:211</summary>
 
-[Source branch](../../internal/app/system_chat.go#L209)
+[Source branch](../../internal/app/system_chat.go#L211)
 
 ```go
 case proto.CharacterMobAutoAttack, proto.CharacterUserAutoAttack, proto.MobAttackCharacter:
@@ -853,9 +864,9 @@ Declarations: [packet.CharacterDeath](../../server/internal/packet/packet.go#L10
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterDeath (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1486)
+**S→C serializers:** [buildCharacterDeath (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1489)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1085), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L154), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L211), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L51), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L332)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1093), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L154), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L211), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L51), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L334)
 
 ### Wire layouts and validation
 
@@ -863,7 +874,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterDeath — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1486)
+[Source definition](../../server/internal/world/entities.go#L1489)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.U8(deathType)` → `w.U32(killerID)`.
 
@@ -911,9 +922,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1085</summary>
+<details><summary>Apply — internal/game/state.go:1093</summary>
 
-[Source branch](../../internal/game/state.go#L1085)
+[Source branch](../../internal/game/state.go#L1093)
 
 ```go
 case proto.MobDeath, proto.CharacterDeath:
@@ -981,9 +992,9 @@ case proto.CharacterDeath:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:332</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:334</summary>
 
-[Source branch](../../internal/app/system_chat.go#L332)
+[Source branch](../../internal/app/system_chat.go#L334)
 
 ```go
 case proto.CharacterDeath:
@@ -1006,9 +1017,9 @@ Declarations: [packet.CharacterReviveHitpoints](../../server/internal/packet/pac
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterReviveHitpoints (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1521)
+**S→C serializers:** [buildCharacterReviveHitpoints (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1524)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1053)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1061)
 
 ### Wire layouts and validation
 
@@ -1016,7 +1027,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterReviveHitpoints — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1521)
+[Source definition](../../server/internal/world/entities.go#L1524)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.U32(hp)` → `w.U32(mp)` → `w.U32(sp)`.
 
@@ -1065,9 +1076,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1053</summary>
+<details><summary>Apply — internal/game/state.go:1061</summary>
 
-[Source branch](../../internal/game/state.go#L1053)
+[Source branch](../../internal/game/state.go#L1061)
 
 ```go
 case proto.CharacterReviveHitpoints:
@@ -1094,9 +1105,9 @@ Declarations: [packet.CharacterMotion](../../server/internal/packet/packet.go#L1
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L220)
 
-**S→C serializers:** [buildCharacterMotion (server/internal/world/character.go)](../../server/internal/world/character.go#L536)
+**S→C serializers:** [buildCharacterMotion (server/internal/world/character.go)](../../server/internal/world/character.go#L539)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L298), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L55)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L299), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L55)
 
 ### Wire layouts and validation
 
@@ -1104,7 +1115,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterMotion — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L536)
+[Source definition](../../server/internal/world/character.go#L539)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.U8(motion)`.
 
@@ -1273,9 +1284,9 @@ case packet.CharacterMotion:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:298</summary>
+<details><summary>Apply — internal/game/state.go:299</summary>
 
-[Source branch](../../internal/game/state.go#L298)
+[Source branch](../../internal/game/state.go#L299)
 
 ```go
 case proto.CharacterMotion:
@@ -1336,9 +1347,9 @@ Declarations: [packet.CharacterEquipment](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterEquipment (server/internal/world/character.go)](../../server/internal/world/character.go#L565)
+**S→C serializers:** [buildCharacterEquipment (server/internal/world/character.go)](../../server/internal/world/character.go#L568)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1303), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L79)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L79)
 
 ### Wire layouts and validation
 
@@ -1346,7 +1357,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterEquipment — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L565)
+[Source definition](../../server/internal/world/character.go#L568)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U8(slot)` → `w.U8(it.Type)` → `w.U8(it.TypeID)` → `w.U8(enchantLevel(it))` → `w.Bytes(it.Gems[:])` → `w.Bytes(make([]byte, 6))` → `w.Bytes(make([]byte, 9))`.
 
@@ -1406,9 +1417,9 @@ type EquipmentChange struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1303</summary>
+<details><summary>Apply — internal/game/state.go:1311</summary>
 
-[Source branch](../../internal/game/state.go#L1303)
+[Source branch](../../internal/game/state.go#L1311)
 
 ```go
 case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLeave, proto.ChangeAppearance, proto.CharacterEquipment, proto.CharacterShape, proto.CharacterMove, proto.MobEnter, proto.GXMobEnter, proto.MobMove, proto.GXMobMove, proto.MapNpcEnter, proto.MapNpcMove, proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
@@ -1455,7 +1466,7 @@ Declarations: [packet.LevelUpSelf](../../server/internal/packet/packet.go#L79), 
 
 **S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L640)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L972), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L171), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L101)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L980), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L173), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L101)
 
 ### Wire layouts and validation
 
@@ -1529,9 +1540,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:972</summary>
+<details><summary>Apply — internal/game/state.go:980</summary>
 
-[Source branch](../../internal/game/state.go#L972)
+[Source branch](../../internal/game/state.go#L980)
 
 ```go
 case proto.LevelUpSelf, proto.LevelUpOther:
@@ -1578,9 +1589,9 @@ case proto.LevelUpSelf, proto.LevelUpOther:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:171</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:173</summary>
 
-[Source branch](../../internal/app/system_chat.go#L171)
+[Source branch](../../internal/app/system_chat.go#L173)
 
 ```go
 case proto.LevelUpSelf, proto.LevelUpOther:
@@ -1621,7 +1632,7 @@ Declarations: [packet.UseItem](../../server/internal/packet/packet.go#L122), [pr
 
 **S→C serializers:** [buildUseItemResult (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L114)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L743), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L102), [confirmedItems (internal/app/item_cooldowns.go)](../../internal/app/item_cooldowns.go#L65), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L479), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L191), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L299)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L744), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L102), [confirmedItems (internal/app/item_cooldowns.go)](../../internal/app/item_cooldowns.go#L65), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L479), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L193), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L299)
 
 ### Wire layouts and validation
 
@@ -1936,9 +1947,9 @@ case packet.UseItem:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:743</summary>
+<details><summary>Apply — internal/game/state.go:744</summary>
 
-[Source branch](../../internal/game/state.go#L743)
+[Source branch](../../internal/game/state.go#L744)
 
 ```go
 case proto.UseItem:
@@ -2029,9 +2040,9 @@ if proto.Op(p) == proto.UseItem || proto.Op(p) == proto.ItemBagToBag {
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:191</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:193</summary>
 
-[Source branch](../../internal/app/system_chat.go#L191)
+[Source branch](../../internal/app/system_chat.go#L193)
 
 ```go
 case proto.UseItem:
@@ -2078,9 +2089,9 @@ Declarations: [packet.CharacterMaxEnergy](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMaxEnergy (server/internal/world/character.go)](../../server/internal/world/character.go#L476)
+**S→C serializers:** [buildMaxEnergy (server/internal/world/character.go)](../../server/internal/world/character.go#L479)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L714)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L715)
 
 ### Wire layouts and validation
 
@@ -2088,7 +2099,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMaxEnergy — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L476)
+[Source definition](../../server/internal/world/character.go#L479)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U8(hitpointType)` → `w.U32(value)`.
 
@@ -2130,9 +2141,9 @@ type MaxEnergy struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:714</summary>
+<details><summary>Apply — internal/game/state.go:715</summary>
 
-[Source branch](../../internal/game/state.go#L714)
+[Source branch](../../internal/game/state.go#L715)
 
 ```go
 case proto.CharacterMaxEnergy:
@@ -2166,7 +2177,7 @@ Declarations: [packet.SkillUsedSpMp](../../server/internal/packet/packet.go#L124
 
 **S→C serializers:** [buildSkillUsedSpMp (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L134)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L958)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L966)
 
 ### Wire layouts and validation
 
@@ -2221,9 +2232,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:958</summary>
+<details><summary>Apply — internal/game/state.go:966</summary>
 
-[Source branch](../../internal/game/state.go#L958)
+[Source branch](../../internal/game/state.go#L966)
 
 ```go
 case proto.SkillUsedSpMp:
@@ -2250,7 +2261,7 @@ Declarations: [packet.BuffAdd](../../server/internal/packet/packet.go#L126), [pr
 
 **S→C serializers:** [buildBuffAdd (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L117)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L672), [confirmedBuffs (internal/app/buffs.go)](../../internal/app/buffs.go#L44), [confirmedBuffs (internal/app/buffs.go)](../../internal/app/buffs.go#L55)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L673), [confirmedBuffs (internal/app/buffs.go)](../../internal/app/buffs.go#L44), [confirmedBuffs (internal/app/buffs.go)](../../internal/app/buffs.go#L55)
 
 ### Wire layouts and validation
 
@@ -2302,9 +2313,9 @@ type ActiveBuff struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:672</summary>
+<details><summary>Apply — internal/game/state.go:673</summary>
 
-[Source branch](../../internal/game/state.go#L672)
+[Source branch](../../internal/game/state.go#L673)
 
 ```go
 case proto.BuffAdd:
@@ -2361,7 +2372,7 @@ Declarations: [packet.BuffRemove](../../server/internal/packet/packet.go#L127), 
 
 **S→C serializers:** [removeEffectsInternal (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L223), [clearBuffsOnDeath (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L311)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L681)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L682)
 
 ### Wire layouts and validation
 
@@ -2473,9 +2484,9 @@ func DecodeU32(p []byte) (uint32, error) { r := NewReader(p); v := r.U32(); retu
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:681</summary>
+<details><summary>Apply — internal/game/state.go:682</summary>
 
-[Source branch](../../internal/game/state.go#L681)
+[Source branch](../../internal/game/state.go#L682)
 
 ```go
 case proto.BuffRemove:
@@ -2501,7 +2512,7 @@ Declarations: [packet.SkillKeep](../../server/internal/packet/packet.go#L128), [
 
 **S→C serializers:** [applyFixedHit (server/internal/world/firethorn.go)](../../server/internal/world/firethorn.go#L102), [tickPeriodicHeal (server/internal/world/periodic_healing.go)](../../server/internal/world/periodic_healing.go#L16), [tickDebuffs (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L282)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L928), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L65), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L78), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L309)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L936), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L65), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L78), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L311)
 
 ### Wire layouts and validation
 
@@ -2731,9 +2742,9 @@ type PeriodicEffect struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:928</summary>
+<details><summary>Apply — internal/game/state.go:936</summary>
 
-[Source branch](../../internal/game/state.go#L928)
+[Source branch](../../internal/game/state.go#L936)
 
 ```go
 case proto.SkillKeep, proto.MobPeriodicDamage:
@@ -2815,9 +2826,9 @@ if op == proto.SkillKeep {
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:309</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:311</summary>
 
-[Source branch](../../internal/app/system_chat.go#L309)
+[Source branch](../../internal/app/system_chat.go#L311)
 
 ```go
 case proto.SkillKeep:
@@ -2838,7 +2849,7 @@ Declarations: [packet.SkillCastStarted](../../server/internal/packet/packet.go#L
 
 **S→C serializers:** [applyRequest (server/internal/world/bots.go)](../../server/internal/world/bots.go#L292), [beginSkill (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L198)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L794), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L140), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L69), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L14), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L60), [applyWorldPresentation (internal/app/world_packets.go)](../../internal/app/world_packets.go#L278)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L795), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L140), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L69), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L14), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L60), [applyWorldPresentation (internal/app/world_packets.go)](../../internal/app/world_packets.go#L278)
 
 ### Wire layouts and validation
 
@@ -3631,9 +3642,9 @@ type SkillCast struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:794</summary>
+<details><summary>Apply — internal/game/state.go:795</summary>
 
-[Source branch](../../internal/game/state.go#L794)
+[Source branch](../../internal/game/state.go#L795)
 
 ```go
 case proto.SkillCastStarted:
@@ -3749,7 +3760,7 @@ Declarations: [packet.SkillUseNoTarget](../../server/internal/packet/packet.go#L
 
 **S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L121)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L940), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L232), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L259)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L948), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L234), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L261)
 
 ### Wire layouts and validation
 
@@ -3922,9 +3933,9 @@ case packet.SkillUse, packet.SkillUseNoTarget:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:940</summary>
+<details><summary>Apply — internal/game/state.go:948</summary>
 
-[Source branch](../../internal/game/state.go#L940)
+[Source branch](../../internal/game/state.go#L948)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -4061,9 +4072,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:232</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:234</summary>
 
-[Source branch](../../internal/app/system_chat.go#L232)
+[Source branch](../../internal/app/system_chat.go#L234)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -4147,9 +4158,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:259</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:261</summary>
 
-[Source branch](../../internal/app/system_chat.go#L259)
+[Source branch](../../internal/app/system_chat.go#L261)
 
 ```go
 if proto.Op(p) == proto.SkillUse || proto.Op(p) == proto.SkillUseNoTarget || proto.Op(p) == proto.SkillUserDrain || proto.Op(p) == proto.SkillMobDrain || proto.Op(p) == proto.MobSkillUse || proto.Op(p) == proto.MobSkillDrain {
@@ -4175,7 +4186,7 @@ Declarations: [proto.SkillUserDrain](../../internal/proto/opcodes.go#L135).
 
 **S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L287)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L940), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L232), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L259)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L948), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L234), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L261)
 
 ### Wire layouts and validation
 
@@ -4269,9 +4280,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:940</summary>
+<details><summary>Apply — internal/game/state.go:948</summary>
 
-[Source branch](../../internal/game/state.go#L940)
+[Source branch](../../internal/game/state.go#L948)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -4408,9 +4419,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:232</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:234</summary>
 
-[Source branch](../../internal/app/system_chat.go#L232)
+[Source branch](../../internal/app/system_chat.go#L234)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -4494,9 +4505,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:259</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:261</summary>
 
-[Source branch](../../internal/app/system_chat.go#L259)
+[Source branch](../../internal/app/system_chat.go#L261)
 
 ```go
 if proto.Op(p) == proto.SkillUse || proto.Op(p) == proto.SkillUseNoTarget || proto.Op(p) == proto.SkillUserDrain || proto.Op(p) == proto.SkillMobDrain || proto.Op(p) == proto.MobSkillUse || proto.Op(p) == proto.MobSkillDrain {
@@ -4522,7 +4533,7 @@ Declarations: [packet.SkillPartyMember](../../server/internal/packet/packet.go#L
 
 **S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L121)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L940), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L58), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L232)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L948), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L58), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L234)
 
 ### Wire layouts and validation
 
@@ -4613,9 +4624,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:940</summary>
+<details><summary>Apply — internal/game/state.go:948</summary>
 
-[Source branch](../../internal/game/state.go#L940)
+[Source branch](../../internal/game/state.go#L948)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -4675,9 +4686,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:232</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:234</summary>
 
-[Source branch](../../internal/app/system_chat.go#L232)
+[Source branch](../../internal/app/system_chat.go#L234)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -4773,7 +4784,7 @@ Declarations: [proto.SkillUserExtraDamage](../../internal/proto/opcodes.go#L137)
 
 **S→C serializers:** [buildUserSkillExtra (server/internal/world/pvpskill.go)](../../server/internal/world/pvpskill.go#L325)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L946), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L58), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L311)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L954), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L58), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L313)
 
 ### Wire layouts and validation
 
@@ -4838,9 +4849,9 @@ type SkillResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:946</summary>
+<details><summary>Apply — internal/game/state.go:954</summary>
 
-[Source branch](../../internal/game/state.go#L946)
+[Source branch](../../internal/game/state.go#L954)
 
 ```go
 case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
@@ -4865,9 +4876,9 @@ case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:311</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:313</summary>
 
-[Source branch](../../internal/app/system_chat.go#L311)
+[Source branch](../../internal/app/system_chat.go#L313)
 
 ```go
 case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
@@ -4888,7 +4899,7 @@ Declarations: [proto.SkillUserReflectedDamage](../../internal/proto/opcodes.go#L
 
 **S→C serializers:** [applyUserHit (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L189)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L952), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L61)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L960), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L61)
 
 ### Wire layouts and validation
 
@@ -5016,9 +5027,9 @@ type ReflectedDamage struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:952</summary>
+<details><summary>Apply — internal/game/state.go:960</summary>
 
-[Source branch](../../internal/game/state.go#L952)
+[Source branch](../../internal/game/state.go#L960)
 
 ```go
 case proto.SkillUserReflectedDamage, proto.SkillMobReflectedDamage:
@@ -5056,7 +5067,7 @@ Declarations: [packet.SkillUse](../../server/internal/packet/packet.go#L199), [p
 
 **S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L121)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L940), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L232), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L259)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L948), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L234), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L261)
 
 ### Wire layouts and validation
 
@@ -5773,9 +5784,9 @@ case packet.SkillUse, packet.SkillUseNoTarget:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:940</summary>
+<details><summary>Apply — internal/game/state.go:948</summary>
 
-[Source branch](../../internal/game/state.go#L940)
+[Source branch](../../internal/game/state.go#L948)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -5912,9 +5923,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:232</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:234</summary>
 
-[Source branch](../../internal/app/system_chat.go#L232)
+[Source branch](../../internal/app/system_chat.go#L234)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -5998,9 +6009,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:259</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:261</summary>
 
-[Source branch](../../internal/app/system_chat.go#L259)
+[Source branch](../../internal/app/system_chat.go#L261)
 
 ```go
 if proto.Op(p) == proto.SkillUse || proto.Op(p) == proto.SkillUseNoTarget || proto.Op(p) == proto.SkillUserDrain || proto.Op(p) == proto.SkillMobDrain || proto.Op(p) == proto.MobSkillUse || proto.Op(p) == proto.MobSkillDrain {
@@ -6026,7 +6037,7 @@ Declarations: [proto.SkillMobDrain](../../internal/proto/opcodes.go#L139).
 
 **S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L287)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L940), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L232), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L259)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L948), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L90), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L53), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L234), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L261)
 
 ### Wire layouts and validation
 
@@ -6120,9 +6131,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:940</summary>
+<details><summary>Apply — internal/game/state.go:948</summary>
 
-[Source branch](../../internal/game/state.go#L940)
+[Source branch](../../internal/game/state.go#L948)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -6259,9 +6270,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:232</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:234</summary>
 
-[Source branch](../../internal/app/system_chat.go#L232)
+[Source branch](../../internal/app/system_chat.go#L234)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -6345,9 +6356,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:259</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:261</summary>
 
-[Source branch](../../internal/app/system_chat.go#L259)
+[Source branch](../../internal/app/system_chat.go#L261)
 
 ```go
 if proto.Op(p) == proto.SkillUse || proto.Op(p) == proto.SkillUseNoTarget || proto.Op(p) == proto.SkillUserDrain || proto.Op(p) == proto.SkillMobDrain || proto.Op(p) == proto.MobSkillUse || proto.Op(p) == proto.MobSkillDrain {
@@ -6373,7 +6384,7 @@ Declarations: [proto.SkillMobOther](../../internal/proto/opcodes.go#L140).
 
 **S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L121)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L940), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L58), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L232)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L948), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L58), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L234)
 
 ### Wire layouts and validation
 
@@ -6464,9 +6475,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:940</summary>
+<details><summary>Apply — internal/game/state.go:948</summary>
 
-[Source branch](../../internal/game/state.go#L940)
+[Source branch](../../internal/game/state.go#L948)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -6526,9 +6537,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:232</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:234</summary>
 
-[Source branch](../../internal/app/system_chat.go#L232)
+[Source branch](../../internal/app/system_chat.go#L234)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain, proto.SkillPartyMember, proto.SkillMobOther, proto.MobSkillUse, proto.MobSkillDrain, proto.MobSkillOther:
@@ -6624,7 +6635,7 @@ Declarations: [packet.SkillExtraDamage](../../server/internal/packet/packet.go#L
 
 **S→C serializers:** [skillHit (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L176)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L946), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L58), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L311)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L954), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L58), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L313)
 
 ### Wire layouts and validation
 
@@ -6780,9 +6791,9 @@ type SkillResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:946</summary>
+<details><summary>Apply — internal/game/state.go:954</summary>
 
-[Source branch](../../internal/game/state.go#L946)
+[Source branch](../../internal/game/state.go#L954)
 
 ```go
 case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
@@ -6807,9 +6818,9 @@ case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:311</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:313</summary>
 
-[Source branch](../../internal/app/system_chat.go#L311)
+[Source branch](../../internal/app/system_chat.go#L313)
 
 ```go
 case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
@@ -6830,7 +6841,7 @@ Declarations: [proto.SkillMobReflectedDamage](../../internal/proto/opcodes.go#L1
 
 **S→C serializers:** [reflectToMob (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L490)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L952), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L61)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L960), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L61)
 
 ### Wire layouts and validation
 
@@ -6897,9 +6908,9 @@ type ReflectedDamage struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:952</summary>
+<details><summary>Apply — internal/game/state.go:960</summary>
 
-[Source branch](../../internal/game/state.go#L952)
+[Source branch](../../internal/game/state.go#L960)
 
 ```go
 case proto.SkillUserReflectedDamage, proto.SkillMobReflectedDamage:
@@ -6935,9 +6946,9 @@ Declarations: [packet.CharacterDeathState](../../server/internal/packet/packet.g
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterDeathState (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1494), [buildCharacterSpeed (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L175)
+**S→C serializers:** [buildCharacterDeathState (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1497), [buildCharacterSpeed (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L175)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L729)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L730)
 
 ### Wire layouts and validation
 
@@ -6945,7 +6956,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterDeathState — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1494)
+[Source definition](../../server/internal/world/entities.go#L1497)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.U8(0x07)` → `w.U8(0x02)`.
 
@@ -7004,9 +7015,9 @@ type CharacterSpeed struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:729</summary>
+<details><summary>Apply — internal/game/state.go:730</summary>
 
-[Source branch](../../internal/game/state.go#L729)
+[Source branch](../../internal/game/state.go#L730)
 
 ```go
 case proto.CharacterDeathState:
@@ -7039,7 +7050,7 @@ Declarations: [packet.CharacterMountShape](../../server/internal/packet/packet.g
 
 **S→C serializers:** [enterFrames (server/internal/world/view.go)](../../server/internal/world/view.go#L345)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L486)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L487)
 
 ### Wire layouts and validation
 
@@ -7110,9 +7121,9 @@ type MountShape struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:486</summary>
+<details><summary>Apply — internal/game/state.go:487</summary>
 
-[Source branch](../../internal/game/state.go#L486)
+[Source branch](../../internal/game/state.go#L487)
 
 ```go
 case proto.CharacterMountShape:
@@ -7156,7 +7167,7 @@ Declarations: [packet.LevelUpOther](../../server/internal/packet/packet.go#L80),
 
 **S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L640)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L972), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L171)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L980), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L173)
 
 ### Wire layouts and validation
 
@@ -7216,9 +7227,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:972</summary>
+<details><summary>Apply — internal/game/state.go:980</summary>
 
-[Source branch](../../internal/game/state.go#L972)
+[Source branch](../../internal/game/state.go#L980)
 
 ```go
 case proto.LevelUpSelf, proto.LevelUpOther:
@@ -7265,9 +7276,9 @@ case proto.LevelUpSelf, proto.LevelUpOther:
 
 </details>
 
-<details><summary>confirmedSystemChat — internal/app/system_chat.go:171</summary>
+<details><summary>confirmedSystemChat — internal/app/system_chat.go:173</summary>
 
-[Source branch](../../internal/app/system_chat.go#L171)
+[Source branch](../../internal/app/system_chat.go#L173)
 
 ```go
 case proto.LevelUpSelf, proto.LevelUpOther:
@@ -7292,9 +7303,9 @@ Declarations: [packet.CharacterMaxHpMpSp](../../server/internal/packet/packet.go
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMaxHPMPSP (server/internal/world/character.go)](../../server/internal/world/character.go#L466)
+**S→C serializers:** [buildMaxHPMPSP (server/internal/world/character.go)](../../server/internal/world/character.go#L469)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L996)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1004)
 
 ### Wire layouts and validation
 
@@ -7302,7 +7313,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMaxHPMPSP — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L466)
+[Source definition](../../server/internal/world/character.go#L469)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U32(s.MaxHP)` → `w.U32(s.MaxMP)` → `w.U32(s.MaxSP)`.
 
@@ -7351,9 +7362,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:996</summary>
+<details><summary>Apply — internal/game/state.go:1004</summary>
 
-[Source branch](../../internal/game/state.go#L996)
+[Source branch](../../internal/game/state.go#L1004)
 
 ```go
 case proto.CharacterMaxHpMpSp:
@@ -7381,7 +7392,7 @@ Declarations: [packet.PartyBadge](../../server/internal/packet/packet.go#L51), [
 
 **S→C serializers:** [partyBadge (server/internal/world/party.go)](../../server/internal/world/party.go#L216)
 
-**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L161), [Apply (internal/game/state.go)](../../internal/game/state.go#L653)
+**Client receive paths:** [applyParty (internal/game/party.go)](../../internal/game/party.go#L161), [Apply (internal/game/state.go)](../../internal/game/state.go#L654)
 
 ### Wire layouts and validation
 
@@ -7466,9 +7477,9 @@ case proto.PartyBadge:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:653</summary>
+<details><summary>Apply — internal/game/state.go:654</summary>
 
-[Source branch](../../internal/game/state.go#L653)
+[Source branch](../../internal/game/state.go#L654)
 
 ```go
 case proto.PartyRoster, proto.PartyJoined, proto.PartyInvite, proto.PartyInviteName, proto.PartyAnswer, proto.PartyLeft, proto.PartyExpelled, proto.PartyLeader, proto.PartyBadge, proto.PartyPools, proto.PartyLevel, proto.RaidLevel, proto.PartyMove, proto.RaidMove, proto.PartyEffectAdd, proto.PartyEffectRemove, proto.RaidEffectAdd, proto.RaidEffectRemove, proto.RaidRoster, proto.RaidJoined, proto.PartyLeaveAlt, proto.RaidConvert, proto.RaidDivision, proto.RaidAutoJoin, proto.RaidSwap, proto.RaidSubLeader, proto.RaidInvite, proto.RaidAnswer, proto.RaidDisband, proto.RaidLeader, proto.RaidInviteName, proto.RaidError, proto.RaidExpel, proto.RaidPools:
@@ -7489,9 +7500,9 @@ Declarations: [packet.CharacterCurrentHitpoints](../../server/internal/packet/pa
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCurrentHitpoints (server/internal/world/character.go)](../../server/internal/world/character.go#L458)
+**S→C serializers:** [buildCurrentHitpoints (server/internal/world/character.go)](../../server/internal/world/character.go#L461)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1063)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1071)
 
 ### Wire layouts and validation
 
@@ -7499,7 +7510,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCurrentHitpoints — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L458)
+[Source definition](../../server/internal/world/character.go#L461)
 
 **Field operations in source order** — `w.U32(s.CurrentHP)` → `w.U32(s.CurrentMP)` → `w.U32(s.CurrentSP)`.
 
@@ -7537,9 +7548,9 @@ type Pools struct{ HP, MP, SP uint32 }
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1063</summary>
+<details><summary>Apply — internal/game/state.go:1071</summary>
 
-[Source branch](../../internal/game/state.go#L1063)
+[Source branch](../../internal/game/state.go#L1071)
 
 ```go
 case proto.CharacterCurrentHitpoints:
@@ -7564,7 +7575,7 @@ Declarations: [proto.CharacterPvPKills](../../internal/proto/opcodes.go#L114).
 
 **S→C serializers:** [gmSet (server/internal/world/gm.go)](../../server/internal/world/gm.go#L542), [killPCToCount (server/internal/world/pvpdeath.go)](../../server/internal/world/pvpdeath.go#L150)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L420)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L421)
 
 ### Wire layouts and validation
 
@@ -7730,9 +7741,9 @@ type VisiblePvPKills struct{ ID, Kills uint32 }
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:420</summary>
+<details><summary>Apply — internal/game/state.go:421</summary>
 
-[Source branch](../../internal/game/state.go#L420)
+[Source branch](../../internal/game/state.go#L421)
 
 ```go
 case proto.CharacterPvPKills:
@@ -7773,7 +7784,7 @@ Source notes: Personal markets (setup market): the request and reply opcodes of 
 
 **S→C serializers:** [shopBubbleFrame (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L104)
 
-**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L141), [Apply (internal/game/state.go)](../../internal/game/state.go#L639)
+**Client receive paths:** [applyMyShop (internal/game/myshop.go)](../../internal/game/myshop.go#L141), [Apply (internal/game/state.go)](../../internal/game/state.go#L640)
 
 ### Wire layouts and validation
 
@@ -7863,9 +7874,9 @@ case proto.ShopBubble:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:639</summary>
+<details><summary>Apply — internal/game/state.go:640</summary>
 
-[Source branch](../../internal/game/state.go#L639)
+[Source branch](../../internal/game/state.go#L640)
 
 ```go
 case proto.MyShopBegin, proto.MyShopCancel, proto.MyShopOpen, proto.MyShopStop, proto.MyShopAdd, proto.MyShopRemove, proto.MyShopPrice, proto.MyShopSold, proto.MyShopEnter, proto.MyShopList, proto.MyShopStock, proto.MyShopBuy, proto.MyShopClosed, proto.MyShopLeave, proto.ShopBubble:
@@ -7886,9 +7897,9 @@ Declarations: [packet.CharacterAdditionalStats](../../server/internal/packet/pac
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildAdditionalStats (server/internal/world/character.go)](../../server/internal/world/character.go#L440)
+**S→C serializers:** [buildAdditionalStats (server/internal/world/character.go)](../../server/internal/world/character.go#L443)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L708)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L709)
 
 ### Wire layouts and validation
 
@@ -7896,7 +7907,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildAdditionalStats — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L440)
+[Source definition](../../server/internal/world/character.go#L443)
 
 **Field operations in source order** — `w.U32(v)`.
 
@@ -7940,9 +7951,9 @@ type AdditionalStats struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:708</summary>
+<details><summary>Apply — internal/game/state.go:709</summary>
 
-[Source branch](../../internal/game/state.go#L708)
+[Source branch](../../internal/game/state.go#L709)
 
 ```go
 case proto.CharacterAdditionalStats:
@@ -7967,9 +7978,9 @@ Source notes: charId:u32, 5-byte blob 04 46 AF 37 01 (verbatim), x,y,z:f32.
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterResurrect (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1510)
+**S→C serializers:** [buildCharacterResurrect (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1513)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1031), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L216), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1039), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L216), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292)
 
 ### Wire layouts and validation
 
@@ -7977,7 +7988,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterResurrect — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1510)
+[Source definition](../../server/internal/world/entities.go#L1513)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.U8(kind)` → `w.U32(exp)` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)`.
 
@@ -8071,9 +8082,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1031</summary>
+<details><summary>Apply — internal/game/state.go:1039</summary>
 
-[Source branch](../../internal/game/state.go#L1031)
+[Source branch](../../internal/game/state.go#L1039)
 
 ```go
 case proto.CharacterResurrect:
@@ -8137,7 +8148,18 @@ case proto.CharacterMove, proto.CharacterMapTeleport, proto.CharacterResurrect:
 		}
 		v.slope.Frames = 0
 		v.clearVisualCorrection()
-		v.place(render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z})
+		pos := render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z}
+		if proto.Op(p) != proto.CharacterMove && v.world != nil {
+			pos = v.world.EntryPosition(pos)
+			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
+		}
+		v.place(pos)
+		if proto.Op(p) != proto.CharacterMove {
+			// A relocation can land on very different ground: rebuild the
+			// orbit behind the character instead of carrying the old offset.
+			v.resetCamera()
+			v.rotateEye(0, 0) // keep the eye above the new terrain
+		}
 		v.combatHeading = render.V3{}
 		v.approachTarget = 0
 		v.snapRenderedCamera()
@@ -8252,7 +8274,7 @@ Declarations: [packet.ItemRepair](../../server/internal/packet/packet.go#L153), 
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L556), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L138)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L557), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L138)
 
 ### Wire layouts and validation
 
@@ -8315,9 +8337,9 @@ case packet.ItemRepair:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:556</summary>
+<details><summary>Apply — internal/game/state.go:557</summary>
 
-[Source branch](../../internal/game/state.go#L556)
+[Source branch](../../internal/game/state.go#L557)
 
 ```go
 case proto.ItemRepair:
@@ -8421,7 +8443,7 @@ Declarations: [packet.SkillDetectInfo](../../server/internal/packet/packet.go#L1
 
 **S→C serializers:** [buildDetectInfo (server/internal/world/skillonce.go)](../../server/internal/world/skillonce.go#L110)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L934), [applyWorldPresentation (internal/app/world_packets.go)](../../internal/app/world_packets.go#L286)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L942), [applyWorldPresentation (internal/app/world_packets.go)](../../internal/app/world_packets.go#L286)
 
 ### Wire layouts and validation
 
@@ -8471,9 +8493,9 @@ type DetectInfo struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:934</summary>
+<details><summary>Apply — internal/game/state.go:942</summary>
 
-[Source branch](../../internal/game/state.go#L934)
+[Source branch](../../internal/game/state.go#L942)
 
 ```go
 case proto.SkillDetectInfo:

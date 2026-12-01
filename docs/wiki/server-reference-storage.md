@@ -553,17 +553,22 @@ Direct GX dependencies: `server/internal/config`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`sqlExecutor`](../../server/internal/db/gameplay.go#L9)<br>`type sqlExecutor` | See the source definition and the subsystem ownership contract. |
-| [`CharacterChange`](../../server/internal/db/gameplay.go#L15)<br>`type CharacterChange` | CharacterChange is a plan made under the owning sessions' state locks. Nothing is published in memory or to clients until CommitGameplay succeeds. |
-| [`QuestCompletion`](../../server/internal/db/gameplay.go#L21)<br>`type QuestCompletion` | See the source definition and the subsystem ownership contract. |
-| [`CommitGameplay`](../../server/internal/db/gameplay.go#L29)<br>`func CommitGameplay(changes []CharacterChange, quest *QuestCompletion) error` | CommitGameplay makes both trade participants, or one quest's entire reward, durable together. Expected inventory and money protect against stale plans. |
-| [`commitGameplayTx`](../../server/internal/db/gameplay.go#L39)<br>`func commitGameplayTx(c context.Context, tx *sql.Tx, changes []CharacterChange, quest *QuestCompletion) error` | See the source definition and the subsystem ownership contract. |
-| [`requireOne`](../../server/internal/db/gameplay.go#L94)<br>`func requireOne(result sql.Result) error` | See the source definition and the subsystem ownership contract. |
-| [`sameItemState`](../../server/internal/db/gameplay.go#L105)<br>`func sameItemState(a, b Item) bool` | See the source definition and the subsystem ownership contract. |
-| [`sameInventory`](../../server/internal/db/gameplay.go#L109)<br>`func sameInventory(a, b []Item) bool` | See the source definition and the subsystem ownership contract. |
-| [`writeInventoryChange`](../../server/internal/db/gameplay.go#L130)<br>`func writeInventoryChange(c context.Context, tx *sql.Tx, change CharacterChange) error` | See the source definition and the subsystem ownership contract. |
-| [`CommitItems`](../../server/internal/db/gameplay.go#L192)<br>`func CommitItems(charID uint32, before, after []Item, consumedSlots ...[2]uint8) error` | CommitItems applies an inventory-only plan without overwriting character money/stats. Used by item grants whose character state is owned elsewhere. |
-| [`CommitStatusItem`](../../server/internal/db/gameplay.go#L212)<br>`func CommitStatusItem(change CharacterChange, buffs []AppliedBuff) error` | CommitStatusItem saves the consumed item and remaining effects together. |
+| [`sqlExecutor`](../../server/internal/db/gameplay.go#L10)<br>`type sqlExecutor` | See the source definition and the subsystem ownership contract. |
+| [`CharacterChange`](../../server/internal/db/gameplay.go#L16)<br>`type CharacterChange` | CharacterChange is a plan made under the owning sessions' state locks. Nothing is published in memory or to clients until CommitGameplay succeeds. |
+| [`QuestCompletion`](../../server/internal/db/gameplay.go#L22)<br>`type QuestCompletion` | See the source definition and the subsystem ownership contract. |
+| [`CommitGameplay`](../../server/internal/db/gameplay.go#L30)<br>`func CommitGameplay(changes []CharacterChange, quest *QuestCompletion) error` | CommitGameplay makes both trade participants, or one quest's entire reward, durable together. Expected inventory and money protect against stale plans. |
+| [`commitGameplayTx`](../../server/internal/db/gameplay.go#L40)<br>`func commitGameplayTx(c context.Context, tx *sql.Tx, changes []CharacterChange, quest *QuestCompletion) error` | See the source definition and the subsystem ownership contract. |
+| [`requireOne`](../../server/internal/db/gameplay.go#L95)<br>`func requireOne(result sql.Result) error` | See the source definition and the subsystem ownership contract. |
+| [`sameItemState`](../../server/internal/db/gameplay.go#L106)<br>`func sameItemState(a, b Item) bool` | See the source definition and the subsystem ownership contract. |
+| [`sameInventory`](../../server/internal/db/gameplay.go#L110)<br>`func sameInventory(a, b []Item) bool` | See the source definition and the subsystem ownership contract. |
+| [`writeInventoryChange`](../../server/internal/db/gameplay.go#L131)<br>`func writeInventoryChange(c context.Context, tx *sql.Tx, change CharacterChange) error` | See the source definition and the subsystem ownership contract. |
+| [`CommitItems`](../../server/internal/db/gameplay.go#L193)<br>`func CommitItems(charID uint32, before, after []Item, consumedSlots ...[2]uint8) error` | CommitItems applies an inventory-only plan without overwriting character money/stats. Used by item grants whose character state is owned elsewhere. |
+| [`CommitStatusItem`](../../server/internal/db/gameplay.go#L213)<br>`func CommitStatusItem(change CharacterChange, buffs []AppliedBuff) error` | CommitStatusItem saves the consumed item and remaining effects together. |
+| [`PointCredit`](../../server/internal/db/gameplay.go#L230)<br>`type PointCredit` | PointCredit adds item-mall points to an account inside a gameplay transaction (an AP card sold to a merchant). |
+| [`PointLogAPCard`](../../server/internal/db/gameplay.go#L237)<br>`const PointLogAPCard = 3` | PointLogAPCard is the PS_GameData_PointLog UseType of a redeemed AP card (1 and 2 are the original purchase and gift). |
+| [`MaxPoints`](../../server/internal/db/gameplay.go#L240)<br>`const MaxPoints = 1<<31 - 1` | MaxPoints is the largest balance PS_UserData_Users_Master.Point holds. |
+| [`ErrPointLimit`](../../server/internal/db/gameplay.go#L243)<br>`var ErrPointLimit` | ErrPointLimit means the credit would exceed MaxPoints. |
+| [`CommitGameplayCredit`](../../server/internal/db/gameplay.go#L249)<br>`func CommitGameplayCredit(changes []CharacterChange, credit PointCredit) (uint32, error)` | CommitGameplayCredit commits the plan and the point credit together: the expected inventory guards against a second sale of the same cards, the balance is added in the database (never from session memory) and the credit is logged. It returns the new balance. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -586,6 +591,13 @@ type QuestCompletion struct {
 	CharacterID uint32
 	QuestID     uint16
 	Repeatable  bool
+}
+```
+
+```go
+type PointCredit struct {
+	UserUID, CharID, Amount uint32
+	Code                    string // item key, recorded in the point log
 }
 ```
 

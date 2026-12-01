@@ -64,7 +64,7 @@ Declarations: [packet.PointBuy](../../server/internal/packet/packet.go#L204), [p
 
 **S→C serializers:** [buildPointBuyResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L28)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L31), [Apply (internal/game/state.go)](../../internal/game/state.go#L657), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L21)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L31), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L21)
 
 ### Wire layouts and validation
 
@@ -97,7 +97,7 @@ func buildPointBuyResult(result uint8, points uint32, code string, cost uint32, 
 
 <details><summary>MallBuyPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L107)
+[Source definition](../../internal/proto/mall.go#L110)
 
 **Field operations in source order** — `w.Fixed(code, 21, true)`.
 
@@ -113,7 +113,7 @@ func MallBuyPacket(code string) []byte {
 
 <details><summary>DecodeMallPurchase — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L33)
+[Source definition](../../internal/proto/mall.go#L36)
 
 **Field operations in source order** — `r.U8()` → `r.U32()` → `r.Fixed(21)` → `r.U32()` → `r.U32()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()`.
 
@@ -271,9 +271,9 @@ case proto.PointBuy:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:657</summary>
+<details><summary>Apply — internal/game/state.go:658</summary>
 
-[Source branch](../../internal/game/state.go#L657)
+[Source branch](../../internal/game/state.go#L658)
 
 ```go
 case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
@@ -313,7 +313,7 @@ Declarations: [packet.PointGiftSend](../../server/internal/packet/packet.go#L205
 
 **S→C serializers:** [buildGiftSendResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L43)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L41), [Apply (internal/game/state.go)](../../internal/game/state.go#L657), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L29)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L41), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L29)
 
 ### Wire layouts and validation
 
@@ -342,7 +342,7 @@ func buildGiftSendResult(result uint8, target string, points uint32, code string
 
 <details><summary>MallGiftPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L112)
+[Source definition](../../internal/proto/mall.go#L115)
 
 **Field operations in source order** — `w.Fixed(code, 21, true)` → `w.Fixed(target, 21, true)`.
 
@@ -359,7 +359,7 @@ func MallGiftPacket(code, target string) []byte {
 
 <details><summary>DecodeMallGiftResult — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L57)
+[Source definition](../../internal/proto/mall.go#L60)
 
 **Field operations in source order** — `r.U8()` → `r.Fixed(21)` → `r.U32()` → `r.Fixed(21)` → `r.U32()` → `r.U32()`.
 
@@ -478,9 +478,9 @@ case proto.PointGiftSend:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:657</summary>
+<details><summary>Apply — internal/game/state.go:658</summary>
 
-[Source branch](../../internal/game/state.go#L657)
+[Source branch](../../internal/game/state.go#L658)
 
 ```go
 case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
@@ -520,7 +520,7 @@ Declarations: [packet.CashPoint](../../server/internal/packet/packet.go#L208), [
 
 **S→C serializers:** [buildCashPoints (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L103)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L25), [Apply (internal/game/state.go)](../../internal/game/state.go#L657)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L25), [Apply (internal/game/state.go)](../../internal/game/state.go#L658)
 
 ### Wire layouts and validation
 
@@ -544,7 +544,7 @@ func buildCashPoints(points uint32) []byte {
 
 <details><summary>MallPointsPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L106)
+[Source definition](../../internal/proto/mall.go#L109)
 
 ```go
 func MallPointsPacket() []byte { return NewWriter(CashPoint).Bytes() }
@@ -592,9 +592,9 @@ case proto.CashPoint:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:657</summary>
+<details><summary>Apply — internal/game/state.go:658</summary>
 
-[Source branch](../../internal/game/state.go#L657)
+[Source branch](../../internal/game/state.go#L658)
 
 ```go
 case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
@@ -617,7 +617,7 @@ Declarations: [packet.PointStoredItemList](../../server/internal/packet/packet.g
 
 **S→C serializers:** [buildGiftBoxList (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L55)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L657)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L658)
 
 ### Wire layouts and validation
 
@@ -649,7 +649,7 @@ func buildGiftBoxList(userUID uint32) ([]byte, error) {
 
 <details><summary>DecodeMallStored — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L73)
+[Source definition](../../internal/proto/mall.go#L76)
 
 **Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.Count()`.
 
@@ -707,9 +707,9 @@ case proto.PointStoredItemList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:657</summary>
+<details><summary>Apply — internal/game/state.go:658</summary>
 
-[Source branch](../../internal/game/state.go#L657)
+[Source branch](../../internal/game/state.go#L658)
 
 ```go
 case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:
@@ -732,7 +732,7 @@ Declarations: [packet.PointStoredItemGet](../../server/internal/packet/packet.go
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L657), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L37)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L37)
 
 ### Wire layouts and validation
 
@@ -756,7 +756,7 @@ func tradePacket(op packet.Opcode, b ...byte) []byte {
 
 <details><summary>MallClaimPacket — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L118)
+[Source definition](../../internal/proto/mall.go#L121)
 
 **Field operations in source order** — `w.U8(slot)`.
 
@@ -772,7 +772,7 @@ func MallClaimPacket(slot uint8) []byte {
 
 <details><summary>DecodeMallClaim — internal/proto/mall.go</summary>
 
-[Source definition](../../internal/proto/mall.go#L94)
+[Source definition](../../internal/proto/mall.go#L97)
 
 **Field operations in source order** — `r.U8()` → `r.U8()` → `r.U8()`.
 
@@ -876,9 +876,9 @@ case proto.PointStoredItemGet:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:657</summary>
+<details><summary>Apply — internal/game/state.go:658</summary>
 
-[Source branch](../../internal/game/state.go#L657)
+[Source branch](../../internal/game/state.go#L658)
 
 ```go
 case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet:

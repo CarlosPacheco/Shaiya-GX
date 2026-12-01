@@ -11,6 +11,27 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
+func TestAPCardCreditUsesGreenSystemChat(t *testing.T) {
+	a := inputApp()
+	balance := proto.NewWriter(proto.CashPoint)
+	balance.U32(4050)
+	a.applyWorldPacket(balance.Bytes())
+	if len(a.state.Chat) != 0 {
+		t.Fatal("balance update displayed a credit notice")
+	}
+	credit := proto.NewWriter(proto.GXAPCardCredit)
+	credit.U32(4000)
+	a.applyWorldPacket(credit.Bytes())
+	if len(a.state.Chat) != 1 {
+		t.Fatalf("chat = %+v", a.state.Chat)
+	}
+	line := a.state.Chat[0]
+	if line.Text != "You received 4000 AP from selling AP Cards." || line.MessageID != 12385 ||
+		!line.SystemPane() || ui.ChatRGB(line.Style) != 0x33ff33 {
+		t.Fatalf("wrong AP card credit notice: %+v", line)
+	}
+}
+
 func TestEquipRefusalUsesNativeUpperChat(t *testing.T) {
 	a := inputApp()
 	a.msg = text.SysMsg{229: "Cannot equip <i>"}

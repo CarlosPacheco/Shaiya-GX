@@ -342,7 +342,14 @@ func (s *Session) handleShopSell(p []byte) {
 	if card {
 		s.points = balance
 		s.send(buildCashPoints(balance), "0x2605 cash points (AP card)")
+		s.send(buildAPCardCredit(uint32(credit)), "0x7F2E AP card credit")
 	}
+}
+
+func buildAPCardCredit(credit uint32) []byte {
+	w := packet.New(packet.Opcode(proto.GXAPCardCredit))
+	w.U32(credit)
+	return w.MustFinish()
 }
 
 // merchantRange bounds the distance to the merchant a sale goes through.

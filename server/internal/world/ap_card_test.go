@@ -59,6 +59,10 @@ func TestAPCardSaleCreditsPointsAndGoldOnce(t *testing.T) {
 		t.Fatalf("sale = %+v, %v", r, err)
 	}
 	waitWorldPacket(t, wire, proto.Opcode(0x2605))
+	credited, err := proto.DecodeU32(waitWorldPacket(t, wire, proto.GXAPCardCredit))
+	if err != nil || credited != 4000 {
+		t.Fatalf("credit notice = %d, %v", credited, err)
+	}
 	if points, err := db.Points(s.accountID); err != nil || points != 4050 || s.points != 4050 {
 		t.Fatalf("points = %d (session %d), %v", points, s.points, err)
 	}

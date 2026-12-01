@@ -31,7 +31,7 @@ Declarations: [packet.QuestList](../../server/internal/packet/packet.go#L134), [
 
 **S→C serializers:** [questListPackets (server/internal/world/quests.go)](../../server/internal/world/quests.go#L254)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L11), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L112)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L11), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L112)
 
 ### Wire layouts and validation
 
@@ -128,9 +128,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:651</summary>
+<details><summary>Apply — internal/game/state.go:652</summary>
 
-[Source branch](../../internal/game/state.go#L651)
+[Source branch](../../internal/game/state.go#L652)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -190,7 +190,7 @@ Declarations: [packet.QuestStart](../../server/internal/packet/packet.go#L135), 
 
 **S→C serializers:** [startQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L446)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L33), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L122)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L33), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L122)
 
 ### Wire layouts and validation
 
@@ -403,9 +403,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:651</summary>
+<details><summary>Apply — internal/game/state.go:652</summary>
 
-[Source branch](../../internal/game/state.go#L651)
+[Source branch](../../internal/game/state.go#L652)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -467,7 +467,7 @@ Declarations: [packet.QuestEnd](../../server/internal/packet/packet.go#L136), [p
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618), [awardQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L720)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L60), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L150)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L60), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L150)
 
 ### Wire layouts and validation
 
@@ -751,9 +751,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:651</summary>
+<details><summary>Apply — internal/game/state.go:652</summary>
 
-[Source branch](../../internal/game/state.go#L651)
+[Source branch](../../internal/game/state.go#L652)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -945,7 +945,7 @@ Declarations: [packet.QuestCounter](../../server/internal/packet/packet.go#L138)
 
 **S→C serializers:** [bumpQuestCounter (server/internal/world/quests.go)](../../server/internal/world/quests.go#L832), [questKillCount (server/internal/world/quests.go)](../../server/internal/world/quests.go#L851)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L42), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L140)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L42), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L140)
 
 ### Wire layouts and validation
 
@@ -1081,9 +1081,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:651</summary>
+<details><summary>Apply — internal/game/state.go:652</summary>
 
-[Source branch](../../internal/game/state.go#L651)
+[Source branch](../../internal/game/state.go#L652)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -1139,7 +1139,7 @@ Declarations: [packet.QuestFinishedList](../../server/internal/packet/packet.go#
 
 **S→C serializers:** [questListPackets (server/internal/world/quests.go)](../../server/internal/world/quests.go#L254)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L22)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L22)
 
 ### Wire layouts and validation
 
@@ -1231,9 +1231,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:651</summary>
+<details><summary>Apply — internal/game/state.go:652</summary>
 
-[Source branch](../../internal/game/state.go#L651)
+[Source branch](../../internal/game/state.go#L652)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -1274,7 +1274,7 @@ Declarations: [packet.QuestChoose](../../server/internal/packet/packet.go#L139),
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L651), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L54), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L145)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L54), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L145)
 
 ### Wire layouts and validation
 
@@ -1449,9 +1449,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:651</summary>
+<details><summary>Apply — internal/game/state.go:652</summary>
 
-[Source branch](../../internal/game/state.go#L651)
+[Source branch](../../internal/game/state.go#L652)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
