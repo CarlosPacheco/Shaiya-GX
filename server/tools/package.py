@@ -151,7 +151,7 @@ def verify_controller(package, temporary, environment, ports):
         console.stdin.close()
         console.wait(timeout=60)
         if console.returncode != 0 or any(listening(port) for port in ports):
-            raise RuntimeError("console failed to stop its own installation")
+            raise RuntimeError("console failed to stop its own installation:\n" + (temporary / "console.log").read_text()[-4000:])
         if other.poll() is not None or not listening(other_port):
             raise RuntimeError("controller stopped another portable installation")
         print("Console verified: start/stop and second-installation isolation", flush=True)
