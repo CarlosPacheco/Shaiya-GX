@@ -1052,28 +1052,6 @@ type TeleportPoint struct {
 
 </details>
 
-### teleport_runes.go
-
-[server/internal/db/teleport_runes.go](../../server/internal/db/teleport_runes.go#L1)
-
-Direct GX dependencies: `internal/teleportrunes`.
-
-| Declaration | Responsibility / source comment |
-|---|---|
-| [`TeleportRuneDestination`](../../server/internal/db/teleport_runes.go#L5)<br>`type TeleportRuneDestination` | See the source definition and the subsystem ownership contract. |
-| [`TeleportRunes`](../../server/internal/db/teleport_runes.go#L10)<br>`func TeleportRunes() (map[int16][2]TeleportRuneDestination, error)` | See the source definition and the subsystem ownership contract. |
-
-<details><summary>Type definitions and owned fields</summary>
-
-```go
-type TeleportRuneDestination struct {
-	MapID   uint16
-	X, Y, Z float32
-}
-```
-
-</details>
-
 ### transactions.go
 
 [server/internal/db/transactions.go](../../server/internal/db/transactions.go#L1)

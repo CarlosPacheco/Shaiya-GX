@@ -30,6 +30,8 @@ type npcGate struct {
 	Money   uint32
 }
 
+func (g npcGate) empty() bool { return g.MapID == 0 && g.X == 0 && g.Z == 0 }
+
 type npcDef struct {
 	Type                   uint8
 	TypeID                 uint16
@@ -78,7 +80,7 @@ func buildNPCQuest(c npcquest.Catalog) ([npcTypeCount][]npcDef, []questDef, map[
 		n := &npcs[row[0].(int64)-1][row[1].(int64)-1]
 		n.Gates[row[2].(int64)-1] = npcGate{
 			MapID: uint16(row[3].(int64)), X: float32(row[4].(float64)),
-			Y: float32(row[5].(float64) + float64(float32(0.9))), Z: float32(row[6].(float64)),
+			Y: float32(row[5].(float64)), Z: float32(row[6].(float64)),
 			Money: uint32(row[7].(int64)),
 		}
 	}
@@ -253,7 +255,7 @@ func (s *Session) handleGatekeeper(p []byte) {
 		return
 	}
 	g := def.Gates[gate]
-	if g.MapID == 0 && g.X == 0 && g.Z == 0 {
+	if g.empty() {
 		fail("empty destination")
 		return
 	}
@@ -282,7 +284,7 @@ func (s *Session) handleGatekeeper(p []byte) {
 	s.persist()
 	s.send(buildGatekeeperResult(true, ch.Money), "0x020C gatekeeper")
 	s.log.Printf("GX Server World gatekeeper to map %d for %d", g.MapID, g.Money)
-	s.applyTeleport(g.MapID, g.X, g.Y, g.Z, "gatekeeper")
+	s.applyTeleport(g.MapID, g.X, g.Y+.9, g.Z, "gatekeeper")
 }
 
 // NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a

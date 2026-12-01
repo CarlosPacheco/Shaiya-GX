@@ -33,7 +33,7 @@ Declarations: [packet.ShopBuy](../../server/internal/packet/packet.go#L78), [pro
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L112)
 
-**S→C serializers:** [buildShopBuyResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L130)
+**S→C serializers:** [buildShopBuyResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L132)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L757), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L308), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L311)
 
@@ -43,7 +43,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildShopBuyResult — server/internal/world/npcquest.go</summary>
 
-[Source definition](../../server/internal/world/npcquest.go#L130)
+[Source definition](../../server/internal/world/npcquest.go#L132)
 
 **Field operations in source order** — `w.Bytes([]byte{result, bag, slot, itemType, typeID})` → `w.Count(count)` → `w.U32(money)`.
 

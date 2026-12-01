@@ -501,7 +501,7 @@ func (s *Session) gmMove(mapID uint16) error {
 				if n.Type == npcTypeGatekeeper {
 					for _, g := range n.Gates {
 						if g.MapID == mapID {
-							consider(g.X, g.Y, g.Z)
+							consider(g.X, g.Y+.9, g.Z)
 						}
 					}
 				}

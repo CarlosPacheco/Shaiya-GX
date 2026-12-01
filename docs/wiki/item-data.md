@@ -10,6 +10,7 @@
 | Item requirements, hammer ReqVg, stack limits | SQL `PS_GameDefs_Items` in the selected server DB | Restart world |
 | Item names, descriptions, icons and native flags shown by client | External `data/Item/Item.SData` | Restart client |
 | Client stackability matching SQL | `data/Item/Item.SData` | Restart client |
+| Teleport rune destinations | `ReqVg` in both item catalogs and gatekeeper slots in `NpcQuest.SData` | Restart World |
 | Mall display / actual products | Client Cash.SData / SQL ProductList | Restart affected component |
 
 The last consecutive level in each SQLite table sets its cap. The shipped
@@ -91,7 +92,7 @@ or character-mode requirements for forge attempts.
 The exact shipped changes, including item keys and matching English descriptions,
 are in [`tools/data/forge-item-patches.csv`](../../tools/data/forge-item-patches.csv).
 It includes both Type44 and Type100 variants of numbered linking hammers,
-common/operator hammers, extraction hammers and lapisias. Lapisias now stack to
+common/operator hammers, extraction hammers and lapisias. Lapisias stack to
 255; existing player quantities are not rewritten or automatically merged.
 
 `cmd/itempatch` applies that CSV to a native Item.SData, preserving every unrelated
@@ -128,3 +129,5 @@ Targeted recreation properties are implemented in
 random stats; 201–209 selects perfect stats. Type101 IDs1–18 use those properties. IDs19–27 use ReqVg301–309 to remove one recreation stat; ID28 uses ReqVg400 to remove all nine while preserving enchantment and lapis.
 The client now retains native Server to determine eligibility for its Max OJ
 footer. Keep it and ReqWis aligned with SQL. See [Recreation](recreation-and-loot.md).
+
+Consumables, lapis and lapisias have a 255 stack limit in the client and server item catalogs. See [Teleport runes](teleport-runes.md) for the catalog migration.

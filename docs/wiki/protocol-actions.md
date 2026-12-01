@@ -2138,7 +2138,7 @@ Declarations: [packet.Gatekeeper](../../server/internal/packet/packet.go#L77), [
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L182)
 
-**S→C serializers:** [buildGatekeeperResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L224)
+**S→C serializers:** [buildGatekeeperResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L226)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L512)
 
@@ -2148,7 +2148,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildGatekeeperResult — server/internal/world/npcquest.go</summary>
 
-[Source definition](../../server/internal/world/npcquest.go#L224)
+[Source definition](../../server/internal/world/npcquest.go#L226)
 
 **Field operations in source order** — `w.Bool(ok)` → `w.U32(money)`.
 
@@ -2211,7 +2211,7 @@ type GatekeeperResult struct {
 
 <details><summary>handleGatekeeper — server/internal/world/npcquest.go</summary>
 
-[Source definition](../../server/internal/world/npcquest.go#L234)
+[Source definition](../../server/internal/world/npcquest.go#L236)
 
 **Field operations in source order** — `packet.U32(p[2:])`.
 
@@ -2238,7 +2238,7 @@ func (s *Session) handleGatekeeper(p []byte) {
 		return
 	}
 	g := def.Gates[gate]
-	if g.MapID == 0 && g.X == 0 && g.Z == 0 {
+	if g.empty() {
 		fail("empty destination")
 		return
 	}
@@ -2267,7 +2267,7 @@ func (s *Session) handleGatekeeper(p []byte) {
 	s.persist()
 	s.send(buildGatekeeperResult(true, ch.Money), "0x020C gatekeeper")
 	s.log.Printf("GX Server World gatekeeper to map %d for %d", g.MapID, g.Money)
-	s.applyTeleport(g.MapID, g.X, g.Y, g.Z, "gatekeeper")
+	s.applyTeleport(g.MapID, g.X, g.Y+.9, g.Z, "gatekeeper")
 }
 ```
 

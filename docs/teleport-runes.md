@@ -1,44 +1,52 @@
 # Teleport runes
 
-Fixed-destination runes use item `Special` 47. Set the native `ReqVg`
-(Variant) in Item.SData and the matching server item definition to
-the index of a `[Rune_N]` section in `data/game/TeleportRunes.ini`. Indices range from 1 to 32767.
-When upgrading an existing file-based installation, carry over your edited
-`TeleportRUnes.ini` as `TeleportRunes.ini`.
-Each row has `LightMapID`, `LightX`, `LightY`, `LightZ`, and the equivalent
-`FuryMapID`, `FuryX`, `FuryY`, `FuryZ`. The world service reads the table
-on startup. Several items can reference the same row.
+Set item **Special** to **47** and **ReqVg** (Variant/Vg) to the **TypeID
+of a type 2 gatekeeper** in `NpcQuest.SData`. Set both fields in the
+client's `Item.SData` and in `PS_GameDefs_Items` in SQLite.
 
-| Index | Rune | Light map | Fury map |
-| --- | --- | ---: | ---: |
-| 1 | Capital Recall Rune | 35 | 36 |
-| 2 | Bootleggery Recall Rune | 42 | 42 |
-| 3 | Arena Recall Rune | 40 | 40 |
-| 4 | Guild House Teleport Stone | 51 | 52 |
-| 5 | Legacy transport rune (item 100169) | 200 | 200 |
+GX World looks up the gatekeeper definition in `data/game/NpcQuest.SData`.
+Destination 1 is for Light and destination 2 is for Fury. Destination 3 is
+unused by runes. A missing or empty faction slot refuses travel and preserves
+the rune. A gatekeeper used only by runes can remain unplaced in the world.
+Several items can reference the same gatekeeper.
 
-The seeded coordinates come from the EP4.5 server. Map 200 is absent in the
-standard GX installation, so the fifth rune refuses travel until its
-destinations are installed or reconfigured.
+| Item ID | Rune | Gatekeeper TypeID | Light map | Fury map |
+| --- | --- | ---: | ---: | ---: |
+| 100131 | Capital Recall Rune | 62 | 35 | 36 |
+| 100132 | Bootleggery Recall Rune | 63 | 42 | 42 |
+| 100133 | Arena Recall Rune | 64 | 40 | 40 |
+| 100138 | Guild House Teleport Stone | 65 | 51 | 52 |
+| 100169 | Legacy transport rune | 66 | 200 | 200 |
 
-Travel takes five seconds and consumes the rune only after the destination
-is validated and the transfer is saved. The server checks the current
-character's faction, map permissions and ground at the configured point.
-A guild house destination opens or reuses the member's private guild instance
-when the guild has purchased and enabled its house.
+Map 200 is absent from the standard GX installation. Rune 100169 refuses
+travel until that map is available or its gatekeeper destinations change.
 
-Migration 22 updates the five original server item definitions. To synchronize
-an existing client's native Item.SData, apply this CSV with `cmd/itempatch`
-using distinct input and output paths, then install the patched output.
+Travel takes five seconds. World checks map access and consumes the rune when
+it saves the transfer. A guild house destination opens or reuses the member's
+private instance when the guild has purchased and enabled its house.
 
-```csv
-type,type_id,req_vg,special
-100,131,1,47
-100,132,2,47
-100,133,3,47
-100,138,4,47
-100,169,5,47
+## Editing and upgrading data
+
+Edit destination slots in the server's `NpcQuest.SData` and restart World.
+Keep the client copy synchronized if the gatekeeper also appears in the world.
+Change an item's ReqVg to make the rune use a different gatekeeper.
+
+`TeleportRunes.ini` is a legacy migration input. To migrate an existing
+installation with custom destinations, stage new data with:
+
+```sh
+go run ./cmd/preparetransport \
+  -npc /path/to/server/data/game/NpcQuest.SData \
+  -runes /path/to/legacy/TeleportRunes.ini \
+  -items /path/to/client/data/Item/Item.SData \
+  -out /path/to/new-staging-directory
 ```
 
-Back up `data/game/TeleportRunes.ini` before editing destinations or adding
-rows. Restart GX World to load the changes.
+The tool appends one gatekeeper per legacy row and prints the assigned IDs.
+It writes a new `NpcQuest.SData`, an optional `Item.SData`, and
+`item-definitions.sql`. Run it against the client NPC file separately to
+preserve its localized strings, and verify that both runs assign the same IDs.
+With the client and World stopped and backups in place, apply the SQL to the
+server's SQLite database and install the staged files. The conversion sets
+the stack limit for consumables, lapis and lapisias to 255 in both item
+catalogs. Existing inventory and purchase bundle quantities are preserved.

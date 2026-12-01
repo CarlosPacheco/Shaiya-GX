@@ -1367,9 +1367,9 @@ Direct GX dependencies: `internal/catalogfiles`, `internal/maprules`, `server/in
 | [`loadMapProperties`](../../server/internal/world/gameini.go#L77)<br>`func loadMapProperties(log *logx.Logger) error` | See the source definition and the subsystem ownership contract. |
 | [`buildMapProperties`](../../server/internal/world/gameini.go#L92)<br>`func buildMapProperties(c maprules.Catalog) (MapConfig, error)` | See the source definition and the subsystem ownership contract. |
 | [`LoadGameConfig`](../../server/internal/world/gameini.go#L127)<br>`func LoadGameConfig(log *logx.Logger) error` | LoadGameConfig loads the original PS_Game ini files from data/game/. |
-| [`rebirthPosition`](../../server/internal/world/gameini.go#L174)<br>`func rebirthPosition(mapID uint16, faction uint8) (MapPos, bool)` | rebirthPosition is where a character of faction revives on mapID, per CMap::LoadConfig: Light and Fury have independent destinations. |
-| [`bindPosition`](../../server/internal/world/gameini.go#L192)<br>`func bindPosition(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32)` | bindPosition is CMap::GetBindPos 0x004295a0: the configured faction rebirth point when its map exists and the point lies inside it (0.9 above), else a random point of the nearest svmap rebirth group of this map, else the current position (zeroed if outside the map). |
-| [`bindPositionFound`](../../server/internal/world/gameini.go#L199)<br>`func bindPositionFound(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32, bool)` | bindPositionFound is bindPosition with GetBindPos's result: false when neither a configured point nor a rebirth group applies. |
+| [`rebirthPosition`](../../server/internal/world/gameini.go#L171)<br>`func rebirthPosition(mapID uint16, faction uint8) (MapPos, bool)` | rebirthPosition is where a character of faction revives on mapID, per CMap::LoadConfig: Light and Fury have independent destinations. |
+| [`bindPosition`](../../server/internal/world/gameini.go#L189)<br>`func bindPosition(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32)` | bindPosition is CMap::GetBindPos 0x004295a0: the configured faction rebirth point when its map exists and the point lies inside it (0.9 above), else a random point of the nearest svmap rebirth group of this map, else the current position (zeroed if outside the map). |
+| [`bindPositionFound`](../../server/internal/world/gameini.go#L196)<br>`func bindPositionFound(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32, bool)` | bindPositionFound is bindPosition with GetBindPos's result: false when neither a configured point nor a rebirth group applies. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -2850,21 +2850,22 @@ Direct GX dependencies: `internal/catalogfiles`, `internal/npcquest`, `internal/
 | [`npcTypeCount`](../../server/internal/world/npcquest.go#L23)<br>`const npcTypeCount = 13` | See the source definition and the subsystem ownership contract. |
 | [`gatekeeperReach`](../../server/internal/world/npcquest.go#L24)<br>`const gatekeeperReach = 30.0` | See the source definition and the subsystem ownership contract. |
 | [`npcGate`](../../server/internal/world/npcquest.go#L27)<br>`type npcGate` | See the source definition and the subsystem ownership contract. |
-| [`npcDef`](../../server/internal/world/npcquest.go#L33)<br>`type npcDef` | See the source definition and the subsystem ownership contract. |
-| [`npcDefs`](../../server/internal/world/npcquest.go#L46)<br>`var npcDefs [npcTypeCount][]npcDef` | See the source definition and the subsystem ownership contract. |
-| [`loadNpcQuest`](../../server/internal/world/npcquest.go#L48)<br>`func loadNpcQuest(log *logx.Logger) error` | See the source definition and the subsystem ownership contract. |
-| [`buildNPCQuest`](../../server/internal/world/npcquest.go#L61)<br>`func buildNPCQuest(c npcquest.Catalog) ([npcTypeCount][]npcDef, []questDef, map[[2]uint8]questItemLink)` | See the source definition and the subsystem ownership contract. |
-| [`findNpcDef`](../../server/internal/world/npcquest.go#L114)<br>`func findNpcDef(npcType uint8, typeID uint16) *npcDef` | findNpcDef is GetNpc (0x0041d640): by type and row. |
-| [`npcOnMap`](../../server/internal/world/npcquest.go#L121)<br>`func npcOnMap(mapID uint16, id uint32) (MapNpc, bool)` | See the source definition and the subsystem ownership contract. |
-| [`buildShopBuyResult`](../../server/internal/world/npcquest.go#L130)<br>`func buildShopBuyResult(result, bag, slot, itemType, typeID uint8, count uint16, money uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`handleShopBuy`](../../server/internal/world/npcquest.go#L141)<br>`func (s *Session) handleShopBuy(p []byte)` | handleShopBuy (0x0702): npc id, item index, count; CUser::PacketShop (0x0046af10). Result 0 bought, 1 not enough gold, 2 no room. A stack must take the whole purchase; otherwise the first free slot is used. |
-| [`planShopBuy`](../../server/internal/world/npcquest.go#L142)<br>`func (s *Session) planShopBuy(p []byte)` | See the source definition and the subsystem ownership contract. |
-| [`buildGatekeeperResult`](../../server/internal/world/npcquest.go#L224)<br>`func buildGatekeeperResult(ok bool, money uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`handleGatekeeper`](../../server/internal/world/npcquest.go#L234)<br>`func (s *Session) handleGatekeeper(p []byte)` | handleGatekeeper (0x020C): npc id, destination 0-2. A gatekeeper of the character's faction (or neutral) within 30 units moves it for the destination's fee. |
-| [`npcUseMu`](../../server/internal/world/npcquest.go#L291)<br>`var npcUseMu sync.Mutex` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
-| [`npcUsers`](../../server/internal/world/npcquest.go#L292)<br>`var npcUsers` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
-| [`useNpc`](../../server/internal/world/npcquest.go#L295)<br>`func (s *Session) useNpc(id uint32)` | See the source definition and the subsystem ownership contract. |
-| [`npcInUse`](../../server/internal/world/npcquest.go#L319)<br>`func npcInUse(id uint32) bool` | See the source definition and the subsystem ownership contract. |
+| [`empty`](../../server/internal/world/npcquest.go#L33)<br>`func (g npcGate) empty() bool` | See the source definition and the subsystem ownership contract. |
+| [`npcDef`](../../server/internal/world/npcquest.go#L35)<br>`type npcDef` | See the source definition and the subsystem ownership contract. |
+| [`npcDefs`](../../server/internal/world/npcquest.go#L48)<br>`var npcDefs [npcTypeCount][]npcDef` | See the source definition and the subsystem ownership contract. |
+| [`loadNpcQuest`](../../server/internal/world/npcquest.go#L50)<br>`func loadNpcQuest(log *logx.Logger) error` | See the source definition and the subsystem ownership contract. |
+| [`buildNPCQuest`](../../server/internal/world/npcquest.go#L63)<br>`func buildNPCQuest(c npcquest.Catalog) ([npcTypeCount][]npcDef, []questDef, map[[2]uint8]questItemLink)` | See the source definition and the subsystem ownership contract. |
+| [`findNpcDef`](../../server/internal/world/npcquest.go#L116)<br>`func findNpcDef(npcType uint8, typeID uint16) *npcDef` | findNpcDef is GetNpc (0x0041d640): by type and row. |
+| [`npcOnMap`](../../server/internal/world/npcquest.go#L123)<br>`func npcOnMap(mapID uint16, id uint32) (MapNpc, bool)` | See the source definition and the subsystem ownership contract. |
+| [`buildShopBuyResult`](../../server/internal/world/npcquest.go#L132)<br>`func buildShopBuyResult(result, bag, slot, itemType, typeID uint8, count uint16, money uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`handleShopBuy`](../../server/internal/world/npcquest.go#L143)<br>`func (s *Session) handleShopBuy(p []byte)` | handleShopBuy (0x0702): npc id, item index, count; CUser::PacketShop (0x0046af10). Result 0 bought, 1 not enough gold, 2 no room. A stack must take the whole purchase; otherwise the first free slot is used. |
+| [`planShopBuy`](../../server/internal/world/npcquest.go#L144)<br>`func (s *Session) planShopBuy(p []byte)` | See the source definition and the subsystem ownership contract. |
+| [`buildGatekeeperResult`](../../server/internal/world/npcquest.go#L226)<br>`func buildGatekeeperResult(ok bool, money uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`handleGatekeeper`](../../server/internal/world/npcquest.go#L236)<br>`func (s *Session) handleGatekeeper(p []byte)` | handleGatekeeper (0x020C): npc id, destination 0-2. A gatekeeper of the character's faction (or neutral) within 30 units moves it for the destination's fee. |
+| [`npcUseMu`](../../server/internal/world/npcquest.go#L293)<br>`var npcUseMu sync.Mutex` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
+| [`npcUsers`](../../server/internal/world/npcquest.go#L294)<br>`var npcUsers` | NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a player is talking to; an NPC in use stops patrolling. |
+| [`useNpc`](../../server/internal/world/npcquest.go#L297)<br>`func (s *Session) useNpc(id uint32)` | See the source definition and the subsystem ownership contract. |
+| [`npcInUse`](../../server/internal/world/npcquest.go#L321)<br>`func npcInUse(id uint32) bool` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -4937,29 +4938,27 @@ Direct GX dependencies: `server/internal/db`.
 
 [server/internal/world/teleport_rune.go](../../server/internal/world/teleport_rune.go#L1)
 
-Direct GX dependencies: `internal/catalogfiles`, `server/internal/db`.
+Direct GX dependencies: `server/internal/db`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`specialTeleportRune`](../../server/internal/world/teleport_rune.go#L10)<br>`const specialTeleportRune = 47` | See the source definition and the subsystem ownership contract. |
-| [`guildHouseCreateType`](../../server/internal/world/teleport_rune.go#L11)<br>`const guildHouseCreateType = "H"` | See the source definition and the subsystem ownership contract. |
-| [`teleportRunes`](../../server/internal/world/teleport_rune.go#L13)<br>`var teleportRunes map[int16][2]db.TeleportRuneDestination` | See the source definition and the subsystem ownership contract. |
-| [`teleportRuneCast`](../../server/internal/world/teleport_rune.go#L15)<br>`type teleportRuneCast` | See the source definition and the subsystem ownership contract. |
-| [`loadTeleportRunes`](../../server/internal/world/teleport_rune.go#L21)<br>`func loadTeleportRunes() error` | See the source definition and the subsystem ownership contract. |
-| [`canCastTeleportRune`](../../server/internal/world/teleport_rune.go#L38)<br>`func (s *Session) canCastTeleportRune() bool` | See the source definition and the subsystem ownership contract. |
-| [`activeGuildHouse`](../../server/internal/world/teleport_rune.go#L50)<br>`func (s *Session) activeGuildHouse() uint32` | See the source definition and the subsystem ownership contract. |
-| [`resolveTeleportRune`](../../server/internal/world/teleport_rune.go#L64)<br>`func (s *Session) resolveTeleportRune(index int16) (uint16, [3]float32, uint32, string)` | A configured house destination automatically requires the user's own operational house, regardless of which item references the destination. |
-| [`refuseTeleportRune`](../../server/internal/world/teleport_rune.go#L88)<br>`func (s *Session) refuseTeleportRune(message string)` | See the source definition and the subsystem ownership contract. |
-| [`beginTeleportRune`](../../server/internal/world/teleport_rune.go#L95)<br>`func (s *Session) beginTeleportRune(i int, def *db.ItemDef)` | See the source definition and the subsystem ownership contract. |
-| [`cancelTeleportRune`](../../server/internal/world/teleport_rune.go#L115)<br>`func (s *Session) cancelTeleportRune()` | See the source definition and the subsystem ownership contract. |
-| [`tickTeleportRune`](../../server/internal/world/teleport_rune.go#L126)<br>`func (s *Session) tickTeleportRune(now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`specialTeleportRune`](../../server/internal/world/teleport_rune.go#L9)<br>`const specialTeleportRune = 47` | See the source definition and the subsystem ownership contract. |
+| [`guildHouseCreateType`](../../server/internal/world/teleport_rune.go#L10)<br>`const guildHouseCreateType = "H"` | See the source definition and the subsystem ownership contract. |
+| [`teleportRuneCast`](../../server/internal/world/teleport_rune.go#L12)<br>`type teleportRuneCast` | See the source definition and the subsystem ownership contract. |
+| [`canCastTeleportRune`](../../server/internal/world/teleport_rune.go#L18)<br>`func (s *Session) canCastTeleportRune() bool` | See the source definition and the subsystem ownership contract. |
+| [`activeGuildHouse`](../../server/internal/world/teleport_rune.go#L30)<br>`func (s *Session) activeGuildHouse() uint32` | See the source definition and the subsystem ownership contract. |
+| [`resolveTeleportRune`](../../server/internal/world/teleport_rune.go#L44)<br>`func (s *Session) resolveTeleportRune(npcID int16) (uint16, [3]float32, uint32, string)` | A configured house destination automatically requires the user's own operational house, regardless of which item references the destination. |
+| [`refuseTeleportRune`](../../server/internal/world/teleport_rune.go#L74)<br>`func (s *Session) refuseTeleportRune(message string)` | See the source definition and the subsystem ownership contract. |
+| [`beginTeleportRune`](../../server/internal/world/teleport_rune.go#L81)<br>`func (s *Session) beginTeleportRune(i int, def *db.ItemDef)` | See the source definition and the subsystem ownership contract. |
+| [`cancelTeleportRune`](../../server/internal/world/teleport_rune.go#L101)<br>`func (s *Session) cancelTeleportRune()` | See the source definition and the subsystem ownership contract. |
+| [`tickTeleportRune`](../../server/internal/world/teleport_rune.go#L112)<br>`func (s *Session) tickTeleportRune(now time.Time)` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
 ```go
 type teleportRuneCast struct {
 	item  db.Item
-	index int16
+	npcID int16
 	ends  time.Time
 }
 ```
