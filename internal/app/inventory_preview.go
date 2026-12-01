@@ -34,15 +34,17 @@ func (a *App) drawInventoryPreview(w, h int) {
 }
 
 func (a *App) drawEquipmentActor(actor *scene.Character, ap scene.Appearance, x, y, width, height, w, h int) {
-	a.drawTurnedActor(actor, ap, x, y, width, height, w, h, 0)
+	a.drawTurnedActor(actor, ap, x, y, width, height, w, h, 0, 1)
 }
 
-// drawTurnedActor is drawEquipmentActor turned by yaw radians.
-func (a *App) drawTurnedActor(actor *scene.Character, ap scene.Appearance, x, y, width, height, w, h int, yaw float32) {
+// drawTurnedActor is drawEquipmentActor turned by yaw radians, with the
+// camera pulled back by pull (1 keeps the inventory framing).
+func (a *App) drawTurnedActor(actor *scene.Character, ap scene.Appearance, x, y, width, height, w, h int, yaw, pull float32) {
 	a.sprites.Flush()
 	render.InViewport(x, y, width, height, h, func() {
 		s := a.actorPreviewScene()
 		centerY, distance := actor.InventoryFrame(34*math.Pi/180, ap.HeightScale())
+		distance *= pull
 		s.SetCameraView(render.V3{0, centerY, distance}, render.V3{0, centerY, 0}, render.V3{0, 1, 0})
 		s.Proj = render.PerspectiveFovLH(34*math.Pi/180, float32(width)/float32(height), .1, 100)
 		s.FogStart, s.FogEnd = 10000, 20000

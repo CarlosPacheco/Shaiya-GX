@@ -93,8 +93,8 @@ func (a *App) drawMallPreview(w, h int) {
 	case p.vehicle != nil:
 		a.drawMallVehicle(p.vehicle, x+px, y+py, pw, ph, w, h)
 	case p.actor != nil:
-		// Inventory framing over the full box, so weapons fit at the sides.
-		a.drawTurnedActor(p.actor, ap, x+px, y+py, pw, ph, w, h, a.mallUI.PreviewYaw)
+		// Inventory framing pulled back a little, so equipped weapons show.
+		a.drawTurnedActor(p.actor, ap, x+px, y+py, pw, ph, w, h, a.mallUI.PreviewYaw, 1.2)
 	}
 }
 

@@ -251,7 +251,7 @@ func (m *Mall) Draw(s *render.Sprites, f *Font, w, h int, products []MallProduct
 	if pointsReady {
 		pointText = fmt.Sprint(points)
 	}
-	f.Draw(s, pointText, x+106-f.Width(pointText), y+mallPointsY, [4]float32{.95, .8, .45, 1}, 92)
+	f.Draw(s, pointText, x+106-f.Width(pointText), y+mallPointsY, white, 92)
 	for i := range m.tabs {
 		b := &m.tabs[i]
 		b.OriginX, b.OriginY, b.Checked = x, y, i == m.Category
