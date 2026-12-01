@@ -68,7 +68,7 @@ func (a *App) placeBlacksmithItem(slot int, key [2]uint8, it proto.InventoryItem
 	switch slot {
 	case 0:
 		rt := itemtype.Real(it.Type)
-		accepted = (rt >= 1 && rt <= 25 || it.Type == proto.CostumeType && mode == ui.ForgeRemake) && it.Count == 1
+		accepted = (rt >= 1 && rt <= 25 || proto.CosmeticSlot(it.Type) != 0 && mode == ui.ForgeRemake) && it.Count == 1
 		if accepted && mode == ui.ForgeLapis && v.selected[1] {
 			if id := a.gemPlacementFailure(it, v.items[1]); id != 0 {
 				a.systemMessage(3, id, nil)

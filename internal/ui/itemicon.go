@@ -15,6 +15,8 @@ func ItemIcon(typ, icon uint8) (string, UV, bool) {
 	index, columns := int(icon)-1, 4
 	name := ""
 	switch typ {
+	case proto.WeaponSkinType:
+		name, columns = "weaponskin.png", 16
 	case proto.CostumeType:
 		name, columns = "icon_duallayer_dds.png", 16
 	case 25, 38, 41, 42, 43, 44, 94:

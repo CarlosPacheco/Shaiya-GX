@@ -221,7 +221,7 @@ func equipFailure(ch *db.Character, def *db.ItemDef, slot uint8, items []db.Item
 		return 0, false
 	}
 	switch want, ok := equipSlotRealType[slot]; {
-	case (slot == proto.CostumeSlot) != (def.Type == proto.CostumeType):
+	case (proto.IsCosmeticSlot(slot) || proto.CosmeticSlot(def.Type) != 0) && slot != proto.CosmeticSlot(def.Type):
 		return "This item cannot be equipped in that slot."
 	case slot == 5:
 		if !isWeaponReal(rt) {

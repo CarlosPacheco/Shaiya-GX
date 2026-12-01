@@ -30,7 +30,7 @@ const (
 // Session is one client connection. Its loop owns its fields under stateMu.
 // A paired trade may also update them while holding both sessions' state locks.
 type Session struct {
-	costumeChangedAt  time.Time
+	cosmeticChangedAt time.Time
 	gmForced          bool      // a GM's /asummon is moving this user: no party or guild instance redirection
 	assisted          [3]uint32 // HP, SP, MP of the last hit after Health Assistant
 	targetHealthSent  [3]uint32 // user, HP and maximum last told for the selected user
@@ -685,20 +685,22 @@ func (s *Session) sendCharacterSelect() {
 	if s.faction != FactionNone {
 		for slot := uint8(0); slot < characterListSize; slot++ {
 			frame := buildEmptyCharacterListSlot(slot)
-			var costume []byte
+			var cosmetics [][]byte
 			for i := range chars {
 				if chars[i].Slot == slot {
 					normalize(&chars[i])
 					items, _ := db.CharacterItems(chars[i].ID)
 					frame = buildCharacterListSlot(&chars[i], items)
-					if equippedItem(items, proto.CostumeSlot) != nil {
-						costume = buildCharacterEquipment(&chars[i], items, proto.CostumeSlot)
+					for _, equipped := range [...]uint8{proto.CostumeSlot, proto.WeaponSkinSlot} {
+						if equippedItem(items, equipped) != nil {
+							cosmetics = append(cosmetics, buildCharacterEquipment(&chars[i], items, equipped))
+						}
 					}
 				}
 			}
 			s.send(frame, "0x0101 character slot")
-			if costume != nil {
-				s.send(costume, "0x0507 character slot costume")
+			for _, cosmetic := range cosmetics {
+				s.send(cosmetic, "0x0507 character slot cosmetic")
 			}
 		}
 	}

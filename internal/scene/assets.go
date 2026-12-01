@@ -21,9 +21,11 @@ import (
 
 // Assets caches GPU textures and models loaded from the archive.
 type Assets struct {
-	costumes     map[uint16]sdata.CostumeParts
-	costumeLooks map[costumeKey]costumeLook
-	characterMLT map[string]*model.MLT
+	costumes         map[uint16]sdata.CostumeParts
+	costumesLoaded   bool
+	weaponSkinModels map[[2]uint16]bool
+	costumeLooks     map[costumeKey]costumeLook
+	characterMLT     map[string]*model.MLT
 	// ClothGround returns the terrain height under an actor for the EP5.4
 	// cape ground clamp (0x410580); nil or false falls back to the actor.
 	ClothGround func(x, z float32) (float32, bool)

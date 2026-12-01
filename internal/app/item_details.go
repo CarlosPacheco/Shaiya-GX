@@ -159,7 +159,7 @@ func itemDetailLinesWithBonuses(def *sdata.Item, instance *proto.InventoryItem, 
 	}
 	add(name, [4]float32{1, 1, 0, 1})
 	rt := itemtype.Real(def.Type)
-	equipment := (rt >= 1 && rt <= 25 || def.Type == proto.CostumeType) && !itemHasRestoration(def.Type)
+	equipment := (rt >= 1 && rt <= 25 || proto.CosmeticSlot(def.Type) != 0) && !itemHasRestoration(def.Type)
 	if rt >= 1 && rt <= 15 {
 		add(label(5192+int(attackspeed.Tier(def.AttackTime, 0))), white)
 	} else if (equipment || def.Type == 30) && def.AttackTime > 0 {

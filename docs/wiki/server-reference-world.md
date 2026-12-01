@@ -1989,10 +1989,10 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal
 | [`moveItem`](../../server/internal/world/inventory.go#L701)<br>`func (s *Session) moveItem(srcBag, srcSlot, destBag, destSlot uint8) (frame []byte, ok bool)` | moveItem performs an inventory move/swap/merge and returns the 0x0204. |
 | [`planMoveItem`](../../server/internal/world/inventory.go#L707)<br>`func (s *Session) planMoveItem(srcBag, srcSlot, destBag, destSlot uint8) ([]byte, bool)` | See the source definition and the subsystem ownership contract. |
 | [`handleItemBagToBag`](../../server/internal/world/inventory.go#L761)<br>`func (s *Session) handleItemBagToBag(p []byte)` | handleItemBagToBag (0x0204): src bag/slot, dest bag/slot. |
-| [`equippedOrCarried`](../../server/internal/world/inventory.go#L814)<br>`func equippedOrCarried(items []db.Item, bag, slot uint8) *db.Item` | See the source definition and the subsystem ownership contract. |
-| [`equipAllowed`](../../server/internal/world/inventory.go#L823)<br>`func (s *Session) equipAllowed(srcBag, srcSlot, destBag, destSlot uint8) bool` | equipAllowed checks both directions of a move that touches the equipment bag. |
-| [`equipmentMoveFailure`](../../server/internal/world/inventory.go#L828)<br>`func (s *Session) equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot uint8) (db.Item, string)` | See the source definition and the subsystem ownership contract. |
-| [`planGiveItem`](../../server/internal/world/inventory.go#L857)<br>`func planGiveItem(items *[]db.Item, tpl *db.Item, count, maxStack uint16) (packets [][]byte, left uint16)` | planGiveItem uses the native placement/stacking rules on a private copy. It allocates identifiers but performs no writes or network operations. |
+| [`equippedOrCarried`](../../server/internal/world/inventory.go#L813)<br>`func equippedOrCarried(items []db.Item, bag, slot uint8) *db.Item` | See the source definition and the subsystem ownership contract. |
+| [`equipAllowed`](../../server/internal/world/inventory.go#L822)<br>`func (s *Session) equipAllowed(srcBag, srcSlot, destBag, destSlot uint8) bool` | equipAllowed checks both directions of a move that touches the equipment bag. |
+| [`equipmentMoveFailure`](../../server/internal/world/inventory.go#L827)<br>`func (s *Session) equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot uint8) (db.Item, string)` | See the source definition and the subsystem ownership contract. |
+| [`planGiveItem`](../../server/internal/world/inventory.go#L856)<br>`func planGiveItem(items *[]db.Item, tpl *db.Item, count, maxStack uint16) (packets [][]byte, left uint16)` | planGiveItem uses the native placement/stacking rules on a private copy. It allocates identifiers but performs no writes or network operations. |
 
 ### inventory_operation.go
 
@@ -4287,24 +4287,24 @@ Direct GX dependencies: `internal/proto`, `internal/skilltiming`, `server/intern
 | [`frame`](../../server/internal/world/session.go#L614)<br>`func (s *Session) frame(f []byte) error` | See the source definition and the subsystem ownership contract. |
 | [`handshake`](../../server/internal/world/session.go#L638)<br>`func (s *Session) handshake(f []byte) error` | See the source definition and the subsystem ownership contract. |
 | [`sendCharacterSelect`](../../server/internal/world/session.go#L679)<br>`func (s *Session) sendCharacterSelect()` | See the source definition and the subsystem ownership contract. |
-| [`logErr`](../../server/internal/world/session.go#L708)<br>`func (s *Session) logErr(what string, err error)` | See the source definition and the subsystem ownership contract. |
-| [`handleCreateCharacter`](../../server/internal/world/session.go#L715)<br>`func (s *Session) handleCreateCharacter(p []byte)` | See the source definition and the subsystem ownership contract. |
-| [`createCharacter`](../../server/internal/world/session.go#L724)<br>`func (s *Session) createCharacter(nc db.NewCharacter)` | See the source definition and the subsystem ownership contract. |
-| [`handleRename`](../../server/internal/world/session.go#L770)<br>`func (s *Session) handleRename(p []byte)` | See the source definition and the subsystem ownership contract. |
-| [`validRename`](../../server/internal/world/session.go#L804)<br>`func validRename(name string) bool` | validRename mirrors the client checks at 0x46b520 and 0x532690: at least three bytes, no leading space, and only letters, digits, space, '-', '.' or '_'. The column holds up to 18 bytes. |
-| [`selectCharacter`](../../server/internal/world/session.go#L817)<br>`func (s *Session) selectCharacter(id uint32)` | See the source definition and the subsystem ownership contract. |
-| [`sendInitialState`](../../server/internal/world/session.go#L955)<br>`func (s *Session) sendInitialState(st *CharacterStats)` | sendInitialState is the captured character-select sequence; afterwards the server->client direction switches to the expanded XOR scheme. |
-| [`handleMapLoaded`](../../server/internal/world/session.go#L1008)<br>`func (s *Session) handleMapLoaded()` | handleMapLoaded (0x0201 from the client): send the map state, register the player and exchange visibility with nearby players. |
-| [`handleMotion`](../../server/internal/world/session.go#L1059)<br>`func (s *Session) handleMotion(p []byte)` | handleMotion (0x0506): sit/stand persist; other motions are one-shot. The sender gets its own echo, which the client needs to play it. |
-| [`logoutDelay`](../../server/internal/world/session.go#L1110)<br>`const logoutDelay = 5 * time.Second` | handleLogout (0x0107) returns to character select on the same connection; the account stays held. logoutDelay is the wait between 0x0107 from a seated character and the return to the character screen. The native client counts 10 s (0x4fcd70); GX uses 5 s. Standing, moving, attacking, casting or using an item cancels it. |
-| [`requestLogout`](../../server/internal/world/session.go#L1112)<br>`func (s *Session) requestLogout()` | See the source definition and the subsystem ownership contract. |
-| [`handleLogout`](../../server/internal/world/session.go#L1122)<br>`func (s *Session) handleLogout()` | See the source definition and the subsystem ownership contract. |
+| [`logErr`](../../server/internal/world/session.go#L710)<br>`func (s *Session) logErr(what string, err error)` | See the source definition and the subsystem ownership contract. |
+| [`handleCreateCharacter`](../../server/internal/world/session.go#L717)<br>`func (s *Session) handleCreateCharacter(p []byte)` | See the source definition and the subsystem ownership contract. |
+| [`createCharacter`](../../server/internal/world/session.go#L726)<br>`func (s *Session) createCharacter(nc db.NewCharacter)` | See the source definition and the subsystem ownership contract. |
+| [`handleRename`](../../server/internal/world/session.go#L772)<br>`func (s *Session) handleRename(p []byte)` | See the source definition and the subsystem ownership contract. |
+| [`validRename`](../../server/internal/world/session.go#L806)<br>`func validRename(name string) bool` | validRename mirrors the client checks at 0x46b520 and 0x532690: at least three bytes, no leading space, and only letters, digits, space, '-', '.' or '_'. The column holds up to 18 bytes. |
+| [`selectCharacter`](../../server/internal/world/session.go#L819)<br>`func (s *Session) selectCharacter(id uint32)` | See the source definition and the subsystem ownership contract. |
+| [`sendInitialState`](../../server/internal/world/session.go#L957)<br>`func (s *Session) sendInitialState(st *CharacterStats)` | sendInitialState is the captured character-select sequence; afterwards the server->client direction switches to the expanded XOR scheme. |
+| [`handleMapLoaded`](../../server/internal/world/session.go#L1010)<br>`func (s *Session) handleMapLoaded()` | handleMapLoaded (0x0201 from the client): send the map state, register the player and exchange visibility with nearby players. |
+| [`handleMotion`](../../server/internal/world/session.go#L1061)<br>`func (s *Session) handleMotion(p []byte)` | handleMotion (0x0506): sit/stand persist; other motions are one-shot. The sender gets its own echo, which the client needs to play it. |
+| [`logoutDelay`](../../server/internal/world/session.go#L1112)<br>`const logoutDelay = 5 * time.Second` | handleLogout (0x0107) returns to character select on the same connection; the account stays held. logoutDelay is the wait between 0x0107 from a seated character and the return to the character screen. The native client counts 10 s (0x4fcd70); GX uses 5 s. Standing, moving, attacking, casting or using an item cancels it. |
+| [`requestLogout`](../../server/internal/world/session.go#L1114)<br>`func (s *Session) requestLogout()` | See the source definition and the subsystem ownership contract. |
+| [`handleLogout`](../../server/internal/world/session.go#L1124)<br>`func (s *Session) handleLogout()` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
 ```go
 type Session struct {
-	costumeChangedAt  time.Time
+	cosmeticChangedAt time.Time
 	gmForced          bool      // a GM's /asummon is moving this user: no party or guild instance redirection
 	assisted          [3]uint32 // HP, SP, MP of the last hit after Health Assistant
 	targetHealthSent  [3]uint32 // user, HP and maximum last told for the selected user
@@ -5220,13 +5220,13 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal
 | [`refreshViewFor`](../../server/internal/world/view.go#L253)<br>`func (s *Session) refreshViewFor(usersOnly bool)` | See the source definition and the subsystem ownership contract. |
 | [`refreshUsers`](../../server/internal/world/view.go#L311)<br>`func (s *Session) refreshUsers(p *ConnectedPlayer, ch *db.Character, c cell)` | See the source definition and the subsystem ownership contract. |
 | [`enterFrames`](../../server/internal/world/view.go#L347)<br>`func (p *ConnectedPlayer) enterFrames() [][]byte` | enterFrames is what CCell::SendCellInfoEnter shows of a user. |
-| [`userEnterFrames`](../../server/internal/world/view.go#L380)<br>`func (s *Session) userEnterFrames() [][]byte` | See the source definition and the subsystem ownership contract. |
-| [`clearView`](../../server/internal/world/view.go#L389)<br>`func (s *Session) clearView(sendLeaves bool)` | clearView forgets the user's view: every known entity gets its leave packet (sendLeaves) and the other users that saw it get 0x0202. |
-| [`dropFromOthers`](../../server/internal/world/view.go#L412)<br>`func (p *ConnectedPlayer) dropFromOthers()` | dropFromOthers sends 0x0202 to every user that knows this one. |
-| [`sendToViewers`](../../server/internal/world/view.go#L422)<br>`func (s *Session) sendToViewers(frame []byte, label string)` | sendToViewers is CZone::SendView for the user's own updates: the users that currently show it. |
-| [`placeView`](../../server/internal/world/view.go#L442)<br>`func (s *Session) placeView()` | placeView puts the user at its current position and sends its view. |
-| [`setMountShape`](../../server/internal/world/view.go#L450)<br>`func (p *ConnectedPlayer) setMountShape(shape uint8)` | See the source definition and the subsystem ownership contract. |
-| [`mountShape`](../../server/internal/world/view.go#L456)<br>`func (p *ConnectedPlayer) mountShape() uint8` | See the source definition and the subsystem ownership contract. |
+| [`userEnterFrames`](../../server/internal/world/view.go#L382)<br>`func (s *Session) userEnterFrames() [][]byte` | See the source definition and the subsystem ownership contract. |
+| [`clearView`](../../server/internal/world/view.go#L391)<br>`func (s *Session) clearView(sendLeaves bool)` | clearView forgets the user's view: every known entity gets its leave packet (sendLeaves) and the other users that saw it get 0x0202. |
+| [`dropFromOthers`](../../server/internal/world/view.go#L414)<br>`func (p *ConnectedPlayer) dropFromOthers()` | dropFromOthers sends 0x0202 to every user that knows this one. |
+| [`sendToViewers`](../../server/internal/world/view.go#L424)<br>`func (s *Session) sendToViewers(frame []byte, label string)` | sendToViewers is CZone::SendView for the user's own updates: the users that currently show it. |
+| [`placeView`](../../server/internal/world/view.go#L444)<br>`func (s *Session) placeView()` | placeView puts the user at its current position and sends its view. |
+| [`setMountShape`](../../server/internal/world/view.go#L452)<br>`func (p *ConnectedPlayer) setMountShape(shape uint8)` | See the source definition and the subsystem ownership contract. |
+| [`mountShape`](../../server/internal/world/view.go#L458)<br>`func (p *ConnectedPlayer) mountShape() uint8` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 

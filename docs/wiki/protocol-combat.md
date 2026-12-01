@@ -62,7 +62,7 @@ Declarations: [packet.CharacterMove](../../server/internal/packet/packet.go#L100
 
 **S→C serializers:** [buildCharacterMove (server/internal/world/character.go)](../../server/internal/world/character.go#L532)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L131), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L337)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L139), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L337)
 
 ### Wire layouts and validation
 
@@ -312,9 +312,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:131</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:139</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L131)
+[Source branch](../../internal/game/state_entities_packets.go#L139)
 
 ```go
 case proto.CharacterMove:
@@ -1207,7 +1207,7 @@ func GestureAction(motion uint8) (int, bool) {
 
 <details><summary>handleMotion — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L1059)
+[Source definition](../../server/internal/world/session.go#L1061)
 
 ```go
 func (s *Session) handleMotion(p []byte) {
@@ -1389,7 +1389,7 @@ func buildCharacterEquipment(ch *db.Character, items []db.Item, slot uint8) []by
 
 <details><summary>DecodeEquipment — internal/proto/entities.go</summary>
 
-[Source definition](../../internal/proto/entities.go#L84)
+[Source definition](../../internal/proto/entities.go#L80)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()`.
 
@@ -1410,6 +1410,18 @@ type EquipmentChange struct {
 	ID                          uint32
 	Slot, Type, TypeID, Enchant uint8
 	Cloak                       [6]uint8
+}
+```
+
+</details>
+
+<details><summary>IsCosmeticSlot — internal/proto/cosmetics.go</summary>
+
+[Source definition](../../internal/proto/cosmetics.go#L21)
+
+```go
+func IsCosmeticSlot(slot uint8) bool {
+	return slot == CostumeSlot || slot == WeaponSkinSlot
 }
 ```
 
@@ -1442,16 +1454,24 @@ case proto.CharacterEquipment:
 		if m.ID == s.SelfID {
 			e = &s.Self
 		}
-		if m.Slot == proto.CostumeSlot {
-			costume := [2]uint8{m.Type, m.TypeID}
+		if proto.IsCosmeticSlot(m.Slot) {
+			cosmetic := [2]uint8{m.Type, m.TypeID}
 			if e != nil && e.Shape != nil {
 				shape := *e.Shape
-				shape.Costume = costume
+				if m.Slot == proto.CostumeSlot {
+					shape.Costume = cosmetic
+				} else {
+					shape.WeaponSkin = cosmetic
+				}
 				e.Shape = &shape
 			}
 			for i, slot := range s.Slots {
 				if slot.ID == m.ID {
-					slot.Costume = costume
+					if m.Slot == proto.CostumeSlot {
+						slot.Costume = cosmetic
+					} else {
+						slot.WeaponSkin = cosmetic
+					}
 					s.Slots[i] = slot
 					break
 				}
@@ -7087,8 +7107,10 @@ func (p *ConnectedPlayer) enterFrames() [][]byte {
 	p.mu.Lock()
 	sp, known := p.speeds, p.speedKnown
 	ladderIndex, ladderMode := p.ladderIndex, p.ladderMode
-	if equippedItem(p.items, proto.CostumeSlot) != nil {
-		frames = append(frames, buildCharacterEquipment(&p.character, p.items, proto.CostumeSlot))
+	for _, slot := range [...]uint8{proto.CostumeSlot, proto.WeaponSkinSlot} {
+		if equippedItem(p.items, slot) != nil {
+			frames = append(frames, buildCharacterEquipment(&p.character, p.items, slot))
+		}
 	}
 	p.mu.Unlock()
 	if ladderMode != 0 {

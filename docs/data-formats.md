@@ -510,3 +510,17 @@ Enchanting and lapis sockets are unavailable for costumes. World sends costume
 changes in the existing equipment update, including when a viewer enters range,
 and accepts at most one costume change per second per session. The appearance
 replaces the regular meshes within the same actor draws.
+
+## Weapon skins
+
+Item type 149 equips in slot 17. Its Model byte selects a row in
+`Item/DualLayerClothes.SData`. GX reads only the first uint16 selector
+after the row ID and uses it as a record index in the equipped weapon's
+ITM table. Index zero is valid. Assign separate row IDs to costumes and
+weapon skins. The shield and the equipped weapon's combat properties
+are unaffected. With no weapon or with an unavailable row, record or
+asset, GX draws the regular equipment. Skin icons are in the 16 × 16
+`interface/icon/weaponskin.png` atlas.
+
+Skins can have configured attributes and recreation. World uses the same
+equipment updates and per-session change cooldown as for costumes.

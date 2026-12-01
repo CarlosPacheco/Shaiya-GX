@@ -145,7 +145,7 @@ type CharacterSlot struct {
 	Str, Rec, Int, Wis, Dex, Luc                  uint16
 	MaxHP, MaxMP, MaxSP                           uint16
 	EquipType, EquipTypeID                        [8]uint8
-	Costume                                       [2]uint8 // Populated by the separate equipment update.
+	Costume, WeaponSkin                           [2]uint8 // Populated by separate equipment updates.
 	Cloak                                         [6]uint8 // gem bytes of the equipped cloak: its emblem
 	Name                                          string
 	PendingDelete, RenamePending                  bool
@@ -268,7 +268,7 @@ func DecodeU8(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(); return 
 
 <details><summary>handleCreateCharacter — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L715)
+[Source definition](../../server/internal/world/session.go#L717)
 
 ```go
 func (s *Session) handleCreateCharacter(p []byte) {
@@ -1650,7 +1650,7 @@ func RenameCharacterPacket(id uint32, name string) []byte {
 
 <details><summary>handleRename — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L770)
+[Source definition](../../server/internal/world/session.go#L772)
 
 **Field operations in source order** — `packet.U32(p[2:])`.
 

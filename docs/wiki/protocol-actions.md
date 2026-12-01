@@ -456,6 +456,18 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 </details>
 
+<details><summary>IsCosmeticSlot — internal/proto/cosmetics.go</summary>
+
+[Source definition](../../internal/proto/cosmetics.go#L21)
+
+```go
+func IsCosmeticSlot(slot uint8) bool {
+	return slot == CostumeSlot || slot == WeaponSkinSlot
+}
+```
+
+</details>
+
 <details><summary>DecodeWarehouseMove — internal/proto/warehouse.go</summary>
 
 [Source definition](../../internal/proto/warehouse.go#L55)
@@ -527,11 +539,11 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	// Anything entering an equipment slot must pass CUser::EnableEquipment;
 	// a refused move echoes the unchanged slots.
-	costumeMove := (srcBag == 0 && srcSlot == proto.CostumeSlot || destBag == 0 && destSlot == proto.CostumeSlot) &&
+	cosmeticMove := (srcBag == 0 && proto.IsCosmeticSlot(srcSlot) || destBag == 0 && proto.IsCosmeticSlot(destSlot)) &&
 		(srcBag != destBag || srcSlot != destSlot) && findItem(s.items, srcBag, srcSlot) >= 0
-	if costumeMove && time.Since(s.costumeChangedAt) < time.Second {
+	if cosmeticMove && time.Since(s.cosmeticChangedAt) < time.Second {
 		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
-			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 costume change on cooldown")
+			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 cosmetic change on cooldown")
 		return
 	}
 	if rejected, reason := s.equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot); reason != "" {
@@ -547,14 +559,13 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	s.send(frame, "0x0204 item bag-to-bag")
 	var slots []uint8
-	if costumeMove {
-		s.costumeChangedAt = time.Now()
-		slots = append(slots, proto.CostumeSlot)
+	if cosmeticMove {
+		s.cosmeticChangedAt = time.Now()
 	}
-	if srcBag == 0 && srcSlot < 8 {
+	if srcBag == 0 && (srcSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(srcSlot)) {
 		slots = append(slots, srcSlot)
 	}
-	if destBag == 0 && destSlot < 8 && !(srcBag == 0 && srcSlot == destSlot) {
+	if destBag == 0 && (destSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(destSlot)) && !(srcBag == 0 && srcSlot == destSlot) {
 		slots = append(slots, destSlot)
 	}
 	if len(slots) > 0 {

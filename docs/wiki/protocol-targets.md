@@ -35,7 +35,7 @@ Declarations: [packet.CharacterShape](../../server/internal/packet/packet.go#L95
 
 **S→C serializers:** [buildCharacterShapeGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L607)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L112)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L120)
 
 ### Wire layouts and validation
 
@@ -90,7 +90,7 @@ func buildCharacterShapeGuild(ch *db.Character, faction uint8, items []db.Item, 
 
 <details><summary>DecodeUserShape — internal/proto/entities.go</summary>
 
-[Source definition](../../internal/proto/entities.go#L48)
+[Source definition](../../internal/proto/entities.go#L44)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U8()` → `r.U32()` → `r.U8()` → `r.Fixed(21)` → `r.U8()` → `r.Fixed(25)`.
 
@@ -127,7 +127,7 @@ func DecodeUserShape(p []byte) (m UserShape, err error) {
 
 ```go
 type UserShape struct {
-	Costume                                            [2]uint8 // Populated by the separate equipment update.
+	Costume, WeaponSkin                                [2]uint8 // Populated by separate equipment updates.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8
@@ -154,9 +154,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:112</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:120</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L112)
+[Source branch](../../internal/game/state_entities_packets.go#L120)
 
 ```go
 case proto.CharacterShape:
@@ -173,7 +173,7 @@ case proto.CharacterShape:
 			}
 		}
 		if e.Shape != nil {
-			shape.Costume = e.Shape.Costume
+			shape.Costume, shape.WeaponSkin = e.Shape.Costume, e.Shape.WeaponSkin
 		}
 		e.Shape = &shape
 		e.PvPKills, e.PvPKillsKnown = shape.Kills, true

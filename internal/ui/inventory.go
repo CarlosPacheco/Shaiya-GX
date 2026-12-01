@@ -19,8 +19,11 @@ func InventoryOrigin(w, h int) (int, int) {
 
 func InventoryCell(bag, slot uint8) (x, y, size int, ok bool) {
 	if bag == 0 {
-		if slot == proto.CostumeSlot {
+		switch slot {
+		case proto.CostumeSlot:
 			return 156, 213, 32, true
+		case proto.WeaponSkinSlot:
+			return 156, 173, 32, true
 		}
 		if int(slot) >= len(equipmentCells) {
 			return

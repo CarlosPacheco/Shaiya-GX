@@ -116,7 +116,7 @@ func (s *Session) planEnchantAdd(p []byte) {
 	case def.Server == 0 || def.ReqLuc == 0 || mat.ItemID() != def.ReqLuc:
 		fail(fmt.Sprintf("material %d does not match required %d", mat.ItemID(), def.ReqLuc))
 		return
-	case item.Type == proto.CostumeType || !lapisiaFits(lapDef, realType(item.Type)):
+	case proto.CosmeticSlot(item.Type) != 0 || !lapisiaFits(lapDef, realType(item.Type)):
 		fail("lapisia does not fit the item")
 		return
 	}
@@ -426,7 +426,7 @@ func (s *Session) planGemRemove(p []byte) {
 	}
 	mixRate, _ := s.houseMix()
 	cost = houseRound(float64(cost) * mixRate)
-	if len(positions) == 0 || item.Type == proto.CostumeType || item.Count != 1 || realType(item.Type) == 24 || ch.Money < cost || len(freeInventorySlots(s.items)) < len(positions) {
+	if len(positions) == 0 || proto.CosmeticSlot(item.Type) != 0 || item.Count != 1 || realType(item.Type) == 24 || ch.Money < cost || len(freeInventorySlots(s.items)) < len(positions) {
 		result(false)
 		return
 	}
