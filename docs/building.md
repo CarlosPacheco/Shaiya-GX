@@ -158,3 +158,16 @@ The current Drive bundle includes gx-v0.1.11 client/server binaries and complete
 client data. For later binary-only updates, update both endpoints from the
 matching GitHub release. Tagged releases use the reviewed
 notes in `docs/releases/<tag>.md`. Local work does not trigger publication automatically.
+
+## Application icon
+
+For a local installation, extract an optional icon from your own EP5
+`Game.exe`. Put the generated PNG sizes in `data/icon/` for the Windows and
+X11 window. Wayland uses the icon configured in the `shaiya-gx` desktop entry.
+For a private Windows build, the extraction tool can also generate an executable
+icon resource. Keep the extracted artwork and resource local.
+
+```sh
+go run ./cmd/gameicon -exe /path/to/Game.exe -data /path/to/Client/data/icon
+go run ./cmd/gameicon -ico /path/to/Client/data/icon/Game.ico -syso cmd/shaiya/rsrc_windows_amd64.syso
+```

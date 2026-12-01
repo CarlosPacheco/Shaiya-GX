@@ -9,6 +9,7 @@ import (
 	"runtime"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
+	"github.com/Spelunkern/Shaiya-GX/resources/icon"
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
 
@@ -24,6 +25,7 @@ type Window struct {
 
 type Config struct {
 	Title         string
+	IconDir       string
 	Width, Height int
 	Debug         bool // GL debug context
 	VSync         bool
@@ -65,10 +67,21 @@ func Open(c Config) (*Window, error) {
 	}
 	clientlog.Debugf("Creating %s context: OpenGL 4.5 core forward-compatible, window=%dx%d debug=%t hidden=%t vsync=%t",
 		contextAPI, c.Width, c.Height, c.Debug, c.Hidden, c.VSync)
+	// Desktops match these to the shaiya-gx.desktop launcher for its icon
+	// (Wayland toplevels cannot set one themselves).
+	glfw.WindowHintString(glfw.WaylandAppID, "shaiya-gx")
+	glfw.WindowHintString(glfw.X11ClassName, "shaiya-gx")
+	glfw.WindowHintString(glfw.X11InstanceName, "shaiya-gx")
 	w, err := glfw.CreateWindow(c.Width, c.Height, c.Title, nil, nil)
 	if err != nil {
 		glfw.Terminate()
 		return nil, fmt.Errorf("create %s context (OpenGL 4.5 core is required): %w", contextAPI, err)
+	}
+	// Wayland has no client window icons; the desktop entry supplies it.
+	if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland {
+		if icons := icon.Images(c.IconDir); len(icons) != 0 {
+			w.SetIcon(icons)
+		}
 	}
 	w.MakeContextCurrent()
 	if c.VSync {

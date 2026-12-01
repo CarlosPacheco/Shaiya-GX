@@ -120,7 +120,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			restoreSize = false
 		}
 	})
-	win, err := platform.Open(platform.Config{Title: "Shaiya GX", Width: w, Height: h, Debug: graphics.Debug, VSync: true,
+	win, err := platform.Open(platform.Config{Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h, Debug: graphics.Debug, VSync: true,
 		Hidden: shot != "" || autoUser != "", RememberSize: true, RestoreSize: restoreSize})
 	if err != nil {
 		return err
