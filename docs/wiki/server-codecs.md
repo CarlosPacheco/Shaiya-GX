@@ -523,8 +523,6 @@ func CosmeticSlot(typ uint8) uint8 {
 		return PetSlot
 	case CostumeType:
 		return CostumeSlot
-	case WeaponSkinType:
-		return WeaponSkinSlot
 	}
 	return 0
 }
@@ -532,7 +530,7 @@ func CosmeticSlot(typ uint8) uint8 {
 
 ```go
 func IsCosmeticSlot(slot uint8) bool {
-	return slot == PetSlot || slot == CostumeSlot || slot == WeaponSkinSlot
+	return slot == PetSlot || slot == CostumeSlot
 }
 ```
 
@@ -856,7 +854,7 @@ func DecodeAppearanceChange(p []byte) (m AppearanceChange, err error) {
 
 ```go
 type UserShape struct {
-	Costume, WeaponSkin, Pet                           [2]uint8 // Populated by separate equipment updates.
+	Costume, Pet                                       [2]uint8 // Populated by separate equipment updates.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8
@@ -5627,7 +5625,7 @@ type CharacterSlot struct {
 	Str, Rec, Int, Wis, Dex, Luc                  uint16
 	MaxHP, MaxMP, MaxSP                           uint16
 	EquipType, EquipTypeID                        [8]uint8
-	Costume, WeaponSkin, Pet                      [2]uint8 // Populated by separate equipment updates.
+	Costume, Pet                                  [2]uint8 // Populated by separate equipment updates.
 	Cloak                                         [6]uint8 // gem bytes of the equipped cloak: its emblem
 	Name                                          string
 	PendingDelete, RenamePending                  bool

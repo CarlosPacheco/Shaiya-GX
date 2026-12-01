@@ -17,10 +17,9 @@ import (
 // job, face, hair, height and the Model byte of the equipped helmet,
 // upper, lower, hands and feet (0 = unequipped).
 type Appearance struct {
-	CostumeParts                                     sdata.CostumeParts
-	CostumeActive                                    bool
-	WeaponSkinModel                                  uint16
-	WeaponSkinActive                                 bool
+	CostumeParts  sdata.CostumeParts
+	CostumeActive bool
+
 	Race, Gender, Job                                uint8
 	Face, Hair                                       uint8
 	Height                                           uint8
@@ -374,10 +373,8 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 	}
 	c.attachCloak(a)
 	c.weaponType = a.WeaponType
-	if !a.WeaponSkinActive || !c.attachItem(a.WeaponType, a.WeaponSkinModel, false, a.WeaponEnchant, true) {
-		c.attachItem(a.WeaponType, uint16(a.WeaponModel), false, a.WeaponEnchant, false)
-	}
-	c.attachItem(a.ShieldType, uint16(a.ShieldModel), true, a.OffhandEnchant, false)
+	c.attachItem(a.WeaponType, a.WeaponModel, false, a.WeaponEnchant)
+	c.attachItem(a.ShieldType, a.ShieldModel, true, a.OffhandEnchant)
 	c.SetClip(clip)
 	if c.clip == nil {
 		return c, fmt.Errorf("clip %s_%s not found", prefix, clip)

@@ -42,7 +42,7 @@ func itemBaseType(typ uint8) uint8 {
 	return typ
 }
 
-func (s *Assets) itemModel(typ uint8, index uint16) (*model.ITM, *model.ItemModel, error) {
+func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel, error) {
 	file := fmt.Sprintf("Item/%02d.ITM", typ)
 	if _, ok := s.Arc.Lookup(file); !ok {
 		file = fmt.Sprintf("Item/%02d.ITM", itemBaseType(typ))
@@ -55,28 +55,20 @@ func (s *Assets) itemModel(typ uint8, index uint16) (*model.ITM, *model.ItemMode
 	if table == nil {
 		b, err := s.Arc.ReadFile(file)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		table, err = model.ParseITM(b)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		s.itemTables[file] = table
 	}
 	if int(index) >= len(table.Records) {
-		return nil, nil, fmt.Errorf("%s model %d out of range", file, index)
+		return nil, nil, nil, fmt.Errorf("%s model %d out of range", file, index)
 	}
 	rec := &table.Records[index]
 	if rec.Mesh < 0 || int(rec.Mesh) >= len(table.Meshes) || rec.Texture < 0 || int(rec.Texture) >= len(table.Textures) {
-		return nil, nil, fmt.Errorf("%s model %d has no valid mesh/texture", file, index)
-	}
-	return table, rec, nil
-}
-
-func (s *Assets) itemPart(typ uint8, index uint16) (*Part, *model.ITM, *model.ItemModel, error) {
-	table, rec, err := s.itemModel(typ, index)
-	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, fmt.Errorf("%s model %d has no valid mesh/texture", file, index)
 	}
 	mesh := path.Base(strings.ReplaceAll(table.Meshes[rec.Mesh], `\`, "/"))
 	texture := path.Base(strings.ReplaceAll(table.Textures[rec.Texture], `\`, "/"))
@@ -116,21 +108,18 @@ func (s *Assets) itemPart(typ uint8, index uint16) (*Part, *model.ITM, *model.It
 	return p, table, rec, nil
 }
 
-func (c *Character) attachItem(typ uint8, index uint16, shield bool, enchant uint8, skin bool) bool {
+func (c *Character) attachItem(typ, index uint8, shield bool, enchant uint8) {
 	if typ == 0 {
-		return false
+		return
 	}
 	part, table, record, err := c.assets.itemPart(typ, index)
 	if err != nil {
 		c.assets.Missing[err.Error()] = true
-		return false
-	}
-	if skin && (part.Tex == nil || part.Mesh.Count == 0) {
-		return false
+		return
 	}
 	bones, ok := itemBones[c.prefix]
 	if !ok {
-		return false
+		return
 	}
 	base := itemBaseType(typ)
 	count := 1
@@ -146,7 +135,6 @@ func (c *Character) attachItem(typ uint8, index uint16, shield bool, enchant uin
 		}
 		c.attachments = append(c.attachments, attachment{part: part, bone: bone, extra: extra, cut: record.AlphaTest(), enchant: c.newWeaponEnchant(typ, enchant), glow: c.assets.itemGlow(typ, record.Glow)})
 	}
-	return true
 }
 
 func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {

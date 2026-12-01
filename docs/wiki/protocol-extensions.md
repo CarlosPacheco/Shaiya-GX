@@ -474,7 +474,7 @@ Declarations: [proto.GXMobEnter](../../internal/proto/world.go#L267).
 
 **S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1400)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L157), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
 
 ### Wire layouts and validation
 
@@ -600,9 +600,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:159</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:157</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L159)
+[Source branch](../../internal/game/state_entities_packets.go#L157)
 
 ```go
 case proto.MobEnter, proto.GXMobEnter:
@@ -657,7 +657,7 @@ Declarations: [proto.GXMobMove](../../internal/proto/world.go#L268).
 
 **S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1422)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L165), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L163), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
 
 ### Wire layouts and validation
 
@@ -770,9 +770,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:165</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:163</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L165)
+[Source branch](../../internal/game/state_entities_packets.go#L163)
 
 ```go
 case proto.MobMove, proto.GXMobMove:

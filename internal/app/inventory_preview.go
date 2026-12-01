@@ -32,7 +32,6 @@ func (a *App) drawInventoryPreview(w, h int) {
 		return
 	}
 	base := ap
-	base.WeaponSkinActive, base.WeaponSkinModel = false, 0
 	base.CostumeActive = false
 	base.CostumeParts = [5]uint16{}
 	if v.previewFrameDistance <= 0 || base != v.previewFrameAppearance {

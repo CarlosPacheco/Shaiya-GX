@@ -30,7 +30,7 @@ func (s *Assets) CharacterModels(a Appearance, part string) [256]bool {
 
 // PrepareCharacterItem loads and validates a weapon or shield attachment.
 func (s *Assets) PrepareCharacterItem(typ, model uint8) bool {
-	part, _, _, err := s.itemPart(typ, uint16(model))
+	part, _, _, err := s.itemPart(typ, model)
 	return err == nil && part.Tex != nil
 }
 

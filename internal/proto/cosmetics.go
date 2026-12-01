@@ -5,8 +5,6 @@ const (
 	PetType        = 120
 	PetMonsterBase = 4000
 	CostumeSlot    = 15
-	WeaponSkinSlot = 17
-	WeaponSkinType = 149
 	CostumeType    = 150
 )
 
@@ -17,12 +15,10 @@ func CosmeticSlot(typ uint8) uint8 {
 		return PetSlot
 	case CostumeType:
 		return CostumeSlot
-	case WeaponSkinType:
-		return WeaponSkinSlot
 	}
 	return 0
 }
 
 func IsCosmeticSlot(slot uint8) bool {
-	return slot == PetSlot || slot == CostumeSlot || slot == WeaponSkinSlot
+	return slot == PetSlot || slot == CostumeSlot
 }

@@ -6,7 +6,6 @@ import (
 	"path"
 	"strings"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 )
 
@@ -70,39 +69,5 @@ func (s *Assets) loadCostumes() {
 	s.costumesLoaded = true
 	if raw, err := s.Arc.ReadFile("Item/DualLayerClothes.SData"); err == nil {
 		s.costumes, _ = sdata.ParseCostumes(raw)
-	}
-}
-
-// ApplyWeaponSkin uses the first selector as a record in the actual
-// weapon's ITM. A missing weapon, row or asset leaves the weapon unchanged.
-func (s *Assets) ApplyWeaponSkin(a *Appearance, id uint16) {
-	if s == nil || s.Arc == nil || effect.WeaponFamily(a.WeaponType) == 0 {
-		return
-	}
-	s.loadCostumes()
-	row, ok := s.costumes[id]
-	if !ok {
-		return
-	}
-	index := row[0]
-	key := [2]uint16{uint16(a.WeaponType), index}
-	valid, checked := s.weaponSkinModels[key]
-	if !checked {
-		table, rec, err := s.itemModel(a.WeaponType, index)
-		if err == nil {
-			mesh := path.Base(strings.ReplaceAll(table.Meshes[rec.Mesh], `\`, "/"))
-			texture := path.Base(DDSName(table.Textures[rec.Texture]))
-			_, meshOK := s.Arc.Lookup("Item/3DO/" + mesh)
-			_, textureOK := s.Arc.Lookup("Item/DDS/" + texture)
-			valid = meshOK && textureOK
-		}
-		if s.weaponSkinModels == nil {
-			s.weaponSkinModels = make(map[[2]uint16]bool)
-		}
-		s.weaponSkinModels[key] = valid
-	}
-	if valid {
-		a.WeaponSkinModel = index
-		a.WeaponSkinActive = true
 	}
 }

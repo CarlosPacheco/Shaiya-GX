@@ -14,8 +14,7 @@ func TestCosmeticEquipmentStatsAndChangeCooldown(t *testing.T) {
 		itemType, slot, otherSlot uint8
 	}{
 		{"Pet", proto.PetType, proto.PetSlot, proto.CostumeSlot},
-		{"Costume", proto.CostumeType, proto.CostumeSlot, proto.WeaponSkinSlot},
-		{"WeaponSkin", proto.WeaponSkinType, proto.WeaponSkinSlot, proto.CostumeSlot},
+		{"Costume", proto.CostumeType, proto.CostumeSlot, proto.PetSlot},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			testCosmeticEquipment(t, tc.itemType, tc.slot, tc.otherSlot)

@@ -30,7 +30,7 @@ func DecodeAppearanceChange(p []byte) (m AppearanceChange, err error) {
 // UserShape is 0x0303 (handler 0x58e360, Rapture buildCharacterShapeGuild).
 // Position arrives separately in 0x0201/0x0501.
 type UserShape struct {
-	Costume, WeaponSkin, Pet                           [2]uint8 // Populated by separate equipment updates.
+	Costume, Pet                                       [2]uint8 // Populated by separate equipment updates.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8

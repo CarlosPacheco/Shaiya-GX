@@ -458,11 +458,11 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 <details><summary>IsCosmeticSlot — internal/proto/cosmetics.go</summary>
 
-[Source definition](../../internal/proto/cosmetics.go#L26)
+[Source definition](../../internal/proto/cosmetics.go#L22)
 
 ```go
 func IsCosmeticSlot(slot uint8) bool {
-	return slot == PetSlot || slot == CostumeSlot || slot == WeaponSkinSlot
+	return slot == PetSlot || slot == CostumeSlot
 }
 ```
 

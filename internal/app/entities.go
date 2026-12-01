@@ -134,7 +134,7 @@ func (a *App) prepareRemotePlayers() {
 			for i, it := range sh.Equipment {
 				slot.EquipType[i], slot.EquipTypeID[i] = it[0], it[1]
 			}
-			slot.Cloak, slot.Costume, slot.WeaponSkin = sh.Cloak, sh.Costume, sh.WeaponSkin
+			slot.Cloak, slot.Costume = sh.Cloak, sh.Costume
 			appearance := a.appearance(&slot)
 			appearance.WeaponEnchant, appearance.OffhandEnchant = sh.Equipment[5][2], sh.Equipment[6][2]
 			cached.shape = sh

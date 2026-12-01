@@ -17,8 +17,6 @@ func ItemIcon(typ, icon uint8) (string, UV, bool) {
 	switch typ {
 	case proto.PetType:
 		name, columns = "pets.png", 16
-	case proto.WeaponSkinType:
-		name, columns = "weaponskin.png", 16
 	case proto.CostumeType:
 		name, columns = "icon_duallayer_dds.png", 16
 	case 25, 38, 41, 42, 43, 44, 94:

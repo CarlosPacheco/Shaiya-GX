@@ -62,7 +62,7 @@ Declarations: [packet.CharacterMove](../../server/internal/packet/packet.go#L100
 
 **S→C serializers:** [buildCharacterMove (server/internal/world/character.go)](../../server/internal/world/character.go#L532)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L145), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L337)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L143), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L142), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L292), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L337)
 
 ### Wire layouts and validation
 
@@ -312,9 +312,9 @@ case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLea
 
 </details>
 
-<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:145</summary>
+<details><summary>applyEntitiesPacket — internal/game/state_entities_packets.go:143</summary>
 
-[Source branch](../../internal/game/state_entities_packets.go#L145)
+[Source branch](../../internal/game/state_entities_packets.go#L143)
 
 ```go
 case proto.CharacterMove:
@@ -1417,11 +1417,11 @@ type EquipmentChange struct {
 
 <details><summary>IsCosmeticSlot — internal/proto/cosmetics.go</summary>
 
-[Source definition](../../internal/proto/cosmetics.go#L26)
+[Source definition](../../internal/proto/cosmetics.go#L22)
 
 ```go
 func IsCosmeticSlot(slot uint8) bool {
-	return slot == PetSlot || slot == CostumeSlot || slot == WeaponSkinSlot
+	return slot == PetSlot || slot == CostumeSlot
 }
 ```
 
@@ -1463,8 +1463,7 @@ case proto.CharacterEquipment:
 					shape.Pet = cosmetic
 				case proto.CostumeSlot:
 					shape.Costume = cosmetic
-				case proto.WeaponSkinSlot:
-					shape.WeaponSkin = cosmetic
+
 				}
 				e.Shape = &shape
 			}
@@ -1475,8 +1474,7 @@ case proto.CharacterEquipment:
 						slot.Pet = cosmetic
 					case proto.CostumeSlot:
 						slot.Costume = cosmetic
-					case proto.WeaponSkinSlot:
-						slot.WeaponSkin = cosmetic
+
 					}
 					s.Slots[i] = slot
 					break
@@ -7113,7 +7111,7 @@ func (p *ConnectedPlayer) enterFrames() [][]byte {
 	p.mu.Lock()
 	sp, known := p.speeds, p.speedKnown
 	ladderIndex, ladderMode := p.ladderIndex, p.ladderMode
-	for _, slot := range [...]uint8{proto.PetSlot, proto.CostumeSlot, proto.WeaponSkinSlot} {
+	for _, slot := range [...]uint8{proto.PetSlot, proto.CostumeSlot} {
 		if equippedItem(p.items, slot) != nil {
 			frames = append(frames, buildCharacterEquipment(&p.character, p.items, slot))
 		}
