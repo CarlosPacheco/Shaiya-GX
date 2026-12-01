@@ -88,6 +88,7 @@ func (w *World) prepareMapTransforms() {
 	}
 
 	b.ResetTransforms()
+	b.SetStaticTransformPrefix(len(b.Transforms))
 }
 
 func (w *World) prepareMapBatch() {
