@@ -16,7 +16,14 @@ type EffectKeyVertex struct {
 // EffectPose selects two exact mesh key ranges and the authored interpolation.
 type EffectPose [4]float32
 
+// effectFlatMesh expands the authored index order into two triangles.
+type effectFlatMesh struct {
+	positions [6]V3
+	uv        [6][4]float32
+}
+
 type EffectGeometry struct {
+	flat        *effectFlatMesh
 	mesh        *Mesh
 	keys        uint32
 	coreTexture uint32
@@ -47,6 +54,21 @@ func (c *EffectGeometryCache) Geometry(id uint64, vertices []Vertex, indices []u
 		return nil
 	}
 	g := &EffectGeometry{mesh: NewMesh(vertices, indices), bytes: uint64(keyBytes)}
+	if core33 && keyVertices == 0 && len(vertices) == 4 && len(indices) == 6 {
+		flat := &effectFlatMesh{}
+		valid := true
+		for i, index := range indices {
+			if index >= uint32(len(vertices)) {
+				valid = false
+				break
+			}
+			flat.positions[i] = vertices[index].Pos
+			copy(flat.uv[i][:], vertices[index].UV[:])
+		}
+		if valid {
+			g.flat = flat
+		}
+	}
 	if keyVertices != 0 {
 		keys := sample()
 		gl.CreateBuffers(1, &g.keys)
@@ -80,6 +102,18 @@ func (c *EffectGeometryCache) Delete() {
 
 func (s *Scene3D) DrawEffectGeometry(g *EffectGeometry, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, source, destination int32) {
 	if g.keys == 0 {
+		if g.flat != nil && s.effectPass.active && core33 {
+			src, dst, ok := EFTBlend(source, destination)
+			if !ok || t == nil || len(worlds) == 0 || len(worlds) != len(colors) {
+				return
+			}
+			worlds, colors = s.visibleEffectInstances(g.mesh, worlds, colors)
+			if len(worlds) != 0 {
+				s.queueCoreEffectMode(s.coreEffects.billboardMesh(), t, worlds, colors, nil, nil, src, dst, true, 3*effectTextureCount, g.flat)
+			}
+			return
+		}
+
 		if len(worlds) == 1 {
 			s.DrawEffect(g.mesh, t, worlds[0], colors[0], source, destination)
 		} else {

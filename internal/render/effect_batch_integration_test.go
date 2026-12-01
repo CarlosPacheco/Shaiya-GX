@@ -102,10 +102,21 @@ func testMixedEffectBillboards(t *testing.T, s *Scene3D) {
 		255, 30, 50, 255, 30, 255, 50, 255, 50, 30, 255, 255, 255, 255, 50, 255,
 	}}}
 	textures := [2]*Texture{Upload(image), Upload(image)}
+	var geometry EffectGeometryCache
+	defer geometry.Delete()
+	vertices, _ := EffectBillboardGeometry(false)
+	for i := range vertices {
+		vertices[i].Pos[1] *= .7
+	}
+	static := geometry.Geometry(1, vertices, []uint32{2, 3, 0, 1, 2, 0}, 0, nil)
+	if static == nil || static.flat == nil {
+		t.Fatal("static 3DE quad could not use the compatibility batch")
+	}
+
 	defer textures[0].Delete()
 	defer textures[1].Delete()
 
-	draw := func(merged bool, conflictingWrap bool) ([]byte, int) {
+	draw := func(merged, conflictingWrap, withStatic bool) ([]byte, int) {
 		gl.Viewport(0, 0, 64, 64)
 		gl.DepthMask(true)
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
@@ -124,6 +135,14 @@ func testMixedEffectBillboards(t *testing.T, s *Scene3D) {
 			world[12], world[14] = float32(i)*.2-.2, .5
 			worlds := []M4{world}
 			colors := [][4]float32{{1, .8, .6, .5}}
+			if withStatic && i == 1 {
+				if merged {
+					s.DrawEffectGeometry(static, texture, worlds, colors, nil, 4, 5)
+				} else {
+					s.DrawVisibleEffectBatch(static.mesh, texture, worlds, colors, 4, 5, false)
+				}
+				continue
+			}
 			if merged {
 				if !s.QueueEffectBillboard(texture, worlds, colors, 4, 5, mirror) {
 					t.Fatal("compatibility billboard fell back")
@@ -138,8 +157,8 @@ func testMixedEffectBillboards(t *testing.T, s *Scene3D) {
 		return pixels, DrawCalls()
 	}
 	for _, conflictingWrap := range []bool{false, true} {
-		want, before := draw(false, conflictingWrap)
-		got, after := draw(true, conflictingWrap)
+		want, before := draw(false, conflictingWrap, false)
+		got, after := draw(true, conflictingWrap, false)
 		expected := 1
 		if conflictingWrap {
 			expected = 3
@@ -147,6 +166,11 @@ func testMixedEffectBillboards(t *testing.T, s *Scene3D) {
 		if before != 3 || after != expected || !bytes.Equal(want, got) {
 			t.Fatalf("billboards with wrap conflict %t: draws %d → %d, expected 3 → %d, pixels equal %t", conflictingWrap, before, after, expected, bytes.Equal(want, got))
 		}
+	}
+	want, before := draw(false, false, true)
+	got, after := draw(true, false, true)
+	if before != 3 || after != 1 || !bytes.Equal(want, got) {
+		t.Fatalf("mixed 3DE and billboards: draws %d → %d, pixels equal %t", before, after, bytes.Equal(want, got))
 	}
 }
 

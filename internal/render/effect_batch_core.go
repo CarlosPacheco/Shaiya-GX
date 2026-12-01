@@ -21,6 +21,8 @@ uniform mat4 view, projection;
 uniform vec4 cameraEye;
 uniform bool hasKeys;
 uniform int firstInstance;
+uniform vec3 flatPositions[6];
+uniform vec4 flatUV[6];
 uniform vec4 clipPlane;
 out vec2 vUV;
 flat out vec4 vTint;
@@ -38,13 +40,19 @@ void main() {
 	vec4 pose=texelFetch(placements,i+5);
 	// Upper bits select one topology in the shared billboard mesh.
 	int material=int(pose.w);
-	if (material>=8 && ((gl_VertexID>=4) != (material>=16))) {
+	int topology=material/8;
+	int vertexTopology=gl_VertexID<4 ? 1 : (gl_VertexID<13 ? 2 : 3);
+	if (topology!=0 && vertexTopology!=topology) {
 		gl_Position=vec4(0,0,0,1);
 		gl_ClipDistance[0]=1.0;
 		vUV=vec2(0); vTint=vec4(0); vTexture=0;
 		return;
 	}
 	vUV=uv;
+	if (topology==3) {
+		local=vec4(flatPositions[gl_VertexID-13],1.0);
+		vUV=flatUV[gl_VertexID-13].xy;
+	}
 	if (hasKeys) {
 		int a=(int(pose.x)+gl_VertexID)*2, b=(int(pose.y)+gl_VertexID)*2;
 		vec3 pa=texelFetch(keyVertices,a).xyz, pb=texelFetch(keyVertices,b).xyz;
@@ -100,6 +108,7 @@ void main() {
 `
 
 type coreEffectDraw struct {
+	flat         *effectFlatMesh
 	mesh         *Mesh
 	geometry     *EffectGeometry
 	src, dst     uint32
@@ -115,6 +124,7 @@ type effectBatch struct {
 	clipPlane, firstInstance, hasKeys int32
 	view, projection, eye             int32
 	billboards                        *Mesh
+	flatPosition, flatUV              int32
 	active                            coreEffectDraw
 	draws                             []coreEffectDraw
 	repeated                          []*Texture
@@ -136,6 +146,8 @@ func newEffectBatch() (effectBatch, error) {
 	gl.UseProgram(uint32(previous))
 	return effectBatch{
 		program:       program,
+		flatPosition:  gl.GetUniformLocation(program, gl.Str("flatPositions[0]\x00")),
+		flatUV:        gl.GetUniformLocation(program, gl.Str("flatUV[0]\x00")),
 		view:          gl.GetUniformLocation(program, gl.Str("view\x00")),
 		projection:    gl.GetUniformLocation(program, gl.Str("projection\x00")),
 		eye:           gl.GetUniformLocation(program, gl.Str("cameraEye\x00")),
@@ -147,10 +159,10 @@ func newEffectBatch() (effectBatch, error) {
 
 // slot keeps adjacent draws together until their geometry, material state or
 // available texture units change.
-func (b *effectBatch) slot(mesh *Mesh, texture *Texture, geometry *EffectGeometry, src, dst uint32, repeat bool) int {
+func (b *effectBatch) slot(mesh *Mesh, texture *Texture, geometry *EffectGeometry, src, dst uint32, repeat bool, flat *effectFlatMesh) int {
 	draw := &b.active
-	state := coreEffectDraw{mesh: mesh, geometry: geometry, src: src, dst: dst, first: len(b.instances)}
-	if draw.mesh != mesh || draw.geometry != geometry || draw.src != src || draw.dst != dst {
+	state := coreEffectDraw{mesh: mesh, geometry: geometry, src: src, dst: dst, flat: flat, first: len(b.instances)}
+	if draw.mesh != mesh || draw.geometry != geometry || draw.src != src || draw.dst != dst || flat != nil && draw.flat != nil && draw.flat != flat {
 		b.seal()
 		*draw = state
 	}
@@ -167,6 +179,9 @@ func (b *effectBatch) slot(mesh *Mesh, texture *Texture, geometry *EffectGeometr
 		draw.textures[slot] = texture
 		draw.repeats[slot] = repeat
 		draw.textureCount++
+	}
+	if flat != nil {
+		draw.flat = flat
 	}
 	return slot
 }
@@ -202,6 +217,7 @@ func (s *Scene3D) flushCoreEffects() {
 	gl.Uniform4f(b.eye, s.cameraEye[0], s.cameraEye[1], s.cameraEye[2], relative)
 	var bound [effectTextureCount]*Texture
 	var boundGeometry *EffectGeometry
+	var boundFlat *effectFlatMesh
 	gl.Uniform1i(b.hasKeys, 0)
 	for _, draw := range b.draws {
 		for i, texture := range draw.textures[:draw.textureCount] {
@@ -224,6 +240,11 @@ func (s *Scene3D) flushCoreEffects() {
 			gl.Uniform1i(b.hasKeys, hasKeys)
 			boundGeometry = draw.geometry
 		}
+		if draw.flat != nil && boundFlat != draw.flat {
+			gl.Uniform3fv(b.flatPosition, 6, &draw.flat.positions[0][0])
+			gl.Uniform4fv(b.flatUV, 6, &draw.flat.uv[0][0])
+			boundFlat = draw.flat
+		}
 		s.effectBlend(draw.src, draw.dst)
 		gl.DrawIndexedPlacement(b.firstInstance, int32(draw.first), draw.mesh.vao, draw.mesh.indexType,
 			draw.mesh.Count, int32(draw.end-draw.first))
@@ -241,10 +262,10 @@ func (s *Scene3D) flushCoreEffects() {
 }
 
 func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
-	s.queueCoreEffectMode(m, t, worlds, colors, poses, geometry, src, dst, repeat, 0)
+	s.queueCoreEffectMode(m, t, worlds, colors, poses, geometry, src, dst, repeat, 0, nil)
 }
 
-func (s *Scene3D) queueCoreEffectMode(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool, mode int) {
+func (s *Scene3D) queueCoreEffectMode(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool, mode int, flat *effectFlatMesh) {
 	b := &s.coreEffects
 	limit := min(16384, coreTextureBufferTexels/effectRecordTexels)
 	for start := 0; start < len(worlds); {
@@ -252,7 +273,7 @@ func (s *Scene3D) queueCoreEffectMode(m *Mesh, t *Texture, worlds []M4, colors [
 			s.flushCoreEffects()
 		}
 		n := min(limit-len(b.instances), len(worlds)-start)
-		slot := b.slot(m, t, geometry, src, dst, repeat)
+		slot := b.slot(m, t, geometry, src, dst, repeat, flat)
 		old := len(b.instances)
 		b.instances = slices.Grow(b.instances, n)[:old+n]
 		for i, world := range worlds[start : start+n] {
@@ -286,7 +307,16 @@ func (s *Scene3D) QueueEffectBillboard(t *Texture, worlds []M4, colors [][4]floa
 	if !ok || t == nil || len(worlds) == 0 || len(worlds) != len(colors) {
 		return true
 	}
-	b := &s.coreEffects
+
+	mode := effectTextureCount
+	if mirror {
+		mode = 2 * effectTextureCount
+	}
+	s.queueCoreEffectMode(s.coreEffects.billboardMesh(), t, worlds, colors, nil, nil, src, dst, !mirror, mode, nil)
+	return true
+}
+
+func (b *effectBatch) billboardMesh() *Mesh {
 	if b.billboards == nil {
 		vertices, indices := EffectBillboardGeometry(false)
 		mirrored, mirroredIndices := EffectBillboardGeometry(true)
@@ -294,14 +324,14 @@ func (s *Scene3D) QueueEffectBillboard(t *Texture, worlds []M4, colors [][4]floa
 			indices = append(indices, uint32(len(vertices))+index)
 		}
 		vertices = append(vertices, mirrored...)
+		// A static 3DE quad fills these vertices through shader uniforms.
+		for range 6 {
+			indices = append(indices, uint32(len(vertices)))
+			vertices = append(vertices, Vertex{})
+		}
 		b.billboards = NewMesh(vertices, indices)
 	}
-	mode := effectTextureCount
-	if mirror {
-		mode = 2 * effectTextureCount
-	}
-	s.queueCoreEffectMode(b.billboards, t, worlds, colors, nil, nil, src, dst, !mirror, mode)
-	return true
+	return b.billboards
 }
 
 func (b *effectBatch) delete() {
