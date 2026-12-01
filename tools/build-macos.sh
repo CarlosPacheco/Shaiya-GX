@@ -21,7 +21,7 @@ app="$output/Shaiya GX.app"
 stage="$(mktemp -d "$output/.gx-app-XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 mkdir -p "$stage/Contents/MacOS"
-SDKROOT="$sdk" CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" CC="$(xcrun --find clang)" \
+MACOSX_DEPLOYMENT_TARGET=13.0 SDKROOT="$sdk" CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" CC="$(xcrun --find clang)" \
   go build -o "$stage/Contents/MacOS/Shaiya GX" ./cmd/shaiya
 cat > "$stage/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -32,11 +32,14 @@ cat > "$stage/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>org.shaiyagx.client</string>
   <key>CFBundleName</key><string>Shaiya GX</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PLIST
 plutil -lint "$stage/Contents/Info.plist"
+xcrun vtool -show-build "$stage/Contents/MacOS/Shaiya GX" |
+  awk '$1 == "minos" && $2 == "13.0" { found=1 } END { exit !found }'
 codesign --force --sign - "$stage"
 if [[ -e "$app" ]]; then
   backup="$(mktemp -d "$output/.previous-XXXXXXXX")"

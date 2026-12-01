@@ -57,7 +57,8 @@ session with your GPU vendor's driver.
 
 On a Mac with Go 1.27.4 and the Xcode Command Line Tools, run
 `./tools/build-macos.sh`. It creates an ad hoc signed
-`build/macos-arm64/Shaiya GX.app` for Apple Silicon. Set `GX_MAC_ARCH=amd64`
+`build/macos-arm64/Shaiya GX.app` for Apple Silicon. The bundle targets
+macOS 13 Ventura or later. Set `GX_MAC_ARCH=amd64`
 to build the Intel bundle. Place your loose `data/` directory, including the
 external font pack, beside the app in a writable folder. `CONFIG.INI` and
 client logs are also stored beside the app. The bundle connects to a GX Server
