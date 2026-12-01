@@ -5,7 +5,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
-// Blob shadows follow 0x5493d0: a 2r square of data/shadow.tga at the actor
+// Blob shadows follow 0x5493d0: a 2r square of data/shadow.tga (shadow.png in GX) at the actor
 // position raised .05, tilted to the plane through terrain heights at
 // (x-1,z+1), (x+1,z+1) and (x,z-1) (flat in dungeons), alpha blended without
 // depth writes. The original radius is .5 for monsters and .3 for users and
@@ -33,7 +33,10 @@ func (a *App) drawBlobShadows() {
 	b := &v.blobs
 	if !b.loaded {
 		b.loaded = true
-		b.texture = a.assets.Texture("shadow.tga")
+		// GX ships the blob as PNG; original archives only have the TGA.
+		if b.texture = a.assets.Texture("shadow.png"); b.texture == nil {
+			b.texture = a.assets.Texture("shadow.tga")
+		}
 	}
 	if b.texture == nil {
 		return
