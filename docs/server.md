@@ -173,3 +173,16 @@ go run ./server/cmd/gx_export_catalogs \
 
 Review the output and copy it into the target server's `data/game` folder
 before restarting GX World. Keep a copy of any existing server files.
+
+## AP cards
+
+An item with special 70 and ReqVg 1, 2, 3 or 4 is an AP card. Sold to a
+merchant, each card adds 10, 100, 1,000 or 10,000 Item Mall points to the
+account; a gold sale price, if set, is paid too. The value comes from the
+server item definition. Removing the cards, adding the points (capped at
+2,147,483,647) and logging the credit in `PS_GameData_PointLog` (UseType 3,
+ProductCode `APCARD_<item id>`) happen in one transaction, and the client
+receives the new balance at once. Sales need a shop NPC in use within 20
+units. World warns at start about Item Mall products that cost fewer points
+than their AP cards credit. `tools/add_ap_cards.py` defines the four cards
+(items 100251–100254) in `Item.SData` and SQLite.
