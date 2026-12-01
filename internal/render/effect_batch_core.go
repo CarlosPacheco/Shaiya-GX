@@ -14,7 +14,8 @@ layout(location=0) in vec3 pos;
 layout(location=2) in vec2 uv;
 uniform samplerBuffer placements;
 uniform samplerBuffer keyVertices;
-uniform samplerBuffer clipWorlds;
+uniform mat4 view, projection;
+uniform vec4 cameraEye;
 uniform bool hasKeys;
 uniform int firstInstance;
 uniform vec4 clipPlane;
@@ -41,12 +42,24 @@ void main() {
 		local=vec4(pa+(pb-pa)*pose.z,1.0);
 		vUV=ua+(ub-ua)*pose.z;
 	}
-	gl_Position=placementMatrix(i)*local;
+	mat4 world=placementMatrix(i);
+	vec4 absolute=world*local;
+	vec4 eyeSpace;
+	if (cameraEye.w==0.0) {
+		eyeSpace=view*absolute;
+	} else {
+		vec3 delta=mat3(view)*(world[3].xyz-cameraEye.xyz);
+		if (world[0].w==0.0 && world[1].w==0.0 && world[2].w==0.0 && world[3].w==1.0) {
+			eyeSpace=vec4(mat3(view)*(mat3(world)*local.xyz)+delta,1.0);
+		} else {
+			mat4 modelView=view*world;
+			modelView[3].xyz=delta;
+			eyeSpace=modelView*local;
+		}
+	}
+	gl_Position=projection*eyeSpace;
 	if (any(notEqual(clipPlane,vec4(0.0)))) {
-		int at=instance*4;
-		mat4 world=mat4(texelFetch(clipWorlds,at), texelFetch(clipWorlds,at+1),
-		               texelFetch(clipWorlds,at+2), texelFetch(clipWorlds,at+3));
-		gl_ClipDistance[0]=dot(world*local,clipPlane);
+		gl_ClipDistance[0]=dot(absolute,clipPlane);
 	}
 	vTint=texelFetch(placements,i+4);
 	vTexture=int(material.x);
@@ -87,14 +100,14 @@ type coreEffectDraw struct {
 }
 
 type effectBatch struct {
-	program, placementTexture, clipTexture uint32
-	placements, clipWorlds                 effectUpload
-	clipPlane, firstInstance, hasKeys      int32
-	active                                 coreEffectDraw
-	draws                                  []coreEffectDraw
-	repeated                               []*Texture
-	instances                              [][28]float32
-	clipMatrices                           []M4
+	program, placementTexture         uint32
+	placements                        effectUpload
+	clipPlane, firstInstance, hasKeys int32
+	view, projection, eye             int32
+	active                            coreEffectDraw
+	draws                             []coreEffectDraw
+	repeated                          []*Texture
+	instances                         [][28]float32
 }
 
 func newEffectBatch() (effectBatch, error) {
@@ -109,10 +122,12 @@ func newEffectBatch() (effectBatch, error) {
 	gl.Uniform1iv(gl.GetUniformLocation(program, gl.Str("images[0]\x00")), int32(len(samplers)), &samplers[0])
 	gl.Uniform1i(gl.GetUniformLocation(program, gl.Str("placements\x00")), 8)
 	gl.Uniform1i(gl.GetUniformLocation(program, gl.Str("keyVertices\x00")), 9)
-	gl.Uniform1i(gl.GetUniformLocation(program, gl.Str("clipWorlds\x00")), 10)
 	gl.UseProgram(uint32(previous))
 	return effectBatch{
 		program:       program,
+		view:          gl.GetUniformLocation(program, gl.Str("view\x00")),
+		projection:    gl.GetUniformLocation(program, gl.Str("projection\x00")),
+		eye:           gl.GetUniformLocation(program, gl.Str("cameraEye\x00")),
 		clipPlane:     gl.GetUniformLocation(program, gl.Str("clipPlane\x00")),
 		firstInstance: gl.GetUniformLocation(program, gl.Str("firstInstance\x00")),
 		hasKeys:       gl.GetUniformLocation(program, gl.Str("hasKeys\x00")),
@@ -166,10 +181,13 @@ func (s *Scene3D) flushCoreEffects() {
 	gl.Uniform4fv(b.clipPlane, 1, &s.ClipPlane[0])
 	b.placements.upload(len(b.instances)*int(unsafe.Sizeof(b.instances[0])), unsafe.Pointer(&b.instances[0]))
 	bindBufferTexture(8, gl.RGBA32F, b.placements.id, &b.placementTexture)
-	if len(b.clipMatrices) != 0 {
-		b.clipWorlds.upload(len(b.clipMatrices)*64, unsafe.Pointer(&b.clipMatrices[0]))
-		bindBufferTexture(10, gl.RGBA32F, b.clipWorlds.id, &b.clipTexture)
+	gl.UniformMatrix4fv(b.view, 1, false, &s.View[0])
+	gl.UniformMatrix4fv(b.projection, 1, false, &s.projection[0])
+	relative := float32(0)
+	if s.cameraValid && s.View == s.cameraView {
+		relative = 1
 	}
+	gl.Uniform4f(b.eye, s.cameraEye[0], s.cameraEye[1], s.cameraEye[2], relative)
 	var bound [effectTextureCount]*Texture
 	var boundGeometry *EffectGeometry
 	gl.Uniform1i(b.hasKeys, 0)
@@ -208,14 +226,12 @@ func (s *Scene3D) flushCoreEffects() {
 	gl.UseProgram(s.prog)
 	s.worldUniformsValid = false
 	clear(b.draws)
-	b.draws, b.instances, b.clipMatrices = b.draws[:0], b.instances[:0], b.clipMatrices[:0]
+	b.draws, b.instances = b.draws[:0], b.instances[:0]
 }
 
 func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, geometry *EffectGeometry, src, dst uint32, repeat bool) {
 	b := &s.coreEffects
 	limit := min(16384, coreTextureBufferTexels/7)
-	relative := s.cameraValid && s.View == s.cameraView
-	perspective := sparseEffectPerspective(s.projection)
 	for start := 0; start < len(worlds); {
 		if len(b.instances) == limit {
 			s.flushCoreEffects()
@@ -225,17 +241,13 @@ func (s *Scene3D) queueCoreEffect(m *Mesh, t *Texture, worlds []M4, colors [][4]
 		old := len(b.instances)
 		b.instances = slices.Grow(b.instances, n)[:old+n]
 		for i, world := range worlds[start : start+n] {
-			mvp := s.effectMVP(world, relative, perspective)
 			record := &b.instances[old+i]
-			copy(record[:16], mvp[:])
+			copy(record[:16], world[:])
 			copy(record[16:20], colors[start+i][:])
 			record[20] = float32(slot)
 			if len(poses) != 0 {
 				copy(record[24:], poses[start+i][:])
 			}
-		}
-		if s.ClipPlane != [4]float32{} {
-			b.clipMatrices = append(b.clipMatrices, worlds[start:start+n]...)
 		}
 		start += n
 	}
@@ -256,8 +268,6 @@ func (b *effectBatch) delete() {
 	}
 	gl.DeleteProgram(b.program)
 	gl.DeleteTextures(1, &b.placementTexture)
-	gl.DeleteTextures(1, &b.clipTexture)
 	b.placements.delete()
-	b.clipWorlds.delete()
 	*b = effectBatch{}
 }
