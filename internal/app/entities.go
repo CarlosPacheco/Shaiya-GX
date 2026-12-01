@@ -490,7 +490,7 @@ func (a *App) groundItemName(it proto.GroundItem) string {
 func groundItemPosition(w *scene.World, it proto.GroundItem) render.V3 {
 	y := it.Y
 	if w != nil {
-		if floor, ok := w.MobFloor(render.V3{it.X, it.Y, it.Z}, .5); ok {
+		if floor, ok := w.DropFloor(render.V3{it.X, it.Y, it.Z}); ok {
 			y = floor
 		}
 		if w.HasTerrain() && it.X >= 0 && it.Z >= 0 && it.X <= float32(w.WLD.MapSize) && it.Z <= float32(w.WLD.MapSize) {

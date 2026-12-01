@@ -22,6 +22,7 @@ type mobActor struct {
 	// World sends only its spawn height as a hint.
 	floorY        float32
 	floorKnown    bool
+	floorXZ       [2]float32 // where floorY was found
 	yaw, heading  float64
 	idleAt        float64
 	attackTarget  uint32
@@ -101,14 +102,17 @@ func (a *App) updateMobPosition(m *mobActor) {
 	if w := a.wv.world; w.HasTerrain() {
 		pos[1] = w.Height(pos[0], pos[2])
 	} else if w != nil {
-		if reset || !m.floorKnown {
+		if reset {
 			m.floorKnown = false
-		} else {
+		} else if m.floorKnown {
 			pos[1] = m.floorY
 		}
-		if y, ok := w.MobFloor(pos, 3); ok {
-			pos[1] = y
-			m.floorY, m.floorKnown = y, true
+		if !m.floorKnown || m.floorXZ != [2]float32{pos[0], pos[2]} {
+			if y, ok := w.MobFloor(pos, 3); ok {
+				pos[1] = y
+				m.floorY, m.floorKnown = y, true
+				m.floorXZ = [2]float32{pos[0], pos[2]}
+			}
 		}
 	}
 	m.pos = pos

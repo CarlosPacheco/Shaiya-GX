@@ -131,6 +131,26 @@ func (w *World) MobFloor(p render.V3, tolerance float32) (float32, bool) {
 	return g.Below(p[0], p[1]+.5, p[2], 1e6)
 }
 
+// DropFloor is MobFloor for a resting object, remembered per position: map
+// geometry never changes, and ground items are drawn every frame.
+func (w *World) DropFloor(p render.V3) (float32, bool) {
+	if w == nil {
+		return 0, false
+	}
+	if y, ok := w.dropFloors[p]; ok {
+		return y, !math.IsNaN(float64(y))
+	}
+	y, ok := w.MobFloor(p, .5)
+	if !ok {
+		y = float32(math.NaN())
+	}
+	if w.dropFloors == nil || len(w.dropFloors) >= 4096 {
+		w.dropFloors = make(map[render.V3]float32)
+	}
+	w.dropFloors[p] = y
+	return y, ok
+}
+
 // GroundPlayer shares server slope/step rules, independent of display meshes.
 func (w *World) GroundPlayer(p, delta render.V3, airborne bool) render.V3 {
 	if w == nil || w.physics == nil {

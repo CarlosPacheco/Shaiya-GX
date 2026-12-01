@@ -21,7 +21,8 @@ type Instance struct {
 
 // World is a drawable map.
 type World struct {
-	shared              *Assets // eager worlds: caches released on Close
+	dropFloors          map[render.V3]float32 // DropFloor results; geometry is static
+	shared              *Assets               // eager worlds: caches released on Close
 	collision           *collision.Index
 	physics             *mapgeometry.Geometry
 	movingColliders     []mapgeometry.Dynamic
