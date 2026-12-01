@@ -138,7 +138,7 @@ func TestSparsePoseIncludesEachPieceSharingThePalette(t *testing.T) {
 	for i := range binds {
 		binds[i] = render.Identity()
 	}
-	makePart := func(bone float32) *skinPart {
+	makePart := func(bone uint8) *skinPart {
 		vertices := []render.SkinVertex{{Weight: 1, Bone0: bone}}
 		bounds, ok := makeBoneBounds(vertices, len(binds))
 		return &skinPart{bones: binds, vertices: vertices, bounds: bounds, bounded: ok}

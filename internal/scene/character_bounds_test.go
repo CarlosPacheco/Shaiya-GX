@@ -16,8 +16,9 @@ func TestBoneBoundsEncloseWeightedVertices(t *testing.T) {
 		v := &vertices[i]
 		v.Pos = render.V3{rng.Float32()*12 - 6, rng.Float32()*8 - 4, rng.Float32()*10 - 5}
 		v.Weight = rng.Float32()
-		v.Bone0 = float32(rng.IntN(12))
-		v.Bone1 = float32(rng.IntN(12))
+		v.SecondWeight = 1 - v.Weight
+		v.Bone0 = uint8(rng.IntN(12))
+		v.Bone1 = uint8(rng.IntN(12))
 	}
 	bounds, ok := makeBoneBounds(vertices, 8)
 	if !ok {

@@ -5,7 +5,7 @@ import "github.com/Spelunkern/Shaiya-GX/internal/render"
 // NameAnchor follows the crown's cached skin binding, as Phoenix
 // player_nameplate.gd. It reuses the pose just drawn, including deaths/movement,
 // rather than putting every NPC, monster and player at the same fixed height.
-// A pre-culled body may have a visible label; sample only its two crown binds
+// A pre-culled body may have a visible label; sample only its crown binds
 // on demand instead of using stale part palettes.
 func (c *Character) NameAnchor() (render.V3, bool) {
 	if c == nil {
@@ -30,14 +30,12 @@ func (c *Character) NameAnchor() (render.V3, bool) {
 		finals = c.finals()
 	}
 	var point render.V3
-	for i, weight := range [2]float32{p.top.Weight, 1 - p.top.Weight} {
+	bones, weights := p.top.Influences()
+	for i, weight := range weights {
 		if weight == 0 {
 			continue
 		}
-		bone := int(p.top.Bone0)
-		if i == 1 {
-			bone = int(p.top.Bone1)
-		}
+		bone := bones[i]
 		var pose render.M4
 		if fresh {
 			if bone < 0 || bone >= len(p.bones) {

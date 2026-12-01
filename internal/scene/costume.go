@@ -1,7 +1,6 @@
 package scene
 
 import (
-	"encoding/binary"
 	"fmt"
 	"path"
 	"strings"
@@ -52,7 +51,7 @@ func (s *Assets) ApplyCostume(a *Appearance, id uint16) {
 			}
 			header, meshErr := s.Arc.ReadPrefix(fmt.Sprintf("Character/%s/3DC/%s", folder, path.Base(strings.ReplaceAll(m.Meshes[r.Mesh], `\`, "/"))), 4)
 			_, texture := s.Arc.Lookup(fmt.Sprintf("Character/%s/DDS/%s", folder, path.Base(DDSName(m.Textures[r.Texture]))))
-			look.valid = meshErr == nil && len(header) == 4 && binary.LittleEndian.Uint32(header) != 444 && texture
+			look.valid = meshErr == nil && len(header) == 4 && texture
 		}
 		s.costumeLooks[key] = look
 	}

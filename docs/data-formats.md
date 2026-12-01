@@ -289,9 +289,17 @@ remain authoritative. It does not replace native CFG calibration. See the
 [server connectivity audit](map-connectivity.md) for orphan maps and the map-60
 content mismatch.
 
+## Skinned 3DC meshes
+
+GX reads both the legacy skinned 3DC layout and version 444 for armor,
+costumes and other skeletal meshes. Legacy vertices store one weight and
+derive the second. Version 444 stores three explicit weights in a 48-byte
+vertex. Both layouts use byte-sized bone indices and share the inverse-bind
+matrices and triangle layout. Animation clips use their own format.
+
 ## Offline creature mesh normalization
 
-GX keeps its current runtime `Parse3DC` layout. Some legacy creature resources,
+Some legacy creature resources,
 including `Mob_Rend_01_A.3DC` and `Mob_Rend_01_B.3DC`, replace the leading zero
 version word with a length-prefixed, zero-terminated texture filename. Normalize
 those resource files during data preparation:

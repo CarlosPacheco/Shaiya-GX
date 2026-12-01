@@ -37,7 +37,7 @@ func TestRealSkinBoundsEncloseWeightedVertices(t *testing.T) {
 		}
 		v := make([]render.SkinVertex, len(m.Vertices))
 		for i, x := range m.Vertices {
-			v[i] = render.SkinVertex{Pos: render.V3(x.Pos), Weight: x.Weight, Bone0: float32(x.Bones[0]), Bone1: float32(x.Bones[1])}
+			v[i] = render.SkinVertex{Pos: render.V3(x.Pos), Weight: x.Weight, SecondWeight: x.SecondWeight, ThirdWeight: x.ThirdWeight, Bone2: x.Bones[2], Bone0: x.Bones[0], Bone1: x.Bones[1]}
 		}
 		bounds, ok := makeBoneBounds(v, len(m.Bones))
 		if !ok {
@@ -63,9 +63,11 @@ func TestRealSkinBoundsEncloseWeightedVertices(t *testing.T) {
 			if len(m.Bones) == 0 {
 				p = v.Pos
 			} else {
-				m0 := transforms[min(int(v.Bone0), len(transforms)-1)]
-				m1 := transforms[min(int(v.Bone1), len(transforms)-1)]
-				p = transformPoint(v.Pos, m0).Scale(v.Weight).Add(transformPoint(v.Pos, m1).Scale(1 - v.Weight))
+				indices, weights := v.Influences()
+				for i, weight := range weights {
+					m := transforms[min(indices[i], len(transforms)-1)]
+					p = p.Add(transformPoint(v.Pos, m).Scale(weight))
+				}
 			}
 			for axis := range 3 {
 				if p[axis] < lo[axis]-.001 || p[axis] > hi[axis]+.001 {

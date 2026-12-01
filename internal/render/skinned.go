@@ -8,14 +8,18 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
-// SkinVertex is the GPU layout of a skinned vertex: two bone influences
-// (EP5 3DC: weight w for bone 0, 1-w for bone 1).
+// SkinVertex is the GPU layout of a skinned vertex. Legacy meshes use two
+// influences, with the third weight set to zero.
 type SkinVertex struct {
-	Pos, Normal V3
-	UV          [2]float32
-	Weight      float32
-	Bone0       float32
-	Bone1       float32
+	Pos, Normal                       V3
+	UV                                [2]float32
+	Weight, SecondWeight, ThirdWeight float32
+	Bone0, Bone1, Bone2               uint8
+}
+
+func (v SkinVertex) Influences() (bones [3]int, weights [3]float32) {
+	return [3]int{int(v.Bone0), int(v.Bone1), int(v.Bone2)},
+		[3]float32{v.Weight, v.SecondWeight, v.ThirdWeight}
 }
 
 // StealthOpacity gives concealment its subtle fade while preserving original colors.
@@ -34,7 +38,8 @@ const skinVS = `#version 450 core
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 nrm;
 layout(location=2) in vec2 uv;
-layout(location=3) in vec3 skin; // weight, bone0, bone1
+layout(location=3) in vec3 weights;
+layout(location=4) in uvec3 joints;
 layout(std140, binding=0) uniform BonePalette { mat4 bones[256]; };
 uniform int boneCount;
 #ifdef SKIN_CROWD
@@ -100,15 +105,21 @@ void main() {
 	vEffectColor = vec4(instanceFade, 1.0, 1.0, actorOpacity);
 	if (count > 0) {
 		p = vec4(0.0); n = vec3(0.0);
-		if (skin.x > 0.0) {
-			mat4 b = skinBone(clamp(int(skin.y), 0, count-1), base);
-			p += skin.x * (b * vec4(pos, 1.0));
-			n += skin.x * (b * vec4(nrm, 0.0)).xyz;
+		if (weights.x > 0.0) {
+			mat4 b = skinBone(clamp(int(joints.x), 0, count-1), base);
+			p += weights.x * (b * vec4(pos, 1.0));
+			n += weights.x * (b * vec4(nrm, 0.0)).xyz;
 		}
-		if (skin.x < 1.0) {
-			mat4 b = skinBone(clamp(int(skin.z), 0, count-1), base);
-			p += (1.0-skin.x) * (b * vec4(pos, 1.0));
-			n += (1.0-skin.x) * (b * vec4(nrm, 0.0)).xyz;
+		float secondWeight = weights.y;
+		if (secondWeight > 0.0) {
+			mat4 b = skinBone(clamp(int(joints.y), 0, count-1), base);
+			p += secondWeight * (b * vec4(pos, 1.0));
+			n += secondWeight * (b * vec4(nrm, 0.0)).xyz;
+		}
+		if (weights.z > 0.0) {
+			mat4 b = skinBone(clamp(int(joints.z), 0, count-1), base);
+			p += weights.z * (b * vec4(pos, 1.0));
+			n += weights.z * (b * vec4(nrm, 0.0)).xyz;
 		}
 	}
 	vec4 local = vec4(p.xyz, 1.0);
@@ -157,6 +168,9 @@ func bindSkinMeshLayout(vao, vbo, ebo uint32) {
 		gl.VertexArrayAttribFormat(vao, uint32(i), a.n, gl.FLOAT, false, a.off)
 		gl.VertexArrayAttribBinding(vao, uint32(i), 0)
 	}
+	gl.EnableVertexArrayAttrib(vao, 4)
+	gl.VertexArrayAttribIFormat(vao, 4, 3, gl.UNSIGNED_BYTE, uint32(unsafe.Offsetof(SkinVertex{}.Bone0)))
+	gl.VertexArrayAttribBinding(vao, 4, 0)
 }
 
 func (m *SkinMesh) Delete() {

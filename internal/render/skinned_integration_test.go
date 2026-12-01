@@ -147,6 +147,7 @@ func TestSkinPaletteSupportsFullByteIndicesAndZeroWeightGL(t *testing.T) {
 		vertices = append(vertices, SkinVertex{Pos: p, Normal: V3{0, 1, 0}, Weight: 1, Bone0: 200, Bone1: 255})
 	}
 	mesh := NewSkinMesh(vertices, []uint32{0, 2, 1, 0, 3, 2})
+	defer mesh.Delete()
 	bones := make([]M4, 256)
 	for i := range bones {
 		bones[i] = Identity()
@@ -198,6 +199,28 @@ func TestSkinPaletteSupportsFullByteIndicesAndZeroWeightGL(t *testing.T) {
 	if pixel[0] < 160 || pixel[0] > 170 || pixel[1] != 0 || pixel[2] != 0 {
 		t.Fatal("opaque material change broke intended stealth", pixel)
 	}
+
+	// A model that splits its weight between all three joints must move
+	// by the exact combination of their translations.
+	for i := range vertices {
+		vertices[i].Weight, vertices[i].SecondWeight, vertices[i].ThirdWeight = .25, .25, .5
+		vertices[i].Bone0, vertices[i].Bone1, vertices[i].Bone2 = 0, 1, 201
+	}
+	threeJoints := NewSkinMesh(vertices, []uint32{0, 2, 1, 0, 3, 2})
+	defer threeJoints.Delete()
+	bones[1][12], bones[201][12] = .4, .8
+	singleJoint := mesh
+	mesh = threeJoints
+	draw(bones)
+	gl.ReadPixels(48, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixel[0]))
+	if pixel != [4]byte{255, 0, 0, 255} {
+		t.Fatal("three joints did not produce the expected position", pixel)
+	}
+	gl.ReadPixels(37, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixel[0]))
+	if pixel != [4]byte{0, 0, 0, 255} {
+		t.Fatal("second joint's weight was lost", pixel)
+	}
+	mesh = singleJoint
 
 	// A later short palette must not use the stale matrices of a previous actor.
 	short := []M4{Identity(), Identity(), Identity(), Identity()}

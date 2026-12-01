@@ -41,7 +41,9 @@ func makeBoneBounds(vertices []render.SkinVertex, bones int) ([]boneBounds, bool
 	}
 	out := make([]boneBounds, count)
 	for _, v := range vertices {
-		if math.IsNaN(float64(v.Weight)) || math.IsInf(float64(v.Weight), 0) || v.Weight < 0 || v.Weight > 1 {
+		indices, weights := v.Influences()
+		sum := v.Weight + v.SecondWeight + v.ThirdWeight
+		if !(v.Weight >= 0 && v.SecondWeight >= 0 && v.ThirdWeight >= 0 && sum >= 1-1e-6 && sum <= 1+1e-6) {
 			return nil, false
 		}
 		for _, x := range v.Pos {
@@ -49,8 +51,6 @@ func makeBoneBounds(vertices []render.SkinVertex, bones int) ([]boneBounds, bool
 				return nil, false
 			}
 		}
-		indices := [2]int{int(v.Bone0), int(v.Bone1)}
-		weights := [2]float32{v.Weight, 1 - v.Weight}
 		for i, weight := range weights {
 			if weight == 0 {
 				continue
@@ -193,9 +193,13 @@ func (c *Character) occlusionWitness() (render.V3, bool) {
 	}
 	m := c.World
 	if len(p.pose) != 0 {
-		bone := int(p.top.Bone0)
-		if p.top.Weight == 0 {
-			bone = int(p.top.Bone1)
+		indices, weights := p.top.Influences()
+		bone := indices[0]
+		for i, weight := range weights {
+			if weight > 0 {
+				bone = indices[i]
+				break
+			}
 		}
 		bone = min(max(0, bone), len(p.bounds)-1)
 		if bone >= len(p.pose) || !p.bounds[bone].used {

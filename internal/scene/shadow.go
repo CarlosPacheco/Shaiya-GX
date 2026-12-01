@@ -42,14 +42,12 @@ func (c *Character) fitShadow() characterShadowFit {
 		for _, v := range part.vertices {
 			var point render.V3
 			valid := true
-			for i, weight := range [2]float32{v.Weight, 1 - v.Weight} {
+			bones, weights := v.Influences()
+			for i, weight := range weights {
 				if weight == 0 {
 					continue
 				}
-				bone := int(v.Bone0)
-				if i == 1 {
-					bone = int(v.Bone1)
-				}
+				bone := bones[i]
 				if bone < 0 || bone >= len(part.pose) {
 					valid = false
 					break

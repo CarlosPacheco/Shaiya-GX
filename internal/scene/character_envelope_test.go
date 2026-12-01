@@ -141,7 +141,7 @@ func TestPreculledNameAnchorSamplesCurrentCrown(t *testing.T) {
 	c := envelopeFixture()
 	c.head = c.parts[0]
 	c.head.min, c.head.max = render.V3{-.4, 0, -.2}, render.V3{.4, 2, .2}
-	c.head.top = render.SkinVertex{Weight: .3, Bone0: 1, Bone1: 7}
+	c.head.top = render.SkinVertex{Weight: .3, SecondWeight: .7, Bone0: 1, Bone1: 7}
 	c.preparePose()
 	c.Time = .73
 	got, ok := c.NameAnchor()

@@ -403,7 +403,8 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 	v := make([]render.SkinVertex, len(m.Vertices))
 	for i, x := range m.Vertices {
 		v[i] = render.SkinVertex{Pos: render.V3(x.Pos), Normal: render.V3(x.Normal), UV: x.UV,
-			Weight: x.Weight, Bone0: float32(x.Bones[0]), Bone1: float32(x.Bones[1])}
+			Weight: x.Weight, Bone0: x.Bones[0], Bone1: x.Bones[1],
+			SecondWeight: x.SecondWeight, ThirdWeight: x.ThirdWeight, Bone2: x.Bones[2]}
 	}
 	idx := make([]uint32, 0, len(m.Faces)*3)
 	for _, f := range m.Faces {

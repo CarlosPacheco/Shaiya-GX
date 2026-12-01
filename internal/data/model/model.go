@@ -60,7 +60,7 @@ func (c *cursor) mat() (m Mat) {
 }
 
 // Mesh3DC is a skinned character part. Bones hold each bone's matrix B
-// (inverse bind); a vertex is skinned as v*B[i0]*F[i0]*w + v*B[i1]*F[i1]*(1-w).
+// (inverse bind); each influence applies v*B[i]*F[i] scaled by its weight.
 type Mesh3DC struct {
 	Bones    []Mat
 	Vertices []SkinVertex
@@ -68,18 +68,22 @@ type Mesh3DC struct {
 }
 
 type SkinVertex struct {
-	Pos    [3]float32
-	Weight float32
-	Bones  [3]uint8
-	Normal [3]float32
-	UV     [2]float32
+	Pos          [3]float32
+	Weight       float32
+	SecondWeight float32
+	ThirdWeight  float32
+	Bones        [3]uint8
+	Normal       [3]float32
+	UV           [2]float32
 }
 
-// Parse3DC reads the EP5 layout: version:i32 (0), bones, 40-byte vertices.
+// Parse3DC reads legacy (40-byte vertex) and v444 (48-byte vertex) meshes.
 func Parse3DC(b []byte) (*Mesh3DC, error) {
 	c := &cursor{b: b}
-	if v := c.i32(); v == 444 {
-		return nil, fmt.Errorf("model: EP6 3DC not supported")
+	extended := c.i32() == 444
+	stride := 40
+	if extended {
+		stride = 48
 	}
 	m := &Mesh3DC{}
 	nb := c.count(64)
@@ -87,12 +91,18 @@ func Parse3DC(b []byte) (*Mesh3DC, error) {
 	for i := range m.Bones {
 		m.Bones[i] = c.mat()
 	}
-	nv := c.count(40)
+	nv := c.count(stride)
 	m.Vertices = make([]SkinVertex, nv)
 	for i := range m.Vertices {
 		v := &m.Vertices[i]
 		v.Pos = [3]float32{c.f32(), c.f32(), c.f32()}
 		v.Weight = c.f32()
+		if extended {
+			v.SecondWeight = c.f32()
+			v.ThirdWeight = c.f32()
+		} else {
+			v.SecondWeight = 1 - v.Weight
+		}
 		v.Bones = [3]uint8{c.u8(), c.u8(), c.u8()}
 		c.u8()
 		v.Normal = [3]float32{c.f32(), c.f32(), c.f32()}
