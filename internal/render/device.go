@@ -21,6 +21,11 @@ var core33 bool
 var coreTextureBufferTexels int
 var coreVertexAtlas bool
 
+var graphicsAPILabel = "OpenGL --"
+
+// GraphicsAPILabel reports the version of the initialized OpenGL context.
+func GraphicsAPILabel() string { return graphicsAPILabel }
+
 var skinIndirectSupported bool
 var skinMultidrawSupported bool
 var mapIndirectSupported bool
@@ -56,6 +61,7 @@ func InitWithOptions(options InitOptions) error {
 }
 
 func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error {
+	graphicsAPILabel = "OpenGL --"
 	core33 = options.Compatibility
 	var missingBindless []string
 	load := gl.InitWithProcAddrFunc
@@ -105,6 +111,7 @@ func initDevice(options InitOptions, resolve func(string) unsafe.Pointer) error 
 	if !core33 && (major < 4 || major == 4 && minor < 5) {
 		return fmt.Errorf("OpenGL 4.5 is required, the driver offers %d.%d", major, minor)
 	}
+	graphicsAPILabel = fmt.Sprintf("OpenGL %d.%d", major, minor)
 	var profile, flags int32
 	gl.GetIntegerv(gl.CONTEXT_PROFILE_MASK, &profile)
 	gl.GetIntegerv(gl.CONTEXT_FLAGS, &flags)
