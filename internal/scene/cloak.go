@@ -38,11 +38,12 @@ type cloakInstance struct {
 	elapsed     float32
 	lodInterval float64
 	lodAt       float64
-	// native is the EP5.4 solver used at full detail; the reduced grid keeps
-	// the GX approximation for distant capes.
-	native     *clothNative
-	nativePins []clothPinRef
-	body       int
+	// Retain the native simulation and animated pin mapping for each grid.
+	native           *clothNative
+	nativePins       []clothPinRef
+	coarseNative     *clothNative
+	coarseNativePins []clothPinRef
+	body             int
 	// detached capes (UI portraits) ignore the world's terrain and water.
 	detached bool
 	// Crowd LOD: overBudget marks a remote cape beyond the nearest ones that
@@ -194,6 +195,7 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 	p := c.physics
 	pins := c.geometry.record.Pins
 	grid := c.geometry.grid
+	switched := c.usingGrid != reduced
 	reset := !c.initialized || (render.V3{world[12] - c.world[12], world[13] - c.world[13], world[14] - c.world[14]}).Len() > 20
 	if reduced {
 		if c.coarse == nil {
@@ -222,38 +224,37 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 		c.initialized = true
 	}
 	c.world = world
-	if !reduced && !clothLegacy {
-		c.updateNative(world, finals, reset)
-		return
-	}
-	c.native = nil
-	for _, pin := range pins {
-		if pin.Bone < len(finals) {
-			p.positions[pin.Vertex] = transformPoint(render.V3(pin.Offset), finals[pin.Bone].Mul(world))
-			p.velocity[pin.Vertex] = render.V3{}
+	positions := p.positions
+	if !clothLegacy {
+		positions = c.updateNative(p, pins, world, finals, reset || switched, budget)
+	} else {
+		for _, pin := range pins {
+			if pin.Bone < len(finals) {
+				p.positions[pin.Vertex] = transformPoint(render.V3(pin.Offset), finals[pin.Bone].Mul(world))
+				p.velocity[pin.Vertex] = render.V3{}
+			}
 		}
-	}
-	// 0x584ba0: ceil(frameSeconds*200) steps of 0.0005 seconds.
-	steps := min(budget, int(math.Ceil(float64(c.elapsed)*200)))
-	c.elapsed = 0
-	if c.geometry.record.Mode == 1 {
-		steps *= 3
-	}
-	for range steps {
-		p.step(.0005)
+		steps := min(budget, int(math.Ceil(float64(c.elapsed)*200)))
+		c.elapsed = 0
+		if p.mode == 1 {
+			steps *= 3
+		}
+		for range steps {
+			p.step(.0005)
+		}
 	}
 	// Cloth is unlit in every pass. Keep authored normals and update the
 	// positions and bounds used for depth, clipping and the silhouette.
 	inverse := world.Inverse()
 	if reduced {
-		for i, point := range p.positions {
+		for i, point := range positions {
 			c.coarseLocal[i] = transformPoint(point, inverse)
 		}
 		for i, sample := range grid.samples {
 			c.setClothPosition(i, sample.blend(c.coarseLocal).Add(sample.restOffset))
 		}
 	} else {
-		for i, v := range p.positions {
+		for i, v := range positions {
 			c.setClothPosition(i, transformPoint(v, inverse))
 		}
 	}
@@ -323,33 +324,39 @@ var clothCaptureHook func(id uint64, dt float32, world render.M4, pose []render.
 // clothLegacy restores the previous GX cape physics (GX_CLOTH=legacy).
 var clothLegacy = os.Getenv("GX_CLOTH") == "legacy"
 
-// updateNative runs the original solver and draws its 0x64 snapshot.
-func (c *cloakInstance) updateNative(world render.M4, finals []render.M4, reset bool) {
-	p := c.physics
-	if c.native == nil || c.native.p != p {
-		c.native = newClothNative(p, c.body)
+// updateNative advances the selected grid and returns the original draw snapshot.
+func (c *cloakInstance) updateNative(p *clothPhysics, modelPins []model.CloakPin, world render.M4, finals []render.M4, reset bool, budget int) []render.V3 {
+	// Reflections can draw the full grid just before the main view draws the
+	// reduced grid. Keep their solver state and scratch buffers separate.
+	native, cachedPins := &c.native, &c.nativePins
+	if p != c.physics {
+		native, cachedPins = &c.coarseNative, &c.coarseNativePins
+	}
+	if *native == nil {
+		*native = newClothNative(p, c.body)
+		for _, pin := range modelPins {
+			*cachedPins = append(*cachedPins, clothPinRef{vertex: pin.Vertex, bone: pin.Bone, offset: render.V3(pin.Offset)})
+		}
 		reset = true
 	}
-	n := c.native
+	n := *native
 	if reset {
 		copy(n.display, p.positions)
 	}
-	if c.nativePins == nil {
-		for _, pin := range c.geometry.record.Pins {
-			c.nativePins = append(c.nativePins, clothPinRef{vertex: pin.Vertex, bone: pin.Bone, offset: render.V3(pin.Offset)})
-		}
-	}
-	pins := c.nativePins
+	pins := *cachedPins
 	ground := world[13]
 	if c.assets != nil && c.assets.ClothGround != nil && !c.detached {
 		if h, ok := c.assets.ClothGround(world[12], world[14]); ok {
 			ground = h
 		}
 	}
-	if clothCaptureHook != nil {
+	if clothCaptureHook != nil && p == c.physics {
 		clothCaptureHook(c.id, c.elapsed, world, finals)
 	}
 	dt := min(c.elapsed, .25)
+	if p != c.physics {
+		dt = min(dt, float32(budget)/200)
+	}
 	c.elapsed = 0
 	passes := 1
 	if c.assets != nil && c.assets.ClothPasses > 1 && !c.detached && !c.lod {
@@ -368,10 +375,7 @@ func (c *cloakInstance) updateNative(world render.M4, finals []render.M4, reset 
 			n.display[pin.vertex] = p.positions[pin.vertex]
 		}
 	}
-	inverse := world.Inverse()
-	for i, v := range n.display {
-		c.setClothPosition(i, transformPoint(v, inverse))
-	}
+	return n.display
 }
 
 // DetachCloth makes the cape ignore world terrain and water passes. UI

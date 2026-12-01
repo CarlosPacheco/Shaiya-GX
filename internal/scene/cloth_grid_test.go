@@ -64,6 +64,10 @@ func TestReducedClothPreservesPinsAndResumesFullGrid(t *testing.T) {
 		if moving.usingGrid {
 			t.Fatal("ordinary draw did not restore the full solver")
 		}
+		fullNative, reducedNative := moving.native, moving.coarseNative
+		if !clothLegacy && (fullNative == nil || reducedNative == nil) {
+			t.Fatal("full and reduced grids did not each initialize a native solver")
+		}
 		for i, v := range moving.vertices {
 			if length := v.Pos.Sub(before[i].Pos).Len(); !(length <= .00001) {
 				t.Fatalf("mode %d vertex %d jumped by %v when restoring the full grid", mode, i, length)
@@ -93,6 +97,9 @@ func TestReducedClothPreservesPinsAndResumesFullGrid(t *testing.T) {
 		actor.prepareCrowdCloak(scene)
 		if moving.usingGrid {
 			t.Fatal("clipped capture did not use the full grid")
+		}
+		if moving.native != fullNative || moving.coarseNative != reducedNative {
+			t.Fatal("camera passes rebuilt the cloth solvers")
 		}
 	}
 }

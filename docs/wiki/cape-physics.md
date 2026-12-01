@@ -53,7 +53,9 @@ a live EP5.4 capture.
 
 ## Level of detail
 
-Distant capes in crowds use GX's reduced grid and the previous approximation
-to save CPU. Capes at full detail use the original solver. Setting
-`GX_CLOTH=legacy` restores the previous GX approximation at full detail for
-comparison.
+Distant capes in crowds run the native solver on fewer cloth nodes. Their
+refresh cadence and per-pass step budget still limit the amount of work, and
+the rendered mesh keeps its original vertices and textures. The full and
+reduced grids keep separate solver state so camera passes can alternate
+without rebuilding their scratch buffers. Setting `GX_CLOTH=legacy` uses the
+previous GX approximation at both detail levels for comparison.
