@@ -590,6 +590,10 @@ func (a *App) drawPlayerNames(w, h int) {
 			}
 		}
 	}
+	// Plate icons use other textures than the font. Queuing them and drawing
+	// them grouped by texture after the text keeps a crowd of ranked players
+	// at a few draw calls instead of one flush per icon.
+	icons := a.plateIcons[:0]
 	// Overlay text starts at the projected Y, centered on the projected X.
 	label := func(name string, pos render.V3, tint [4]float32, offset int, plate playerPlate, marker, suffix string) {
 		if name == "" {
@@ -629,14 +633,14 @@ func (a *App) drawPlayerNames(w, h int) {
 				if ranked {
 					outerLeft -= 6 // Match the early PvP-rank offset before it is compensated.
 				}
-				a.sprites.Draw(tex, float32(outerLeft), float32(top-3+iconDY), 16, 16, 0, 0, 1, 1, white)
+				icons = append(icons, plateIcon{tex, depth, float32(outerLeft), float32(top - 3 + iconDY), 16, 16, 0, 0, 1, 1})
 			}
 		}
 		if ranked {
 			if grade := a.assets.Texture("interface/grade2.png"); grade != nil {
 				outerRight += 1 + 32
 				u0, v0 := float32(rank/16)*.5, float32(rank%16)/16
-				a.sprites.Draw(grade, float32(left+width+1), float32(top-3+iconDY), 32, 32, u0, v0, u0+.5, v0+1./16, white)
+				icons = append(icons, plateIcon{grade, depth, float32(left + width + 1), float32(top - 3 + iconDY), 32, 32, u0, v0, u0 + .5, v0 + 1./16})
 			}
 		}
 		if marker != "" {
@@ -646,7 +650,7 @@ func (a *App) drawPlayerNames(w, h int) {
 			}
 			if dot != nil {
 				for _, edge := range []int{outerLeft - 17, outerRight + 1} {
-					a.sprites.Draw(dot, float32(edge), float32(top-3+iconDY), 16, 16, 0, 0, 1, 1, white)
+					icons = append(icons, plateIcon{dot, depth, float32(edge), float32(top - 3 + iconDY), 16, 16, 0, 0, 1, 1})
 				}
 			}
 		}
@@ -743,7 +747,20 @@ func (a *App) drawPlayerNames(w, h int) {
 		label(slot.Name, pos, white, offset, playerPlate{gm: a.state.Self.IsGM, kills: a.state.Details.Kills, party: a.partyBadgeKind(a.state.SelfID)}, targetMarker(a.state.SelfID), "")
 		label(guildCaption(a.state, a.state.Guild.ID), pos, guildCaptionColor(a.state, a.state.Guild.ID, a.state.SelfID, slot.Name), offset+captionOffset, playerPlate{}, "", "")
 	}
+	slices.SortStableFunc(icons, func(x, y plateIcon) int { return cmp.Compare(x.tex.ID, y.tex.ID) })
+	for _, icon := range icons {
+		a.sprites.NameDepth(icon.depth)
+		a.sprites.Draw(icon.tex, icon.x, icon.y, icon.w, icon.h, icon.u0, icon.v0, icon.u1, icon.v1, white)
+	}
+	clear(icons) // drop texture references until the next frame
+	a.plateIcons = icons[:0]
 	a.sprites.NameDepth(-1)
+}
+
+type plateIcon struct {
+	tex                        *render.Texture
+	depth                      float32
+	x, y, w, h, u0, v0, u1, v1 float32
 }
 
 type nameOrderEntry struct {

@@ -134,6 +134,7 @@ type App struct {
 	duel                                duelView
 	performance                         performanceHUD
 	nameOrder                           []nameOrderEntry
+	plateIcons                          []plateIcon
 	bank                                warehouseView
 	bankUI                              *ui.Warehouse
 	blacksmithUI                        *ui.Blacksmith
