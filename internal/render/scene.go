@@ -114,7 +114,7 @@ flat in uvec2 vSkinTexture;
 flat in float vSkinAlphaRef;
 #endif
 out vec4 frag;
-` + terrainLayerBlocksGLSL + `
+` + terrainLayerBlocksGLSL + alphaTestGLSL + `
 void main() {
  float fade = mode == 10 ? max(corpseFade, vEffectColor.r) : corpseFade;
  if (fade > 0.0) {
@@ -186,9 +186,9 @@ void main() {
 		c.rgb *= vDiffuse;
 	}
 	#ifdef SKIN_INDIRECT
-	if (c.a <= vSkinAlphaRef) discard;
+	alphaTest(c.a, vSkinAlphaRef);
 	#else
-	if (c.a <= alphaRef) discard;
+	alphaTest(c.a, alphaRef);
 	#endif
  if (mode == 0) c *= vEffectColor;
  if (mode == 9 || mode == 10) {

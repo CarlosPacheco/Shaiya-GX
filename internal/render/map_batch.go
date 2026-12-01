@@ -554,7 +554,7 @@ const mapBoundFS = `#version 450 core
 layout(binding=16) uniform sampler2D mapTextures[16];
 ` + mapFragment
 
-const mapFragment = `
+const mapFragment = alphaTestGLSL + `
 layout(location=3) uniform vec3 fogColor;
 layout(location=4) uniform vec2 fogRange;
 #ifdef DRAW_MATERIAL_ATTRIBUTE
@@ -572,20 +572,20 @@ void main() {
  vec3 lighting=vec3(vDiffuse);
  if (material.y==0xffffffffu) lighting=vec3(1.0);
  else if (material.y!=0u) lighting=sampleDrawTexture(material.y-1u,vUV2).rgb;
- if (c.a <= uintBitsToFloat(material.z)) discard;
+ alphaTest(c.a, uintBitsToFloat(material.z));
  c.rgb*=lighting;
 #else
  int at=material*5;
 #ifdef MAP_BOUND
  vec4 c=texture(mapTextures[data[at]],vUV);
- if (c.a <= uintBitsToFloat(data[at+4])) discard;
+ alphaTest(c.a, uintBitsToFloat(data[at+4]));
  uint light=data[at+2];
  if (light==0xffffffffu) {}
  else if (light!=0u) c.rgb*=texture(mapTextures[light-1u],vUV2).rgb;
  else c.rgb*=vDiffuse;
 #else
  vec4 c=texture(sampler2D(uvec2(data[at],data[at+1])),vUV);
- if (c.a <= uintBitsToFloat(data[at+4])) discard;
+ alphaTest(c.a, uintBitsToFloat(data[at+4]));
  uvec2 light=uvec2(data[at+2],data[at+3]);
  if (all(equal(light,uvec2(0xffffffffu)))) {}
  else if (any(notEqual(light,uvec2(0)))) c.rgb*=texture(sampler2D(light),vUV2).rgb;
