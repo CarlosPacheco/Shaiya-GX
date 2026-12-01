@@ -6,9 +6,9 @@
 
 *The Studio monster preview shows a rendered creature assembled from a MON entry and its mesh and texture references.*
 
-The native model readers use little-endian fields. GX supports the EP5
-3DC and ANI layouts. The EP6 marker 444 in 3DC and `ANI_V2` in ANI are
-identified and rejected by the corresponding readers.
+The native model readers use little-endian fields. GX supports the legacy
+and version 444 skinned 3DC layouts and the EP5 ANI layout. `ANI_V2`
+identifies a separate animation layout.
 
 Fields are little-endian and packed. `list(T)` means `i32 count` followed
 by that many records. `str` is an `i32` byte length followed by the
@@ -25,7 +25,7 @@ string bytes. `vec2` and `vec3` are 2 and 3 float32 values. `mat` is
 
 Mesh skinning for characters, equipment and creatures. Cloth 3DC uses a dedicated vertex reader. [Mesh and animation readers](../../internal/data/model/model.go) · [Cloth reader](../../internal/data/model/cloak.go)
 
-`i32 version, list(mat inverseBind), list(vertex), list(u16[3] triangle)`. The 40-byte vertex is `vec3 pos, f32 weight, u8[3] boneIDs, u8 skipped, vec3 normal, vec2 uv`. Cloth 3DC starts with a single uint32 zero in place of the version and matrix list. Its vertex skips 8 bytes after position.
+`i32 version, list(mat inverseBind), list(vertex), list(u16[3] triangle)`. The 40-byte vertex is `vec3 pos, f32 weight, u8[3] boneIDs, u8 skipped, vec3 normal, vec2 uv`. Version 444 uses 48 bytes per vertex and replaces the single implicit blend with three explicit float32 weights before the bone IDs. Cloth 3DC starts with a single uint32 zero in place of the version and matrix list. Its vertex skips 8 bytes after position.
 
 ## ANI
 
