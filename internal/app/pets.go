@@ -57,7 +57,7 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	heading[1] = 0
 	heading = heading.Norm()
 	right := render.V3{-heading[2], 0, heading[0]}
-	target := owner.Sub(heading.Scale(1.3)).Add(right.Scale(.55))
+	target := owner.Sub(heading.Scale(.75)).Add(right.Scale(1.2))
 	previous := p.pos
 	gap := owner.Sub(p.pos)
 	if !p.visible || gap.Dot(gap) > 30*30 {
