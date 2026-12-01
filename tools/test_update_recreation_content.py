@@ -39,23 +39,29 @@ class RecreationContentTests(unittest.TestCase):
 
 
 class LegacyRuneTests(unittest.TestCase):
-    def test_all_legacy_variants_receive_explicit_selector_and_no_residual_stats(self):
+    def test_legacy_variants_become_placeholders_and_lend_their_icons(self):
         body=bytearray(81);body[0],body[1],body[35],body[80]=100,171,62,255
         body[18],body[20],body[53],body[55],body[57]=3,4,5,6,7
         records=string('Rune')+string('Description')+body
         for old in rune_aliases():
-            legacy=body[:];legacy[1]=old
+            legacy=body[:];legacy[1]=old;legacy[3]=old-50
             records+=string('Old rune')+string('Old description')+legacy
         raw=struct.pack('<II',1,1+len(rune_aliases()))+records
-        patched=patch_items(raw);reader=Native(patched);actual={}
-        for _ in range(reader.word()):
+        patched=patch_items(raw)
+        def read(raw):
+            reader=Native(raw);actual={}
             for _ in range(reader.word()):
-                reader.string();reader.string();b=reader.take(81);actual[b[0],b[1]]=b
+                for _ in range(reader.word()):
+                    name=reader.string();reader.string();b=reader.take(81);actual[b[0],b[1]]=(name,b)
+            return actual
+        actual=read(patched)
         for old,definition in rune_aliases().items():
-            b=actual[100,old]
-            self.assertEqual(struct.unpack_from('<H',b,28)[0],definition['req_vg'])
-            self.assertEqual(b[16:28],bytes(12));self.assertEqual(b[47:65],bytes(18))
-        self.assertEqual(patch_items(patched),patched)
+            name,b=actual[100,old]
+            self.assertTrue(name.startswith(b'???'))
+            self.assertEqual(b[35],0);self.assertEqual(b[3],1);self.assertEqual(b[80],255)
+            self.assertEqual(actual[101,definition['type_id']][1][3],old-50)
+        again=patch_items(patched)
+        self.assertEqual(again,patched)
 
 class ForgeCostContentTests(unittest.TestCase):
     def test_authoritative_reqig_changes_only_forge_gold_selector(self):

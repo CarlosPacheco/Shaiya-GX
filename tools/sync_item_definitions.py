@@ -15,7 +15,7 @@ from pathlib import Path
 import sqlite3
 import struct
 
-from update_recreation_content import Native, rune_aliases, runes
+from update_recreation_content import Native, runes
 
 TABLE = 'PS_GameDefs_Items'
 CLASSES = ('Attackfighter', 'Defensefighter', 'Patrolrogue', 'Shootrogue', 'Attackmage', 'Defensemage')
@@ -77,7 +77,6 @@ def parse_items(raw):
 
 def validate_custom(rows):
     expected = {(101, r['type_id']): r for r in runes()}
-    expected.update({(100, ident): r for ident, r in rune_aliases().items()})
     for (typ, ident), r in expected.items():
         item = rows.get(typ * 1000 + ident)
         if not item or item['Special'] != 62 or item['ReqVg'] != r['req_vg'] or item['Count'] != 255:

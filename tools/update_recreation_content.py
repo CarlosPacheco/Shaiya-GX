@@ -32,8 +32,17 @@ def runes():
                    description='Removes all nine recreation stats. Preserves base item stats, enchantment and lapis. Used at the blacksmith; consumes one rune only when recreation stats are present.')
     return targeted + removers + [general]
 
+# Native free placeholder: hidden, no properties, stackable.
+PLACEHOLDER_NAME, PLACEHOLDER_DESC = b'???177', b'???'
+
+def placeholder_body(typ, type_id):
+    body = bytearray(81)
+    body[0], body[1], body[3], body[14], body[15], body[80] = typ, type_id, 1, 100, 100, 255
+    return body
+
 def rune_aliases():
-    # Existing mall bundles used these EP5 custom IDs before the GX namespace.
+    # Retired EP5 custom IDs: the GX runes (type 101) replace them. They become
+    # placeholders and their icons move to the matching type 101 rune.
     families = [('STR',(205,206,207)),('DEX',(208,209,210)),
                 ('REC',(211,212,213)),('WIS',(214,215,216)),
                 ('INT',(217,218,219)),('LUC',(220,221,222)),
@@ -70,7 +79,7 @@ def string(value):
 def patch_items(raw, forge_grades=None):
     src=Native(raw); count=src.word()
     if not 1<=count<=256: raise ValueError('Expected plaintext Item.SData')
-    groups=[];template=None;seen=set();aliases=rune_aliases()
+    groups=[];template=None;seen=set();aliases=rune_aliases();icons={}
     for _ in range(count):
         records=[]
         for _ in range(src.word()):
@@ -82,15 +91,16 @@ def patch_items(raw, forge_grades=None):
             if body[35]==62:
                 body=clean_rune_body(body,struct.unpack_from('<H',body,28)[0])
             if body[0]==100 and body[1] in aliases:
-                definition=aliases[body[1]]
-                body=clean_rune_body(body,definition['req_vg'])
-                name,desc=definition['name'].encode(),definition['description'].encode()
+                if body[35]==62:
+                    icons[aliases[body[1]]['type_id']]=body[3]
+                name,desc,body=PLACEHOLDER_NAME,PLACEHOLDER_DESC,placeholder_body(100,body[1])
             if (body[0],body[1])==(100,171):template=body[:]
             # Idempotent migrations replace only our reserved definitions.
             if body[0]==101 and 1<=body[1]<=28:
                 expected=next(r for r in runes() if r['type_id']==body[1])
                 if body[35]!=62 or struct.unpack_from('<H',body,28)[0]!=expected['req_vg']:
                     raise ValueError('Reserved native rune ID already occupied')
+                icons.setdefault(body[1],body[3])
                 continue
             records.append((name,desc,body))
         groups.append(records)
@@ -99,6 +109,7 @@ def patch_items(raw, forge_grades=None):
     while len(groups)<101:groups.append([])
     for rune in runes():
         body=clean_rune_body(template,rune['req_vg']);body[0],body[1]=101,rune['type_id']
+        body[3]=icons.get(rune['type_id'],body[3])
         struct.pack_into('<H',body,28,rune['req_vg'])
         groups[100].append((rune['name'].encode(),rune['description'].encode(),body))
     out=bytearray(struct.pack('<I',len(groups)))
@@ -152,14 +163,13 @@ def apply_database(path,products):
             db.execute('UPDATE PS_GameDefs_Items SET '+','.join(k+'=0' for k in empty_fields)+' WHERE Special=62')
             template=dict(template)
             template.update({k:0 for k in empty_fields})
-            for old,rune in rune_aliases().items():
+            for old in rune_aliases():
                 key=100000+old
                 if db.execute('SELECT 1 FROM PS_GameDefs_Items WHERE ItemID=?',(key,)).fetchone() is None:
                     continue
-                values=dict(template)
-                values.update(ItemID=key,Type=100,TypeID=old,ItemName=rune['name'],ReqVg=rune['req_vg'],Count=255,Special=62)
-                keys=[k for k in values if k not in ('RowID','ItemID')]
-                db.execute('UPDATE PS_GameDefs_Items SET '+','.join('"'+k+'"=?' for k in keys)+' WHERE ItemID=?',[values[k] for k in keys]+[key])
+                # Retired alias: a native placeholder (no properties, all zero).
+                zero=[k for k in template if k not in ('RowID','ItemID','ItemName','Type','TypeID','Count')]
+                db.execute('UPDATE PS_GameDefs_Items SET '+','.join('"'+k+'"=0' for k in zero)+',ItemName=?,Count=255 WHERE ItemID=?',(PLACEHOLDER_NAME.decode(),key))
             for rune in runes():
                 key=101000+rune['type_id']
                 existing=db.execute('SELECT Special,ReqVg FROM PS_GameDefs_Items WHERE ItemID=?',(key,)).fetchone()
