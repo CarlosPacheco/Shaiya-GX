@@ -13,6 +13,40 @@ type characterShadowFit struct {
 	valid            bool
 }
 
+// fitCoarseShadow projects the eight corners of the world bounds.
+func (c *Character) fitCoarseShadow() characterShadowFit {
+	if c == nil || c.clip == nil {
+		return characterShadowFit{}
+	}
+	blo, bhi, valid := c.WorldBounds()
+	if !valid {
+		return c.fitShadow()
+	}
+	origin := render.V3{c.World[12], c.World[13], c.World[14]}
+	view := render.LookAtLH(origin.Add(render.V3{0, 50, 20}), origin, render.V3{0, 1, 0})
+	lo, hi := render.V3{math.MaxFloat32, math.MaxFloat32, math.MaxFloat32}, render.V3{-math.MaxFloat32, -math.MaxFloat32, -math.MaxFloat32}
+	x0, z0, x1, z1 := float32(math.MaxFloat32), float32(math.MaxFloat32), float32(-math.MaxFloat32), float32(-math.MaxFloat32)
+	for corner := range 8 {
+		point := blo
+		for axis := range 3 {
+			if corner&(1<<axis) != 0 {
+				point[axis] = bhi[axis]
+			}
+		}
+		p := transformPoint(point, view)
+		for axis := range 3 {
+			lo[axis] = min(lo[axis], p[axis])
+			hi[axis] = max(hi[axis], p[axis])
+		}
+		z := point[2] - (point[1]-origin[1])*.4
+		x0, x1 = min(x0, point[0]), max(x1, point[0])
+		z0, z1 = min(z0, z), max(z1, z)
+	}
+	pad := max(.5, (hi[0]-lo[0])*.25, (hi[1]-lo[1])*.25)
+	projection := orthoBounds(lo[0]-pad, hi[0]+pad, lo[1]-pad, hi[1]+pad, max(.1, lo[2]-10), hi[2]+10)
+	return characterShadowFit{view: view, projection: projection, origin: origin, x0: x0 - pad, z0: z0 - pad, x1: x1 + pad, z1: z1 + pad, valid: true}
+}
+
 // fitShadow is camera-independent; reflection and main passes use the same
 // actor pose and world matrix. Preserve the exact per-vertex fit across them.
 func (c *Character) fitShadow() characterShadowFit {
@@ -89,6 +123,60 @@ func (c *Character) DrawShadow(target *render.ShadowMap, k *render.Skinner, s *r
 	if !fit.valid {
 		return
 	}
+	c.projectShadow(target, k, s, w, fit)
+}
+
+// DrawActorShadows draws other actors' silhouettes. Each is fitted from its
+// per-bone world bounds (conservative, much cheaper than every skinned vertex),
+// all are captured into atlas tiles 1.. in one batch, then projected.
+func DrawActorShadows(chars []*Character, target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World) {
+	if w == nil || !w.HasShadowReceivers() || len(chars) == 0 {
+		return
+	}
+	type pending struct {
+		c   *Character
+		fit characterShadowFit
+	}
+	var queued [render.ShadowTiles - 1]pending
+	n := 0
+	for _, c := range chars {
+		if n == len(queued) {
+			break
+		}
+		if c == nil || c.Hidden {
+			continue
+		}
+		if fit := c.fitCoarseShadow(); fit.valid {
+			queued[n] = pending{c, fit}
+			n++
+		}
+	}
+	if n == 0 {
+		return
+	}
+	capture := *s
+	capture.Shadow, capture.ClipPlane = true, [4]float32{}
+	capture.FogStart, capture.FogEnd = 0, 0
+	target.BeginTiles()
+	for i, q := range queued[:n] {
+		capture.View, capture.Proj = q.fit.view, q.fit.projection
+		target.CaptureTile(i+1, func() { capture.Begin(); q.c.Draw(k, &capture) })
+	}
+	target.EndTiles()
+	s.Begin()
+	for i, q := range queued[:n] {
+		if !w.HasTerrain() && q.c.shadowSeen == nil {
+			q.c.shadowSeen = make(map[int]bool)
+		}
+		vertices, indices := q.c.shadowReceiver(w, q.fit)
+		if len(indices) != 0 {
+			target.ProjectTile(s, i+1, q.fit.view.Mul(q.fit.projection), vertices, indices, .45)
+		}
+	}
+	s.Begin()
+}
+
+func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World, fit characterShadowFit) {
 	capture := *s
 	capture.View, capture.Proj, capture.Shadow = fit.view, fit.projection, true
 	capture.ClipPlane = [4]float32{}

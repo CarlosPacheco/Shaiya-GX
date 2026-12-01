@@ -124,7 +124,9 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	case "no-glow":
 		a.gameMenu.Settings.Glow = 0
 	case "no-shadow":
-		a.gameMenu.Settings.Shadows = false
+		a.gameMenu.Settings.Shadows, a.gameMenu.Settings.OtherShadows = false, false
+	case "own-shadow":
+		a.gameMenu.Settings.OtherShadows = false
 	case "no-water":
 		a.gameMenu.Settings.Water = false
 	default:

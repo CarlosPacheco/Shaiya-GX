@@ -1160,7 +1160,7 @@ func (a *App) drawSelf() {
 	if !a.scene3d.HasTerrainHalo() {
 		a.drawSelfShadow()
 	}
-	a.drawBlobShadows()
+	a.drawOtherShadows()
 }
 
 var _ = game.PhaseInWorld

@@ -62,4 +62,3 @@ func TestAntialiasWaterResolveGL(t *testing.T) {
 		}
 	}
 }
-

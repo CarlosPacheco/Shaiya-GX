@@ -1,45 +1,57 @@
 package app
 
 import (
+	"log"
+	"slices"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
-// Blob shadows follow 0x5493d0: a 2r square of the original shadow texture (data/shadow.png in GX data) at the actor
-// position raised .05, tilted to the plane through terrain heights at
-// (x-1,z+1), (x+1,z+1) and (x,z-1) (flat in dungeons), alpha blended without
-// depth writes. The original radius is .5 for monsters and .3 for users and
-// NPCs. All blobs of a frame share one draw.
+// Other actors follow the original render pass (0x447ef0): within 10 units
+// (0x7198a4) users (0x410620), monsters (0x432200) and NPCs (0x433ea0) cast
+// the projected silhouette; farther ones cast a blob (0x5493d0). GX caps the
+// silhouettes at the nearest maxSilhouettes so dense crowds stay bounded.
+//
+// A blob is a 2r square of the original shadow texture (data/shadow.png in GX
+// data) at the actor position raised .05, tilted to the plane through terrain
+// heights at (x-1,z+1), (x+1,z+1) and (x,z-1) (flat in dungeons), alpha
+// blended without depth writes: radius .5 for monsters, .3 for users and NPCs.
+// All blobs of a frame share one draw.
 const (
 	blobLift          = .05
 	blobMonsterRadius = .5
 	blobActorRadius   = .3
 	blobRange         = 60
+	silhouetteRange   = 10
+	maxSilhouettes    = render.ShadowTiles - 1 // atlas tile 0 is the local character
 )
 
 type blobShadows struct {
-	texture  *render.Texture
-	mesh     *render.Mesh
-	loaded   bool
-	vertices []render.Vertex
-	indices  []uint32
+	texture    *render.Texture
+	mesh       *render.Mesh
+	loaded     bool
+	vertices   []render.Vertex
+	indices    []uint32
+	candidates []shadowCaster
+	casters    []*scene.Character
 }
 
-func (a *App) drawBlobShadows() {
+type shadowCaster struct {
+	character *scene.Character
+	position  render.V3
+	radius    float32
+	distance  float32
+}
+
+func (a *App) drawOtherShadows() {
 	v := a.wv
 	s := a.scene3d
-	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || s.GeometryReduction >= 2 || !a.clientSettings().Shadows {
+	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || s.GeometryReduction >= 2 || !a.clientSettings().OtherShadows {
 		return
 	}
 	b := &v.blobs
-	if !b.loaded {
-		b.loaded = true
-		b.texture = a.assets.Texture("shadow.png")
-	}
-	if b.texture == nil {
-		return
-	}
-	b.vertices, b.indices = b.vertices[:0], b.indices[:0]
+	b.candidates = b.candidates[:0]
 	add := func(c *scene.Character, radius float32) {
 		if c == nil || c.Hidden || c.CorpseFade > 0 {
 			return
@@ -48,7 +60,7 @@ func (a *App) drawBlobShadows() {
 		if d := p.Sub(v.eye); d.Dot(d) > blobRange*blobRange {
 			return
 		}
-		b.add(v.world, p, radius)
+		b.candidates = append(b.candidates, shadowCaster{c, p, radius, p.Sub(v.pos).Len()})
 	}
 	for id, r := range v.actors {
 		if e := a.state.Entities[id]; e != nil && !e.Dead && !e.Concealed {
@@ -65,14 +77,72 @@ func (a *App) drawBlobShadows() {
 			add(n.actor.Character, blobActorRadius)
 		}
 	}
-	if len(b.indices) != 0 {
-		if b.mesh == nil {
-			b.mesh = render.NewStreamMesh()
+	slices.SortFunc(b.candidates, func(x, y shadowCaster) int {
+		switch {
+		case x.distance < y.distance:
+			return -1
+		case x.distance > y.distance:
+			return 1
 		}
-		b.mesh.Stream(b.vertices, b.indices)
-		// Black tinted by the texture alpha, alpha blended without depth writes.
-		s.DrawTinted(b.mesh, b.texture, render.Identity(), [4]float32{0, 0, 0, 1}, true, false)
+		return 0
+	})
+	silhouettes := 0
+	if v.world.HasShadowReceivers() {
+		for _, c := range b.candidates {
+			if c.distance > silhouetteRange || silhouettes == maxSilhouettes {
+				break
+			}
+			silhouettes++
+		}
 	}
+	if silhouettes > 0 && a.shadowMap() != nil {
+		b.casters = b.casters[:0]
+		for _, c := range b.candidates[:silhouettes] {
+			b.casters = append(b.casters, c.character)
+		}
+		scene.DrawActorShadows(b.casters, v.shadow, a.skinner, s, v.world)
+	} else {
+		silhouettes = 0
+	}
+	a.drawBlobs(b.candidates[silhouettes:])
+}
+
+// shadowMap creates the shared silhouette target on first use.
+func (a *App) shadowMap() *render.ShadowMap {
+	v := a.wv
+	if !v.shadowAttempted {
+		v.shadowAttempted = true
+		var err error
+		v.shadow, err = render.NewShadowMap()
+		if err != nil {
+			log.Printf("actor shadows: %v", err)
+		}
+	}
+	return v.shadow
+}
+
+func (a *App) drawBlobs(casters []shadowCaster) {
+	b := &a.wv.blobs
+	if len(casters) == 0 {
+		return
+	}
+	if !b.loaded {
+		b.loaded = true
+		b.texture = a.assets.Texture("shadow.png")
+	}
+	if b.texture == nil {
+		return
+	}
+	b.vertices, b.indices = b.vertices[:0], b.indices[:0]
+	for _, c := range casters {
+		b.add(a.wv.world, c.position, c.radius)
+	}
+	if b.mesh == nil {
+		b.mesh = render.NewStreamMesh()
+	}
+	b.mesh.Stream(b.vertices, b.indices)
+	// Black tinted by the texture alpha, alpha blended without depth writes.
+	a.scene3d.DrawTinted(b.mesh, b.texture, render.Identity(), [4]float32{0, 0, 0, 1}, true, false)
 }
 
 func (b *blobShadows) add(w *scene.World, p render.V3, r float32) {

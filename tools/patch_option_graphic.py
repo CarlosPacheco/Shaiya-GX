@@ -8,7 +8,8 @@
 * paints thirteen empty checkbox frames (ClientSettings): one beside
   "Effect On/Off" at (156,451), then rows of two at y 475, 499, 523 ... 595;
   labelled VSync, Enchant Effects, Map Effects, Pets,
-  Costumes, Anti Aliasing and Mob Effects; the original "Effect On/Off" is relabelled "Skill Effects";
+  Costumes, Anti Aliasing and Mob Effects; the original "Effect On/Off" and "Shadow Effect" are relabelled
+  "Skill Effects" and "Own Shadows", plus "Other Shadows";
 * fills the grown area with real panel bands so it does not look stretched.
 
 Usage: tools/patch_option_graphic.py <data dir> [pristine.png] [font.ttf]
@@ -51,6 +52,8 @@ for x in range(150, 290, 16):
 d = ImageDraw.Draw(out)
 # Erase the original "Effect On/Off" with the blank panel patch beside it.
 out.paste(blank.crop((0, 0, 98, BAND)), (52, 446))
+# ... and "Shadow Effect", now "Own Shadows".
+out.paste(blank.crop((0, 0, 98, BAND)), (52, 399))
 box = src.crop((32, 401, 54, 421))
 SPARE = [(35, 475), (156, 475), (35, 499), (156, 499), (156, 451)] + [(x, y) for y in (523, 547, 571, 595) for x in (35, 156)]
 for cx, cy in SPARE:
@@ -58,7 +61,7 @@ for cx, cy in SPARE:
 
 # Labels of the spare checkboxes now in use, in the style of the original
 # "Shadow Effect" rows (bold, 1 px tracking, drop shadow).
-LABELS = {(35, 451): "Skill Effects", (156, 451): "VSync",
+LABELS = {(35, 404): "Own Shadows", (35, 475): "Other Shadows", (35, 451): "Skill Effects", (156, 451): "VSync",
           (156, 475): "Enchant Effects", (35, 499): "Map Effects", (156, 499): "Pets",
           (35, 523): "Costumes", (156, 523): "Anti Aliasing", (35, 547): "Mob Effects"}
 font = ImageFont.truetype(font_path, LABEL_SIZE)

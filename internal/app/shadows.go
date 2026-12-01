@@ -1,13 +1,9 @@
 package app
 
-import (
-	"log"
+import "github.com/Spelunkern/Shaiya-GX/internal/render"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
-)
-
-// The local character casts the projected silhouette shadow; remote players,
-// monsters and NPCs cast blob shadows (blob_shadows.go).
+// Own Shadows: the local character always casts the projected silhouette.
+// Other actors are handled by drawOtherShadows (blob_shadows.go).
 func (a *App) drawSelfShadow() {
 	if a.scene3d.GeometryReduction >= 2 || !a.clientSettings().Shadows || a.state.Self.Concealed {
 		return
@@ -22,15 +18,7 @@ func (a *App) drawSelfShadow() {
 	if position.Sub(v.eye).Len() > 50 {
 		return
 	}
-	if !v.shadowAttempted {
-		v.shadowAttempted = true
-		var err error
-		v.shadow, err = render.NewShadowMap()
-		if err != nil {
-			log.Printf("actor shadows: %v", err)
-		}
-	}
-	if v.shadow != nil {
+	if a.shadowMap() != nil {
 		c.DrawShadow(v.shadow, a.skinner, a.scene3d, v.world)
 	}
 }

@@ -9,10 +9,36 @@ import (
 // ShadowMap implements the original actor silhouette capture and projected
 // alpha pass (0x5484e0..0x548f70, native_render_shaders projected_shadow_ps).
 // One reusable target suffices: each capture is projected before the next actor.
+//
+// The target is an atlas of ShadowTiles 256² tiles: tile 0 holds the local
+// character, the others are captured together in one batch (one framebuffer
+// switch) and then projected one by one.
 type ShadowMap struct {
 	bytes                   uint64
 	fbo, depth, color, prog uint32
 	receiver                *Mesh
+	uniforms                shadowUniforms
+	saved                   shadowSavedState
+}
+
+const (
+	shadowTile    = 256
+	shadowColumns = 4
+	ShadowTiles   = shadowColumns * shadowColumns
+	shadowAtlas   = shadowTile * shadowColumns
+)
+
+type shadowUniforms struct {
+	viewProj, projector, view, clipPlane, fogRange, opacity, alphaRef, tileRect int32
+}
+
+type shadowSavedState struct {
+	fbo, read         int32
+	viewport, scissor [4]int32
+	clear             [4]float32
+	colorMask         [4]bool
+	depth             float64
+	scissored         bool
 }
 
 const shadowVS = `#version 450 core
@@ -39,6 +65,7 @@ uniform vec3 fogColor;
 uniform vec2 fogRange;
 uniform float opacity;
 uniform float materialAlphaRef;
+uniform vec4 tileRect;
 in vec4 projected;
 in float depth;
 in vec2 materialUV;
@@ -47,7 +74,7 @@ void main() {
  if (materialAlphaRef >= 0.0 && texture(material, materialUV).a <= materialAlphaRef) discard;
  vec2 uv = projected.xy / projected.w * .5 + .5;
  if (any(lessThan(uv,vec2(0))) || any(greaterThan(uv,vec2(1)))) discard;
- float a = texture(image, uv).a * opacity;
+ float a = texture(image, tileRect.xy + uv * tileRect.zw).a * opacity;
  if (fogRange.y > fogRange.x)
   a *= clamp((fogRange.y-depth)/(fogRange.y-fogRange.x),0,1);
  frag = vec4(0,0,0,a);
@@ -61,9 +88,9 @@ func NewShadowMap() (*ShadowMap, error) {
 	m := &ShadowMap{prog: p}
 	gl.CreateFramebuffers(1, &m.fbo)
 	gl.CreateRenderbuffers(1, &m.depth)
-	gl.NamedRenderbufferStorage(m.depth, gl.DEPTH_COMPONENT24, 256, 256)
+	gl.NamedRenderbufferStorage(m.depth, gl.DEPTH_COMPONENT24, shadowAtlas, shadowAtlas)
 	gl.CreateTextures(gl.TEXTURE_2D, 1, &m.color)
-	gl.TextureStorage2D(m.color, 1, gl.RGBA8, 256, 256)
+	gl.TextureStorage2D(m.color, 1, gl.RGBA8, shadowAtlas, shadowAtlas)
 	gl.TextureParameteri(m.color, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
 	gl.TextureParameteri(m.color, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
 	gl.TextureParameteri(m.color, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
@@ -75,76 +102,103 @@ func NewShadowMap() (*ShadowMap, error) {
 		return nil, fmt.Errorf("shadow framebuffer: %#x", status)
 	}
 	m.receiver = NewStreamMesh()
-	m.bytes = 256 * 256 * 8
+	u := func(n string) int32 { return gl.GetUniformLocation(p, gl.Str(n+"\x00")) }
+	m.uniforms = shadowUniforms{u("viewProj"), u("projector"), u("view"), u("clipPlane"), u("fogRange"), u("opacity"), u("materialAlphaRef"), u("tileRect")}
+	m.bytes = shadowAtlas * shadowAtlas * 8
 	addGPUBytes(m.bytes)
 	return m, nil
 }
 
 // Capture preserves the caller's framebuffer, viewport, scissor and clear state.
-// The draw callback owns its program, camera and depth state.
+// The draw callback owns its program, camera and depth state. It uses tile 0.
 func (m *ShadowMap) Capture(draw func()) {
-	var fbo, read int32
-	var viewport, scissor [4]int32
-	var clear [4]float32
-	var colorMask [4]bool
-	var depth float64
-	gl.GetIntegerv(gl.DRAW_FRAMEBUFFER_BINDING, &fbo)
-	gl.GetIntegerv(gl.READ_FRAMEBUFFER_BINDING, &read)
-	gl.GetIntegerv(gl.VIEWPORT, &viewport[0])
-	gl.GetIntegerv(gl.SCISSOR_BOX, &scissor[0])
-	gl.GetFloatv(gl.COLOR_CLEAR_VALUE, &clear[0])
-	gl.GetBooleanv(gl.COLOR_WRITEMASK, &colorMask[0])
-	gl.GetDoublev(gl.DEPTH_CLEAR_VALUE, &depth)
-	scissored := gl.IsEnabled(gl.SCISSOR_TEST)
+	m.BeginTiles()
+	m.CaptureTile(0, draw)
+	m.EndTiles()
+}
+
+// BeginTiles saves the caller's state and binds the atlas.
+func (m *ShadowMap) BeginTiles() {
+	st := &m.saved
+	gl.GetIntegerv(gl.DRAW_FRAMEBUFFER_BINDING, &st.fbo)
+	gl.GetIntegerv(gl.READ_FRAMEBUFFER_BINDING, &st.read)
+	gl.GetIntegerv(gl.VIEWPORT, &st.viewport[0])
+	gl.GetIntegerv(gl.SCISSOR_BOX, &st.scissor[0])
+	gl.GetFloatv(gl.COLOR_CLEAR_VALUE, &st.clear[0])
+	gl.GetBooleanv(gl.COLOR_WRITEMASK, &st.colorMask[0])
+	gl.GetDoublev(gl.DEPTH_CLEAR_VALUE, &st.depth)
+	st.scissored = gl.IsEnabled(gl.SCISSOR_TEST)
 	gl.BindFramebuffer(gl.FRAMEBUFFER, m.fbo)
-	gl.Viewport(0, 0, 256, 256)
-	gl.Disable(gl.SCISSOR_TEST)
 	gl.Disable(gl.BLEND)
 	gl.DepthMask(true)
 	// This target stores silhouette coverage, unlike the opaque scene target.
 	gl.ColorMask(true, true, true, true)
 	gl.ClearColor(0, 0, 0, 0)
 	gl.ClearDepth(1)
+	gl.Enable(gl.SCISSOR_TEST)
+}
+
+// CaptureTile clears one tile and draws the silhouette into it.
+func (m *ShadowMap) CaptureTile(tile int, draw func()) {
+	x, y := int32(tile%shadowColumns*shadowTile), int32(tile/shadowColumns*shadowTile)
+	gl.Viewport(x, y, shadowTile, shadowTile)
+	gl.Scissor(x, y, shadowTile, shadowTile)
 	gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 	draw()
-	gl.ColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3])
-	gl.BindFramebuffer(gl.DRAW_FRAMEBUFFER, uint32(fbo))
-	gl.BindFramebuffer(gl.READ_FRAMEBUFFER, uint32(read))
-	gl.Viewport(viewport[0], viewport[1], viewport[2], viewport[3])
-	gl.Scissor(scissor[0], scissor[1], scissor[2], scissor[3])
-	if scissored {
-		gl.Enable(gl.SCISSOR_TEST)
+	gl.BindFramebuffer(gl.FRAMEBUFFER, m.fbo)
+	gl.Viewport(x, y, shadowTile, shadowTile)
+	gl.Scissor(x, y, shadowTile, shadowTile)
+	gl.ColorMask(true, true, true, true)
+}
+
+// EndTiles restores the state saved by BeginTiles.
+func (m *ShadowMap) EndTiles() {
+	st := &m.saved
+	gl.ColorMask(st.colorMask[0], st.colorMask[1], st.colorMask[2], st.colorMask[3])
+	gl.BindFramebuffer(gl.DRAW_FRAMEBUFFER, uint32(st.fbo))
+	gl.BindFramebuffer(gl.READ_FRAMEBUFFER, uint32(st.read))
+	gl.Viewport(st.viewport[0], st.viewport[1], st.viewport[2], st.viewport[3])
+	gl.Scissor(st.scissor[0], st.scissor[1], st.scissor[2], st.scissor[3])
+	if !st.scissored {
+		gl.Disable(gl.SCISSOR_TEST)
 	}
-	gl.ClearColor(clear[0], clear[1], clear[2], clear[3])
-	gl.ClearDepth(depth)
+	gl.ClearColor(st.clear[0], st.clear[1], st.clear[2], st.clear[3])
+	gl.ClearDepth(st.depth)
 }
 
 func (m *ShadowMap) Project(s *Scene3D, projector M4, v []Vertex, idx []uint32, opacity float32) {
-	m.ProjectMasked(s, projector, v, idx, opacity, nil)
+	m.ProjectTile(s, 0, projector, v, idx, opacity)
+}
+
+// ProjectTile projects one atlas tile onto the receiver triangles.
+func (m *ShadowMap) ProjectTile(s *Scene3D, tile int, projector M4, v []Vertex, idx []uint32, opacity float32) {
+	m.projectTile(s, tile, projector, v, idx, opacity, nil, .5)
 }
 
 // ProjectMasked applies the same alpha cutoff as the receiver's material.
 func (m *ShadowMap) ProjectMasked(s *Scene3D, projector M4, v []Vertex, idx []uint32, opacity float32, material *Texture) {
-	m.projectMasked(s, projector, v, idx, opacity, material, .5)
+	m.projectTile(s, 0, projector, v, idx, opacity, material, .5)
 }
 
-func (m *ShadowMap) projectMasked(s *Scene3D, projector M4, v []Vertex, idx []uint32, opacity float32, material *Texture, cutoff float32) {
+func (m *ShadowMap) projectTile(s *Scene3D, tile int, projector M4, v []Vertex, idx []uint32, opacity float32, material *Texture, cutoff float32) {
 	m.receiver.Stream(v, idx)
 	gl.UseProgram(m.prog)
-	uniform := func(n string) int32 { return gl.GetUniformLocation(m.prog, gl.Str(n+"\x00")) }
+	u := &m.uniforms
 	vp := s.View.Mul(s.depthProjection(s.Proj))
-	gl.UniformMatrix4fv(uniform("viewProj"), 1, false, &vp[0])
-	gl.UniformMatrix4fv(uniform("projector"), 1, false, &projector[0])
-	gl.UniformMatrix4fv(uniform("view"), 1, false, &s.View[0])
-	gl.Uniform4fv(uniform("clipPlane"), 1, &s.ClipPlane[0])
-	gl.Uniform2f(uniform("fogRange"), s.FogStart, s.FogEnd)
-	gl.Uniform1f(uniform("opacity"), opacity)
+	gl.UniformMatrix4fv(u.viewProj, 1, false, &vp[0])
+	gl.UniformMatrix4fv(u.projector, 1, false, &projector[0])
+	gl.UniformMatrix4fv(u.view, 1, false, &s.View[0])
+	gl.Uniform4fv(u.clipPlane, 1, &s.ClipPlane[0])
+	gl.Uniform2f(u.fogRange, s.FogStart, s.FogEnd)
+	gl.Uniform1f(u.opacity, opacity)
+	const scale = float32(shadowTile) / shadowAtlas
+	gl.Uniform4f(u.tileRect, float32(tile%shadowColumns)*scale, float32(tile/shadowColumns)*scale, scale, scale)
 	alpha := float32(-1)
 	if material != nil {
 		alpha = cutoff
 		gl.BindTextureUnit(1, material.ID)
 	}
-	gl.Uniform1f(uniform("materialAlphaRef"), alpha)
+	gl.Uniform1f(u.alphaRef, alpha)
 	gl.BindTextureUnit(0, m.color)
 	gl.Enable(gl.DEPTH_TEST)
 	if s.ReverseDepth {
