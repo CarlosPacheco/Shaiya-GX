@@ -209,7 +209,7 @@ func Program(name, vs, fs string) (uint32, error) {
 		fs = samplerBinding.ReplaceAllString(fs, "$2")
 		depth := ""
 		switch name {
-		case "3D scene", "skinned meshes", "skinned instancing", "personal terrain light", "packed map", "character shadow":
+		case "3D scene", "skinned meshes", "skinned instancing", "skinned packed instancing", "personal terrain light", "packed map", "character shadow":
 			header, body, _ := strings.Cut(vs, "\n")
 			vs = header + "\nout vec2 gxNativeDepth;\n" + body
 			header, body, _ = strings.Cut(fs, "\n")

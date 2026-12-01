@@ -429,6 +429,10 @@ package gl
 // static void  glowDrawElementsInstanced(GPDRAWELEMENTSINSTANCED fnptr, GLenum  mode, GLsizei  count, GLenum  type, const void * indices, GLsizei  instancecount) {
 //   (*fnptr)(mode, count, type, indices, instancecount);
 // }
+// static void glowDrawElementsInstancedWithOffset(GPDRAWELEMENTSINSTANCED fn, GLenum mode, GLsizei count, GLenum type, uintptr_t offset, GLsizei instances) {
+//     fn(mode, count, type, (const void*)offset, instances);
+// }
+//
 // static void  glowDrawElementsInstancedBaseInstance(GPDRAWELEMENTSINSTANCEDBASEINSTANCE fnptr, GLenum  mode, GLsizei  count, GLenum  type, const void * indices, GLsizei  instancecount, GLuint  baseinstance) {
 //   (*fnptr)(mode, count, type, indices, instancecount, baseinstance);
 // }
@@ -1443,6 +1447,10 @@ func DrawElementsInstanced(mode uint32, count int32, xtype uint32, indices unsaf
 }
 
 // draw multiple instances of a set of elements with offset applied to instanced attributes
+func DrawElementsInstancedWithOffset(mode uint32, count int32, xtype uint32, offset uintptr, instances int32) {
+	C.glowDrawElementsInstancedWithOffset(gpDrawElementsInstanced, C.GLenum(mode), C.GLsizei(count), C.GLenum(xtype), C.uintptr_t(offset), C.GLsizei(instances))
+}
+
 func DrawElementsInstancedBaseInstance(mode uint32, count int32, xtype uint32, indices unsafe.Pointer, instancecount int32, baseinstance uint32) {
 	C.glowDrawElementsInstancedBaseInstance(gpDrawElementsInstancedBaseInstance, (C.GLenum)(mode), (C.GLsizei)(count), (C.GLenum)(xtype), indices, (C.GLsizei)(instancecount), (C.GLuint)(baseinstance))
 }

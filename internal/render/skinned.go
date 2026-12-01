@@ -2,6 +2,7 @@ package render
 
 import (
 	"log"
+	"slices"
 	"strings"
 	"unsafe"
 
@@ -73,7 +74,19 @@ layout(std430, binding=5) readonly buffer CrowdPalettes { mat4 crowdBones[]; };
 CrowdInstance loadInstance(int i) { return instances[i]; }
 mat4 loadBone(int i) { return crowdBones[i]; }
 #endif
-#ifdef SKIN_INDIRECT
+#ifdef CORE_SKIN_BATCH
+layout(location=5) in uint skinGroup;
+#ifdef SKIN_VERTEX_ATLAS
+uniform isampler2D skinGroups;
+ivec4 groupInfo(int i) { return texelFetch(skinGroups, ivec2(i&1023,i>>10), 0); }
+#else
+uniform isamplerBuffer skinGroups;
+ivec4 groupInfo(int i) { return texelFetch(skinGroups, i); }
+#endif
+flat out int vSkinSlot;
+flat out float vSkinAlphaRef;
+mat4 skinBone(int i, int base) { return loadBone(base+i); }
+#elif defined(SKIN_INDIRECT)
 struct SkinMaterial { uvec2 handle; float alphaRef; float ambient; };
 layout(std430, binding=6) readonly buffer CrowdMaterials { SkinMaterial materials[]; };
 uniform int drawOffset;
@@ -110,7 +123,14 @@ void main() {
 	float materialAmbient = ambient;
 	mat4 model = world, mv = worldView, mvp = worldViewProj;
 	#ifdef SKIN_CROWD
-	#ifdef SKIN_INDIRECT
+	#ifdef CORE_SKIN_BATCH
+	ivec4 group = groupInfo(int(skinGroup));
+	vSkinSlot = group.y;
+	vSkinAlphaRef = intBitsToFloat(group.z);
+	materialAmbient = intBitsToFloat(group.w);
+	{
+		CrowdInstance instance = loadInstance(group.x + gl_InstanceID);
+	#elif defined(SKIN_INDIRECT)
 	SkinMaterial material = materials[drawOffset+gl_DrawIDARB];
 	vSkinTexture = material.handle;
 	vSkinAlphaRef = material.alphaRef;
@@ -164,6 +184,7 @@ type SkinMesh struct {
 	Count         int32
 	vertexCount   int
 	indexType     uint32
+	coreIndices   []uint32
 	bytes         uint64
 }
 
@@ -177,6 +198,9 @@ func NewSkinMesh(v []SkinVertex, idx []uint32) *SkinMesh {
 	gl.CreateBuffers(1, &m.ebo)
 	var indexBytes uintptr
 	m.indexType, indexBytes = uploadMeshIndices(m.ebo, idx)
+	if core33 {
+		m.coreIndices = slices.Clone(idx)
+	}
 	m.bytes = uint64(len(v)*skinVertexStride + len(idx)*int(indexBytes))
 	addGPUBytes(m.bytes)
 	gl.CreateVertexArrays(1, &m.vao)
@@ -231,6 +255,8 @@ type Skinner struct {
 	crowdBuffers                                       [2]uint32 // instance and material buffers
 	crowdBytes                                         [2]uint64
 	indirect                                           *Skinner
+	coreCrowd                                          *Skinner
+	coreCrowdTried                                     bool
 	boundCrowdTextures                                 bool
 	uCrowdDrawOffset                                   int32
 }
@@ -365,6 +391,10 @@ func (k *Skinner) Delete() {
 	if k.indirect != nil {
 		gl.DeleteProgram(k.indirect.prog)
 		k.indirect = nil
+	}
+	if k.coreCrowd != nil {
+		gl.DeleteProgram(k.coreCrowd.prog)
+		k.coreCrowd = nil
 	}
 	for i, buffer := range k.crowdBuffers {
 		if buffer != 0 {

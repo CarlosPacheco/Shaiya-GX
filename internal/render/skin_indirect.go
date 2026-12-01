@@ -49,15 +49,23 @@ func (b *packedMeshBuffer) copy(source uint32, offset, size, limit int) {
 		gl.CreateBuffers(1, &buffer)
 		gl.NamedBufferStorage(buffer, capacity, nil, 0)
 		if b.id != 0 {
-			gl.CopyNamedBufferSubData(b.id, buffer, 0, 0, b.used)
+			copyPackedMeshBuffer(b.id, buffer, 0, 0, b.used)
 			gl.DeleteBuffers(1, &b.id)
 		}
 		removeGPUBytes(uint64(b.capacity))
 		addGPUBytes(uint64(capacity))
 		b.id, b.capacity = buffer, capacity
 	}
-	gl.CopyNamedBufferSubData(source, b.id, 0, offset, size)
+	copyPackedMeshBuffer(source, b.id, 0, offset, size)
 	b.used = offset + size
+}
+
+func copyPackedMeshBuffer(source, destination uint32, from, to, size int) {
+	if core33 {
+		copyMapBuffer(source, destination, from, to, size)
+	} else {
+		gl.CopyNamedBufferSubData(source, destination, from, to, size)
+	}
 }
 
 func (b *packedMeshBuffer) delete() {
@@ -71,6 +79,7 @@ func (b *packedMeshBuffer) delete() {
 // SkinCrowd retains packed geometry for one scene. Meshes are immutable and
 // their assets must outlive the cache. The ordinary VAOs remain available.
 type SkinCrowd struct {
+	core                                    coreSkinCrowd
 	vao, indirect                           uint32
 	boundVertexCapacity, boundIndexCapacity int
 	commandBytes                            uint64
@@ -159,6 +168,9 @@ func (b *SkinCrowd) newRun(group SkinGroup) {
 // DrawCrowdIndirect submits consecutive groups with compatible raster state
 // together. Indirect commands retain the same mesh and instance ordering.
 func (k *Skinner) DrawCrowdIndirect(s *Scene3D, b *SkinCrowd, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes, ambient float32) (bool, int) {
+	if core33 {
+		return b.core.draw(k, s, groups, instances, palettes, ambient)
+	}
 	if k.indirect == nil || (s.Shadow && k.indirect.boundCrowdTextures) ||
 		len(instances) == 0 || len(groups) < 2 || !b.plan(groups, ambient, k.indirect.boundCrowdTextures) {
 		return false, 0
@@ -207,6 +219,7 @@ func (k *Skinner) DrawCrowdIndirect(s *Scene3D, b *SkinCrowd, groups []SkinGroup
 }
 
 func (b *SkinCrowd) Delete() {
+	b.core.delete()
 	if b.vao != 0 {
 		gl.DeleteVertexArrays(1, &b.vao)
 		gl.DeleteBuffers(1, &b.indirect)

@@ -18,24 +18,27 @@ func TestSkinIndirectKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires local GL context")
 	}
-	t.Run("automatic", func(t *testing.T) { testSkinIndirectGL(t, false) })
-	t.Run("bound", func(t *testing.T) { testSkinIndirectGL(t, true) })
+	if runtime.GOOS != "darwin" && os.Getenv("GX_TEST_GL33_ONLY") != "1" {
+		t.Run("automatic", func(t *testing.T) { testSkinIndirectGL(t, platform.GL45, false) })
+		t.Run("bound", func(t *testing.T) { testSkinIndirectGL(t, platform.GL45, true) })
+	}
+	t.Run("packed GL 3.3", func(t *testing.T) { testSkinIndirectGL(t, platform.GL33, false) })
 }
 
-func testSkinIndirectGL(t *testing.T, disableBindless bool) {
+func testSkinIndirectGL(t *testing.T, api platform.GraphicsAPI, disableBindless bool) {
 	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const size = 80
-	win, err := platform.Open(platform.Config{Title: "skinned multi-draw", Width: size, Height: size, Hidden: true})
+	win, err := platform.Open(platform.Config{GraphicsAPI: api, Title: "skinned multi-draw", Width: size, Height: size, Hidden: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err = InitWithOptions(InitOptions{Debug: true, DisableBindless: disableBindless}); err != nil {
+	if err = InitWithOptions(InitOptions{Compatibility: api == platform.GL33, Debug: true, DisableBindless: disableBindless}); err != nil {
 		t.Fatal(err)
 	}
-	if !skinMultidrawSupported {
+	if api == platform.GL45 && !skinMultidrawSupported {
 		t.Skip("driver uses ordinary instancing")
 	}
 	s, err := NewScene3D()
@@ -49,7 +52,7 @@ func testSkinIndirectGL(t *testing.T, disableBindless bool) {
 		t.Fatal(err)
 	}
 	defer k.Delete()
-	if k.indirect == nil || (disableBindless && !k.indirect.boundCrowdTextures) {
+	if api == platform.GL45 && (k.indirect == nil || disableBindless && !k.indirect.boundCrowdTextures) {
 		t.Fatal("expected an indirect skin program")
 	}
 	vertices := []SkinVertex{
@@ -93,8 +96,8 @@ func testSkinIndirectGL(t *testing.T, disableBindless bool) {
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 		ResetDrawCalls()
 		if indirect {
-			// Sorted by index width and culling: the three 16-bit culled groups
-			// share one run, the 32-bit two-sided group takes the second.
+			// The three culled groups share one run. The two-sided group
+			// takes the second, including its wide source indices.
 			if ok, _ := k.DrawCrowdIndirect(s, &cache, groups, instances, &palettes, .7); !ok || DrawCalls() != 2 {
 				t.Fatal("four groups did not use the two sorted raster runs", DrawCalls())
 			}
