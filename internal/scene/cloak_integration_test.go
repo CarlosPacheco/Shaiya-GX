@@ -160,3 +160,74 @@ func TestOriginalCloakTablesAndBodiesGL(t *testing.T) {
 	t.Logf("%d reduced cape bodies, local deviation p95 %.4f, maximum %.4f", reducedCapes, deviations[len(deviations)*95/100], deviations[len(deviations)-1])
 	t.Logf("%d native PC configurations, meshes and textures loaded; all 16 bodies simulated and rendered", cases)
 }
+
+func TestOriginalModeOneCloakStaysStableDuringTurnGL(t *testing.T) {
+	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
+		t.Skip("requires GL and original assets")
+	}
+	if clothLegacy {
+		t.Skip("requires the native cloth solver")
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	win, err := platform.Open(platform.Config{Width: 640, Height: 480, Hidden: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer win.Close()
+	if err := render.Init(false); err != nil {
+		t.Fatal(err)
+	}
+	arc, err := archive.Open(os.Getenv("SHAIYA_DATA"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer arc.Close()
+	// The Vail male caster's fit 4, model 23 uses the 5x15 mode-one grid.
+	look := Appearance{Race: 2, Job: 4, Helmet: -1, Height: 2, CloakType: 24, CloakFit: 3, CloakModel: 23}
+	actor, err := BuildCharacter(NewAssets(arc), look, "000_normal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cloak := actor.cloak
+	if cloak == nil || cloak.geometry.record.Mode != 1 {
+		t.Fatal("missing original mode-one cloak")
+	}
+	columns := cloak.geometry.record.Columns
+	var initialHem render.V3
+	var hemTravel, maxEdge float32
+	for frame := range 120 {
+		angle := float64(frame) * .05
+		forward := render.V3{float32(math.Sin(angle)), 0, float32(math.Cos(angle))}
+		actor.World = render.Basis(render.V3{float32(frame) * .08, 0, 0}, forward, render.V3{0, 1, 0})
+		actor.Time = float32(frame) / 60
+		actor.Update(0)
+		cloak.elapsed = 1.0 / 60
+		finals, visible := actor.prepareDrawPose(false)
+		if !visible {
+			t.Fatalf("frame %d, actor did not prepare its draw pose", frame)
+		}
+		for _, pin := range cloak.geometry.record.Pins {
+			want := transformPoint(render.V3(pin.Offset), finals[pin.Bone])
+			if got := cloak.vertices[pin.Vertex].Pos; !(got.Sub(want).Len() < .001) {
+				t.Fatalf("frame %d, pin %d moved away from its animated shoulder", frame, pin.Vertex)
+			}
+		}
+		for i := columns; i < len(cloak.vertices); i++ {
+			edge := cloak.vertices[i].Pos.Sub(cloak.vertices[i-columns].Pos).Len()
+			if !(edge < .5) {
+				t.Fatalf("frame %d, cloak edge ending at vertex %d stretched to %.3f", frame, i, edge)
+			}
+			maxEdge = max(maxEdge, edge)
+		}
+		hem := cloak.vertices[len(cloak.vertices)-1].Pos
+		if frame == 0 {
+			initialHem = hem
+		}
+		hemTravel = max(hemTravel, hem.Sub(initialHem).Len())
+	}
+	if hemTravel < .05 {
+		t.Fatalf("cloak hem stopped moving, travel %.3f", hemTravel)
+	}
+	t.Logf("cloak tracked its animated pins, maximum vertical edge %.3f, hem travel %.3f", maxEdge, hemTravel)
+}

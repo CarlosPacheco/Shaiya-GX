@@ -247,8 +247,11 @@ func (n *clothNative) advance(dt float32) {
 				n.reset()
 			}
 		} else {
-			for range 3 {
-				if !n.stepModeOne(.0005) {
+			// Mode one's light hem corners can overshoot under spring and
+			// drag forces. Split its three native substeps in half, keeping
+			// the same total simulated time.
+			for range 6 {
+				if !n.stepModeOne(.00025) {
 					n.reset()
 				}
 			}
