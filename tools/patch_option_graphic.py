@@ -5,11 +5,10 @@
 * adds 146 px of black Etc. Option area (and shifts the bottom frame down) so
   four more unlabeled checkboxes fit.
 
-* paints thirteen empty checkbox frames (ClientSettings): one beside
-  "Effect On/Off" at (156,451), then rows of two at y 475, 499, 523 ... 595;
-  labelled VSync, Enchant Effects, Map Effects, Pets,
-  Costumes, Anti Aliasing and Mob Effects; the original "Effect On/Off" and "Shadow Effect" are relabelled
-  "Skill Effects" and "Own Shadows", plus "Other Shadows";
+* paints thirteen empty checkbox frames (ClientSettings): one at (156,451),
+  then rows of two at y 475, 499, 523 ... 595;
+* relabels every row, grouped by type: shadows, environment, appearance,
+  effects, rendering (see LABELS);
 * fills the grown area with real panel bands so it does not look stretched.
 
 Usage: tools/patch_option_graphic.py <data dir> [pristine.png] [font.ttf]
@@ -50,10 +49,12 @@ patch = out.crop((141, 82, 157, 104))
 for x in range(150, 290, 16):
     out.paste(patch, (x, 82))
 d = ImageDraw.Draw(out)
-# Erase the original "Effect On/Off" with the blank panel patch beside it.
-out.paste(blank.crop((0, 0, 98, BAND)), (52, 446))
-# ... and "Shadow Effect", now "Own Shadows".
-out.paste(blank.crop((0, 0, 98, BAND)), (52, 399))
+# Erase every original row label; all rows are relabelled below, grouped
+# by type.
+for y in (404, 429, 451):
+    out.paste(blank.crop((0, 0, 98, BAND)), (52, y - 5))
+for y in (404, 429):
+    out.paste(blank.crop((0, 0, 118, BAND)), (173, y - 5))
 box = src.crop((32, 401, 54, 421))
 SPARE = [(35, 475), (156, 475), (35, 499), (156, 499), (156, 451)] + [(x, y) for y in (523, 547, 571, 595) for x in (35, 156)]
 for cx, cy in SPARE:
@@ -61,9 +62,13 @@ for cx, cy in SPARE:
 
 # Labels of the spare checkboxes now in use, in the style of the original
 # "Shadow Effect" rows (bold, 1 px tracking, drop shadow).
-LABELS = {(35, 404): "Own Shadows", (35, 475): "Other Shadows", (35, 451): "Skill Effects", (156, 451): "VSync",
-          (156, 475): "Enchant Effects", (35, 499): "Map Effects", (156, 499): "Pets",
-          (35, 523): "Costumes", (156, 523): "Anti Aliasing", (35, 547): "Mob Effects"}
+LABELS = {(35, 404): "Own Shadows", (156, 404): "Other Shadows",
+          (35, 429): "Map Effects", (156, 429): "Water Surface",
+          (35, 451): "Cape On/Off", (156, 451): "Helmet On/Off",
+          (35, 475): "Costumes", (156, 475): "Pets",
+          (35, 499): "Skill Effects", (156, 499): "Enchant Effects",
+          (35, 523): "Mob Effects",
+          (35, 547): "Anti Aliasing", (156, 547): "VSync"}
 font = ImageFont.truetype(font_path, LABEL_SIZE)
 d.fontmode = "L"                  # the row labels are antialiased, unlike "Resolution"
 for (cx, cy), label in LABELS.items():

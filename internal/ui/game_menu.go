@@ -436,9 +436,15 @@ func (m *GameMenu) checks() []menuCheck {
 			{34, 332, &s.RejectTrade}, {137, 332, &s.ShakeScreen}, {241, 332, &s.WordBalloon},
 			{34, 358, &s.HideDamage}}
 	case MenuGraphics:
-		return []menuCheck{{35, 404, &s.Shadows}, {156, 404, &s.Water}, {35, 429, &s.HideCloak}, {156, 429, &s.HideHelmet}, {35, 451, &s.SkillEffects},
-			{35, 475, &s.OtherShadows}, {156, 475, &s.EnchantEffects}, {35, 499, &s.MapEffects}, {156, 499, &s.Pets}, {156, 451, &s.VSync},
-			{35, 523, &s.Costumes}, {156, 523, &s.AntiAliasing}, {35, 547, &s.MobEffects}, {156, 547, &s.Spare[8]},
+		// Grouped by type: shadows, environment, appearance (two rows),
+		// effects (two rows), rendering; the last two rows stay spare.
+		return []menuCheck{{35, 404, &s.Shadows}, {156, 404, &s.OtherShadows},
+			{35, 429, &s.MapEffects}, {156, 429, &s.Water},
+			{35, 451, &s.HideCloak}, {156, 451, &s.HideHelmet},
+			{35, 475, &s.Costumes}, {156, 475, &s.Pets},
+			{35, 499, &s.SkillEffects}, {156, 499, &s.EnchantEffects},
+			{35, 523, &s.MobEffects}, {156, 523, &s.Spare[0]},
+			{35, 547, &s.AntiAliasing}, {156, 547, &s.VSync},
 			{35, 571, &s.Spare[9]}, {156, 571, &s.Spare[10]}, {35, 595, &s.Spare[11]}, {156, 595, &s.Spare[12]}}
 	}
 	return nil
