@@ -94,6 +94,7 @@ published migration; append a new version.
 | 25 | `indexed_legacy_row_identity` | Indexes identity allocation for actively written legacy tables |
 | 26 | `remove_inactive_sqlite_tables` | Backs up the runtime and drops the retired catalog, Billing, market, backup and audit tables |
 | 40 | `class_progression` | Seeds starting attributes and level-up gains for the 12 playable race and job pairs |
+| 41 | `rename_class_stats` | Renames the class progression table to `PS_GameDefs_ClassStats`, preserving its rows |
 
 The migration ledger is separate from legacy user_version. The shipped seed contains the active schema. Existing installations upgrade their
 runtime in place with a verified backup. Back up before
@@ -103,7 +104,7 @@ plaintext passwords or a different migration ledger is unsupported.
 ## Editing game definitions
 
 [Class progression](../server.md#class-progression) is stored in SQLite in
-`PS_GameDefs_ClassProgression` and loaded when GX World starts.
+`PS_GameDefs_ClassStats` and loaded when GX World starts.
 
 [GX Studio](gx-studio.md) edits supported client catalogs, SQLite definitions and NpcQuest rules. GX World reads the game files in `data/game` at startup. The historical
 SQLite definition rows can be exported from a pre-26 backup. Migration 26

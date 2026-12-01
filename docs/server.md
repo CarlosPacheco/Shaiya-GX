@@ -134,7 +134,7 @@ used to reach that level. Restart GX World after editing the table.
 
 ## Class progression
 
-GX World loads `PS_GameDefs_ClassProgression` from SQLite at startup. The
+GX World loads `PS_GameDefs_ClassStats` from SQLite at startup. The
 table has one row for each playable `(Race, Job)` pair. The six `Base*`
 columns are the starting attributes, including the racial bonus. The six
 `Level*` columns are automatic gains on each level-up.

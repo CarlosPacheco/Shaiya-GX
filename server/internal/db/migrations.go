@@ -234,6 +234,7 @@ var migrations = []migration{
 		              WHERE Type=44 AND TypeID=242 AND Range=250 AND AttackTime=2 AND Special=0)`},
 	{39, "rebalance_lapis_hammers", forgeHammersMigration},
 	{40, "class_progression", classProgressionMigration},
+	{41, "rename_class_stats", `ALTER TABLE PS_GameDefs_ClassProgression RENAME TO PS_GameDefs_ClassStats`},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

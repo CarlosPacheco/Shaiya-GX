@@ -164,13 +164,13 @@ func TestClassProgressionUsesSQLiteForCreationLevelUpAndReset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(`UPDATE PS_GameDefs_ClassProgression
+	if _, err := pool.Exec(`UPDATE PS_GameDefs_ClassStats
 		SET BaseStr=27, LevelStr=2, LevelDex=3, StatPointsPerLevel=7, SkillPointsPerLevel=4
 		WHERE Race=0 AND Job=0`); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := pool.Exec(`UPDATE PS_GameDefs_ClassProgression
+		if _, err := pool.Exec(`UPDATE PS_GameDefs_ClassStats
 			SET BaseStr=14, LevelStr=1, LevelDex=0, StatPointsPerLevel=9, SkillPointsPerLevel=5
 			WHERE Race=0 AND Job=0`); err != nil {
 			t.Error(err)

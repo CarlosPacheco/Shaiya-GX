@@ -326,9 +326,9 @@ func loadDefs() (*Defs, error) {
 	c, cancel := longCtx()
 	defer cancel()
 
-	d.Classes, err = loadClassProgression(c, pool)
+	d.Classes, err = loadClassStats(c, pool)
 	if err != nil {
-		return nil, fmt.Errorf("load ClassProgression: %w", err)
+		return nil, fmt.Errorf("load ClassStats: %w", err)
 	}
 
 	rows, err := pool.QueryContext(c, `SELECT ItemID, COALESCE(ItemName,''), Type, TypeID, Reqlevel, Country,

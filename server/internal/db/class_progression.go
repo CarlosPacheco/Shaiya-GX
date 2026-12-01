@@ -25,10 +25,10 @@ type ClassProgression struct {
 	StatPointsPerLevel, SkillPointsPerLevel uint16
 }
 
-func loadClassProgression(ctx context.Context, pool *sql.DB) (map[ClassKey]ClassProgression, error) {
+func loadClassStats(ctx context.Context, pool *sql.DB) (map[ClassKey]ClassProgression, error) {
 	rows, err := pool.QueryContext(ctx, `SELECT Race, Job, BaseStr, BaseDex, BaseRec, BaseInt, BaseWis, BaseLuc,
 		LevelStr, LevelDex, LevelRec, LevelInt, LevelWis, LevelLuc, StatPointsPerLevel, SkillPointsPerLevel
-		FROM PS_GameDefs_ClassProgression`)
+		FROM PS_GameDefs_ClassStats`)
 	if err != nil {
 		return nil, err
 	}
