@@ -165,12 +165,10 @@ func (c *Character) WorldBounds() (render.V3, render.V3, bool) {
 	return c.boundMin, c.boundMax, c.boundValid
 }
 
+// Visible tests the conservative coarse box first; only a box that straddles
+// a plane needs the exact posed bounds.
 func (c *Character) Visible(frustum render.Frustum, clip [4]float32) bool {
-	if lo, hi, valid := c.CoarseBodyBounds(); valid && (!render.ClipBoxVisible(clip, lo, hi) || !frustum.BoxVisible(lo, hi)) {
-		return false
-	}
-	lo, hi, valid := c.WorldBounds()
-	return !valid || render.ClipBoxVisible(clip, lo, hi) && frustum.BoxVisible(lo, hi)
+	return c.crowdVisible(frustum, clip)
 }
 
 func (c *Character) crowdVisible(frustum render.Frustum, clip [4]float32) bool {

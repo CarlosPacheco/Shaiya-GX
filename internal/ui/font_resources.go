@@ -110,7 +110,7 @@ func (s *FontSource) ResolveFace(r rune) *textFont.Face {
 func (s *FontSource) Load(height int) (*Font, error) {
 	f, err := loadFontData(s.primaryData, height, false)
 	if err == nil {
-		f.borderAlpha = textBorderAlpha
+		f.SetBorder(textBorderAlpha)
 		f.unicode.primary = s.primary
 		f.unicode.source = s
 	}

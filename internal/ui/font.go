@@ -30,10 +30,16 @@ type Font struct {
 	atlasW      float32
 	atlasH      float32
 	borderAlpha float32
+	// alpha keeps the CPU atlas; its lower half holds every glyph's soft
+	// border baked for bakedBorder, so a border costs one quad, not eight.
+	alpha       []byte
+	bakedBorder float32
+	borderReady bool
 }
 
 type glyph struct {
 	x, y, w, h int // atlas rect
+	bx, by     int // baked border rect (w+2 x h+2), or bx < 0 when absent
 	ox, oy     int // offset from pen (x) and cell top (y)
 	adv        int
 }
@@ -78,7 +84,8 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool) (*Font, error) {
 	if err != nil {
 		return nil, err
 	}
-	const aw, ah = 512, 256
+	const aw, ah = 512, 512
+	const glyphRows = ah / 2 // lower half: baked borders
 	atlas := image.NewAlpha(image.Rect(0, 0, aw, ah))
 	px, py, rowH := 1, 1, 0
 	for c := 32; c < 256; c++ {
@@ -92,7 +99,7 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool) (*Font, error) {
 			if px+g.w+1 > aw {
 				px, py, rowH = 1, py+rowH+1, 0
 			}
-			if py+g.h+1 > ah {
+			if py+g.h+1 > glyphRows {
 				return nil, fmt.Errorf("font atlas full")
 			}
 			draw.Draw(atlas, image.Rect(px, py, px+g.w, py+g.h), mask, mp, draw.Src)
@@ -102,17 +109,84 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool) (*Font, error) {
 		}
 		f.glyphs[c] = g
 	}
-	rgba := &img.RGBA{W: aw, H: ah, Pix: make([]byte, aw*ah*4)}
-	for i, a := range atlas.Pix {
-		rgba.Pix[i*4], rgba.Pix[i*4+1], rgba.Pix[i*4+2], rgba.Pix[i*4+3] = 255, 255, 255, a
+	// Border cells keep a one-pixel gap so bilinear neighbours stay empty.
+	bx, by, bRow, fits := 1, glyphRows+1, 0, true
+	for c := range f.glyphs {
+		g := &f.glyphs[c]
+		g.bx = -1
+		if g.w <= 0 || g.h <= 0 || !fits {
+			continue
+		}
+		if bx+g.w+3 > aw {
+			bx, by, bRow = 1, by+bRow+1, 0
+		}
+		if by+g.h+3 > ah {
+			fits = false
+			continue
+		}
+		g.bx, g.by = bx, by
+		bx += g.w + 3
+		bRow = max(bRow, g.h+2)
 	}
-	f.tex = render.Upload(img.Texture{RGBA: rgba})
+	f.alpha = atlas.Pix
+	f.borderReady = fits
 	f.atlasW, f.atlasH = aw, ah
+	f.upload()
 	return f, nil
 }
 
+func (f *Font) upload() {
+	aw, ah := int(f.atlasW), int(f.atlasH)
+	rgba := &img.RGBA{W: aw, H: ah, Pix: make([]byte, aw*ah*4)}
+	for i, a := range f.alpha {
+		rgba.Pix[i*4], rgba.Pix[i*4+1], rgba.Pix[i*4+2], rgba.Pix[i*4+3] = 255, 255, 255, a
+	}
+	if f.tex != nil {
+		f.tex.Delete()
+	}
+	f.tex = render.Upload(img.Texture{RGBA: rgba})
+}
+
+var borderOffsets = [8][2]int{{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}}
+
+// bakeBorder composites the eight one-pixel black copies exactly as blending
+// them does: coverage = 1 - prod(1 - b*alpha(p-o)).
+func (f *Font) bakeBorder(b float32) {
+	f.bakeBorderPixels(b)
+	f.upload()
+}
+
+func (f *Font) bakeBorderPixels(b float32) {
+	aw := int(f.atlasW)
+	for _, g := range f.glyphs {
+		if g.bx < 0 {
+			continue
+		}
+		for y := 0; y < g.h+2; y++ {
+			for x := 0; x < g.w+2; x++ {
+				keep := float32(1)
+				for _, o := range borderOffsets {
+					sx, sy := x-1-o[0], y-1-o[1]
+					if sx >= 0 && sy >= 0 && sx < g.w && sy < g.h {
+						keep *= 1 - b*float32(f.alpha[(g.y+sy)*aw+g.x+sx])/255
+					}
+				}
+				f.alpha[(g.by+y)*aw+g.bx+x] = byte((1-keep)*255 + .5)
+			}
+		}
+	}
+	f.bakedBorder = b
+}
+
 // SetBorder sets the opacity of the black border drawn around the text (0 disables it).
-func (f *Font) SetBorder(alpha float32) { f.borderAlpha = alpha }
+// The border is baked here, outside any sprite batch, so no queued quad can
+// reference a replaced atlas.
+func (f *Font) SetBorder(alpha float32) {
+	f.borderAlpha = alpha
+	if alpha > 0 && f.borderReady && f.bakedBorder != alpha {
+		f.bakeBorder(alpha)
+	}
+}
 
 // Width is the advance of s in pixels.
 func (f *Font) Width(s string) int {
@@ -151,9 +225,14 @@ func (f *Font) Draw(s *render.Sprites, text string, x, y int, rgba [4]float32, m
 func (f *Font) DrawScaled(s *render.Sprites, text string, x, y, scale float32, rgba [4]float32, maxW int) {
 	if f.borderAlpha > 0 && (rgba[0] != 0 || rgba[1] != 0 || rgba[2] != 0) && rgba[3] > 0 {
 		// One-pixel soft black border so every UI text stays readable on any plate.
-		ink := [4]float32{0, 0, 0, rgba[3] * f.borderAlpha}
-		for _, o := range [8][2]float32{{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}} {
-			f.drawText(s, text, x+o[0]*scale, y+o[1]*scale, scale, ink, maxW, true)
+		// Opaque Latin-1 text at 1:1 uses the baked border (same pixels, one quad).
+		if rgba[3] == 1 && scale == 1 && f.borderReady && f.bakedBorder == f.borderAlpha && !(f.unicode != nil && needsUnicode(text)) {
+			f.drawBakedBorder(s, text, x, y, maxW)
+		} else {
+			ink := [4]float32{0, 0, 0, rgba[3] * f.borderAlpha}
+			for _, o := range borderOffsets {
+				f.drawText(s, text, x+float32(o[0])*scale, y+float32(o[1])*scale, scale, ink, maxW, true)
+			}
 		}
 	}
 	f.drawText(s, text, x, y, scale, rgba, maxW, false)
@@ -175,6 +254,24 @@ func (f *Font) drawText(s *render.Sprites, text string, x, y, scale float32, rgb
 		}
 		if g.w > 0 {
 			s.Draw(f.tex, x+float32(pen+g.ox)*scale, y+float32(g.oy)*scale, float32(g.w)*scale, float32(g.h)*scale, float32(g.x)/f.atlasW, float32(g.y)/f.atlasH, float32(g.x+g.w)/f.atlasW, float32(g.y+g.h)/f.atlasH, rgba)
+		}
+		pen += g.adv
+	}
+}
+
+func (f *Font) drawBakedBorder(s *render.Sprites, text string, x, y float32, maxW int) {
+	ink := [4]float32{0, 0, 0, 1}
+	pen := 0
+	for _, r := range text {
+		if r >= 256 {
+			r = '?'
+		}
+		g := f.glyphs[r]
+		if maxW > 0 && pen+g.adv > maxW {
+			return
+		}
+		if g.bx >= 0 {
+			s.Draw(f.tex, x+float32(pen+g.ox-1), y+float32(g.oy-1), float32(g.w+2), float32(g.h+2), float32(g.bx)/f.atlasW, float32(g.by)/f.atlasH, float32(g.bx+g.w+2)/f.atlasW, float32(g.by+g.h+2)/f.atlasH, ink)
 		}
 		pen += g.adv
 	}
