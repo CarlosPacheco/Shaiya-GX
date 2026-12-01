@@ -20,6 +20,7 @@ type Sprites struct {
 	uGrayscale             int32
 	nameDepth              float32
 	depth                  *Texture
+	depthFBO               uint32
 	depthValid             bool
 	depthReversed          bool
 	depthReadValid         bool
@@ -38,7 +39,7 @@ type spriteVertex struct {
 	depth, flat float32
 }
 
-const spriteVS = `#version 450 core
+const spriteVS = `#version 330 core
 layout(location=0) in vec2 pos;
 layout(location=1) in vec2 uv;
 layout(location=2) in vec4 color;
@@ -54,7 +55,7 @@ void main() {
 	gl_Position = vec4(pos.x / screen.x * 2.0 - 1.0, 1.0 - pos.y / screen.y * 2.0, 0.0, 1.0);
 }`
 
-const spriteFS = `#version 450 core
+const spriteFS = `#version 330 core
 layout(binding=0) uniform sampler2D tex;
 layout(binding=1) uniform sampler2D mask;
 layout(binding=2) uniform sampler2D worldDepth;
@@ -121,7 +122,7 @@ func NewSprites(maxQuads int) (*Sprites, error) {
 	s.uCircle = gl.GetUniformLocation(p, gl.Str("circle\x00"))
 	s.uGrayscale = gl.GetUniformLocation(p, gl.Str("grayscale\x00"))
 	gl.CreateBuffers(1, &s.vbo)
-	gl.NamedBufferStorage(s.vbo, maxQuads*6*spriteVertexBytes, nil, gl.DYNAMIC_STORAGE_BIT)
+	gl.NamedBufferData(s.vbo, maxQuads*6*spriteVertexBytes, nil, gl.DYNAMIC_DRAW)
 	addGPUBytes(uint64(maxQuads * 6 * spriteVertexBytes))
 	gl.CreateVertexArrays(1, &s.vao)
 	gl.VertexArrayVertexBuffer(s.vao, 0, s.vbo, 0, int32(spriteVertexBytes))
@@ -140,7 +141,7 @@ func (s *Sprites) Delete() {
 		return
 	}
 	s.ResetHoverDepth()
-	s.depth.Delete()
+	s.deleteNameDepth()
 	gl.DeleteVertexArrays(1, &s.vao)
 	gl.DeleteBuffers(1, &s.vbo)
 	gl.DeleteProgram(s.prog)

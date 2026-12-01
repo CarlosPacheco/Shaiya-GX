@@ -14,7 +14,7 @@ import (
 
 func TestWaterClipStaticAndSkinnedGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
-		t.Skip("requires local GL context")
+		t.Skip("requires GL")
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()

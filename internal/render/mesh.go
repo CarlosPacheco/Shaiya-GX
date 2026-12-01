@@ -37,7 +37,7 @@ func NewMesh(v []Vertex, idx []uint32) *Mesh {
 		return m
 	}
 	gl.CreateBuffers(1, &m.vbo)
-	gl.NamedBufferStorage(m.vbo, len(v)*vertexSize, unsafe.Pointer(&v[0]), 0)
+	gl.NamedBufferData(m.vbo, len(v)*vertexSize, unsafe.Pointer(&v[0]), gl.STATIC_DRAW)
 	gl.CreateBuffers(1, &m.ebo)
 	m.indexType, m.indexBytes = uploadMeshIndices(m.ebo, idx)
 	m.bindLayout()
@@ -56,7 +56,7 @@ func NewAnimatedMesh(vertices int, idx []uint32) *Mesh {
 		return m
 	}
 	gl.CreateBuffers(1, &m.vbo)
-	gl.NamedBufferStorage(m.vbo, vertices*vertexSize, nil, gl.DYNAMIC_STORAGE_BIT)
+	gl.NamedBufferData(m.vbo, vertices*vertexSize, nil, gl.DYNAMIC_DRAW)
 	gl.CreateBuffers(1, &m.ebo)
 	m.indexType, m.indexBytes = uploadMeshIndices(m.ebo, idx)
 	m.bindLayout()
@@ -174,10 +174,10 @@ func uploadMeshIndices(buffer uint32, idx []uint32) (uint32, uintptr) {
 		for i, v := range idx {
 			indices[i] = uint16(v)
 		}
-		gl.NamedBufferStorage(buffer, len(indices)*2, unsafe.Pointer(&indices[0]), 0)
+		gl.NamedBufferData(buffer, len(indices)*2, unsafe.Pointer(&indices[0]), gl.STATIC_DRAW)
 		return gl.UNSIGNED_SHORT, 2
 	}
-	gl.NamedBufferStorage(buffer, len(idx)*4, unsafe.Pointer(&idx[0]), 0)
+	gl.NamedBufferData(buffer, len(idx)*4, unsafe.Pointer(&idx[0]), gl.STATIC_DRAW)
 	return gl.UNSIGNED_INT, 4
 }
 

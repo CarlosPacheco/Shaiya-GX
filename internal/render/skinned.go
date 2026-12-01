@@ -1,7 +1,7 @@
 package render
 
 import (
-	"log"
+	"slices"
 	"strings"
 	"unsafe"
 
@@ -34,7 +34,7 @@ const GhostOpacity float32 = 100.0 / 255
 const MaxBones = 256 // EP5 bone indices occupy one byte.
 const skinVertexStride = int(unsafe.Sizeof(SkinVertex{}))
 
-const skinVS = `#version 450 core
+const skinVS = `#version 330 core
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 nrm;
 layout(location=2) in vec2 uv;
@@ -44,19 +44,44 @@ layout(std140, binding=0) uniform BonePalette { mat4 bones[256]; };
 uniform int boneCount;
 #ifdef SKIN_CROWD
 struct CrowdInstance { mat4 model; mat4 modelView; mat4 modelViewProj; ivec4 palette; };
-layout(std430, binding=4) readonly buffer CrowdInstances { CrowdInstance instances[]; };
-layout(std430, binding=5) readonly buffer CrowdPalettes { mat4 crowdBones[]; };
-#ifdef SKIN_INDIRECT
-struct SkinMaterial { uvec2 handle; float alphaRef; float ambient; };
-layout(std430, binding=6) readonly buffer CrowdMaterials { SkinMaterial materials[]; };
-uniform int drawOffset;
-flat out uvec2 vSkinTexture;
+#ifdef SKIN_VERTEX_ATLAS
+uniform isampler2D skinInstances;
+uniform sampler2D skinPalettes;
+ivec4 fetchInstance(int i) { return texelFetch(skinInstances,ivec2(i&1023,i>>10),0); }
+vec4 fetchPalette(int i) { return texelFetch(skinPalettes,ivec2(i&1023,i>>10),0); }
+#else
+uniform isamplerBuffer skinInstances;
+uniform samplerBuffer skinPalettes;
+ivec4 fetchInstance(int i) { return texelFetch(skinInstances,i); }
+vec4 fetchPalette(int i) { return texelFetch(skinPalettes,i); }
+#endif
+CrowdInstance loadInstance(int id) {
+ int i = id*13;
+ mat4 model = mat4(intBitsToFloat(fetchInstance(i)),intBitsToFloat(fetchInstance(i+1)),intBitsToFloat(fetchInstance(i+2)),intBitsToFloat(fetchInstance(i+3)));
+ mat4 view = mat4(intBitsToFloat(fetchInstance(i+4)),intBitsToFloat(fetchInstance(i+5)),intBitsToFloat(fetchInstance(i+6)),intBitsToFloat(fetchInstance(i+7)));
+ mat4 proj = mat4(intBitsToFloat(fetchInstance(i+8)),intBitsToFloat(fetchInstance(i+9)),intBitsToFloat(fetchInstance(i+10)),intBitsToFloat(fetchInstance(i+11)));
+ return CrowdInstance(model, view, proj, fetchInstance(i+12));
+}
+mat4 loadBone(int i) {
+ i *= 4;
+ return mat4(fetchPalette(i),fetchPalette(i+1),fetchPalette(i+2),fetchPalette(i+3));
+}
+#ifdef CORE_SKIN_BATCH
+layout(location=5) in uint skinGroup;
+#ifdef SKIN_VERTEX_ATLAS
+uniform isampler2D skinGroups;
+ivec4 groupInfo(int i) { return texelFetch(skinGroups, ivec2(i&1023,i>>10), 0); }
+#else
+uniform isamplerBuffer skinGroups;
+ivec4 groupInfo(int i) { return texelFetch(skinGroups, i); }
+#endif
+flat out int vSkinSlot;
 flat out float vSkinAlphaRef;
-mat4 skinBone(int i, int base) { return crowdBones[base+i]; }
+mat4 skinBone(int i, int base) { return loadBone(base+i); }
 #else
 uniform int crowdBase;
 mat4 skinBone(int i, int base) {
-	return crowdBase == 0 ? bones[i] : crowdBones[base+i];
+	return crowdBase == 0 ? bones[i] : loadBone(base+i);
 }
 #endif
 #else
@@ -83,16 +108,16 @@ void main() {
 	float materialAmbient = ambient;
 	mat4 model = world, mv = worldView, mvp = worldViewProj;
 	#ifdef SKIN_CROWD
-	#ifdef SKIN_INDIRECT
-	SkinMaterial material = materials[drawOffset+gl_DrawIDARB];
-	vSkinTexture = material.handle;
-	vSkinAlphaRef = material.alphaRef;
-	materialAmbient = material.ambient;
+	#ifdef CORE_SKIN_BATCH
+	ivec4 group = groupInfo(int(skinGroup));
+	vSkinSlot = group.y;
+	vSkinAlphaRef = intBitsToFloat(group.z);
+	materialAmbient = intBitsToFloat(group.w);
 	{
-		CrowdInstance instance = instances[gl_BaseInstanceARB+gl_InstanceID];
+		CrowdInstance instance = loadInstance(group.x + gl_InstanceID);
 	#else
 	if (crowdBase != 0) {
-		CrowdInstance instance = instances[crowdBase-1+gl_InstanceID];
+		CrowdInstance instance = loadInstance(crowdBase-1+gl_InstanceID);
 	#endif
 		count = instance.palette.y;
 		base = instance.palette.x;
@@ -137,6 +162,7 @@ type SkinMesh struct {
 	Count         int32
 	vertexCount   int
 	indexType     uint32
+	coreIndices   []uint32
 	bytes         uint64
 }
 
@@ -146,10 +172,13 @@ func NewSkinMesh(v []SkinVertex, idx []uint32) *SkinMesh {
 		return m
 	}
 	gl.CreateBuffers(1, &m.vbo)
-	gl.NamedBufferStorage(m.vbo, len(v)*skinVertexStride, unsafe.Pointer(&v[0]), 0)
+	gl.NamedBufferData(m.vbo, len(v)*skinVertexStride, unsafe.Pointer(&v[0]), gl.STATIC_DRAW)
 	gl.CreateBuffers(1, &m.ebo)
 	var indexBytes uintptr
 	m.indexType, indexBytes = uploadMeshIndices(m.ebo, idx)
+
+	m.coreIndices = slices.Clone(idx)
+
 	m.bytes = uint64(len(v)*skinVertexStride + len(idx)*int(indexBytes))
 	addGPUBytes(m.bytes)
 	gl.CreateVertexArrays(1, &m.vao)
@@ -199,52 +228,38 @@ type Skinner struct {
 	uCorpseFade                                        int32
 	opacity                                            float32
 	uCrowdBase                                         int32
-	crowdBuffers                                       [2]uint32 // instance and material buffers
-	crowdBytes                                         [2]uint64
-	indirect                                           *Skinner
-	boundCrowdTextures                                 bool
-	uCrowdDrawOffset                                   int32
+	crowdTexture                                       uint32
+	crowdAtlas                                         vertexTexels
+	crowdBuffer                                        uint32
+	crowdBytes                                         uint64
+	coreCrowd                                          *Skinner
+	coreCrowdTried                                     bool
 }
 
 func NewSkinner() (*Skinner, error) {
 	vertex := skinVS
 	name := "skinned meshes"
 	if skinCrowdSupported {
-		vertex = strings.Replace(vertex, "#version 450 core\n", "#version 450 core\n#define SKIN_CROWD\n", 1)
+		vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define SKIN_CROWD\n", 1)
+		if coreVertexAtlas {
+			vertex = strings.Replace(vertex, "#define SKIN_CROWD\n", "#define SKIN_CROWD\n#define SKIN_VERTEX_ATLAS\n", 1)
+		}
 		name = "skinned instancing"
 	}
 	p, err := Program(name, vertex, sceneFS)
 	if err != nil {
 		return nil, err
 	}
+	if skinCrowdSupported {
+		gl.ProgramUniform1i(p, gl.GetUniformLocation(p, gl.Str("skinInstances\x00")), 9)
+		gl.ProgramUniform1i(p, gl.GetUniformLocation(p, gl.Str("skinPalettes\x00")), 10)
+	}
 	var palette uint32
 	gl.CreateBuffers(1, &palette)
-	gl.NamedBufferStorage(palette, MaxBones*64, nil, gl.DYNAMIC_STORAGE_BIT)
+	gl.NamedBufferData(palette, MaxBones*64, nil, gl.DYNAMIC_DRAW)
 	addGPUBytes(MaxBones * 64)
 	k := skinProgram(p, palette)
-	if skinMultidrawSupported {
-		vertex := strings.Replace(vertex, "#version 450 core\n", "#version 450 core\n#extension GL_ARB_shader_draw_parameters : require\n#define SKIN_INDIRECT\n", 1)
-		if skinIndirectSupported {
-			fragment := strings.Replace(sceneFS, "#version 450 core\n", "#version 450 core\n#extension GL_ARB_bindless_texture : require\n#define SKIN_INDIRECT\n", 1)
-			indirect, err := Program("skinned bindless indirect", vertex, fragment)
-			if err != nil {
-				log.Printf("skinned bindless shader: %v", err)
-			} else {
-				k.indirect = skinProgram(indirect, palette)
-			}
-		}
-		if k.indirect == nil {
-			fragment := strings.Replace(sceneFS, "#version 450 core\n", "#version 450 core\n#define SKIN_INDIRECT\n#define SKIN_BOUND\n", 1)
-			indirect, err := Program("skinned bound indirect", vertex, fragment)
-			if err != nil {
-				log.Printf("skinned bound shader: %v", err)
-			} else {
-				k.indirect = skinProgram(indirect, palette)
-				k.indirect.boundCrowdTextures = true
-				log.Printf("OpenGL crowd draw path: indirect with bound textures")
-			}
-		}
-	}
+
 	return k, nil
 }
 
@@ -253,7 +268,7 @@ func (k *Skinner) CrowdInstancing() bool { return k.uCrowdBase >= 0 }
 
 func skinProgram(p, palette uint32) *Skinner {
 	u := func(n string) int32 { return gl.GetUniformLocation(p, gl.Str(n+"\x00")) }
-	return &Skinner{prog: p, uCrowdBase: u("crowdBase"), uCrowdDrawOffset: u("drawOffset"), palette: palette, uBoneCount: u("boneCount"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"),
+	return &Skinner{prog: p, uCrowdBase: u("crowdBase"), palette: palette, uBoneCount: u("boneCount"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"),
 		uLight: u("lightDir"), uAmb: u("ambient"), uMode: u("mode"), uRef: u("alphaRef"),
 		uFogColor: u("fogColor"), uFogRange: u("fogRange"), uClipPlane: u("clipPlane"), uOpacity: u("actorOpacity"), uCorpseFade: u("corpseFade")}
 }
@@ -318,16 +333,18 @@ func (k *Skinner) Delete() {
 		return
 	}
 	gl.DeleteBuffers(1, &k.palette)
-	gl.DeleteProgram(k.prog)
-	if k.indirect != nil {
-		gl.DeleteProgram(k.indirect.prog)
-		k.indirect = nil
+	if k.crowdTexture != 0 {
+		gl.DeleteTextures(1, &k.crowdTexture)
 	}
-	for i, buffer := range k.crowdBuffers {
-		if buffer != 0 {
-			gl.DeleteBuffers(1, &k.crowdBuffers[i])
-			removeGPUBytes(k.crowdBytes[i])
-		}
+	k.crowdAtlas.delete()
+	gl.DeleteProgram(k.prog)
+	if k.coreCrowd != nil {
+		gl.DeleteProgram(k.coreCrowd.prog)
+		k.coreCrowd = nil
+	}
+	if k.crowdBuffer != 0 {
+		gl.DeleteBuffers(1, &k.crowdBuffer)
+		removeGPUBytes(k.crowdBytes)
 	}
 	removeGPUBytes(MaxBones * 64)
 	k.palette, k.prog = 0, 0

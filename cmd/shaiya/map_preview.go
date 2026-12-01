@@ -21,7 +21,7 @@ import (
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
 
-func runMapPreview(data, draft, stem string, width, height int, options render.InitOptions, embedded bool, parent uintptr) error {
+func runMapPreview(data, draft, stem string, width, height int, debugGL bool, embedded bool, parent uintptr) error {
 	if parent != 0 && !embedded {
 		return fmt.Errorf("map-parent requires map-embed")
 	}
@@ -41,7 +41,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 	}
 	window, err := platform.Open(platform.Config{
 		Title: "GX Studio — " + stem + " · WASD / Q E · Right-drag · Home to reset",
-		Width: width, Height: height, VSync: true, Debug: options.Debug, Hidden: parent != 0,
+		Width: width, Height: height, VSync: true, Debug: debugGL, Hidden: parent != 0,
 	})
 	if err != nil {
 		return err
@@ -61,7 +61,7 @@ func runMapPreview(data, draft, stem string, width, height int, options render.I
 		}
 		fmt.Printf("GX_STUDIO_WINDOW %d\n", id)
 	}
-	if err := render.InitWithOptions(options); err != nil {
+	if err := render.Init(debugGL); err != nil {
 		return err
 	}
 	view, err := app.New(app.Config{Volume: .18}, arc)

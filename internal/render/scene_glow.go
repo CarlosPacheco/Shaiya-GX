@@ -5,13 +5,13 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
-const glowVS = `#version 450 core
+const glowVS = `#version 330 core
 out vec2 vUV;
 void main(){
  vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  vUV=p;gl_Position=vec4(p*2.0-1.0,0.5,1.0);
 }`
-const glowFS = `#version 450 core
+const glowFS = `#version 330 core
 layout(binding=0) uniform sampler2D sceneTexture;
 uniform int composite;
 uniform int glowLevel;

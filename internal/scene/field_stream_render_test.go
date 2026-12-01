@@ -65,7 +65,8 @@ func TestFieldStreamingResidencyGL(t *testing.T) {
 						continue
 					}
 					var wrap int32
-					gl.GetTextureParameteriv(p.Tex.ID, gl.TEXTURE_WRAP_S, &wrap)
+					gl.BindTexture(gl.TEXTURE_2D, p.Tex.ID)
+					gl.GetTexParameteriv(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, &wrap)
 					if wrap != gl.REPEAT {
 						t.Fatal("static model UVs clamp instead of repeating the original texture")
 					}

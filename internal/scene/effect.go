@@ -167,11 +167,10 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 		return nil, fmt.Errorf("EFT: no supported linear emitters (%d skipped)", x.Skipped)
 	}
 	if a.effectQuad == nil {
-		a.effectQuad = render.NewMesh([]render.Vertex{{Pos: render.V3{-.5, -.5, 0}, UV: [2]float32{0, 1}}, {Pos: render.V3{.5, -.5, 0}, UV: [2]float32{1, 1}}, {Pos: render.V3{.5, .5, 0}, UV: [2]float32{1, 0}}, {Pos: render.V3{-.5, .5, 0}, UV: [2]float32{0, 0}}}, []uint32{0, 1, 2, 0, 2, 3})
+		a.effectQuad = render.NewMesh(render.EffectBillboardGeometry(false))
 	}
 	if a.effectMirrorQuad == nil {
-		vertices, indices := mirroredEffectQuad()
-		a.effectMirrorQuad = render.NewMesh(vertices, indices)
+		a.effectMirrorQuad = render.NewMesh(render.EffectBillboardGeometry(true))
 	}
 	x.quad = a.effectQuad
 	x.mirrorQuad = a.effectMirrorQuad
@@ -558,6 +557,9 @@ func (x *Effect) submitDraw(s *render.Scene3D) {
 					start = end
 				}
 			}
+			continue
+		}
+		if s.QueueEffectBillboard(draw.texture, worlds, colors, draw.source, draw.destination, draw.clamp) {
 			continue
 		}
 		s.DrawVisibleEffectBatch(draw.mesh, draw.texture, worlds, colors, draw.source, draw.destination, draw.clamp)

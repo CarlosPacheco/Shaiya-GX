@@ -14,16 +14,10 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
-func TestSkinIndirectKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
+func TestPackedSkinKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires local GL context")
 	}
-	t.Run("automatic", func(t *testing.T) { testSkinIndirectGL(t, false) })
-	t.Run("bound", func(t *testing.T) { testSkinIndirectGL(t, true) })
-}
-
-func testSkinIndirectGL(t *testing.T, disableBindless bool) {
-	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const size = 80
@@ -32,11 +26,8 @@ func testSkinIndirectGL(t *testing.T, disableBindless bool) {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err = InitWithOptions(InitOptions{Debug: true, DisableBindless: disableBindless}); err != nil {
+	if err = Init(true); err != nil {
 		t.Fatal(err)
-	}
-	if !skinMultidrawSupported {
-		t.Skip("driver uses ordinary instancing")
 	}
 	s, err := NewScene3D()
 	if err != nil {
@@ -49,9 +40,6 @@ func testSkinIndirectGL(t *testing.T, disableBindless bool) {
 		t.Fatal(err)
 	}
 	defer k.Delete()
-	if k.indirect == nil || (disableBindless && !k.indirect.boundCrowdTextures) {
-		t.Fatal("expected an indirect skin program")
-	}
 	vertices := []SkinVertex{
 		{Pos: V3{-.15, -.11, .5}, Normal: V3{0, 0, 1}, UV: [2]float32{1.25, .5}, Weight: 1},
 		{Pos: V3{0, .21, .5}, Normal: V3{0, 0, 1}, UV: [2]float32{1.25, .5}, Weight: 1},
@@ -93,9 +81,9 @@ func testSkinIndirectGL(t *testing.T, disableBindless bool) {
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 		ResetDrawCalls()
 		if indirect {
-			// Sorted by index width and culling: the three 16-bit culled groups
-			// share one run, the 32-bit two-sided group takes the second.
-			if ok, _ := k.DrawCrowdIndirect(s, &cache, groups, instances, &palettes, .7); !ok || DrawCalls() != 2 {
+			// The three culled groups share one run. The two-sided group
+			// takes the second, including its wide source indices.
+			if ok, _ := k.DrawPackedCrowd(s, &cache, groups, instances, &palettes, .7); !ok || DrawCalls() != 2 {
 				t.Fatal("four groups did not use the two sorted raster runs", DrawCalls())
 			}
 		} else {
@@ -108,7 +96,7 @@ func testSkinIndirectGL(t *testing.T, disableBindless bool) {
 	for _, repeat := range []bool{true, false, true} {
 		tex.SetWrap(repeat)
 		if direct, indirect := draw(false), draw(true); !bytes.Equal(direct, indirect) || !bytes.Contains(direct, []byte{255, 255, 255, 255}) {
-			t.Fatalf("indirect draw changed color or geometry with repeat=%v", repeat)
+			t.Fatalf("packed draw changed color or geometry with repeat=%v", repeat)
 		}
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {

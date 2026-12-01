@@ -5,10 +5,10 @@ It provides a complete environment with a game client, **GX Server**, an
 embedded **SQLite** database, and **GX Studio**, a dedicated visual editor for
 game data and maps.
 
-GX runs natively on **Linux and Windows**, with Linux as the primary
-development platform. The client and server are written in **Go**, chosen for
-its performance and straightforward code that contributors can learn,
-modify, and maintain. The client renders with **OpenGL 4.5**.
+The client builds natively on **Linux, Windows and macOS** with a single
+**OpenGL 3.3 Core** renderer. Linux is the primary development platform.
+The client and server are written in **Go**. See the
+[build guide](docs/building.md) for platform requirements and macOS bundles.
 
 [![A player exploring a village in Shaiya GX](gallery/2026-11-29-in-game.png)](gallery/2026-11-29-in-game.png)
 
@@ -22,7 +22,9 @@ The [gx-v0.1.25 complete portable build](https://drive.google.com/file/d/1glA9sN
 bundles the Windows and Linux client, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source
-or setting up a separate database.
+or setting up a separate database. This archived build uses the graphics
+requirements of its release. The OpenGL 3.3 renderer is available in the
+current source.
 
 1. Extract the entire package to a writable folder. Keep `Client/` and
    `Server/` intact.

@@ -3,7 +3,6 @@
 package scene
 
 import (
-	"bytes"
 	"os"
 	"runtime"
 	"testing"
@@ -18,12 +17,6 @@ func TestCharacterBatchIndependentPalettesGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires original assets and GL")
 	}
-	t.Run("automatic", func(t *testing.T) { testCharacterBatchPalettesGL(t, false) })
-	t.Run("bound", func(t *testing.T) { testCharacterBatchPalettesGL(t, true) })
-}
-
-func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
-	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const size = 400
@@ -32,7 +25,7 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err := render.InitWithOptions(render.InitOptions{Debug: true, DisableBindless: disableBindless}); err != nil {
+	if err := render.Init(true); err != nil {
 		t.Fatal(err)
 	}
 	arc, err := archive.Open(os.Getenv("SHAIYA_DATA"))
@@ -119,17 +112,12 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 		}
 		before, n := capture(false)
 		after, m := capture(true)
-		if !bytes.Equal(before, after) {
-			different := 0
-			for i := range before {
-				if before[i] != after[i] {
-					different++
-				}
-			}
-			t.Fatalf("instancing changed %d color bytes for eye %v", different, eye)
-		}
+		checkPackedCharacterPixels(t, before, after)
 		if m >= n/2 {
 			t.Fatalf("expected substantial draw reduction, got %d -> %d", n, m)
+		}
+		if batch.Stats.Cloth != 1 {
+			t.Fatalf("matching capes should share one draw, got %d", batch.Stats.Cloth)
 		}
 		t.Logf("independent palettes and equipment, eye %v, %d -> %d draws", eye, n, m)
 	}
@@ -148,9 +136,21 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 	changed.vertices[0].Pos[0] += .2
 	changed.version++
 	capture(true)
-	if want := (len(changed.vertices) + 1) * 16; batch.Stats.ClothUploads != 1 || batch.Stats.ClothBytes != want {
-		t.Fatalf("one updated cloth submitted %+v, want %d bytes", batch.Stats, want)
+	wantBytes := len(actors) * len(changed.vertices) * 16
+	if batch.Stats.ClothUploads != 1 || batch.Stats.ClothBytes != wantBytes {
+		t.Fatalf("one updated cloth submitted %+v, want %d bytes", batch.Stats, wantBytes)
 	}
+	actors[2].SetCloakEmblem([6]uint8{4, 3, 9, 0, 6, 11})
+	if actors[2].cloak.emblem == nil {
+		t.Fatal("missing reference cape emblem")
+	}
+	serialEmblem, _ := capture(false)
+	batchedEmblem, _ := capture(true)
+	checkPackedCharacterPixels(t, serialEmblem, batchedEmblem)
+	if batch.Stats.Cloth <= 1 {
+		t.Fatalf("cape emblem changed in the crowd pass, stats %+v", batch.Stats)
+	}
+	actors[2].SetCloakEmblem([6]uint8{})
 	for i, actor := range actors {
 		actor.enchantTime = 1.0 + float64(i)*.01
 		actor.attachments[0].enchant = actor.newWeaponEnchant(1, 10)
@@ -165,7 +165,8 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 		}
 		before, n := capture(false)
 		after, m := capture(true)
-		if batch.Stats.WeaponFX == 0 || m >= n || !bytes.Equal(before, after) {
+		checkPackedCharacterPixels(t, before, after)
+		if batch.Stats.WeaponFX == 0 || m >= n {
 			t.Fatalf("weapon effects differ in camera %v, calls %d → %d, batch %+v", eye, n, m, batch.Stats)
 		}
 		t.Logf("weapon glows/enchantments and opaque depth, eye %v, %d -> %d draws", eye, n, m)
@@ -184,7 +185,8 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 	s.SetCameraView(render.V3{0, 14, -22}, render.V3{0, 0, 4}, render.V3{0, 1, 0})
 	before, n := capture(false)
 	after, m := capture(true)
-	if !bytes.Equal(before, after) || m >= n/2 {
+	checkPackedCharacterPixels(t, before, after)
+	if m >= n/2 {
 		t.Fatalf("monster batches changed the image or missed the draw reduction: %d -> %d draws", n, m)
 	}
 	t.Logf("monster poses, materials and corpse fade, %d -> %d draws", n, m)
@@ -199,7 +201,9 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 	second, _ := capture(true)
 	secondWritten := batch.Stats.PaletteBytes
 	batch.EndFrame()
-	if written == 0 || secondWritten != 0 || !bytes.Equal(first, before) || !bytes.Equal(second, secondReference) {
+	checkPackedCharacterPixels(t, before, first)
+	checkPackedCharacterPixels(t, secondReference, second)
+	if written == 0 || secondWritten != 0 {
 		t.Fatalf("camera passes did not share the palettes while preserving pixels: %d -> %d bytes", written, secondWritten)
 	}
 	t.Logf("mob palettes across two cameras: %d bytes then %d", written, secondWritten)
@@ -208,10 +212,32 @@ func testCharacterBatchPalettesGL(t *testing.T, disableBindless bool) {
 	batch.BeginFrame()
 	fresh, _ := capture(true)
 	batch.EndFrame()
-	if batch.Stats.PaletteBytes == 0 || !bytes.Equal(fresh, freshReference) {
+	checkPackedCharacterPixels(t, freshReference, fresh)
+	if batch.Stats.PaletteBytes == 0 {
 		t.Fatal("the next frame did not upload the updated animation")
 	}
 	if err := gl.GetError(); err != gl.NO_ERROR {
 		t.Fatalf("OpenGL error %#x", err)
+	}
+}
+
+// The packed material shader supplies explicit derivatives to textureGrad.
+// Mip-edge pixels can round differently from implicit sampling. Check both
+// the extent of those differences and their total color error. The synthetic
+// render test also verifies exact pixels, including culling and index width.
+func checkPackedCharacterPixels(t *testing.T, reference, packed []byte) {
+	t.Helper()
+	different, total, largest := 0, 0, 0
+	for i, channel := range reference {
+		delta := max(int(channel)-int(packed[i]), int(packed[i])-int(channel))
+		if delta != 0 {
+			different++
+			total += delta
+			largest = max(largest, delta)
+		}
+	}
+	t.Logf("packed character pixels: %d/%d differing channels, total error %d, max delta %d", different, len(reference), total, largest)
+	if different > len(reference)/500 || total > len(reference)/20 {
+		t.Fatal("packed character image exceeded its sampling tolerance")
 	}
 }

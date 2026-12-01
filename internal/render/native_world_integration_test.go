@@ -36,31 +36,36 @@ func TestOriginalWorldTexturePolicyGL(t *testing.T) {
 	tex := UploadWorld(source)
 	defer tex.Delete()
 	var levels, filter int32
-	gl.GetTextureParameteriv(tex.ID, gl.TEXTURE_IMMUTABLE_LEVELS, &levels)
+	gl.BindTexture(gl.TEXTURE_2D, tex.ID)
+	gl.GetTexParameteriv(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, &levels)
+	levels++
 	if levels != 4 {
 		t.Fatalf("world levels=%d want4", levels)
 	}
-	gl.GetTextureParameteriv(tex.ID, gl.TEXTURE_MIN_FILTER, &filter)
+	gl.BindTexture(gl.TEXTURE_2D, tex.ID)
+	gl.GetTexParameteriv(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, &filter)
 	if filter != gl.LINEAR_MIPMAP_NEAREST {
 		t.Fatal("native world mip selection changed", filter)
 	}
 	if compressedDDS[img.FormatDXT1] {
 		for i, want := range source.DDS.Levels {
 			got := make([]byte, len(want))
-			gl.GetCompressedTextureImage(tex.ID, int32(i), int32(len(got)), gl.Ptr(&got[0]))
+			gl.GetCompressedTexImage(gl.TEXTURE_2D, int32(i), gl.Ptr(&got[0]))
 			if !bytes.Equal(got, want) {
 				t.Fatalf("overwrote authored level %d", i)
 			}
 		}
 	}
 	rgba := make([]byte, 4)
-	gl.GetTextureImage(tex.ID, 3, gl.RGBA, gl.UNSIGNED_BYTE, 4, gl.Ptr(&rgba[0]))
+	gl.GetTexImage(gl.TEXTURE_2D, 3, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&rgba[0]))
 	if rgba[0] < 240 || rgba[2] > 16 {
 		t.Fatalf("generated level did not descend from last authored red mip: %v", rgba)
 	}
 	plain := Upload(source)
 	defer plain.Delete()
-	gl.GetTextureParameteriv(plain.ID, gl.TEXTURE_IMMUTABLE_LEVELS, &levels)
+	gl.BindTexture(gl.TEXTURE_2D, plain.ID)
+	gl.GetTexParameteriv(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, &levels)
+	levels++
 	if levels != 2 {
 		t.Fatal("changed non-world texture policy")
 	}
@@ -131,10 +136,11 @@ func TestDDSUploadsWithoutS3TCGL(t *testing.T) {
 		tex := UploadWorld(img.Texture{DDS: &img.DDS{W: 4, H: 4, Format: tc.format, Levels: [][]byte{tc.data}}})
 		for mip := range int32(3) {
 			var format int32
-			gl.GetTextureLevelParameteriv(tex.ID, mip, gl.TEXTURE_INTERNAL_FORMAT, &format)
+			gl.BindTexture(gl.TEXTURE_2D, tex.ID)
+			gl.GetTexLevelParameteriv(gl.TEXTURE_2D, mip, gl.TEXTURE_INTERNAL_FORMAT, &format)
 			side := 4 >> mip
 			pixels := make([]byte, side*side*4)
-			gl.GetTextureImage(tex.ID, mip, gl.RGBA, gl.UNSIGNED_BYTE, int32(len(pixels)), gl.Ptr(pixels))
+			gl.GetTexImage(gl.TEXTURE_2D, mip, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(pixels))
 			want := bytes.Repeat([]byte{255, 0, 0, tc.alpha}, side*side)
 			if format != gl.RGBA8 || !bytes.Equal(pixels, want) {
 				t.Errorf("DDS format %d mip %d read back format %#x pixel %v", tc.format, mip, format, pixels[:4])

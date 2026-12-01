@@ -14,7 +14,7 @@ import (
 
 func TestTerrainLayerBlocksKeepLogicalSlotsGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
-		t.Skip("requires a local OpenGL context")
+		t.Skip("requires GL")
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -56,7 +56,7 @@ func TestTerrainLayerBlocksKeepLogicalSlotsGL(t *testing.T) {
 	blocks := []byte{0, 4, 64, 4, 68, 0, 64, 0, 4}
 	selection := UploadTerrainLayerBlocks(3, blocks)
 	defer selection.Delete()
-	for _, mode := range []string{"individual", "eager", "streamed"} {
+	for _, mode := range []string{"individual", "eager", "streamed", "streamed-inactive-layer"} {
 		ResetDrawCalls()
 		gl.Viewport(0, 0, size, size)
 		scene.Begin()
@@ -68,12 +68,22 @@ func TestTerrainLayerBlocksKeepLogicalSlotsGL(t *testing.T) {
 			}
 		case "eager":
 			scene.DrawTerrainSplats(mesh, layers, nil, selection, 0)
-		case "streamed":
-			scene.SetTerrainRanges([]TerrainRange{{First: 0, Count: 3}, {First: 3, Count: 3}})
-			scene.DrawTerrainSplats(mesh, layers, nil, selection, 2)
+		case "streamed", "streamed-inactive-layer":
+			boundedLayers := layers
+			if mode == "streamed-inactive-layer" {
+				boundedLayers = append(append([]TerrainSplat(nil), layers...), TerrainSplat{
+					Mask: mask, Tile: red, TileSize: 32, LayerBit: 1 << 7,
+				})
+			}
+			bounds := [4]float32{0, 0, size, size}
+			scene.SetTerrainRanges([]TerrainRange{{First: 0, Count: 3, Bounds: bounds}, {First: 3, Count: 3, Bounds: bounds}})
+			scene.DrawTerrainSplats(mesh, boundedLayers, nil, selection, 2)
 		}
-		if mode != "individual" && drawParametersSupported && DrawCalls() != 2 {
-			t.Fatalf("%s did not batch the two overlays: %d draws", mode, DrawCalls())
+		if mode == "streamed-inactive-layer" && DrawCalls() != 3 {
+			t.Fatalf("submitted an inactive overlay: %d draws", DrawCalls())
+		}
+		if mode != "individual" && DrawCalls() != 3 {
+			t.Fatalf("%s failed to submit one draw per active layer: %d draws", mode, DrawCalls())
 		}
 		pixels := make([][4]byte, size*size)
 		gl.ReadPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0][0]))

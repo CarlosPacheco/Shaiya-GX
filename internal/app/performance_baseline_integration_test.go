@@ -86,16 +86,14 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	frames := clientMeasureInt(t, "GX_MEASURE_FRAMES", 900, 30, 30000)
 	width := clientMeasureInt(t, "GX_MEASURE_WIDTH", 1280, 320, 3840)
 	height := clientMeasureInt(t, "GX_MEASURE_HEIGHT", 720, 200, 2160)
+	debugGL := os.Getenv("GX_MEASURE_GL_DEBUG") == "1"
 	startSetup := time.Now()
-	win, err := platform.Open(platform.Config{Title: "GX client baseline", Width: width, Height: height, Hidden: true, VSync: false})
+	win, err := platform.Open(platform.Config{Debug: debugGL, Title: "GX client baseline", Width: width, Height: height, Hidden: true, VSync: false})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err = render.InitWithOptions(render.InitOptions{
-		DisableBindless:       os.Getenv("GX_MEASURE_NO_BINDLESS") == "1",
-		DisableDrawParameters: os.Getenv("GX_MEASURE_NO_DRAW_PARAMETERS") == "1",
-	}); err != nil {
+	if err = render.Init(debugGL); err != nil {
 		t.Fatal(err)
 	}
 	renderer, vendor, version := gl.GoStr(gl.GetString(gl.RENDERER)), gl.GoStr(gl.GetString(gl.VENDOR)), gl.GoStr(gl.GetString(gl.VERSION))
@@ -113,6 +111,13 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	a.gameMenu.Settings = ui.DefaultClientSettings()
 	switch variant {
 	case "default":
+	case "moving-camera", "moving-camera-no-reflection":
+		if sceneName != "water-visible" {
+			t.Fatalf("%s requires the water-visible scene", variant)
+		}
+		if variant == "moving-camera-no-reflection" {
+			a.gameMenu.Settings.Water = false
+		}
 	case "geometry-medium":
 		a.gameMenu.Settings.Details = 1
 	case "geometry-low":
@@ -207,7 +212,7 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		}
 		a.wv.eye = a.wv.pos.Add(render.V3{0, 9, -18})
 	}
-	// Freeze camera across all iterations; animation time still advances at 60 Hz.
+	// Keep the camera path independent of animation and render timing.
 	eye, target := a.wv.eye, a.wv.pos
 	if sceneName == "dungeon" {
 		target = a.wv.target()
@@ -218,7 +223,19 @@ func TestClientPerformanceBaseline(t *testing.T) {
 	if len(ids) > 0 {
 		target = a.wv.pos.Add(render.V3{0, 2, 12})
 	}
-	camera := func() { a.wv.eye = eye; a.wv.cameraReady = true; a.wv.cameraEye = eye; a.wv.cameraTarget = target }
+	cameraStep := 0
+	camera := func() {
+		eye, target := eye, target
+		if variant == "moving-camera" || variant == "moving-camera-no-reflection" {
+			cameraStep++
+			offset := render.V3{float32(cameraStep%120) * .015, 0, 0}
+			eye, target = eye.Add(offset), target.Add(offset)
+		}
+		a.wv.eye = eye
+		a.wv.cameraReady = true
+		a.wv.cameraEye = eye
+		a.wv.cameraTarget = target
+	}
 	effectTick := 0
 	effects := func() {
 		if sceneName != "crowd-effects" {
@@ -396,10 +413,13 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		}
 		defer stopProfile()
 	}
+	freshReflectionWall := make([]float64, 0, frames)
+	reusedReflectionWall := make([]float64, 0, frames)
 	var memBefore, memAfter runtime.MemStats
 	runtime.ReadMemStats(&memBefore)
 	startedRun := time.Now()
 	packets := 0
+	worldGeometryDraws, reflectionDraws := 0, 0
 	for frame := range frames {
 		frameStart := time.Now()
 		slot := frame % len(fences)
@@ -453,6 +473,15 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		gl.Flush()
 		calls[frame] = float64(render.DrawCalls())
 		wall[frame] = float64(time.Since(frameStart)) / 1e6
+		if a.wv != nil {
+			worldGeometryDraws += a.wv.draws.WorldGeometry
+			reflectionDraws += a.wv.draws.Reflected
+			if a.wv.draws.ReflectionReused {
+				reusedReflectionWall = append(reusedReflectionWall, wall[frame])
+			} else if a.wv.draws.Reflected > 0 {
+				freshReflectionWall = append(freshReflectionWall, wall[frame])
+			}
+		}
 	}
 	gl.Finish()
 	elapsedMS := float64(time.Since(startedRun)) / 1e6
@@ -513,7 +542,12 @@ func TestClientPerformanceBaseline(t *testing.T) {
 		"update": clientMeasureSummary(update), "draw_submission": clientMeasureSummary(draw), "packet_pump": clientMeasureSummary(pump),
 		"cpu_submission": clientMeasureSummary(submit), "gpu_queue_wait": clientMeasureSummary(wait), "wall_frame": clientMeasureSummary(wall), "gpu_elapsed": clientMeasureSummary(validGPU),
 		"throughput_wall_ms_per_frame": elapsedMS / float64(frames), "draw_calls_mean": clientMeasureSummary(calls).Mean,
-		"allocs_per_frame": float64(memAfter.Mallocs-memBefore.Mallocs) / float64(frames), "allocated_bytes_per_frame": float64(memAfter.TotalAlloc-memBefore.TotalAlloc) / float64(frames),
+		"world_geometry_draw_calls_mean": float64(worldGeometryDraws) / float64(frames),
+		"reflection_draw_calls_mean":     float64(reflectionDraws) / float64(frames),
+		"reflection_reused_frames":       len(reusedReflectionWall),
+		"reflection_fresh_wall_frame":    clientMeasureSummary(freshReflectionWall),
+		"reflection_reused_wall_frame":   clientMeasureSummary(reusedReflectionWall),
+		"allocs_per_frame":               float64(memAfter.Mallocs-memBefore.Mallocs) / float64(frames), "allocated_bytes_per_frame": float64(memAfter.TotalAlloc-memBefore.TotalAlloc) / float64(frames),
 		"gc_cycles": memAfter.NumGC - memBefore.NumGC, "rss_end_bytes": rss, "gpu_owned_bytes": render.GPUBytes(), "missing_asset_keys": len(a.assets.Missing),
 		"samples_ms": map[string][]float64{"update": update, "draw": draw, "pump": pump, "gpu_wait": wait, "wall": wall, "gpu": gpu},
 	}

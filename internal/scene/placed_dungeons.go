@@ -95,7 +95,6 @@ func (p *LayoutDungeonPreview) Draw(s *render.Scene3D, transforms []render.M4) {
 	}
 	batch := &p.world.mapBatch
 	batch.Transforms = transforms
-	batch.ResetTransforms()
 	first := batch.Placements([]uint32{0})
 	for _, part := range p.world.dg {
 		batch.Add(part.mesh, part.tex, part.lightmap, render.NativeWorldAlphaRef(true), first, 1)

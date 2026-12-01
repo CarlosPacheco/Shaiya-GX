@@ -49,7 +49,7 @@ func (w *World) updatePreviewTerrain(before *world.WLD, masks map[string][]byte)
 	bounds := w.updatePreviewHeights(before.Heights)
 	controlsChanged := !bytes.Equal(before.TextureMap, w.WLD.TextureMap)
 	layersChanged := !slices.Equal(before.Layers, w.WLD.Layers)
-	retiredBlocks := (*render.Texture)(nil)
+	var retiredBlocks *render.TerrainLayerBlocks
 	if controlsChanged {
 		retiredBlocks = w.terrainLayerBlocks
 		w.terrainLayerBlocks = nil

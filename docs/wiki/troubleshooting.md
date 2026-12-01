@@ -27,25 +27,16 @@ blocking desktop dialog.
 
 ### Graphics startup
 
-GX requests an OpenGL 4.5 core context through GLFW. Linux and Windows select
-the same rendering paths from the capabilities reported by the active driver.
-Drivers that advertise bindless textures and shader draw parameters can use
-indirect batches when the required commands resolve and shader-storage limits
-allow it. Static map geometry, effects and skinned crowds can also use
-indirect batches with ordinary texture bindings when shader draw parameters
-and shader storage are available. Static map geometry and effects also have
-an OpenGL 4.5 indirect path that uses instanced material attributes when
-shader draw parameters are unavailable or their shaders fail to build.
-The log records the advertised capabilities and selected paths. Devices with limited
-vertex shader storage use uniform poses and CPU-sampled effect geometry. GX
-uploads decoded RGBA8 mip levels when native DDS compression is unavailable.
+GX requests an OpenGL 3.3 Core context through GLFW on Linux, Windows and
+macOS. The client uses GLSL 330 shaders and checks for optional capabilities
+such as native clip control and DDS compression. It handles the depth
+convention in GLSL when clip control is unavailable and uploads decoded RGBA8
+levels when native DDS compression is unavailable.
 
-Run `-gl-check` to verify context creation, startup shader compilation,
-sprite output and swap without loading game data. In PowerShell, run
-`& '.\Shaiya GX.exe' -gl-check`. Save `logs/client.log`, then repeat with
-`-gl-check -gl-no-bindless` or `-gl-check -gl-no-draw-parameters` and keep
-the comparison logs. In gameplay, use the same flags to compare the same
-map, camera, resolution and graphics settings. Both flags can be combined.
+Run `-gl-check` to verify context creation, startup shader compilation, sprite
+output and swap without loading game data. In PowerShell, run
+`& '.\Shaiya GX.exe' -gl-check`. Include `logs/client.log` when reporting a
+graphics issue.
 
 - A `create WGL context` error points to window or driver
   initialization. Include the complete error and the graphics adapter and

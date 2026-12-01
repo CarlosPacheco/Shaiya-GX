@@ -115,25 +115,17 @@ func framebufferSamples(fbo int32) int32 {
 // SupportedMSAASamples intersects the exact colour and depth format counts;
 // GL_MAX_SAMPLES alone need not describe DEPTH_COMPONENT32F support.
 func SupportedMSAASamples() []int {
-	counts := func(format uint32) map[int]bool {
-		var n int32
-		gl.GetInternalformativ(gl.RENDERBUFFER, format, gl.NUM_SAMPLE_COUNTS, 1, &n)
-		out := map[int]bool{}
-		if n <= 0 {
-			return out
-		}
-		values := make([]int32, n)
-		gl.GetInternalformativ(gl.RENDERBUFFER, format, gl.SAMPLES, n, &values[0])
-		for _, v := range values {
-			out[int(v)] = true
-		}
-		return out
-	}
-	color, depth := counts(gl.RGBA8), counts(gl.DEPTH_COMPONENT32F)
 	var supported []int
-	for _, n := range []int{2, 4, 8, 16} {
-		if color[n] && depth[n] {
-			supported = append(supported, n)
+	limit := MaxSamples()
+	for _, samples := range []int{2, 4, 8, 16} {
+		if samples > limit {
+			break
+		}
+		if target, err := NewMSAATarget(16, 16, samples); err == nil {
+			if framebufferSamples(int32(target.fbo)) == int32(samples) {
+				supported = append(supported, samples)
+			}
+			target.Delete()
 		}
 	}
 	return supported

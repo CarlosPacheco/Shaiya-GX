@@ -5,7 +5,7 @@ The small colored line centered at the top of the client is a development diagno
 Typical layout:
 
 ```text
-FPS | frame ms | CPU ms / GPU ms | RAM / VRAM~ MiB | DC
+FPS | frame ms | CPU ms / GPU ms | RAM / VRAM~ MiB | DC | OpenGL 3.3
 ```
 
 | Field | Meaning | Scope |
@@ -17,6 +17,7 @@ FPS | frame ms | CPU ms / GPU ms | RAM / VRAM~ MiB | DC
 | RAM | Resident memory of the client process, in MiB | Not total system usage or all virtual/reserved memory |
 | VRAM~ | Estimated GPU image/buffer storage tracked by GX, in MiB | Excludes driver overhead and the window-system framebuffer; not exact device-wide VRAM usage |
 | DC | Instrumented draw calls from the sampled frame | A rendering workload indicator, not a count of visible objects or triangles |
+| OpenGL | API used by the client renderer | The driver context version is recorded separately in the startup log |
 
 Displayed values refresh approximately every 250 ms. FPS, frame time and CPU time use the frames in that interval. GPU time averages the timestamp results that became available during the interval and shows `--` if none arrived. Memory and draw-call counters are sampled when the display refreshes. GPU timestamps are read only when available, avoiding a forced GPU wait. CPU and GPU overlap, so adding their times does not give total frame time.
 
@@ -602,6 +603,8 @@ the whole loop. Two paired scenes with 200 remote players, 120 monsters and
 
 ## Crowd preparation scaling and skinned multi-draw
 
+This section records measurements from the earlier OpenGL 4.5 implementation.
+
 The crowd distributes camera visibility, cloth preparation and per-actor draw
 preparation across scheduler threads. The worker count grows with both
 `GOMAXPROCS` and the number of characters in the pass, keeping at least 24
@@ -716,6 +719,8 @@ measured 11.792 → 8.236 ms. The measurements exclude display presentation.
 
 ## Ordered multi-draw for combat effects
 
+This section records measurements from the earlier OpenGL 4.5 implementation.
+
 Consecutive effect draws with the same blend factors and index format share
 an indirect OpenGL submission. A bounded scene cache packs immutable mesh
 topology and the original 3DE position and UV keys. Each command selects its
@@ -768,6 +773,8 @@ The measurements use a hidden Linux window on a shared desktop with an
 RTX 3050 and Ryzen 7 5700G and exclude display presentation.
 
 ## Map geometry, terrain streaming and reflections
+
+This section records measurements from the earlier OpenGL 4.5 implementation.
 
 Static map geometry stays in a bounded GPU cache with its placement
 transforms. On drivers with bindless textures and shader draw parameters,

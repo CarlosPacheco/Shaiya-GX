@@ -40,7 +40,9 @@ func TestNativeTextureFogAndAsyncMetricsGL(t *testing.T) {
 	blue, red := compressed(4, 31), compressed(1, 0xf800)
 	tex := Upload(img.Texture{DDS: &img.DDS{W: 8, H: 8, Format: img.FormatDXT1, Levels: [][]byte{blue, red}}})
 	var levels int32
-	gl.GetTextureParameteriv(tex.ID, gl.TEXTURE_IMMUTABLE_LEVELS, &levels)
+	gl.BindTexture(gl.TEXTURE_2D, tex.ID)
+	gl.GetTexParameteriv(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, &levels)
+	levels++
 	if levels != 2 {
 		t.Fatal("native DDS mip allocation changed", levels)
 	}
@@ -50,9 +52,9 @@ func TestNativeTextureFogAndAsyncMetricsGL(t *testing.T) {
 	}
 	original := make([]byte, len(want))
 	if compressedDDS[img.FormatDXT1] {
-		gl.GetCompressedTextureImage(tex.ID, 0, int32(len(original)), gl.Ptr(original))
+		gl.GetCompressedTexImage(gl.TEXTURE_2D, 0, gl.Ptr(original))
 	} else {
-		gl.GetTextureImage(tex.ID, 0, gl.RGBA, gl.UNSIGNED_BYTE, int32(len(original)), gl.Ptr(original))
+		gl.GetTexImage(gl.TEXTURE_2D, 0, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(original))
 	}
 	if !bytes.Equal(original, want) {
 		t.Fatal("world filtering overwrote authored DDS level")
@@ -69,7 +71,8 @@ func TestNativeTextureFogAndAsyncMetricsGL(t *testing.T) {
 	defer mask.Delete()
 	defer light.Delete()
 	var filter int32
-	gl.GetTextureParameteriv(mask.ID, gl.TEXTURE_MIN_FILTER, &filter)
+	gl.BindTexture(gl.TEXTURE_2D, mask.ID)
+	gl.GetTexParameteriv(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, &filter)
 	if filter != gl.LINEAR {
 		t.Fatal("world filtering leaked into UI/mask upload")
 	}

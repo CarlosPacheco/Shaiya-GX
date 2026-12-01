@@ -14,7 +14,7 @@ sudo apt-get install build-essential pkg-config libgl1-mesa-dev xorg-dev libwayl
 The script runs vet and unit tests. It builds `build/Shaiya GX`,
 `build/shaiyacli`, `build/assets` and the three
 GX Server programs in `server/build/`. On other distributions install the
-equivalent packages. The client needs an OpenGL 4.5-capable GPU and driver.
+equivalent packages. The client needs an OpenGL 3.3 Core-capable GPU and driver.
 To build the terminal-only server programs with Go and CGO disabled, use
 `./server/tools/build.sh`.
 
@@ -25,9 +25,7 @@ server programs require no desktop, OpenGL, C compiler or separate database
 library. Run `build/gx_console[.exe]`, then enter `start server` or
 `shutdown server`. Closing the console leaves the services running.
 
-The client needs system graphics/audio libraries and a working OpenGL 4.5 driver.
-GX selects rendering paths from driver capabilities using the same policy on
-Linux and Windows.
+The client needs system graphics/audio libraries and a working OpenGL 3.3 Core driver.
 Windows users should install their GPU vendor's driver. No Go toolchain or build
 headers are needed to run prebuilt programs. Older released packages may still
 contain the removed graphical controller; use their included terminal console.
@@ -47,7 +45,18 @@ Use 64-bit MinGW-w64 GCC for CGO. The script builds `build/Shaiya GX.exe`,
 `build/shaiyacli.exe`, `build/assets.exe` and
 `server/build/gx_{login,world,console}.exe`. Server programs build with Go and
 CGO disabled. The client uses Windows audio. Run the client from a desktop
-session with your GPU vendor's OpenGL 4.5 driver.
+session with your GPU vendor's OpenGL 3.3 Core driver.
+
+## macOS client bundle
+
+On a Mac with Go 1.27.4 and the Xcode Command Line Tools, run
+`./tools/build-macos.sh`. It creates an ad hoc signed
+`build/macos-arm64/Shaiya GX.app` for Apple Silicon. The bundle targets
+macOS 13 Ventura or later. Set `GX_MAC_ARCH=amd64`
+to build the Intel bundle. Place your loose `data/` directory, including the
+external font pack, beside the app in a writable folder. `CONFIG.INI` and
+client logs are also stored beside the app. The bundle connects to a GX Server
+using the ordinary client settings.
 
 ## Windows cross build from Linux
 
@@ -79,17 +88,14 @@ The publication check inspects staged source and, with `--history`, reachable hi
 
 Linux CI checks OpenGL startup and runs asset-free renderer integration tests
 under Xvfb with Mesa software rendering.
-Windows CI verifies process startup with `-help`. Run `-gl-check` on a desktop
-with an OpenGL 4.5 driver to verify context creation, startup shaders and sprite
-output without game data. See [Troubleshooting](troubleshooting.md) for
-comparing bindless and ordinary texture bindings.
+Windows CI verifies process startup and attempts the graphics check on the
+hosted desktop. The macOS job builds Apple Silicon and Intel bundles. Run
+`-gl-check` on a desktop with an OpenGL 3.3 Core driver to verify context
+creation, shaders and sprite output without game data.
 
 When reporting a client problem, include `logs/client.log` from beside the
 executable. The header records the build, OS, CPU and physical RAM. After
 graphics initialization begins, the log records the OpenGL renderer and driver.
-Use `-gl-no-bindless` and `-gl-no-draw-parameters` to compare the optional
-graphics paths on the same driver and scene. The flags also work with
-`-gl-check` for startup diagnostics.
 The default log keeps failures and limits recurring warnings. Run with
 `-verbose` for detailed graphics initialization, shader names and all recurring
 warnings. Add `-gldebug` to capture OpenGL driver messages when the client can

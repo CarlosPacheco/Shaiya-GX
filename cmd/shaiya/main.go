@@ -46,8 +46,6 @@ func clientMain() (code int) {
 	verbose := flag.Bool("verbose", false, "include detailed client diagnostics")
 	debug := flag.Bool("gldebug", false, "OpenGL debug context")
 	glCheck := flag.Bool("gl-check", false, "check graphics startup without game data and exit")
-	noBindless := flag.Bool("gl-no-bindless", false, "use texture bindings instead of optional bindless draws")
-	noDrawParameters := flag.Bool("gl-no-draw-parameters", false, "use OpenGL 4.5 drawing without optional shader draw parameters")
 	shot := flag.String("screenshot", "", "render offscreen to this PNG and exit")
 	shotScreen := flag.String("screenshot-screen", "login", "offscreen scene: login | servers | chars | create | faction | world-*")
 	autoSelect := flag.Int("autoplay-select", -1, "with -autoplay: stop at character select on this slot")
@@ -59,19 +57,9 @@ func clientMain() (code int) {
 	mapEmbed := flag.Bool("map-embed", false, "expose the map preview window for embedding in GX Studio")
 	flag.Parse()
 	clientlog.SetVerbose(*verbose || *glCheck)
-	graphics := render.InitOptions{Debug: *debug, DisableBindless: *noBindless, DisableDrawParameters: *noDrawParameters}
-	if *glCheck {
-		interactive = false
-		if err := checkGraphics(graphics); err != nil {
-			diagnostics.fail(err, false, nil)
-			return 1
-		}
-		return 0
-	}
 	interactive = *shot == "" && *autoplay == ""
 	if *dataDir == "" {
-		if exe, err := os.Executable(); err == nil {
-			dir := filepath.Dir(exe)
+		if dir, err := app.ExecutableClientFolder(); err == nil {
 			if info, err := os.Stat(filepath.Join(dir, "data")); err == nil && info.IsDir() {
 				*dataDir = filepath.Join(dir, "data")
 			}
@@ -81,30 +69,40 @@ func clientMain() (code int) {
 		diagnostics.fail(fmt.Errorf("-autoplay-cast-slot must be 0..10"), interactive, nil)
 		return 1
 	}
-	if *dataDir == "" {
-		diagnostics.fail(fmt.Errorf("place the data folder beside Shaiya GX, or set -data / SHAIYA_DATA"), interactive, nil)
-		return 1
+	if *dataDir != "" {
+		diagnostics.data(*dataDir)
+		if abs, err := filepath.Abs(*dataDir); err == nil {
+			app.SetClientFolder(filepath.Dir(abs))
+		}
 	}
-	diagnostics.data(*dataDir)
-	if abs, err := filepath.Abs(*dataDir); err == nil {
-		app.SetClientFolder(filepath.Dir(abs))
-	}
-	if *mapPreview != "" {
+	if *glCheck {
 		interactive = false
-		if err := runMapPreview(*dataDir, *mapPreview, *mapStem, *width, *height, graphics, *mapEmbed, uintptr(*mapParent)); err != nil {
+		if err := checkGraphics(*debug); err != nil {
 			diagnostics.fail(err, false, nil)
 			return 1
 		}
 		return 0
 	}
-	if err := run(*dataDir, app.Config{LoginAddr: *login, WorldPort: *worldPort, Version: proto.ClientVersion, Volume: *volume}, *width, *height, graphics, *shot, *shotScreen, *autoplay, *autoSelect, *autoCast); err != nil {
+	if *dataDir == "" {
+		diagnostics.fail(fmt.Errorf("place the data folder beside Shaiya GX, or set -data / SHAIYA_DATA"), interactive, nil)
+		return 1
+	}
+	if *mapPreview != "" {
+		interactive = false
+		if err := runMapPreview(*dataDir, *mapPreview, *mapStem, *width, *height, *debug, *mapEmbed, uintptr(*mapParent)); err != nil {
+			diagnostics.fail(err, false, nil)
+			return 1
+		}
+		return 0
+	}
+	if err := run(*dataDir, app.Config{LoginAddr: *login, WorldPort: *worldPort, Version: proto.ClientVersion, Volume: *volume}, *width, *height, *debug, *shot, *shotScreen, *autoplay, *autoSelect, *autoCast); err != nil {
 		diagnostics.fail(err, interactive, nil)
 		return 1
 	}
 	return 0
 }
 
-func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, shot, shotScreen, autoUser string, autoSelect, autoCast int) error {
+func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScreen, autoUser string, autoSelect, autoCast int) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	arc, err := archive.OpenDirectory(dataDir)
@@ -123,13 +121,13 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			restoreSize = false
 		}
 	})
-	win, err := platform.Open(platform.Config{Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h, Debug: graphics.Debug, VSync: true,
+	win, err := platform.Open(platform.Config{Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h, Debug: debugGL, VSync: true,
 		Hidden: shot != "" || autoUser != "", RememberSize: true, RestoreSize: restoreSize})
 	if err != nil {
 		return err
 	}
 	defer win.Close()
-	if err := render.InitWithOptions(graphics); err != nil {
+	if err := render.Init(debugGL); err != nil {
 		return fmt.Errorf("initialize graphics: %w", err)
 	}
 	if shot != "" || autoUser != "" {

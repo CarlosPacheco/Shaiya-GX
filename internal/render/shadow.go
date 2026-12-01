@@ -41,7 +41,7 @@ type shadowSavedState struct {
 	scissored         bool
 }
 
-const shadowVS = `#version 450 core
+const shadowVS = `#version 330 core
 layout(location=0) in vec3 pos;
 layout(location=2) in vec2 uv;
 uniform mat4 viewProj;
@@ -58,7 +58,7 @@ void main() {
  depth = (view * vec4(pos,1)).z;
  materialUV = uv;
 }`
-const shadowFS = `#version 450 core
+const shadowFS = `#version 330 core
 layout(binding=0) uniform sampler2D image;
 layout(binding=1) uniform sampler2D material;
 uniform vec3 fogColor;

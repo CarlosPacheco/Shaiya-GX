@@ -10,13 +10,13 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
-func checkGraphics(options render.InitOptions) error {
-	win, err := platform.Open(platform.Config{Title: "Shaiya GX graphics check", Width: 128, Height: 128, Debug: options.Debug, Hidden: true})
+func checkGraphics(debugGL bool) error {
+	win, err := platform.Open(platform.Config{Title: "Shaiya GX graphics check", Width: 128, Height: 128, Debug: debugGL, Hidden: true})
 	if err != nil {
 		return err
 	}
 	defer win.Close()
-	if err := render.InitWithOptions(options); err != nil {
+	if err := render.Init(debugGL); err != nil {
 		return err
 	}
 	scene, err := render.NewScene3D()

@@ -12,7 +12,7 @@ import (
 
 func TestAntialiasWaterResolveGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
-		t.Skip("GL")
+		t.Skip("requires GL")
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()

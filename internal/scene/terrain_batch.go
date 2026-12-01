@@ -29,7 +29,10 @@ func buildTerrainBatch(w *World, key terrainBatchKey) *terrainBatchCPU {
 			}
 			first := uint32(len(out.indices))
 			out.vertices, out.indices = appendTerrain(out.vertices, out.indices, w, ax, az, bx-ax, bz-az, sx, sz)
-			out.cells[dz*terrainBatchCells+dx] = render.TerrainRange{First: first, Count: uint32(len(out.indices)) - first}
+			out.cells[dz*terrainBatchCells+dx] = render.TerrainRange{
+				First: first, Count: uint32(len(out.indices)) - first,
+				Bounds: [4]float32{float32(ax) * w.step, float32(az) * w.step, float32(bx) * w.step, float32(bz) * w.step},
+			}
 		}
 	}
 	return out

@@ -17,23 +17,16 @@ asynchronous loading preserved full-detail images byte for byte.
 
 ## Map and effect draw batches
 
-GX can submit packed static map geometry through indirect draws. With shader
-draw parameters and shader storage available, devices can batch with ordinary
-texture bindings when bindless textures are unavailable. Each submission can
-use up to 16 diffuse textures and lightmaps in total, in the authored draw order.
-When a submission reaches that texture limit or the next mesh needs different
-index or culling state, GX starts a new submission. Ordinary direct drawing
-remains available when the driver or mesh cannot use packed batches.
+GX packs static map geometry and updates placements through textures.
+Each submission groups draws with compatible raster state and up to 16
+diffuse textures and lightmaps in total. Translucent draws keep the authored
+compositing order. Meshes that cannot use packed geometry use direct drawing.
 
-Effects can use the same texture bindings with indirect drawing. Effect
-batches preserve draw order, blend factors, animated geometry and each
-material's wrap mode. Texture views share the original texel storage.
-
-Crowded characters and monsters can share skinned draw batches while keeping
-individual bone palettes and material settings. Without bindless, each
-indirect skinned submission can use up to eight bound textures. A monster
-with active transparent effects is drawn at its original position in the
-draw sequence.
+Effect batches use instanced placements and preserve draw order, blend
+factors, animated geometry and each material's wrap mode. Character batches
+use texture buffers for bone palettes and instance data. Cloth batches reuse
+unchanged pose data between frames. Some drivers use 2D textures for those
+vertex data uploads.
 
 Monsters with the same looping clip and exact animation phase can reuse
 one skeleton evaluation. Skin batches share palette ranges when the inverse

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -32,6 +33,16 @@ func configINIPath() (string, error) {
 	if clientFolder != "" {
 		return filepath.Join(clientFolder, configININame), nil
 	}
+	dir, err := ExecutableClientFolder()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, configININame), nil
+}
+
+// ExecutableClientFolder locates the portable data and configuration directory.
+// A macOS bundle keeps mutable data beside the app, outside the signed bundle.
+func ExecutableClientFolder() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", err
@@ -39,7 +50,15 @@ func configINIPath() (string, error) {
 	if resolved, e := filepath.EvalSymlinks(exe); e == nil {
 		exe = resolved
 	}
-	return filepath.Join(filepath.Dir(exe), configININame), nil
+	dir := filepath.Dir(exe)
+	if runtime.GOOS == "darwin" && filepath.Base(dir) == "MacOS" {
+		contents := filepath.Dir(dir)
+		bundle := filepath.Dir(contents)
+		if filepath.Base(contents) == "Contents" && filepath.Ext(bundle) == ".app" {
+			dir = filepath.Dir(bundle)
+		}
+	}
+	return dir, nil
 }
 
 var levelNames = [3]string{"LOW", "MIDDLE", "HIGH"}

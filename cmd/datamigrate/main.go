@@ -278,7 +278,8 @@ func main() {
 					pixels := l
 					if tex != nil {
 						pixels = make([]byte, w*h*4)
-						gl.GetTextureImage(tex.ID, int32(i), gl.RGBA, gl.UNSIGNED_BYTE, int32(len(pixels)), unsafe.Pointer(&pixels[0]))
+						gl.BindTexture(gl.TEXTURE_2D, tex.ID)
+						gl.GetTexImage(gl.TEXTURE_2D, int32(i), gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&pixels[0]))
 					}
 					levels = append(levels, &img.RGBA{W: w, H: h, Pix: pixels})
 					w, h = max(1, w/2), max(1, h/2)

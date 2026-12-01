@@ -75,7 +75,8 @@ func TestOriginalSpellReleaseAndLoginWaterGL(t *testing.T) {
 		}
 		for _, part := range asset.parts {
 			var wrap int32
-			gl.GetTextureParameteriv(part.texture.ID, gl.TEXTURE_WRAP_S, &wrap)
+			gl.BindTexture(gl.TEXTURE_2D, part.texture.ID)
+			gl.GetTexParameteriv(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, &wrap)
 			if wrap != gl.REPEAT {
 				t.Fatal("VANI animated UVs are clamped")
 			}

@@ -6,7 +6,7 @@ GX includes both the client and **GX Server** (`server/`, formerly Rapture). Con
 
 The goal is a functional foundation that faithfully reproduces original Shaiya behavior. Contributions should advance that shared foundation. GX is not tailored to each person's private-server preferences, custom rules or personal feature requests. An original Shaiya feature is welcome; unrelated additions, unusual graphical overhauls and visual redesigns outside the original game's direction are out of scope.
 
-The technical direction is fixed: **Go**, the current **OpenGL 4.5 graphics API**, and **Linux as the primary development platform**. Contributions must not replace the language or graphics API, or make Windows the primary development platform. Windows remains a supported build and runtime target; preserve its compatibility while developing primarily on Linux.
+The technical direction is **Go**, a single **OpenGL 3.3 Core** renderer, and **Linux as the primary development platform**. Windows remains a supported build and runtime target; preserve its compatibility while developing primarily on Linux.
 
 ## Ways to contribute
 

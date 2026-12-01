@@ -1,4 +1,4 @@
-name: GX Windows and Linux
+name: GX Windows, Linux and macOS
 on:
   push:
     branches: [main]
@@ -34,6 +34,44 @@ jobs:
         run: go test ./internal/authwire -run '^$' -fuzz FuzzCredentialDecode -fuzztime 10s
       - name: Frame parser fuzz smoke
         run: go test ./server/internal/netx -run '^$' -fuzz FuzzFrames -fuzztime 10s
+  macos-client:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Build and verify the macOS client bundle
+        run: |
+          ./tools/build-macos.sh
+          codesign --verify 'build/macos-arm64/Shaiya GX.app'
+          lipo 'build/macos-arm64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -verify_arch arm64
+          ditto -c -k --keepParent 'build/macos-arm64/Shaiya GX.app' build/gx-client-macos-arm64.zip
+          GX_MAC_ARCH=amd64 ./tools/build-macos.sh
+          codesign --verify 'build/macos-amd64/Shaiya GX.app'
+          lipo 'build/macos-amd64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -verify_arch x86_64
+          ditto -c -k --keepParent 'build/macos-amd64/Shaiya GX.app' build/gx-client-macos-amd64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gx-client-macos-arm64
+          path: build/gx-client-macos-arm64.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gx-client-macos-amd64
+          path: build/gx-client-macos-amd64.zip
+          if-no-files-found: error
+      - name: Validate startup on the macOS graphics session
+        run: |
+          set -o pipefail
+          if 'build/macos-arm64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -gl-check 2>&1 | tee macos-gl-check.log; then
+            exit 0
+          fi
+          if grep -q 'NSGL: Failed to find a suitable pixel format' macos-gl-check.log; then
+            echo '::warning::The hosted macOS VM has no suitable NSGL pixel format. GPU startup requires a Mac with an OpenGL Core context.'
+          else
+            exit 1
+          fi
   native:
     strategy:
       fail-fast: false
@@ -81,6 +119,12 @@ jobs:
         run: |
           xvfb-run -a './build/Shaiya GX' -gl-check -gldebug
           xvfb-run -a go test -tags integration ./internal/render -count=1
+          export MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330
+          export MESA_EXTENSION_OVERRIDE=-GL_ARB_clip_control
+          xvfb-run -a './build/Shaiya GX' -gl-check
+          xvfb-run -a go test -tags integration ./internal/render -count=1
+          xvfb-run -a go test -tags integration ./internal/scene \
+            -run '^TestMeshEffectBatchPreservesFramesAndOrderGL$' -count=1
       - name: Build and unit test (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -97,6 +141,25 @@ jobs:
           if (-not (Select-String -Path '.\build\logs\client.log' -Pattern 'System OS="Windows [^"]+" CPU="[^"]+" logical_cpus=[1-9][0-9]* physical_ram="[1-9][0-9]* MiB"' -Quiet)) {
             throw 'The Windows client did not record system specifications and physical RAM.'
           }
+      - name: Check OpenGL 3.3 startup on the Windows graphics session
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $output = & '.\build\Shaiya GX.exe' -gl-check 2>&1
+          $code = $LASTEXITCODE
+          $output | Write-Host
+          $log = $output -join "`n"
+          if ($log -notmatch 'Creating WGL context: OpenGL 3\.3 Core') {
+            throw 'The client did not request an OpenGL 3.3 Core context.'
+          }
+          if ($code -eq 0 -and $log -match 'OpenGL startup check passed') {
+            exit 0
+          }
+          if ($code -ne 0 -and $log -match 'WGL: (A forward compatible OpenGL context requested but WGL_ARB_create_context is unavailable|OpenGL profile requested but WGL_ARB_create_context_profile is unavailable|Driver does not support OpenGL version 3\.3|The driver does not appear to support OpenGL)') {
+            Write-Host '::warning::The hosted Windows graphics session cannot create an OpenGL 3.3 Core context.'
+            exit 0
+          }
+          throw "OpenGL 3.3 startup check failed (exit $code)."
       - name: Validate external fonts and Unicode coverage
         shell: bash
         env:

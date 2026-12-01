@@ -8,7 +8,7 @@ import (
 
 // Programs of the 3D passes. Colours stay in the texture's encoded space
 // (no sRGB conversion), like the D3D9 fixed function.
-const sceneVS = `#version 450 core
+const sceneVS = `#version 330 core
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 nrm;
 layout(location=2) in vec2 uv;
@@ -16,17 +16,26 @@ layout(location=3) in vec2 uv2;
 layout(location=4) in mat4 instanceWorld;
 layout(location=8) in mat4 instanceWorldView;
 layout(location=12) in mat4 instanceWorldViewProj;
-#ifdef SCENE_STORAGE
-layout(std430, binding=3) readonly buffer EffectColors { vec4 colors[]; };
-struct EffectKey { vec4 position; vec4 uv; };
-layout(std430, binding=5) readonly buffer EffectKeyframes { EffectKey effectKeys[]; };
 struct ClothPlacement { mat4 world; mat4 view; mat4 projection; ivec4 offsets; };
-layout(std430, binding=6) readonly buffer ClothPositions { vec4 clothPositions[]; };
-layout(std430, binding=7) readonly buffer ClothPlacements { ClothPlacement clothPlacements[]; };
 uniform int clothBase;
-uniform int instanceColorOffset;
-uniform int effectPoseOffset;
+#ifdef CLOTH_VERTEX_ATLAS
+uniform sampler2D clothPositions;
+uniform isampler2D clothPlacements;
+vec4 clothPosition(int i) { return texelFetch(clothPositions, ivec2(i&1023,i>>10), 0); }
+ivec4 clothPlacementTexel(int i) { return texelFetch(clothPlacements, ivec2(i&1023,i>>10), 0); }
+#else
+uniform samplerBuffer clothPositions;
+uniform isamplerBuffer clothPlacements;
+vec4 clothPosition(int i) { return texelFetch(clothPositions, i); }
+ivec4 clothPlacementTexel(int i) { return texelFetch(clothPlacements, i); }
 #endif
+ClothPlacement clothPlacement(int i) {
+	i *= 13;
+	mat4 model = mat4(intBitsToFloat(clothPlacementTexel(i)), intBitsToFloat(clothPlacementTexel(i+1)), intBitsToFloat(clothPlacementTexel(i+2)), intBitsToFloat(clothPlacementTexel(i+3)));
+	mat4 view = mat4(intBitsToFloat(clothPlacementTexel(i+4)), intBitsToFloat(clothPlacementTexel(i+5)), intBitsToFloat(clothPlacementTexel(i+6)), intBitsToFloat(clothPlacementTexel(i+7)));
+	mat4 projection = mat4(intBitsToFloat(clothPlacementTexel(i+8)), intBitsToFloat(clothPlacementTexel(i+9)), intBitsToFloat(clothPlacementTexel(i+10)), intBitsToFloat(clothPlacementTexel(i+11)));
+	return ClothPlacement(model, view, projection, clothPlacementTexel(i+12));
+}
 uniform int instanced;
 uniform mat4 world;
 uniform mat4 worldViewProj;
@@ -43,31 +52,17 @@ out vec4 vEffectColor;
 void main() {
 	vec4 local = vec4(pos, 1.0);
 	vUV = uv; vUV2 = uv2;
-	#ifdef SCENE_STORAGE
-	if (effectPoseOffset != 0) {
-		vec4 pose = colors[effectPoseOffset + gl_InstanceID];
-		EffectKey a = effectKeys[int(pose.x) + gl_VertexID];
-		EffectKey b = effectKeys[int(pose.y) + gl_VertexID];
-		precise vec3 p = a.position.xyz + (b.position.xyz - a.position.xyz) * pose.z;
-		precise vec2 u = a.uv.xy + (b.uv.xy - a.uv.xy) * pose.z;
-		local = vec4(p, 1.0);
-		vUV = u;
-	}
-	#endif
 	mat4 wm = instanced != 0 ? instanceWorld : world;
 	mat4 mv = instanced != 0 ? instanceWorldView : worldView;
 	mat4 mvp = instanced != 0 ? instanceWorldViewProj : worldViewProj;
 	vEffectColor = vec4(1.0);
-	#ifdef SCENE_STORAGE
 	if (clothBase != 0) {
-		ClothPlacement cloth = clothPlacements[clothBase-1+gl_InstanceID];
-		local = vec4(clothPositions[cloth.offsets.x+gl_VertexID].xyz, 1.0);
+		ClothPlacement cloth = clothPlacement(clothBase-1+gl_InstanceID);
+		local = vec4(clothPosition(cloth.offsets.x+gl_VertexID).xyz, 1.0);
 		wm = cloth.world;
 		mv = cloth.view;
 		mvp = cloth.projection;
 	}
-	if (instanceColorOffset != 0) vEffectColor = colors[instanceColorOffset + gl_InstanceID];
-	#endif
 	gl_Position = mvp * local;
 	gl_ClipDistance[0] = dot(wm * local, clipPlane);
 	vDepth = (mv * local).z;
@@ -78,10 +73,7 @@ void main() {
 // mode 0: texture * diffuse (models)
 // mode 1: terrain layer: rgb = tile (uv2 wrap), alpha = mask (uv clamp)
 // mode 2: lightmap multiply pass (uv)
-const sceneFS = `#version 450 core
-#ifdef SKIN_BOUND
-layout(binding=16) uniform sampler2D skinTextures[8];
-#endif
+const sceneFS = `#version 330 core
 layout(binding=0) uniform sampler2D tex0;
 layout(binding=1) uniform sampler2D tex1;
 layout(binding=2) uniform sampler2D terrainLight;
@@ -109,10 +101,6 @@ in vec2 vUV2;
 in float vDiffuse;
 in float vDepth;
 in vec4 vEffectColor;
-#ifdef SKIN_INDIRECT
-flat in uvec2 vSkinTexture;
-flat in float vSkinAlphaRef;
-#endif
 out vec4 frag;
 ` + terrainLayerBlocksGLSL + `
 void main() {
@@ -174,22 +162,10 @@ void main() {
 		frag = vec4(texture(tex0, vUV).rgb, 1.0);
 		return;
 	} else {
-		#ifdef SKIN_INDIRECT
-		#ifdef SKIN_BOUND
-		c = texture(skinTextures[vSkinTexture.x], vUV);
-		#else
-		c = texture(sampler2D(vSkinTexture), vUV);
-		#endif
-		#else
 		c = texture(tex0, vUV);
-		#endif
 		c.rgb *= vDiffuse;
 	}
-	#ifdef SKIN_INDIRECT
-	if (c.a <= vSkinAlphaRef) discard;
-	#else
 	if (c.a <= alphaRef) discard;
-	#endif
  if (mode == 0) c *= vEffectColor;
  if (mode == 9 || mode == 10) {
   c.a = mode == 9 ? tint.a : vEffectColor.a;
@@ -223,17 +199,13 @@ type Scene3D struct {
 	instanceData                                              []float32
 	uInstanced                                                int32
 	uClothBase                                                int32
-	uInstanceColorOffset                                      int32
-	uEffectPoseOffset                                         int32
 	projection                                                M4 // current main/sky projection, combined before vertex transformation
 	uTerrainLight                                             int32
 	uTerrainLayerBit                                          int32
 	Shadow                                                    bool // native black silhouette capture, preserving texture alpha
 	effectStream                                              *Mesh
 	effectPass                                                effectPassState
-	effectQueue                                               effectQueue
-	effectPipeline                                            effectPipeline
-	mapPipeline                                               mapPipeline
+	coreEffects                                               effectBatch
 	prog                                                      uint32
 	uWorld, uViewProj, uView, uLight, uAmb, uLit, uMode, uRef int32
 	uFogColor, uFogRange, uTile, uTint, uUVOff                int32
@@ -241,10 +213,13 @@ type Scene3D struct {
 	uWaterReflection, uWaterViewport                          int32
 	uWaterNormals, uWaterTime                                 int32
 	uWaterBelow                                               int32
-	terrainIndirect                                           uint32
-	terrainIndirectBytes                                      uint64
-	terrainCommands                                           []terrainCommand
-	terrainOverlay                                            terrainOverlay
+	terrainRanges                                             []TerrainRange
+	terrainLayerBits                                          []byte
+	terrainLayerCounts                                        []int32
+	terrainLayerOffsets                                       []uintptr
+	terrainCounts                                             []int32
+	terrainOffsets                                            []uintptr
+	packedMapProgram, packedTranslucentMapProgram             packedMapShader
 	terrainHalo                                               terrainHalo
 	View, Proj, SkyProj                                       M4
 	LightDir                                                  V3
@@ -264,15 +239,28 @@ type Scene3D struct {
 
 func NewScene3D() (*Scene3D, error) {
 	vertex := sceneVS
-	if sceneStorageSupported {
-		vertex = strings.Replace(vertex, "#version 450 core\n", "#version 450 core\n#define SCENE_STORAGE\n", 1)
+
+	if coreVertexAtlas {
+		vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define CLOTH_VERTEX_ATLAS\n", 1)
 	}
 	p, err := Program("3D scene", vertex, sceneFS)
 	if err != nil {
 		return nil, err
 	}
+	var coreEffects effectBatch
+
+	coreEffects, err = newEffectBatch()
+	if err != nil {
+		gl.DeleteProgram(p)
+		return nil, err
+	}
+
 	u := func(n string) int32 { return gl.GetUniformLocation(p, gl.Str(n+"\x00")) }
-	return &Scene3D{prog: p, uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
+
+	gl.ProgramUniform1i(p, u("clothPositions"), clothTextureUnit)
+	gl.ProgramUniform1i(p, u("clothPlacements"), clothTextureUnit+1)
+
+	return &Scene3D{prog: p, coreEffects: coreEffects, uClothBase: u("clothBase"), uInstanced: u("instanced"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
 		uAmb: u("ambient"), uLit: u("lit"), uMode: u("mode"), uRef: u("alphaRef"), uFogColor: u("fogColor"), uFogRange: u("fogRange"), uTile: u("tileSize"), uTint: u("tint"), uUVOff: u("uvOffset"), uClipPlane: u("clipPlane"), uWaterReflection: u("hasWaterReflection"), uWaterViewport: u("waterViewport"), uWaterNormals: u("hasWaterNormals"), uWaterTime: u("waterTime"), uWaterBelow: u("waterBelow"),
 		LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}, nil
 }
@@ -281,7 +269,9 @@ func NewScene3D() (*Scene3D, error) {
 // scope back-face culling only for proven coincident front/back surfaces.
 func (s *Scene3D) Begin() {
 	s.worldUniformsValid = false
-	gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
+	if nativeClipDepth {
+		gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
+	}
 	gl.Enable(gl.DEPTH_TEST)
 	s.applyDepthMode()
 	gl.DepthMask(true)
@@ -401,12 +391,12 @@ func (s *Scene3D) drawVisibleModel(m *Mesh, t *Texture, world M4, alphaRef float
 }
 
 // DrawTerrainLayer draws one layer pass: first opaque, later alpha-blended.
-func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool) {
+func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool) {
 	s.terrainLayerState(layer, light, layerBlocks, first)
 	m.Draw()
 }
 
-func (s *Scene3D) terrainLayerState(layer TerrainSplat, light, layerBlocks *Texture, first bool) {
+func (s *Scene3D) terrainLayerState(layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool) {
 	gl.Uniform1f(s.uTile, layer.TileSize)
 	id := Identity()
 	s.setWorld(id)
@@ -457,7 +447,10 @@ func (s *Scene3D) blend(on bool) {
 
 // SetWrap sets a texture's addressing (terrain tiles repeat).
 func (t *Texture) SetWrap(repeat bool) {
-	t.repeat = repeat
+	if t.wrapKnown && t.repeat == repeat {
+		return
+	}
+	t.repeat, t.wrapKnown = repeat, true
 	mode := int32(gl.CLAMP_TO_EDGE)
 	if repeat {
 		mode = gl.REPEAT

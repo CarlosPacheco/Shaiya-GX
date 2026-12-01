@@ -194,7 +194,6 @@ func (s *fieldStream) prepareDrawEntries() {
 	// Both cameras use the authored transforms until residency changes.
 	vaniBatch := &s.world.vaniBatch
 	vaniBatch.Transforms = vaniBatch.Transforms[:0]
-	vaniBatch.ResetTransforms()
 	if s.resourceIndex == nil || s.resourceObjectCount != len(s.objects) {
 		s.indexResources()
 	}
@@ -264,6 +263,7 @@ func (s *fieldStream) prepareDrawEntries() {
 		s.drawEntries = append(s.drawEntries, entry)
 	}
 	s.world.vaniResidentCount = len(vaniBatch.Transforms)
+	vaniBatch.SetStaticTransformPrefix(s.world.vaniResidentCount)
 	s.prepareSectors()
 	slices.SortFunc(s.modelBatches, func(a, b *fieldModelBatch) int {
 		if a.key.mani != b.key.mani {

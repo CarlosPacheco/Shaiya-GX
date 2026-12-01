@@ -1,9 +1,9 @@
 # Cape physics
 
 GX simulates capes with the EP5.4 client's own cloth solver, ported to Go
-operation by operation (`internal/scene/cloth_native.go`). Given the same body
-pose, frame time and inputs, it produces the same floating-point results as
-`Game.exe`.
+operation by operation (`internal/scene/cloth_native.go`). Mode 0 preserves the
+original step. Mode 1 uses smaller integration substeps to keep the cloth
+stable.
 
 ## What is reproduced
 
@@ -11,7 +11,7 @@ pose, frame time and inputs, it produces the same floating-point results as
 | --- | --- | --- |
 | Frame step | `0x584ba0` | 0.0005 s substeps while a float counter stays below `frame time × 200`, at least one. |
 | Mode-0 substep | `0x5849a0` / `0x5847c0` | Forces, semi-implicit Euler, body contacts, then the drawn copy is taken before the per-column vertical limit. |
-| Mode-1 substep | `0x5843e0` | Three substeps per step, soft vertical limit, up to ten contact responses. |
+| Mode-1 substep | `0x5843e0` | GX splits each of the three original substeps in two while keeping the same simulated time. The soft vertical limit and contact responses still run in each substep. |
 | Forces | `0x582d90` | Gravity, quadratic drag, wind along the chest's back axis and the directed spring graph; modes 0 and 1 use separate spring loops. |
 | Body contacts | `0x583370` | Ground clamp, then four bone spheres per body type. Inside and near contacts share one 1000-slot table. |
 | Responses | `0x5847c0`, `0x581890` | Inside points are pushed along the back axis by their depth; near points halve tangential velocity and reflect the normal component. |
@@ -45,7 +45,11 @@ exactly. The push vector differs by at most 3×10⁻⁷ because the client
 normalizes it with `rsqrtss`, an approximation whose result varies between
 CPU vendors. Wind uses an independent random stream.
 
-Mode 1 follows the disassembly but has not been compared with a live capture.
+The original 0.5 ms mode-1 substep can overshoot under spring and drag forces
+on the light hem corners of the Vail male caster's cape (fit 4, model 23).
+With 0.25 ms substeps, the original asset stays attached and the hem continues
+to move as the character turns. The mode-1 path has yet to be compared with
+a live EP5.4 capture.
 
 ## Level of detail
 

@@ -2,7 +2,7 @@
 
 Use the explicit integration measurement to establish a baseline before changing
 rendering or animation. It runs the real application with locally owned loose
-assets in a hidden OpenGL 4.5 window. It does not connect to a game server, change
+assets in a hidden OpenGL window. It does not connect to a game server, change
 production code paths, edit a database, or replace personal client settings.
 
 ## Run on Linux
@@ -25,11 +25,18 @@ and hardware collection command above target Linux; this is not native Windows
 performance evidence.
 
 Each repetition shuffles a fixed case list using a reproducible seed. Each case
-uses a fresh process/context, explicit default graphics settings, frozen camera
-and advancing 1/60-second simulation steps. Warmup is complete scene readiness at
+uses a fresh process/context, explicit default graphics settings and advancing
+1/60-second simulation steps. The camera is fixed by default. Warmup is complete scene readiness at
 zero animation step followed by 120 advancing frames. Missing stress actors,
 missing idle animations, failed glow or an unverified visible-water reflection
 fail the fixture rather than silently producing an easier scene.
+
+To compare the current renderer against an earlier revision, run each
+revision at the same settings and resolution. Use
+`--cases water-visible:moving-camera` for a repeating lateral camera move
+with the default reflection quality. Use `water-visible:moving-camera-no-reflection`
+to repeat that camera path with reflection and refraction disabled while
+retaining the water surface.
 
 ## Cases
 
@@ -98,11 +105,6 @@ out of a particular GL call compared with an unbounded submission loop; compare
 the same harness/mode, and inspect submission, wait and whole-loop metrics together.
 
 ## Ablation and profiles
-
-The measurement cases select diagnostic settings explicitly.
-Set `GX_MEASURE_NO_BINDLESS=1` or `GX_MEASURE_NO_DRAW_PARAMETERS=1` to
-force either graphics fallback in the integration test. Both can be set
-in the same run.
 
 Variants are `default`, `effects`, `no-effects`, `no-glow`, `no-shadow` and `no-water`.
 Use `crowd-400:no-effects` to measure remote player batching. Disabling a feature

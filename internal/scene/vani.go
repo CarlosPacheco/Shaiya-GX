@@ -179,7 +179,6 @@ func (w *World) queueBlendedVani(s *render.Scene3D, asset *vaniAsset, matrix ren
 	batch := &w.vaniBatch
 	placement := uint32(len(batch.Transforms))
 	batch.Transforms = append(batch.Transforms, matrix)
-	batch.ResetTransforms()
 	w.queueIndexedVANI(s, asset, placement, center)
 }
 
@@ -193,7 +192,6 @@ func (w *World) queueBlendedModelAt(s *render.Scene3D, model *Model, matrix rend
 	batch := &w.vaniBatch
 	placement := uint32(len(batch.Transforms))
 	batch.Transforms = append(batch.Transforms, matrix)
-	batch.ResetTransforms()
 	w.queueBlendedModel(s, model, 0, placement, center)
 }
 
@@ -208,7 +206,6 @@ func (w *World) clearBlendedVANI() {
 	w.visibleBlendedVani = w.visibleBlendedVani[:0]
 	if len(w.vaniBatch.Transforms) > w.vaniResidentCount {
 		w.vaniBatch.Transforms = w.vaniBatch.Transforms[:w.vaniResidentCount]
-		w.vaniBatch.ResetTransforms()
 	}
 }
 

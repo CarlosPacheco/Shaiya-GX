@@ -64,3 +64,13 @@ func TestConfigINIIsCreatedWithDefaults(t *testing.T) {
 		t.Fatalf("written defaults do not load back: %v", err)
 	}
 }
+
+func TestConfigINIIgnoresLegacyGraphicsAPI(t *testing.T) {
+	settings, err := decodeConfigINI([]byte("[GX]\nAPI=4\nVSYNC=FALSE\n"))
+	if err != nil || settings.VSync {
+		t.Fatalf("legacy API option blocked loading settings: %v", err)
+	}
+	if strings.Contains(string(encodeConfigINI(settings)), "API=") {
+		t.Fatal("saving settings kept the retired API selector")
+	}
+}

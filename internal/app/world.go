@@ -1290,7 +1290,6 @@ func (a *App) releaseWorld() {
 		}
 		a.wv.waterReflection.Delete()
 		a.scene3d.ReleaseWaterBackground()
-		a.scene3d.ReleasePackedEffects()
 		if a.wv.mapView.image != nil {
 			a.wv.mapView.image.Delete()
 		}

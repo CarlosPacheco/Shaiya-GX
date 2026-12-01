@@ -90,30 +90,15 @@ func (s *Scene3D) drawEffectBatch(m *Mesh, t *Texture, worlds []M4, colors [][4]
 			return
 		}
 	}
-	if !sceneStorageSupported {
-		for i, world := range worlds {
-			s.drawEffect(m, t, world, colors[i], source, destination, clamp, true)
-		}
-		return
-	}
 	repeat := !clamp
 	if s.queueEffect(m, t, worlds, colors, nil, nil, src, dst, repeat) {
 		return
 	}
-	s.flushEffectQueue()
-	s.uploadInstances(worlds, colors)
-	gl.Uniform1i(s.uInstanced, 1)
-	gl.Uniform4f(s.uTint, 1, 1, 1, 1)
-	s.effectMaterial(t, src, dst, repeat)
-	s.drawInstances(m)
-	if !s.effectPass.active {
-		t.SetWrap(false)
-	}
-	gl.Uniform1i(s.uInstanceColorOffset, 0)
+	s.drawCoreEffectsDirect(m, t, worlds, colors, nil, nil, src, dst, repeat)
 }
 
 // DrawGroundItems uses the native unlit texture-factor colour while retaining
-// scene fog and depth. Independent factors share a single instanced draw.
+// scene fog and depth.
 func (s *Scene3D) DrawGroundItems(m *Mesh, t *Texture, worlds []M4, colors [][4]float32) {
 	if m == nil || m.Count == 0 || t == nil || len(worlds) == 0 || len(worlds) != len(colors) {
 		return
@@ -128,19 +113,11 @@ func (s *Scene3D) DrawGroundItems(m *Mesh, t *Texture, worlds []M4, colors [][4]
 	s.blend(false)
 	gl.DepthMask(true)
 	bindDiffuse(t)
-	if !sceneStorageSupported {
-		for i, world := range worlds {
-			s.setWorld(world)
-			gl.Uniform4fv(s.uTint, 1, &colors[i][0])
-			m.Draw()
-		}
-		return
+	for i, world := range worlds {
+		s.setWorld(world)
+		gl.Uniform4fv(s.uTint, 1, &colors[i][0])
+		m.Draw()
 	}
-	s.uploadInstances(worlds, colors)
-	gl.Uniform1i(s.uInstanced, 1)
-	gl.Uniform4f(s.uTint, 1, 1, 1, 1)
-	s.drawInstances(m)
-	gl.Uniform1i(s.uInstanceColorOffset, 0)
 }
 
 // DrawEffectMesh shares one GPU stream across every 3DE particle and cast.

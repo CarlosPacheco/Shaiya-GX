@@ -1,4 +1,4 @@
-// Package platform owns the OS window, the OpenGL 4.5 core context and
+// Package platform owns the OS window, the OpenGL 3.3 Core context and
 // input. GLFW requires every call on the main thread: call LockMainThread
 // from an init function of package main.
 package platform
@@ -34,7 +34,7 @@ type Config struct {
 	RestoreSize   bool // explicit command-line dimensions override saved size
 }
 
-// Open initializes GLFW and creates a window with a GL 4.5 core context.
+// Open initializes GLFW and creates a window with the OpenGL 3.3 Core profile.
 func Open(c Config) (*Window, error) {
 	prepareGPU() // driver selection must precede GLFW/context initialization
 	var saved windowState
@@ -50,8 +50,8 @@ func Open(c Config) (*Window, error) {
 	if err := glfw.Init(); err != nil {
 		return nil, fmt.Errorf("initialize GLFW: %w", err)
 	}
-	glfw.WindowHint(glfw.ContextVersionMajor, 4)
-	glfw.WindowHint(glfw.ContextVersionMinor, 5)
+	glfw.WindowHint(glfw.ContextVersionMajor, 3)
+	glfw.WindowHint(glfw.ContextVersionMinor, 3)
 	glfw.WindowHint(glfw.OpenGLProfile, glfw.OpenGLCoreProfile)
 	glfw.WindowHint(glfw.OpenGLForwardCompatible, glfw.True)
 	if c.Debug {
@@ -65,20 +65,20 @@ func Open(c Config) (*Window, error) {
 	if glfw.GetPlatform() == glfw.PlatformWin32 {
 		contextAPI = "WGL"
 	}
-	clientlog.Debugf("Creating %s context: OpenGL 4.5 core forward-compatible, window=%dx%d debug=%t hidden=%t vsync=%t",
+	clientlog.Debugf("Creating %s context: OpenGL 3.3 Core forward-compatible, window=%dx%d debug=%t hidden=%t vsync=%t",
 		contextAPI, c.Width, c.Height, c.Debug, c.Hidden, c.VSync)
 	// Desktops match these to the shaiya-gx.desktop launcher for its icon
 	// (Wayland toplevels cannot set one themselves).
 	glfw.WindowHintString(glfw.WaylandAppID, "shaiya-gx")
 	glfw.WindowHintString(glfw.X11ClassName, "shaiya-gx")
 	glfw.WindowHintString(glfw.X11InstanceName, "shaiya-gx")
-	w, err := glfw.CreateWindow(c.Width, c.Height, c.Title, nil, nil)
+	w, err := createWindow(c.Width, c.Height, c.Title)
 	if err != nil {
 		glfw.Terminate()
-		return nil, fmt.Errorf("create %s context (OpenGL 4.5 core is required): %w", contextAPI, err)
+		return nil, fmt.Errorf("create %s context with OpenGL 3.3 Core: %w", contextAPI, err)
 	}
 	// Wayland has no client window icons; the desktop entry supplies it.
-	if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland {
+	if c.IconDir != "" && runtime.GOOS != "darwin" && glfw.GetPlatform() != glfw.PlatformWayland {
 		if icons := icon.Images(c.IconDir); len(icons) != 0 {
 			w.SetIcon(icons)
 		}
@@ -107,6 +107,20 @@ func Open(c Config) (*Window, error) {
 }
 
 // SetVSync switches the swap interval of the window's current context.
+// The GLFW binding panics for this driver error instead of returning it.
+func createWindow(width, height int, title string) (window *glfw.Window, err error) {
+	defer func() {
+		if value := recover(); value != nil {
+			if glfwError, ok := value.(*glfw.Error); ok && glfwError.Code == glfw.FormatUnavailable {
+				err = glfwError
+				return
+			}
+			panic(value)
+		}
+	}()
+	return glfw.CreateWindow(width, height, title, nil, nil)
+}
+
 func (w *Window) SetVSync(on bool) {
 	if on {
 		glfw.SwapInterval(1)

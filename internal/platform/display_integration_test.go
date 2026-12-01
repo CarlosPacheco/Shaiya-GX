@@ -84,7 +84,8 @@ func TestWindowedResizePreservesGL(t *testing.T) {
 		t.Fatal(err)
 	}
 	var after [4]byte
-	gl.GetTextureImage(tex, 0, gl.RGBA, gl.UNSIGNED_BYTE, 4, gl.Ptr(&after[0]))
+	gl.BindTexture(gl.TEXTURE_2D, tex)
+	gl.GetTexImage(gl.TEXTURE_2D, 0, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&after[0]))
 	if after != data || gl.GetError() != gl.NO_ERROR {
 		t.Fatal("window resize lost GL resources", after)
 	}

@@ -16,12 +16,12 @@ type DebugLines struct {
 }
 
 func NewDebugLines() (*DebugLines, error) {
-	program, err := Program("debug lines", `#version 450 core
+	program, err := Program("debug lines", `#version 330 core
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 color;
 uniform mat4 viewProjection;
 out vec4 tint;
-void main(){gl_Position=viewProjection*vec4(position,1);tint=color;}`, `#version 450 core
+void main(){gl_Position=viewProjection*vec4(position,1);tint=color;}`, `#version 330 core
 in vec4 tint;
 out vec4 color;
 void main(){color=tint;}`)
