@@ -29,9 +29,9 @@ type clothNative struct {
 	// filled bounds the slots that may differ from the cleared state; every
 	// slot at or past it is cleared. The original clears all 1000 slots on
 	// every pass; clearing only this prefix leaves the same table.
-	filled  int
-	centers [4]render.V3
-	radii   [4]float32
+	filled int
+	centers  [4]render.V3
+	radii    [4]float32
 
 	far      bool // 0x48: contacts are off beyond 20 units
 	origin   render.V3

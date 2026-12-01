@@ -23,10 +23,8 @@ func TestStaticLODReducesDenseMeshWithoutMutatingOriginal(t *testing.T) {
 		}
 	}
 	original := append([]world.Vertex(nil), mesh.Vertices...)
-	// A flat grid simplifies without deviation; the bound is the requested
-	// error relative to its unit extent.
-	lod := simplifyStatic(mesh, .2, .08, false)
-	if len(lod.indices) == 0 || len(lod.indices) > len(mesh.Faces)*3/4 || lod.error < 0 || lod.error > .081 {
+	lod := simplifyStatic(mesh, 16)
+	if len(lod.indices) == 0 || len(lod.indices) >= len(mesh.Faces)*3 || lod.error <= 0 || lod.error > float32(math.Sqrt(2)/16) {
 		t.Fatal("invalid reduction/error", len(lod.indices), lod.error)
 	}
 	if !reflect.DeepEqual(original, mesh.Vertices) {
