@@ -318,14 +318,14 @@ Direct GX dependencies: `server/internal/controlplane`.
 | [`RepoRoot`](../../server/internal/control/control.go#L30)<br>`func RepoRoot() string` | RepoRoot is the parent of the build/ directory holding the running executable. |
 | [`binPath`](../../server/internal/control/control.go#L41)<br>`func binPath(name string) string` | See the source definition and the subsystem ownership contract. |
 | [`pids`](../../server/internal/control/control.go#L44)<br>`func pids(name string) []int` | pids lists running processes started from this checkout's build/<name>. |
-| [`Running`](../../server/internal/control/control.go#L79)<br>`func Running(name string) bool` | Running reports whether the named server is running. |
-| [`AllRunning`](../../server/internal/control/control.go#L82)<br>`func AllRunning() bool` | AllRunning reports whether every server is running. |
-| [`AnyRunning`](../../server/internal/control/control.go#L92)<br>`func AnyRunning() bool` | AnyRunning reports whether at least one server is running. |
-| [`Stop`](../../server/internal/control/control.go#L102)<br>`func Stop(name string)` | Stop requests graceful shutdown before falling back to force termination. |
-| [`Start`](../../server/internal/control/control.go#L138)<br>`func Start(name string) error` | Start launches the named server detached, from the repository root. |
-| [`startupGrace`](../../server/internal/control/control.go#L155)<br>`const startupGrace = 3 * time.Second` | startupGrace is how long a fresh server gets to fail before it counts as up. |
-| [`StartAll`](../../server/internal/control/control.go#L160)<br>`func StartAll() error` | StartAll starts the database, then (re)starts every server, stopping old instances first. A server that exits during startupGrace is reported with the last line of its log. |
-| [`StopAll`](../../server/internal/control/control.go#L180)<br>`func StopAll()` | StopAll stops every server and then the database. |
+| [`Running`](../../server/internal/control/control.go#L64)<br>`func Running(name string) bool` | Running reports whether the named server is running. |
+| [`AllRunning`](../../server/internal/control/control.go#L67)<br>`func AllRunning() bool` | AllRunning reports whether every server is running. |
+| [`AnyRunning`](../../server/internal/control/control.go#L77)<br>`func AnyRunning() bool` | AnyRunning reports whether at least one server is running. |
+| [`Stop`](../../server/internal/control/control.go#L87)<br>`func Stop(name string)` | Stop requests graceful shutdown before falling back to force termination. |
+| [`Start`](../../server/internal/control/control.go#L123)<br>`func Start(name string) error` | Start launches the named server detached, from the repository root. |
+| [`startupGrace`](../../server/internal/control/control.go#L140)<br>`const startupGrace = 3 * time.Second` | startupGrace is how long a fresh server gets to fail before it counts as up. |
+| [`StartAll`](../../server/internal/control/control.go#L145)<br>`func StartAll() error` | StartAll starts the database, then (re)starts every server, stopping old instances first. A server that exits during startupGrace is reported with the last line of its log. |
+| [`StopAll`](../../server/internal/control/control.go#L165)<br>`func StopAll()` | StopAll stops every server and then the database. |
 
 ### database.go
 
@@ -356,6 +356,22 @@ Direct GX dependencies: `server/internal/config`, `server/internal/db`.
 |---|---|
 | [`createNoWindow`](../../server/internal/control/detach_windows.go#L10)<br>`const createNoWindow = 0x08000000` | See the source definition and the subsystem ownership contract. |
 | [`detach`](../../server/internal/control/detach_windows.go#L13)<br>`func detach(cmd *exec.Cmd)` | detach starts the server without opening a console window. |
+
+### pids_darwin.go
+
+[server/internal/control/pids_darwin.go](../../server/internal/control/pids_darwin.go#L1)
+
+| Declaration | Responsibility / source comment |
+|---|---|
+| [`unixPIDs`](../../server/internal/control/pids_darwin.go#L10)<br>`func unixPIDs(want string) []int` | See the source definition and the subsystem ownership contract. |
+
+### pids_procfs.go
+
+[server/internal/control/pids_procfs.go](../../server/internal/control/pids_procfs.go#L1)
+
+| Declaration | Responsibility / source comment |
+|---|---|
+| [`unixPIDs`](../../server/internal/control/pids_procfs.go#L11)<br>`func unixPIDs(want string) []int` | See the source definition and the subsystem ownership contract. |
 
 ### stop_unix.go
 
