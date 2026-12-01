@@ -245,6 +245,10 @@ type Scene3D struct {
 	terrainIndirect                                           uint32
 	terrainIndirectBytes                                      uint64
 	terrainCommands                                           []terrainCommand
+	terrainRanges                                             []TerrainRange
+	terrainLayerBits                                          []byte
+	terrainLayerCounts                                        []int32
+	terrainLayerOffsets                                       []uintptr
 	terrainCounts                                             []int32
 	terrainOffsets                                            []uintptr
 	packedMapProgram, packedTranslucentMapProgram             packedMapShader
@@ -415,12 +419,12 @@ func (s *Scene3D) drawVisibleModel(m *Mesh, t *Texture, world M4, alphaRef float
 }
 
 // DrawTerrainLayer draws one layer pass: first opaque, later alpha-blended.
-func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool) {
+func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool) {
 	s.terrainLayerState(layer, light, layerBlocks, first)
 	m.Draw()
 }
 
-func (s *Scene3D) terrainLayerState(layer TerrainSplat, light, layerBlocks *Texture, first bool) {
+func (s *Scene3D) terrainLayerState(layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool) {
 	gl.Uniform1f(s.uTile, layer.TileSize)
 	id := Identity()
 	s.setWorld(id)

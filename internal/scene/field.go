@@ -61,7 +61,7 @@ type World struct {
 	FogStart            float32
 	FogEnd              float32
 	heights             []float32
-	terrainLayerBlocks  *render.Texture
+	terrainLayerBlocks  *render.TerrainLayerBlocks
 	previewTerrain      *render.Texture
 	previewMasks        map[string][]byte
 	terrainFan          bool
@@ -81,7 +81,7 @@ type Section struct {
 	Mesh        *render.Mesh
 	Layers      []TerrainLayer
 	Lightmap    *render.Texture
-	LayerBlocks *render.Texture
+	LayerBlocks *render.TerrainLayerBlocks
 }
 
 // LoadField loads world/<stem>.wld with its field data in

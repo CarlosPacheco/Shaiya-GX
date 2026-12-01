@@ -8,7 +8,10 @@ import (
 )
 
 // TerrainRange identifies one cell in a shared indexed terrain mesh.
-type TerrainRange struct{ First, Count uint32 }
+type TerrainRange struct {
+	First, Count uint32
+	Bounds       [4]float32 // min X/Z, max X/Z in world units
+}
 
 type terrainCommand struct{ Count, Instances, First, BaseVertex, BaseInstance uint32 }
 
@@ -31,6 +34,7 @@ func (s *Scene3D) SetTerrainRanges(ranges []TerrainRange) {
 		commands[i] = terrainCommand{Count: r.Count, Instances: 1, First: r.First}
 	}
 	if core33 {
+		s.terrainRanges = append(s.terrainRanges[:0], ranges...)
 		return
 	}
 	bytes := uint64(len(commands) * 20)
@@ -40,7 +44,7 @@ func (s *Scene3D) SetTerrainRanges(ranges []TerrainRange) {
 	addGPUBytes(bytes)
 }
 
-func (s *Scene3D) drawTerrainRanges(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool, count int) {
+func (s *Scene3D) drawTerrainRanges(m *Mesh, layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool, count int) {
 	if m == nil || m.Count == 0 || count == 0 {
 		return
 	}
@@ -69,7 +73,7 @@ func (s *Scene3D) drawPreparedTerrain(m *Mesh, count int) {
 
 // DrawTerrainRange is also used to compare grouped rendering against the
 // original per-cell traversal.
-func (s *Scene3D) DrawTerrainRange(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool, r TerrainRange) {
+func (s *Scene3D) DrawTerrainRange(m *Mesh, layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool, r TerrainRange) {
 	if m == nil || r.Count == 0 {
 		return
 	}
