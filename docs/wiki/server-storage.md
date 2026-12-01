@@ -103,8 +103,13 @@ plaintext passwords or a different migration ledger is unsupported.
 
 ## Editing game definitions
 
-[Class progression](../server.md#class-progression) is stored in SQLite in
-`PS_GameDefs_ClassStats` and loaded when GX World starts.
+### Class progression
+
+GX World loads `PS_GameDefs_ClassStats` from SQLite at startup. Each playable
+`(Race, Job)` pair has six starting attributes in the `Base*` columns,
+including the racial bonus. The `Level*` columns give their automatic
+increments. `StatPointsPerLevel` and `SkillPointsPerLevel` specify the unspent
+points awarded each level. Restart World after changing these values.
 
 [GX Studio](gx-studio.md) edits supported client catalogs, SQLite definitions and NpcQuest rules. GX World reads the game files in `data/game` at startup. The historical
 SQLite definition rows can be exported from a pre-26 backup. Migration 26

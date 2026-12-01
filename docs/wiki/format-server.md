@@ -36,17 +36,11 @@ order. A box is two vectors. Top-level record counts are signed int32.
 
 ## JSON
 
-![JSON: Version and map fields from a generated geometry manifest](media/samples/json.png)
-
-*Version and map fields from a generated geometry manifest.*
-
-The `<id>.manifest.json` describes a single map bake and `catalog.json` lists available map IDs and the catalog version. The loader checks version compatibility and SHA-256 digests.
-
 `PortalBounds.json` keys the outer object by map ID and each inner
-  object by portal index. Each value has uint16 `target`, float32
-  triples `min` and `max`, and optional float32 `arrival_y`.
+object by portal index. Each value has a uint16 `target`, float32
+triples `min` and `max`, and optional float32 `arrival_y`.
 
-[Manifest and catalog](../../internal/mapnav/catalog.go) · [Portal bounds](../../server/internal/world/portal_bounds.go)
+[Portal bounds](../../server/internal/world/portal_bounds.go)
 
 ## INI
 
