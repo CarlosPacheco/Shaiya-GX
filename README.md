@@ -1,14 +1,11 @@
 # Shaiya GX
 
-Shaiya GX is an open-source project for building MMORPGs inspired by Shaiya.
-It provides a complete environment with a game client, **GX Server**, an
-embedded **SQLite** database, and **GX Studio**, a dedicated visual editor for
-game data and maps.
+Shaiya GX is an open-source MMORPG client and server based on Shaiya 5.4.
+Both are written in Go. The client uses native Vulkan 1.3 on Linux and Windows,
+and GX Server uses SQLite.
 
-The Shaiya GX client renders with **native Vulkan 1.3** on Linux and Windows.
-Linux is the primary development platform. Run `tools/build.sh --client`
-to build the Linux client in `build/client`. The client and server are written
-in **Go**. See the [build guide](docs/building.md) for requirements.
+See the [build guide](docs/building.md) to get started. GX Studio is the
+companion editor for game data and maps.
 
 [![A player exploring a village in Shaiya GX](gallery/2026-11-29-in-game.png)](gallery/2026-11-29-in-game.png)
 
