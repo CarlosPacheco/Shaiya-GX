@@ -537,8 +537,6 @@ func (s *Session) genderRestrictedEquipment() bool {
 // broadcastNear sends to viewers within the viewport that may see this
 // character; includeSelf also echoes it to this session.
 func (s *Session) broadcastNear(frame []byte, label string, includeSelf bool) {
-	ch := s.char
-	_ = ch
 	s.sendToViewers(frame, label)
 	if includeSelf {
 		s.send(frame, label)
@@ -808,13 +806,6 @@ func equippedOrCarried(items []db.Item, bag, slot uint8) *db.Item {
 		return &items[i]
 	}
 	return nil
-}
-
-// equipAllowed checks both directions of a move that touches the
-// equipment bag.
-func (s *Session) equipAllowed(srcBag, srcSlot, destBag, destSlot uint8) bool {
-	_, reason := s.equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot)
-	return reason == ""
 }
 
 func (s *Session) equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot uint8) (db.Item, string) {

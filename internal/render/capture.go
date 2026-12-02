@@ -1,10 +1,11 @@
 package render
 
 import (
-	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
+	"math"
 	"os"
 	"unsafe"
 
@@ -23,8 +24,14 @@ func SavePNG(path string, w, h int) error {
 
 // CapturePNG writes the default framebuffer with standard PNG compression.
 func CapturePNG(dst io.Writer, w, h int) error {
+	if w <= 0 || h <= 0 || w > math.MaxInt32 || h > math.MaxInt32 || w > math.MaxInt/4/h {
+		return fmt.Errorf("invalid framebuffer size %dx%d", w, h)
+	}
 	px := make([]byte, w*h*4)
+	var alignment int32
+	gl.GetIntegerv(gl.PACK_ALIGNMENT, &alignment)
 	gl.PixelStorei(gl.PACK_ALIGNMENT, 1)
+	defer gl.PixelStorei(gl.PACK_ALIGNMENT, alignment)
 	gl.ReadPixels(0, 0, int32(w), int32(h), gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&px[0]))
 	return (&CapturedFrame{width: w, height: h, pixels: px}).WritePNG(dst)
 }
@@ -46,85 +53,4 @@ func (f *CapturedFrame) WritePNG(dst io.Writer) error {
 		img.Pix[i] = 255
 	}
 	return png.Encode(dst, img)
-}
-
-// FramebufferReadback stages one frame in a pixel pack buffer. The render
-// thread only copies its bytes after the GPU fence signals.
-type FramebufferReadback struct {
-	buffer        uint32
-	fence         uintptr
-	width, height int
-	size          int
-}
-
-func (r *FramebufferReadback) Pending() bool { return r.fence != 0 }
-
-func (r *FramebufferReadback) Start(w, h int) error {
-	if r.Pending() {
-		return errors.New("previous screenshot is still being read")
-	}
-	if w <= 0 || h <= 0 {
-		return errors.New("empty screenshot framebuffer")
-	}
-	if r.buffer == 0 {
-		gl.CreateBuffers(1, &r.buffer)
-		if r.buffer == 0 {
-			return errors.New("unable to create screenshot buffer")
-		}
-	}
-	size := w * h * 4
-	if size != r.size {
-		gl.NamedBufferData(r.buffer, size, nil, gl.STREAM_READ)
-		var allocated int64
-		gl.GetNamedBufferParameteri64v(r.buffer, gl.BUFFER_SIZE, &allocated)
-		if allocated != int64(size) {
-			return errors.New("unable to allocate screenshot buffer")
-		}
-		removeGPUBytes(uint64(r.size))
-		addGPUBytes(uint64(size))
-		r.size = size
-	}
-	r.width, r.height = w, h
-	var previous, alignment int32
-	gl.GetIntegerv(gl.PIXEL_PACK_BUFFER_BINDING, &previous)
-	gl.GetIntegerv(gl.PACK_ALIGNMENT, &alignment)
-	gl.BindBuffer(gl.PIXEL_PACK_BUFFER, r.buffer)
-	gl.PixelStorei(gl.PACK_ALIGNMENT, 1)
-	gl.ReadPixels(0, 0, int32(w), int32(h), gl.RGBA, gl.UNSIGNED_BYTE, nil)
-	gl.PixelStorei(gl.PACK_ALIGNMENT, alignment)
-	gl.BindBuffer(gl.PIXEL_PACK_BUFFER, uint32(previous))
-	r.fence = gl.FenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-	if r.fence == 0 {
-		return errors.New("unable to start screenshot readback")
-	}
-	return nil
-}
-
-func (r *FramebufferReadback) Poll() (*CapturedFrame, error) {
-	if !r.Pending() {
-		return nil, nil
-	}
-	status := gl.ClientWaitSync(r.fence, gl.SYNC_FLUSH_COMMANDS_BIT, 0)
-	if status == gl.TIMEOUT_EXPIRED {
-		return nil, nil
-	}
-	gl.DeleteSync(r.fence)
-	r.fence = 0
-	if status != gl.ALREADY_SIGNALED && status != gl.CONDITION_SATISFIED {
-		return nil, errors.New("screenshot readback failed")
-	}
-	px := make([]byte, r.size)
-	gl.GetNamedBufferSubData(r.buffer, 0, len(px), unsafe.Pointer(&px[0]))
-	return &CapturedFrame{width: r.width, height: r.height, pixels: px}, nil
-}
-
-func (r *FramebufferReadback) Close() {
-	if r.Pending() {
-		gl.DeleteSync(r.fence)
-	}
-	if r.buffer != 0 {
-		gl.DeleteBuffers(1, &r.buffer)
-		removeGPUBytes(uint64(r.size))
-	}
-	*r = FramebufferReadback{}
 }

@@ -142,13 +142,6 @@ func (a *App) drawAppearancePreview(w, h int) {
 	scale, tx, ty := appearancePreviewPlacement(ap.Race, ap.Gender)
 	left, top := x+ui.AppearanceViewX, y+ui.AppearanceViewTop
 	vw, vh := ui.AppearanceViewRight-ui.AppearanceViewX, ui.AppearanceViewBottom-ui.AppearanceViewTop
-	if a.actorPreviewCapture != nil {
-		a.drawDeviceActorPreview(deviceActorPreview{
-			kind: deviceAppearance, actor: e.actor, appearance: ap, x: left, y: top, w: vw, h: vh,
-			scale: scale, offsetX: tx - ui.AppearanceViewX, offsetY: float32(vh+ui.AppearanceViewTop) - ty,
-		})
-		return
-	}
 	a.sprites.Flush()
 	s := a.actorPreviewScene()
 	s.InViewport(left, top, vw, vh, h, func() {

@@ -73,7 +73,7 @@ func Start(ctx context.Context, service, addr string, cancel context.CancelFunc,
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if ctx.Err() != nil {
-			http.Error(w, "stopping", 503)
+			http.Error(w, "stopping", http.StatusServiceUnavailable)
 			return
 		}
 		w.Write([]byte("ok\n"))
@@ -87,7 +87,7 @@ func Start(ctx context.Context, service, addr string, cancel context.CancelFunc,
 	})
 	mux.HandleFunc("POST /shutdown", func(w http.ResponseWriter, r *http.Request) {
 		if !authorize(r) {
-			http.Error(w, "unauthorized", 401)
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
 		w.WriteHeader(http.StatusAccepted)
@@ -98,7 +98,7 @@ func Start(ctx context.Context, service, addr string, cancel context.CancelFunc,
 		protect := func(handler http.HandlerFunc) http.HandlerFunc {
 			return func(w http.ResponseWriter, r *http.Request) {
 				if !authorize(r) {
-					http.Error(w, "unauthorized", 401)
+					http.Error(w, "unauthorized", http.StatusUnauthorized)
 					return
 				}
 				if seconds, _ := strconv.Atoi(r.URL.Query().Get("seconds")); seconds > 30 {

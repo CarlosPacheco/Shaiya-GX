@@ -163,11 +163,6 @@ const specialRecoverGem = 16
 // IsWeaponItemType: Type 1-15 and 45-65.
 func IsWeaponItemType(t uint8) bool { return (t >= 1 && t <= 15) || (t >= 45 && t <= 65) }
 
-// IsArmorItemType: Type 16-21, 31-36 and 66-92.
-func IsArmorItemType(t uint8) bool {
-	return (t >= 16 && t <= 21) || (t >= 31 && t <= 36) || (t >= 66 && t <= 92)
-}
-
 // CraftStats is the decoded 20-digit Craftname: str dex rec int wis luc
 // hp/100 mp/100 sp/100 enchant, two digits each.
 type CraftStats struct {

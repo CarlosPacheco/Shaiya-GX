@@ -687,11 +687,6 @@ func FindPlayerByID(id uint32) *ConnectedPlayer {
 	return nil
 }
 
-// Hidden GMs are visible only to other GMs.
-func canSeeCharacter(viewerIsAdmin, subjectIsAdmin, subjectGMVisible bool) bool {
-	return !subjectIsAdmin || subjectGMVisible || viewerIsAdmin
-}
-
 // broadcast sends frame to each player, logging failures.
 func broadcast(players []*ConnectedPlayer, frame []byte, label string, log *logx.Logger) {
 	var encoded []byte

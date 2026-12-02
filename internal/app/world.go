@@ -1163,8 +1163,6 @@ func (a *App) drawSelf() {
 	a.drawOtherShadows()
 }
 
-var _ = game.PhaseInWorld
-
 // selfSlot combines roster identity with server-confirmed equipment. Both the
 // world actor and the inventory preview consume the same appearance source.
 func (a *App) selfSlot() (proto.CharacterSlot, bool) {

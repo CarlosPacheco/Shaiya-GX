@@ -4,7 +4,6 @@ package netx
 import (
 	"crypto/tls"
 	"net"
-	"sync/atomic"
 	"time"
 )
 
@@ -22,29 +21,6 @@ func Tune(conn net.Conn) {
 	tcp.SetNoDelay(true)
 	tcp.SetKeepAliveConfig(net.KeepAliveConfig{Enable: true, Idle: 10 * time.Second, Interval: 5 * time.Second, Count: 3})
 }
-
-// Limiter caps simultaneous connections.
-type Limiter struct {
-	max    int64
-	active atomic.Int64
-}
-
-func NewLimiter(max int64) *Limiter { return &Limiter{max: max} }
-
-func (l *Limiter) Acquire() bool {
-	for {
-		current := l.active.Load()
-		if current >= l.max {
-			return false
-		}
-		if l.active.CompareAndSwap(current, current+1) {
-			return true
-		}
-	}
-}
-
-func (l *Limiter) Release()      { l.active.Add(-1) }
-func (l *Limiter) Active() int64 { return l.active.Load() }
 
 // Frames splits a byte stream into length-prefixed Shaiya frames
 // (length:u16 counts the whole frame).

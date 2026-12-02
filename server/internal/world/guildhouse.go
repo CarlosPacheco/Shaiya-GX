@@ -98,28 +98,6 @@ func defaultGuildHouse() guildHouseSettings {
 // guildHouse is the active configuration.
 var guildHouse = defaultGuildHouse()
 
-// iniTokens splits a value like ParseString1/ParseString2: the first 254
-// characters on " ,=()[]{}" and white space.
-func iniTokens(value string) []string {
-	if len(value) > 254 {
-		value = value[:254]
-	}
-	return strings.FieldsFunc(value, func(r rune) bool { return strings.ContainsRune(" ,=()[]{}\t\r\n", r) })
-}
-
-// iniUint is the atoi the original parser applies: a decimal prefix.
-func iniInt(token string) int64 {
-	end := 0
-	if end < len(token) && (token[0] == '-' || token[0] == '+') {
-		end++
-	}
-	for end < len(token) && token[end] >= '0' && token[end] <= '9' {
-		end++
-	}
-	n, _ := strconv.ParseInt(token[:end], 10, 64)
-	return n
-}
-
 // parseGuildHouse applies GuildHouse.ini over the built-in defaults. Missing
 // sections, levels or fields keep their default. Each service section lists
 // its levels as `LevelN = Field value, Field value`; see the file itself.

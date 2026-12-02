@@ -119,6 +119,10 @@ func (w *Writer) run() {
 		if err != nil {
 			w.failLocked(err)
 			w.mu.Unlock()
+			// The closed queue may still own unsent buffers after a write
+			// failure. Drop their references before signaling completion.
+			for range w.queue {
+			}
 			return
 		}
 		w.mu.Unlock()

@@ -1404,14 +1404,6 @@ func DecodeGemRemoveResult(p []byte) (GemRemoveResult, error) {
 ```
 
 ```go
-func GemRemovePacket(itemBag, itemSlot uint8) []byte {
-	w := NewWriter(GemRemove)
-	w.Raw([]byte{itemBag, itemSlot})
-	return w.Bytes()
-}
-```
-
-```go
 func GemAddHammerPacket(gemBag, gemSlot, itemBag, itemSlot, hammerBag, hammerSlot uint8) []byte {
 	w := NewWriter(GemAdd)
 	w.Raw([]byte{gemBag, gemSlot, itemBag, itemSlot, hammerBag, hammerSlot})
@@ -4194,14 +4186,6 @@ func DecodeItemRepair(p []byte) (ItemRepairResult, error) {
 		return v, fmt.Errorf("invalid repair position")
 	}
 	return v, nil
-}
-```
-
-```go
-func ItemRepairPacket(bag, slot uint8) []byte {
-	w := NewWriter(ItemRepair)
-	w.Raw([]byte{bag, slot})
-	return w.Bytes()
 }
 ```
 

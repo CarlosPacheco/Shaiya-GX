@@ -32,13 +32,6 @@ func (a *App) drawInventoryPreview(w, h int) {
 		return
 	}
 	x, y := a.inventoryUI.Origin(w, h)
-	if a.inventoryCapture != nil {
-		a.sprites.Flush()
-		if err := a.inventoryCapture(v.preview, ap, float32(a.frameDT), x+54, y+33, 136, 217); err != nil {
-			log.Printf("inventory preview: %v", err)
-		}
-		return
-	}
 	if v.previewFrameDistance <= 0 || ap != v.previewFrameAppearance {
 		v.previewFrameCenter, v.previewFrameDistance = v.preview.InventoryFrame(equipmentPreviewFOV, ap.HeightScale())
 		v.previewFrameAppearance = ap

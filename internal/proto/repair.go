@@ -18,9 +18,3 @@ func DecodeItemRepair(p []byte) (ItemRepairResult, error) {
 	}
 	return v, nil
 }
-
-func ItemRepairPacket(bag, slot uint8) []byte {
-	w := NewWriter(ItemRepair)
-	w.Raw([]byte{bag, slot})
-	return w.Bytes()
-}

@@ -90,7 +90,7 @@ func Open(c Config) (*Window, error) {
 		return nil, fmt.Errorf("create %s context with OpenGL 4.5 Core: %w", contextAPI, err)
 	}
 	// Wayland has no client window icons; the desktop entry supplies it.
-	if c.IconDir != "" && runtime.GOOS != "darwin" && glfw.GetPlatform() != glfw.PlatformWayland {
+	if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland {
 		if icons := icon.Images(c.IconDir); len(icons) != 0 {
 			w.SetIcon(icons)
 		}

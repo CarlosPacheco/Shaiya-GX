@@ -17,7 +17,6 @@ type vaniPart struct {
 	frameMeshes []*render.Mesh
 	texture     *render.Texture
 	frames      [][]world.Vertex
-	faces       []world.Face
 	vertices    []render.Vertex
 }
 

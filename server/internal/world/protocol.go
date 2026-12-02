@@ -176,11 +176,3 @@ func buildChatError(result uint8) []byte {
 	w.U8(result)
 	return w.MustFinish()
 }
-
-func isChatOpcode(op packet.Opcode) bool {
-	switch op {
-	case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin:
-		return true
-	}
-	return false
-}

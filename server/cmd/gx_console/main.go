@@ -14,8 +14,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/server/internal/control"
 )
 
-func short(name string) string { return strings.TrimPrefix(name, "rapture_") }
-
 func status() {
 	state := func(name string) string {
 		if control.Running(name) {

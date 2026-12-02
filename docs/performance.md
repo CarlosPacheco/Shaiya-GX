@@ -810,29 +810,6 @@ and the final water composite with full and cropped reflections. The packed
 field path differed by up to two channels per captured frame, each by one
 8-bit level. Asynchronous route tests cover movement and terrain residency.
 
-## Historical BGFX crowd benchmark (2026-12-02)
-
-The archived BGFX crowd benchmark measured the CPU submission time of
-N skinned actors per frame, headless at 1280×720 (Ryzen 7 5700G, RTX 3050, Vulkan). The
-actors are the armored Beika guard model. The numbers below are submission time, not
-presented FPS.
-
-| 200 actors | Before | After |
-| --- | ---: | ---: |
-| On screen | 25.4–28.3 ms | 3.05 ms |
-| Behind the camera | 25.6 ms | 4.66 ms (animation only) |
-
-- **Actor culling.** World actors outside the main camera, and outside the reflection
-  camera when the water capture redraws actors, skip skinning, upload and draw. A
-  generous bind-pose sphere (1.5× the bind diagonal) covers animation, weapons and cloaks.
-  Shadow casters, previews and portraits are never culled.
-- **GPU skinning.** Character parts keep a static bind-pose buffer plus a second stream with
-  bone indices and weights; the `skin` shader reproduces the three-weight blend from the
-  per-part palette (up to 96 bones, otherwise the CPU path is used). The CPU-posed stream
-  remains for shadow casters, whose projection needs posed vertices, and is created lazily.
-- **Parity.** BGFX vs GL actor tests (NPC armor, mounts, cape and emblem, all character
-  skeletons) report a mean RGB delta of 0.00 with GPU skinning enabled.
-
 ## Native Vulkan and large-PvP audit
 
 On a Ryzen 7 5700G with an RTX 3050, the following benchmarks isolate work that

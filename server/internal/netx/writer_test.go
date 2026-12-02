@@ -54,6 +54,25 @@ func TestWriterOverflowClosesSlowPeer(t *testing.T) {
 	}
 }
 
+func TestWriterReleasesQueuedPacketsAfterSocketFailure(t *testing.T) {
+	a, b := net.Pipe()
+	defer a.Close()
+	defer b.Close()
+	w := NewWriter(a, 64, 1<<20)
+	for range 48 {
+		if err := w.WriteImmutable(make([]byte, 4096)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.Close()
+	if err := w.Close(); err == nil {
+		t.Fatal("expected a socket write error")
+	}
+	if pending := len(w.queue); pending != 0 {
+		t.Fatalf("closed writer retained %d queued buffers", pending)
+	}
+}
+
 func BenchmarkQueuedBroadcastPacket(b *testing.B) {
 	packet := make([]byte, 24)
 	for _, immutable := range []bool{false, true} {

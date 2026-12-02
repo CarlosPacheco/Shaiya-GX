@@ -233,22 +233,6 @@ func gemFits(item *db.Item, target, gemDef *db.ItemDef) bool {
 	return int(gemDef.Slot) <= int(target.Slot)-used
 }
 
-// findSpecialItem finds a usable item of real type 26 with the given
-// Special in the bags (CUser::FindItemGemAddItemProtect looks for '9',
-// the Lucky Charm).
-func (s *Session) findSpecialItem(special uint8) int {
-	for i := range s.items {
-		it := &s.items[i]
-		if it.Bag == 0 || it.Count == 0 || realType(it.Type) != 26 {
-			continue
-		}
-		if d := db.MustDefs().Item(it.Type, it.TypeID); d != nil && d.Special == special {
-			return i
-		}
-	}
-	return -1
-}
-
 const (
 	specialGemSuccessUp = 36 // additive percentage-point bonus
 	specialGemExtract   = 58 // direct extraction success percentage
@@ -471,8 +455,6 @@ func (s *Session) planGemRemove(p []byte) {
 }
 
 // --- recreation rune (0x0806) ---
-
-var jewelryItemTypes = []uint8{22, 23, 40}
 
 // rollsStatsOnly is CItem::ReGenerationCraftExpansion's split: weapons
 // (real types 1-15) and real types 22, 23 and 25 roll the six stats only.

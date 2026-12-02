@@ -8,15 +8,6 @@ import (
 	"strings"
 )
 
-// SQLite is embedded; database availability follows the runtime file.
-func DatabaseRunning() bool {
-	path := config.DatabasePath()
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(RepoRoot(), path)
-	}
-	_, err := os.Stat(path)
-	return err == nil
-}
 func EnsureDatabase() error {
 	if err := config.LoadRuntimeEnvFrom(RepoRoot()); err != nil {
 		return err

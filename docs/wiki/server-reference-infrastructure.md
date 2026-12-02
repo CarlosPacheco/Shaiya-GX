@@ -100,9 +100,8 @@ Direct GX dependencies: `server/internal/admin`, `server/internal/control`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`short`](../../server/cmd/gx_console/main.go#L17)<br>`func short(name string) string` | See the source definition and the subsystem ownership contract. |
-| [`status`](../../server/cmd/gx_console/main.go#L19)<br>`func status()` | See the source definition and the subsystem ownership contract. |
-| [`main`](../../server/cmd/gx_console/main.go#L29)<br>`func main()` | See the source definition and the subsystem ownership contract. |
+| [`status`](../../server/cmd/gx_console/main.go#L17)<br>`func status()` | See the source definition and the subsystem ownership contract. |
+| [`main`](../../server/cmd/gx_console/main.go#L27)<br>`func main()` | See the source definition and the subsystem ownership contract. |
 
 ## server/cmd/gx_export_catalogs
 
@@ -321,13 +320,11 @@ Direct GX dependencies: `server/internal/controlplane`.
 | [`binPath`](../../server/internal/control/control.go#L53)<br>`func binPath(name string) string` | binPath is a server program beside the running one. |
 | [`pids`](../../server/internal/control/control.go#L56)<br>`func pids(name string) []int` | pids lists running processes started from this checkout's build/<name>. |
 | [`Running`](../../server/internal/control/control.go#L76)<br>`func Running(name string) bool` | Running reports whether the named server is running. |
-| [`AllRunning`](../../server/internal/control/control.go#L79)<br>`func AllRunning() bool` | AllRunning reports whether every server is running. |
-| [`AnyRunning`](../../server/internal/control/control.go#L89)<br>`func AnyRunning() bool` | AnyRunning reports whether at least one server is running. |
-| [`Stop`](../../server/internal/control/control.go#L99)<br>`func Stop(name string)` | Stop requests graceful shutdown before falling back to force termination. |
-| [`Start`](../../server/internal/control/control.go#L135)<br>`func Start(name string) error` | Start launches the named server detached, from the repository root. |
-| [`startupGrace`](../../server/internal/control/control.go#L152)<br>`const startupGrace = 3 * time.Second` | startupGrace is how long a fresh server gets to fail before it counts as up. |
-| [`StartAll`](../../server/internal/control/control.go#L157)<br>`func StartAll() error` | StartAll starts the database, then (re)starts every server, stopping old instances first. A server that exits during startupGrace is reported with the last line of its log. |
-| [`StopAll`](../../server/internal/control/control.go#L177)<br>`func StopAll()` | StopAll stops every server and then the database. |
+| [`Stop`](../../server/internal/control/control.go#L79)<br>`func Stop(name string)` | Stop requests graceful shutdown before falling back to force termination. |
+| [`Start`](../../server/internal/control/control.go#L115)<br>`func Start(name string) error` | Start launches the named server detached, from the repository root. |
+| [`startupGrace`](../../server/internal/control/control.go#L132)<br>`const startupGrace = 3 * time.Second` | startupGrace is how long a fresh server gets to fail before it counts as up. |
+| [`StartAll`](../../server/internal/control/control.go#L137)<br>`func StartAll() error` | StartAll starts the database, then (re)starts every server, stopping old instances first. A server that exits during startupGrace is reported with the last line of its log. |
+| [`StopAll`](../../server/internal/control/control.go#L157)<br>`func StopAll()` | StopAll stops every server and then the database. |
 
 ### database.go
 
@@ -337,10 +334,9 @@ Direct GX dependencies: `server/internal/config`, `server/internal/db`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`DatabaseRunning`](../../server/internal/control/database.go#L12)<br>`func DatabaseRunning() bool` | SQLite is embedded; database availability follows the runtime file. |
-| [`EnsureDatabase`](../../server/internal/control/database.go#L20)<br>`func EnsureDatabase() error` | See the source definition and the subsystem ownership contract. |
-| [`StopDatabase`](../../server/internal/control/database.go#L28)<br>`func StopDatabase()` | No external database process needs to be stopped. |
-| [`lastLogLine`](../../server/internal/control/database.go#L31)<br>`func lastLogLine(name string) string` | lastLogLine returns the last non-empty line of logs/<name>.log. |
+| [`EnsureDatabase`](../../server/internal/control/database.go#L11)<br>`func EnsureDatabase() error` | See the source definition and the subsystem ownership contract. |
+| [`StopDatabase`](../../server/internal/control/database.go#L19)<br>`func StopDatabase()` | No external database process needs to be stopped. |
+| [`lastLogLine`](../../server/internal/control/database.go#L22)<br>`func lastLogLine(name string) string` | lastLogLine returns the last non-empty line of logs/<name>.log. |
 
 ### detach_other.go
 
@@ -578,24 +574,12 @@ Package netx holds TCP helpers shared by the login and world servers.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`Tune`](../../server/internal/netx/netx.go#L14)<br>`func Tune(conn net.Conn)` | Tune enables TCP keepalive (idle clients are never reaped; vanished peers are) and disables Nagle so small packets such as skill acks go out immediately. |
-| [`Limiter`](../../server/internal/netx/netx.go#L27)<br>`type Limiter` | Limiter caps simultaneous connections. |
-| [`NewLimiter`](../../server/internal/netx/netx.go#L32)<br>`func NewLimiter(max int64) *Limiter` | See the source definition and the subsystem ownership contract. |
-| [`Acquire`](../../server/internal/netx/netx.go#L34)<br>`func (l *Limiter) Acquire() bool` | See the source definition and the subsystem ownership contract. |
-| [`Release`](../../server/internal/netx/netx.go#L46)<br>`func (l *Limiter) Release()` | See the source definition and the subsystem ownership contract. |
-| [`Active`](../../server/internal/netx/netx.go#L47)<br>`func (l *Limiter) Active() int64` | See the source definition and the subsystem ownership contract. |
-| [`Frames`](../../server/internal/netx/netx.go#L51)<br>`type Frames` | Frames splits a byte stream into length-prefixed Shaiya frames (length:u16 counts the whole frame). |
-| [`Push`](../../server/internal/netx/netx.go#L55)<br>`func (f *Frames) Push(data []byte) ([][]byte, bool)` | Push appends received bytes and returns every complete frame. A frame length below 4 is a protocol error. |
-| [`Abort`](../../server/internal/netx/netx.go#L79)<br>`func Abort(conn net.Conn)` | Abort interrupts pending TLS/TCP IO before closing, so error handling cannot block simulation while attempting a graceful TLS close notification. |
+| [`Tune`](../../server/internal/netx/netx.go#L13)<br>`func Tune(conn net.Conn)` | Tune enables TCP keepalive (idle clients are never reaped; vanished peers are) and disables Nagle so small packets such as skill acks go out immediately. |
+| [`Frames`](../../server/internal/netx/netx.go#L27)<br>`type Frames` | Frames splits a byte stream into length-prefixed Shaiya frames (length:u16 counts the whole frame). |
+| [`Push`](../../server/internal/netx/netx.go#L31)<br>`func (f *Frames) Push(data []byte) ([][]byte, bool)` | Push appends received bytes and returns every complete frame. A frame length below 4 is a protocol error. |
+| [`Abort`](../../server/internal/netx/netx.go#L55)<br>`func Abort(conn net.Conn)` | Abort interrupts pending TLS/TCP IO before closing, so error handling cannot block simulation while attempting a graceful TLS close notification. |
 
 <details><summary>Type definitions and owned fields</summary>
-
-```go
-type Limiter struct {
-	max    int64
-	active atomic.Int64
-}
-```
 
 ```go
 type Frames struct{ buf []byte }
@@ -659,9 +643,11 @@ Direct GX dependencies: `server/internal/telemetry`.
 | [`Writer`](../../server/internal/netx/writer.go#L19)<br>`type Writer` | Writer preserves packet order without blocking simulation on a slow client. Its memory budget includes the packet currently being written. Overflow closes the connection rather than dropping authoritative messages silently. |
 | [`NewWriter`](../../server/internal/netx/writer.go#L30)<br>`func NewWriter(conn net.Conn, packets, maxBytes int) *Writer` | See the source definition and the subsystem ownership contract. |
 | [`Write`](../../server/internal/netx/writer.go#L35)<br>`func (w *Writer) Write(packet []byte) error` | See the source definition and the subsystem ownership contract. |
-| [`failLocked`](../../server/internal/netx/writer.go#L58)<br>`func (w *Writer) failLocked(err error)` | See the source definition and the subsystem ownership contract. |
-| [`run`](../../server/internal/netx/writer.go#L71)<br>`func (w *Writer) run()` | See the source definition and the subsystem ownership contract. |
-| [`Close`](../../server/internal/netx/writer.go#L96)<br>`func (w *Writer) Close() error` | Close drains queued output with per-write deadlines. Call after producers stop. |
+| [`WriteImmutable`](../../server/internal/netx/writer.go#L41)<br>`func (w *Writer) WriteImmutable(packet []byte) error` | WriteImmutable queues a packet without copying it. The caller must never modify the slice after handing it to a writer. Several writers may share it. |
+| [`write`](../../server/internal/netx/writer.go#L45)<br>`func (w *Writer) write(packet []byte, immutable bool) error` | See the source definition and the subsystem ownership contract. |
+| [`failLocked`](../../server/internal/netx/writer.go#L71)<br>`func (w *Writer) failLocked(err error)` | See the source definition and the subsystem ownership contract. |
+| [`run`](../../server/internal/netx/writer.go#L84)<br>`func (w *Writer) run()` | See the source definition and the subsystem ownership contract. |
+| [`Close`](../../server/internal/netx/writer.go#L133)<br>`func (w *Writer) Close() error` | Close drains queued output with per-write deadlines. Call after producers stop. |
 
 <details><summary>Type definitions and owned fields</summary>
 

@@ -217,16 +217,9 @@ type App struct {
 	white                               *render.Texture
 	cache                               map[string]*render.Texture
 	uploadUI                            func(img.Texture) (*render.Texture, error)
-	uploadUIWrapped                     func(img.Texture) (*render.Texture, error)
 	assets                              *scene.Assets
 	loadMap                             func(uint16) (*scene.World, error)
-	loadRosterMap                       func(string) (*scene.World, error)
-	worldCharacterFactory               func(scene.Appearance, string) (*scene.Character, error)
-	skipLoginCamera                     func()
-	deviceProjectile                    func(uint8, scene.Appearance) (func(render.M4) error, error)
 	portraitCapture                     func(scene.Appearance, render.M4, render.M4) (*render.Texture, error)
-	inventoryCapture                    func(*scene.Character, scene.Appearance, float32, int, int, int, int) error
-	actorPreviewCapture                 func(deviceActorPreview, float32) error
 	scene3d                             *render.Scene3D
 	frameTarget                         *render.WaterTarget
 	sceneGlow                           *render.SceneGlow
@@ -913,22 +906,8 @@ func (a *App) drawFrame(w, h int) {
 		a.drawMapLoading(w, h)
 		return
 	}
-	if !native && a.scene3d.ReverseDepth && !a.sceneGlowFailed {
-		if a.sceneGlow == nil {
-			var err error
-			a.sceneGlow, err = render.NewSceneGlow()
-			if err != nil {
-				clientlog.Warnf("default scene glow: %v", err)
-				a.sceneGlowFailed = true
-			}
-		}
-		if a.sceneGlow != nil {
-			a.sceneGlow.Level = a.clientSettings().Glow
-			if err := a.sceneGlow.Apply(); err != nil {
-				clientlog.Warnf("default scene glow: %v", err)
-				a.sceneGlowFailed = true
-			}
-		}
+	if !native {
+		a.applySceneGlow()
 	}
 	if a.editorPreview {
 		render.SetUIScale(1)

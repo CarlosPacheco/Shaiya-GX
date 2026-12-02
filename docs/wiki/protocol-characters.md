@@ -34,7 +34,7 @@ Declarations: [packet.CharacterList](../../server/internal/packet/packet.go#L21)
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildEmptyCharacterListSlot (server/internal/world/character.go)](../../server/internal/world/character.go#L650), [buildCharacterListSlot (server/internal/world/character.go)](../../server/internal/world/character.go#L657)
+**S→C serializers:** [buildEmptyCharacterListSlot (server/internal/world/character.go)](../../server/internal/world/character.go#L645), [buildCharacterListSlot (server/internal/world/character.go)](../../server/internal/world/character.go#L652)
 
 **Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L1130)
 
@@ -44,7 +44,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildEmptyCharacterListSlot — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L650)
+[Source definition](../../server/internal/world/character.go#L645)
 
 **Field operations in source order** — `w.U8(slot)` → `w.U32(0)`.
 
@@ -61,7 +61,7 @@ func buildEmptyCharacterListSlot(slot uint8) []byte {
 
 <details><summary>buildCharacterListSlot — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L657)
+[Source definition](../../server/internal/world/character.go#L652)
 
 **Field operations in source order** — `w.U8(ch.Slot)` → `w.U32(ch.ID)` → `w.U32(0)` → `w.U16(ch.Level)` → `w.Bytes([]byte{ch.Race, 0, ch.Hair, ch.Face, ch.Height, ch.Class, ch.Gender})` → `w.U16(ch.MapID)` → `w.U16(v)` → `w.U16(uint16(ch.MaxHP))` → `w.U16(uint16(ch.MaxMP))` → `w.U16(uint16(ch.MaxSP))` → `w.U8(it.Type)` → `w.U8(0)` → `w.U8(it.TypeID)` → `w.U8(0)` → `w.FixedString(ch.Name, 19)` → `w.Bool(ch.PendingDelete)` → `w.Bool(ch.RenamePending)` → `w.Bytes(make([]byte, 6))`.
 
@@ -653,7 +653,7 @@ Declarations: [packet.CharacterDetails](../../server/internal/packet/packet.go#L
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterDetails (server/internal/world/character.go)](../../server/internal/world/character.go#L403)
+**S→C serializers:** [buildCharacterDetails (server/internal/world/character.go)](../../server/internal/world/character.go#L398)
 
 **Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L1209)
 
@@ -663,7 +663,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterDetails — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L403)
+[Source definition](../../server/internal/world/character.go#L398)
 
 **Field operations in source order** — `w.U16(statPoint)` → `w.U16(skillPoint)` → `w.U32(s.MaxHP)` → `w.U32(s.MaxMP)` → `w.U32(s.MaxSP)` → `w.U16(dir)` → `w.U32(prev)` → `w.U32(next)` → `w.U32(exp)` → `w.U32(money)` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)` → `w.U32(k1)` → `w.U32(k2)` → `w.U32(k3)` → `w.U32(k4)` → `w.FixedString(guildName, 25)`.
 
@@ -944,7 +944,7 @@ Declarations: [packet.Logout](../../server/internal/packet/packet.go#L33), [prot
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L305)
 
-**S→C serializers:** [buildLeaveWorldAck (server/internal/world/character.go)](../../server/internal/world/character.go#L546)
+**S→C serializers:** [buildLeaveWorldAck (server/internal/world/character.go)](../../server/internal/world/character.go#L541)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1315), [confirmedBlessing (internal/app/blessing.go)](../../internal/app/blessing.go#L10), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L138)
 
@@ -954,7 +954,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLeaveWorldAck — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L546)
+[Source definition](../../server/internal/world/character.go#L541)
 
 **Field operations in source order** — `w.U32(characterID)`.
 
@@ -1005,8 +1005,9 @@ case proto.Logout:
 		s.GuildDuel = GuildDuelState{}
 		s.Phase, s.SelfID, s.MapID = PhaseCharSelect, 0, 0
 		s.PlayerForms, s.Transforms, s.Evolution = nil, nil, proto.EvolutionBar{}
-		s.Target = 0
+		s.Target, s.UserHealth = 0, nil
 		s.Entities = map[uint32]*Entity{}
+		s.GroundItems = map[uint32]proto.GroundItem{}
 		s.chatGuard.senders = nil
 		s.MyShop, s.ShopView, s.ShopSigns = MyShopState{}, ShopViewState{}, nil
 		ev.Text = "back to character select"
@@ -1043,9 +1044,10 @@ if ev.Op == proto.Logout && a.state.Phase == game.PhaseCharSelect {
 			a.relogMessage.Visible = false
 		}
 		a.menuOpen, a.menuPending = false, false
-		a.loading = mapLoading{}
+		a.clearMapLoading()
 		a.screen = screenCharacters
 		a.releaseWorld()
+		a.sweepActorAssets(true)
 	}
 ```
 
@@ -1181,7 +1183,7 @@ Declarations: [packet.AccountFaction](../../server/internal/packet/packet.go#L35
 
 **S→C serializers:** [buildAccountFaction (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L24)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1118), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L152)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1118), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L153)
 
 ### Wire layouts and validation
 
@@ -1286,9 +1288,9 @@ case proto.AccountFaction:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:152</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:153</summary>
 
-[Source branch](../../internal/app/world_packets.go#L152)
+[Source branch](../../internal/app/world_packets.go#L153)
 
 ```go
 if ev.Op == proto.AccountFaction && a.factionUI != nil {
@@ -1427,7 +1429,7 @@ Declarations: [packet.CharacterSkillBar](../../server/internal/packet/packet.go#
 
 **S→C serializers:** [buildCharacterSkillBar (server/internal/world/skills.go)](../../server/internal/world/skills.go#L65)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L778), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L231)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L778), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L232)
 
 ### Wire layouts and validation
 
@@ -1582,9 +1584,9 @@ case proto.CharacterSkillBar:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:231</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:232</summary>
 
-[Source branch](../../internal/app/world_packets.go#L231)
+[Source branch](../../internal/app/world_packets.go#L232)
 
 ```go
 if proto.Op(p) == proto.CharacterSkillBar && a.screen == screenWorld {

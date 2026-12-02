@@ -359,9 +359,7 @@ func (a *App) Preview(name string) error {
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
 	case "login-settled":
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
-		if a.skipLoginCamera != nil {
-			a.skipLoginCamera()
-		} else if ls := a.loginBackdrop(); ls != nil {
+		if ls := a.loginBackdrop(); ls != nil {
 			ls.Camera.Skip()
 		}
 	case "servers":

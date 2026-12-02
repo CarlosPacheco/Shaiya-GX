@@ -94,11 +94,10 @@ type playerGuildState struct {
 }
 
 var (
-	guildMu      sync.Mutex
-	guildsByID   = map[uint32]*guild{}
-	guildOfChar  = map[uint32]*guild{} // members and applicants
-	nextGuildID  uint32
-	guildsLoaded bool
+	guildMu     sync.Mutex
+	guildsByID  = map[uint32]*guild{}
+	guildOfChar = map[uint32]*guild{} // members and applicants
+	nextGuildID uint32
 )
 
 // LoadGuilds is CGuildMgr::InitAddGuild / InitAddUser from the database.
@@ -154,7 +153,7 @@ func LoadGuilds(log *logx.Logger) error {
 			log.Printf("GX Server World failed to load guild bank %d: %v", g.ID, err)
 		}
 	}
-	nextGuildID, guildsLoaded = next, true
+	nextGuildID = next
 	log.Printf("GX Server World loaded guilds=%d members=%d next_id=%d", len(rows), len(members), next)
 	return nil
 }

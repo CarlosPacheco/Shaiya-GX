@@ -40,8 +40,6 @@ func osIcon(goos string) int {
 	switch goos {
 	case "windows":
 		return iconWindows
-	case "darwin":
-		return iconApple
 	case "linux", "freebsd", "openbsd", "netbsd":
 		return iconLinux
 	}
@@ -79,23 +77,6 @@ func cleanGPUName(renderer string) string {
 	renderer, _, _ = strings.Cut(renderer, "/")
 	renderer = gpuParenthesis.ReplaceAllString(renderer, "")
 	return strings.TrimSpace(spaces.ReplaceAllString(renderer, " "))
-}
-
-func adapterSystemInfo(vendor, device uint16) systemInfoItem {
-	switch vendor {
-	case 0x10de:
-		return systemInfoItem{iconNVIDIA, fmt.Sprintf("NVIDIA GPU [%04x]", device)}
-	case 0x1002:
-		return systemInfoItem{iconAMD, fmt.Sprintf("AMD GPU [%04x]", device)}
-	case 0x8086:
-		return systemInfoItem{iconIntel, fmt.Sprintf("Intel GPU [%04x]", device)}
-	case 0x106b:
-		return systemInfoItem{iconApple, fmt.Sprintf("Apple GPU [%04x]", device)}
-	case 0:
-		return systemInfoItem{}
-	default:
-		return systemInfoItem{iconNone, fmt.Sprintf("GPU [%04x:%04x]", vendor, device)}
-	}
 }
 
 func detectSystemInfo(ramTotal uint64, adapter systemInfoItem) []systemInfoItem {

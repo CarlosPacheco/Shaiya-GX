@@ -473,9 +473,9 @@ Declarations: [proto.GXMobEnter](../../internal/proto/world.go#L266).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1400)
+**S→C serializers:** [buildMobEnter (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1398)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L126), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L35)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L126), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L155), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L37)
 
 ### Wire layouts and validation
 
@@ -483,7 +483,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobEnter — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1400)
+[Source definition](../../server/internal/world/entities.go#L1398)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.Bool(isNew)` → `w.U16(m.MobID)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U8(m.def.Country)` → `w.Bool(heightKnown)`.
 
@@ -627,9 +627,9 @@ case proto.MobEnter, proto.GXMobEnter:
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:35</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:37</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L35)
+[Source branch](../../internal/app/skill_effects.go#L37)
 
 ```go
 case proto.MobEnter, proto.GXMobEnter:
@@ -656,7 +656,7 @@ Declarations: [proto.GXMobMove](../../internal/proto/world.go#L267).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1422)
+**S→C serializers:** [buildMobMove (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1420)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L132), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L157)
 
@@ -666,7 +666,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobMove — server/internal/world/entities.go</summary>
 
-[Source definition](../../server/internal/world/entities.go#L1422)
+[Source definition](../../server/internal/world/entities.go#L1420)
 
 **Field operations in source order** — `w.U32(m.ID)` → `w.U8(motion)` → `w.F32(m.PosX)` → `w.F32(m.PosY)` → `w.F32(m.PosZ)` → `w.U32(uint32(m.moveDuration / time.Millisecond))`.
 
@@ -2472,7 +2472,7 @@ Declarations: [proto.GXTeleportStone](../../internal/proto/teleport_stone.go#L4)
 
 **S→C serializers:** [sendTeleportStone (server/internal/world/teleport_stone.go)](../../server/internal/world/teleport_stone.go#L51)
 
-**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L190)
+**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L191)
 
 ### Wire layouts and validation
 
@@ -2599,9 +2599,9 @@ case packet.Opcode(proto.GXTeleportStone):
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:190</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:191</summary>
 
-[Source branch](../../internal/app/world_packets.go#L190)
+[Source branch](../../internal/app/world_packets.go#L191)
 
 ```go
 if ev.Op == proto.GXTeleportStone {
@@ -2623,7 +2623,7 @@ Declarations: [proto.GXSummonRune](../../internal/proto/summon_rune.go#L4).
 
 **S→C serializers:** [summonResult (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L58), [publishSummonCast (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L65), [tickPartySummon (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L134)
 
-**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L193)
+**Client receive paths:** [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L194)
 
 ### Wire layouts and validation
 
@@ -2905,9 +2905,9 @@ case packet.Opcode(proto.GXSummonRune):
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:193</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:194</summary>
 
-[Source branch](../../internal/app/world_packets.go#L193)
+[Source branch](../../internal/app/world_packets.go#L194)
 
 ```go
 if ev.Op == proto.GXSummonRune || ev.Op == proto.UserLeave {
@@ -3106,7 +3106,7 @@ Source notes: GXField announces a field left on the ground (Fire Bush's curtain 
 
 **S→C serializers:** [skillField (server/internal/world/trap.go)](../../server/internal/world/trap.go#L35)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L890), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L56)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L890), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L58)
 
 ### Wire layouts and validation
 
@@ -3201,9 +3201,9 @@ case proto.GXField:
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:56</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:58</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L56)
+[Source branch](../../internal/app/skill_effects.go#L58)
 
 ```go
 case proto.GXField:
@@ -5527,7 +5527,7 @@ Source notes: GXGuildHouseServices follows a GuildEtin request and updates on ho
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [houseServicesPacket (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L319)
+**S→C serializers:** [houseServicesPacket (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L297)
 
 **Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L92), [Apply (internal/game/state.go)](../../internal/game/state.go#L636)
 
@@ -5537,7 +5537,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>houseServicesPacket — server/internal/world/guildhouse.go</summary>
 
-[Source definition](../../server/internal/world/guildhouse.go#L319)
+[Source definition](../../server/internal/world/guildhouse.go#L297)
 
 **Field operations in source order** — `w.U32(id)` → `w.U32(guildHouse.BuyMoney)` → `w.U32(upkeep)` → `w.U8(active)` → `w.U8(uint8(len(guildHouse.Services)))` → `w.U16(table.Type)` → `w.U8(uint8(level))` → `w.U16(table.Keep[level])` → `w.U16(nextCost)`.
 

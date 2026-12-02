@@ -114,11 +114,7 @@ func (a *App) drawInspect(w, h int) {
 		a.buildInspectPreview()
 	}
 	if v.preview != nil {
-		if a.actorPreviewCapture != nil {
-			a.drawDeviceActorPreview(deviceActorPreview{kind: deviceInspect, actor: v.preview, appearance: v.appearance, x: x + 60, y: y + 51, w: 125, h: 203})
-		} else {
-			a.drawEquipmentActor(v.preview, v.appearance, x+60, y+51, 125, 203, w, h)
-		}
+		a.drawEquipmentActor(v.preview, v.appearance, x+60, y+51, 125, 203, w, h)
 	}
 	for i, item := range v.items {
 		if item.Type == 0 {

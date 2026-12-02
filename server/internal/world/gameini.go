@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"github.com/Spelunkern/Shaiya-GX/internal/catalogfiles"
 	"path/filepath"
-	"regexp"
-	"strconv"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/maprules"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/config"
@@ -19,19 +17,6 @@ func gameDataDir() string { return filepath.Join(config.DataDir(), "game") }
 type iniFile = config.GameINI
 
 func readIni(path string) (iniFile, error) { return config.ReadGameINI(path) }
-
-// numbers extracts every number in s ("(1, 577.98, 78.56, 1762.12)").
-var numberRE = regexp.MustCompile(`-?\d+(\.\d+)?`)
-
-func numbers(s string) []float64 {
-	var out []float64
-	for _, m := range numberRE.FindAllString(s, -1) {
-		if v, err := strconv.ParseFloat(m, 64); err == nil {
-			out = append(out, v)
-		}
-	}
-	return out
-}
 
 // MapPos is a map and position from the original configs.
 type MapPos struct {

@@ -64,12 +64,12 @@ func TestDevicePerformanceHUDUsesBackendCountersOncePerGPUFrame(t *testing.T) {
 	hud.sampleDevice(.125, deviceGPUFrame{Milliseconds: 2, Frame: 7, Draws: 10, Bytes: 64 * mib, Capacity: 512 * mib})
 	hud.sampleDevice(.125, deviceGPUFrame{Milliseconds: 2, Frame: 7, Draws: 20, Bytes: 80 * mib, Capacity: 512 * mib})
 	if hud.gpuSamples != 1 || hud.gpuMS != 2 || hud.calls != 15 || hud.vram != 80*mib || hud.vramTotal != 512*mib {
-		t.Fatalf("wrong BGFX metrics: GPU=%g (%d samples), draws=%d, VRAM=%d/%d",
+		t.Fatalf("wrong Vulkan metrics: GPU=%g (%d samples), draws=%d, VRAM=%d/%d",
 			hud.gpuMS, hud.gpuSamples, hud.calls, hud.vram, hud.vramTotal)
 	}
 	hud.sampleDevice(.125, deviceGPUFrame{Milliseconds: 4, Frame: 8, Draws: 30})
 	hud.sampleDevice(.125, deviceGPUFrame{Milliseconds: 6, Frame: 9, Draws: 40})
 	if hud.gpuSamples != 2 || hud.gpuMS != 5 || hud.calls != 35 {
-		t.Fatalf("wrong second BGFX sample window: GPU=%g (%d samples), draws=%d", hud.gpuMS, hud.gpuSamples, hud.calls)
+		t.Fatalf("wrong second Vulkan sample window: GPU=%g (%d samples), draws=%d", hud.gpuMS, hud.gpuSamples, hud.calls)
 	}
 }

@@ -2,8 +2,6 @@ package world
 
 import (
 	"math"
-	"os"
-	"strings"
 )
 
 // Original server navigation for mobs and guards. ps_game.exe never loads
@@ -12,10 +10,6 @@ import (
 // creatures over it with CMap::EnableLine 0042ab80/0042ade0, AStar::FindPath
 // 0048eda0 and ChasePathList 0048f660. Field masks are almost entirely clear;
 // dungeon masks hold the wall limits.
-
-// svmapNavigationEnabled selects mask navigation. GX_MOB_NAV=geometry restores
-// the previous navmesh movement.
-var svmapNavigationEnabled = !strings.EqualFold(os.Getenv("GX_MOB_NAV"), "geometry")
 
 type svTile struct{ x, z int32 }
 

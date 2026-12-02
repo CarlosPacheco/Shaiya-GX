@@ -437,11 +437,6 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 	return c, nil
 }
 
-func (s *Assets) skinPart(folder, mesh string) (*skinPart, error) {
-	file := fmt.Sprintf("Character/%s/3DC/%s", folder, path.Base(strings.ReplaceAll(mesh, `\`, "/")))
-	return s.skinFile(file)
-}
-
 func (s *Assets) skinFile(file string) (*skinPart, error) {
 	key := "3dc:" + strings.ToLower(file)
 	if p, ok := s.parts[key]; ok {

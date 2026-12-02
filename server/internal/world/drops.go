@@ -20,16 +20,6 @@ import (
 // separate roll per eligible rule. Gold drops 30% of the time as
 // Money1 + rand(Money2).
 
-func chanceSucceeds(percent uint32) bool {
-	switch {
-	case percent == 0:
-		return false
-	case percent >= 100:
-		return true
-	}
-	return rand.Uint32N(100) < percent
-}
-
 // dropLimitIntervals are the original Drop selectors (ms per window).
 var dropLimitIntervals = [7]uint32{0, 1440000, 14400000, 28800000, 43200000, 86400000, 259200000}
 

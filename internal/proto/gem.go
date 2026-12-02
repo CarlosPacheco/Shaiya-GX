@@ -68,12 +68,6 @@ func DecodeGemRemoveResult(p []byte) (GemRemoveResult, error) {
 	return v, nil
 }
 
-func GemRemovePacket(itemBag, itemSlot uint8) []byte {
-	w := NewWriter(GemRemove)
-	w.Raw([]byte{itemBag, itemSlot})
-	return w.Bytes()
-}
-
 // GemAddHammerPacket includes the optional linking hammer positions.
 func GemAddHammerPacket(gemBag, gemSlot, itemBag, itemSlot, hammerBag, hammerSlot uint8) []byte {
 	w := NewWriter(GemAdd)

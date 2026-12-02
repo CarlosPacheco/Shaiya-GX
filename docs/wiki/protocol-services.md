@@ -35,7 +35,7 @@ Declarations: [packet.ShopBuy](../../server/internal/packet/packet.go#L78), [pro
 
 **S→C serializers:** [buildShopBuyResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L132)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L757), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L308), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L311)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L757), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L309), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L312)
 
 ### Wire layouts and validation
 
@@ -151,9 +151,9 @@ case proto.ShopBuy:
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:308</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:309</summary>
 
-[Source branch](../../internal/app/world_packets.go#L308)
+[Source branch](../../internal/app/world_packets.go#L309)
 
 ```go
 if op == proto.ShopBuy || op == proto.ShopSell {
@@ -173,9 +173,9 @@ if op == proto.ShopBuy || op == proto.ShopSell {
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:311</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:312</summary>
 
-[Source branch](../../internal/app/world_packets.go#L311)
+[Source branch](../../internal/app/world_packets.go#L312)
 
 ```go
 if op == proto.ShopBuy && a.state.LastShop.Result == 0 {
@@ -203,7 +203,7 @@ Declarations: [packet.ShopSell](../../server/internal/packet/packet.go#L149), [p
 
 **S→C serializers:** [buildShopSellResult (server/internal/world/warehouse.go)](../../server/internal/world/warehouse.go#L248)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L757), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L132), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L308)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L757), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L132), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L309)
 
 ### Wire layouts and validation
 
@@ -420,9 +420,9 @@ case proto.ShopSell:
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:308</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:309</summary>
 
-[Source branch](../../internal/app/world_packets.go#L308)
+[Source branch](../../internal/app/world_packets.go#L309)
 
 ```go
 if op == proto.ShopBuy || op == proto.ShopSell {
@@ -621,7 +621,7 @@ func GemAddPacket(gemBag, gemSlot, itemBag, itemSlot uint8) []byte {
 
 <details><summary>GemAddHammerPacket — internal/proto/gem.go</summary>
 
-[Source definition](../../internal/proto/gem.go#L78)
+[Source definition](../../internal/proto/gem.go#L72)
 
 **Field operations in source order** — `w.Raw([]byte{gemBag, gemSlot, itemBag, itemSlot, hammerBag, hammerSlot})`.
 
@@ -771,7 +771,7 @@ Declarations: [packet.GemRemove](../../server/internal/packet/packet.go#L223), [
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L96)
 
-**S→C serializers:** [planGemRemove (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L366)
+**S→C serializers:** [planGemRemove (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L350)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L563), [confirmedGemRemove (internal/app/gem_remove.go)](../../internal/app/gem_remove.go#L60)
 
@@ -781,7 +781,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>planGemRemove — server/internal/world/crafting.go</summary>
 
-[Source definition](../../server/internal/world/crafting.go#L366)
+[Source definition](../../server/internal/world/crafting.go#L350)
 
 **Field operations in source order** — `w.Bool(ok)` → `w.U8(iBag)` → `w.U8(iSlot)` → `w.Bytes(removed[:])` → `w.Bytes(ids[:])` → `w.Bytes(bags[:])` → `w.Bytes(slots[:])` → `w.U32(ch.Money)`.
 
@@ -896,25 +896,9 @@ func (s *Session) planGemRemove(p []byte) {
 
 </details>
 
-<details><summary>GemRemovePacket — internal/proto/gem.go</summary>
-
-[Source definition](../../internal/proto/gem.go#L71)
-
-**Field operations in source order** — `w.Raw([]byte{itemBag, itemSlot})`.
-
-```go
-func GemRemovePacket(itemBag, itemSlot uint8) []byte {
-	w := NewWriter(GemRemove)
-	w.Raw([]byte{itemBag, itemSlot})
-	return w.Bytes()
-}
-```
-
-</details>
-
 <details><summary>GemRemoveHammerPacket — internal/proto/gem.go</summary>
 
-[Source definition](../../internal/proto/gem.go#L86)
+[Source definition](../../internal/proto/gem.go#L80)
 
 **Field operations in source order** — `w.Raw([]byte{item[0], item[1], hammer[0], hammer[1], socket, 0})`.
 
@@ -1077,7 +1061,7 @@ Declarations: [packet.CloakAdd](../../server/internal/packet/packet.go#L224), [p
 
 **S→C serializers:** [buildEmblemAddResult (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L15)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L584), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L335)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L584), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L336)
 
 ### Wire layouts and validation
 
@@ -1205,9 +1189,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:335</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:336</summary>
 
-[Source branch](../../internal/app/world_packets.go#L335)
+[Source branch](../../internal/app/world_packets.go#L336)
 
 ```go
 if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
@@ -1231,7 +1215,7 @@ Declarations: [packet.CloakRemove](../../server/internal/packet/packet.go#L225),
 
 **S→C serializers:** [planCloakRemove (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L64)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L601), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L335)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L601), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L336)
 
 ### Wire layouts and validation
 
@@ -1355,9 +1339,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:335</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:336</summary>
 
-[Source branch](../../internal/app/world_packets.go#L335)
+[Source branch](../../internal/app/world_packets.go#L336)
 
 ```go
 if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
@@ -1381,7 +1365,7 @@ Declarations: [packet.EnchantAdd](../../server/internal/packet/packet.go#L220), 
 
 **S→C serializers:** [buildEnchantResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L37)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L536), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L49), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L335)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L536), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L49), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L93), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L336)
 
 ### Wire layouts and validation
 
@@ -1560,9 +1544,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:335</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:336</summary>
 
-[Source branch](../../internal/app/world_packets.go#L335)
+[Source branch](../../internal/app/world_packets.go#L336)
 
 ```go
 if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
@@ -1584,7 +1568,7 @@ Declarations: [packet.ItemCompose](../../server/internal/packet/packet.go#L221),
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L102)
 
-**S→C serializers:** [buildComposeResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L501)
+**S→C serializers:** [buildComposeResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L483)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L520), [confirmedCompose (internal/app/compose.go)](../../internal/app/compose.go#L38)
 
@@ -1594,7 +1578,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildComposeResult — server/internal/world/crafting.go</summary>
 
-[Source definition](../../server/internal/world/crafting.go#L501)
+[Source definition](../../server/internal/world/crafting.go#L483)
 
 **Field operations in source order** — `w.Bytes([]byte{result, bag, slot})` → `w.FixedString(craft, 21)`.
 

@@ -79,8 +79,6 @@ type MapMob struct {
 	nav              *mobNav
 	navPath          []navPoint
 	svRoute          svRoute
-	navGoal          navPoint
-	navRefresh       time.Time
 	// Pos is the destination while a movement segment is in progress.
 	moveFrom             navPoint
 	moveStart            time.Time

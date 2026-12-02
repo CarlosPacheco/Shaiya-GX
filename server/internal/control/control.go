@@ -75,26 +75,6 @@ func pids(name string) []int {
 // Running reports whether the named server is running.
 func Running(name string) bool { return len(pids(name)) > 0 }
 
-// AllRunning reports whether every server is running.
-func AllRunning() bool {
-	for _, name := range Servers {
-		if !Running(name) {
-			return false
-		}
-	}
-	return true
-}
-
-// AnyRunning reports whether at least one server is running.
-func AnyRunning() bool {
-	for _, name := range Servers {
-		if Running(name) {
-			return true
-		}
-	}
-	return false
-}
-
 // Stop requests graceful shutdown before falling back to force termination.
 func Stop(name string) {
 	for _, pid := range pids(name) {

@@ -90,16 +90,6 @@ func (a *App) drawMallPreview(w, h int) {
 	}
 	x, y := a.mallUI.Origin(w, h)
 	px, py, pw, ph := ui.MallPreviewRect()
-	if a.actorPreviewCapture != nil {
-		preview := deviceActorPreview{kind: deviceMall, actor: p.actor, appearance: p.appearance, x: x + px, y: y + py, w: pw, h: ph, yaw: a.mallUI.PreviewYaw}
-		if p.vehicle != nil {
-			preview.vehicle = p.vehicle.CreatureActor
-		}
-		if preview.actor != nil || preview.vehicle != nil {
-			a.drawDeviceActorPreview(preview)
-		}
-		return
-	}
 	switch {
 	case p.vehicle != nil:
 		if lo, hi, ok := p.vehicle.PreviewBounds(); ok {
