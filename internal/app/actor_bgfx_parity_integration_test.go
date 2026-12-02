@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"strconv"
 	"testing"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/bgfxgpu"
@@ -71,6 +72,32 @@ func compareNPCArmor(t *testing.T, arc *archive.Archive, exe string, npc sdata.N
 			actor.SetTransform(parityWorld)
 			return device.LoadCreature(assets, actor)
 		})
+}
+
+func TestBGFXPreviewMonstersMatchGL(t *testing.T) {
+	arc, exe := parityAssets(t)
+	for _, id := range []uint16{1, 2, 3} {
+		label := strconv.Itoa(int(id))
+		t.Run(label, func(t *testing.T) {
+			compareBGFXActor(t, arc, exe, label, []parityPose{{}, {dt: .4}, {dt: .4}, {view: 1}, {view: 2}},
+				func(assets *scene.Assets) (*scene.Character, error) {
+					actor, err := assets.BuildMonster(id)
+					if err != nil {
+						return nil, err
+					}
+					actor.SetTransform(parityWorld)
+					return actor.Character, nil
+				},
+				func(device *bgfxgpu.Device, assets *scene.Assets) (*bgfxgpu.Character, error) {
+					actor, err := assets.BuildMonsterPose(id)
+					if err != nil {
+						return nil, err
+					}
+					actor.SetTransform(parityWorld)
+					return device.LoadCreature(assets, actor)
+				})
+		})
+	}
 }
 
 func TestBGFXCharacterAnimationsMatchGL(t *testing.T) {
