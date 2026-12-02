@@ -662,7 +662,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		painter.Flush()
 		return read().Image().Pix
 	}
-	waterImagesDiffer := func(a, b []byte) bool {
+	imagesDiffer := func(a, b []byte) bool {
 		for i, value := range a {
 			delta := int(value) - int(b[i])
 			if delta < -1 || delta > 1 {
@@ -678,10 +678,10 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	character.Pose.World = render.Identity()
 	character.Pose.World[12], character.Pose.World[13], character.Pose.World[14] = pool[0], .1, pool[2]+4
 	// BGFX OpenGL's MSAA resolve can round a few channels by one level.
-	if !waterImagesDiffer(drawWater(eye, surface, true, false, nil), drawWater(eye, surface, true, true, nil)) {
+	if !imagesDiffer(drawWater(eye, surface, true, false, nil), drawWater(eye, surface, true, true, nil)) {
 		t.Fatal("the first-person avatar did not affect the reflected water image")
 	}
-	if waterImagesDiffer(drawWater(eye, surface, false, false, nil), drawWater(eye, surface, false, true, nil)) {
+	if imagesDiffer(drawWater(eye, surface, false, false, nil), drawWater(eye, surface, false, true, nil)) {
 		t.Fatal("the first-person avatar leaked into the main view with water effects disabled")
 	}
 	a.wv.destination = pool.Add(render.V3{0, 2.1, 4})
@@ -700,13 +700,13 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	withoutMarker := drawWater(eye, surface, true, false, nil)
 	withMarker := drawWater(eye, surface, true, false, captureMarker)
-	if reflectedPackets == 0 || !waterImagesDiffer(withoutMarker, withMarker) {
+	if reflectedPackets == 0 || !imagesDiffer(withoutMarker, withMarker) {
 		t.Fatal("the click-to-move effect did not reach the water reflection")
 	}
 
 	character.Pose.World = originalWorld
 	target := pool.Add(render.V3{0, 3, 6})
-	if !waterImagesDiffer(drawWater(pool, target, true, false, nil), drawWater(pool, target, false, false, nil)) {
+	if !imagesDiffer(drawWater(pool, target, true, false, nil), drawWater(pool, target, false, false, nil)) {
 		t.Fatal("enabling the BGFX water pass did not change the submerged view")
 	}
 
@@ -1162,6 +1162,27 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	drawClient()
 	if renderer.live == oldStage || client.wv.mapID != 19 || client.scene3d.View == oldView || client.wv.portrait == nil {
 		t.Fatal("the first frame on the destination map retained the old stage, camera, or HUD")
+	}
+
+	client.state = game.New()
+	client.state.Phase, client.state.MapID, client.state.SelfID = game.PhaseInWorld, 15, 1
+	client.state.Slots[0] = proto.CharacterSlot{ID: 1, Height: 2}
+	client.state.Self.X, client.state.Self.Y, client.state.Self.Z = 175, 7.6, 26
+	client.enterWorld()
+	client.frameDT = 0
+	dungeonBefore := drawClient()
+	if client.wv.world.HasTerrain() {
+		t.Fatal("map 15 should select dungeon geometry without a heightmap")
+	}
+	client.moveToGround(&platform.Input{MouseX: w / 2, MouseY: h/2 + h*2/15, Clicked: true}, w, h)
+	if !client.wv.travel || client.wv.travelEffect == nil || client.wv.travelEffect.Origin != client.wv.destination ||
+		client.wv.destination[1] > client.wv.pos[1]+.5 || client.wv.destination.Sub(client.wv.pos).Len() > 40 {
+		t.Fatalf("BGFX dungeon click did not select the floor at %v from %v", client.wv.destination, client.wv.pos)
+	}
+	client.updateTravelEffect(.2)
+	dungeonAfter := drawClient()
+	if !imagesDiffer(dungeonBefore[w*4*40:], dungeonAfter[w*4*40:]) {
+		t.Fatal("BGFX did not render the dungeon click-to-move effect")
 	}
 
 	if err := client.Preview("chars"); err != nil {
