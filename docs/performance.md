@@ -999,3 +999,43 @@ full authored mesh between updates. The nearest full-detail capes keep
 their cadence. The fixed 300-cape scene measured 13.88 to 13.79 ms
 median and 5.52 to 5.41 ms of update and draw recording. In that scene
 all capes already shared one draw.
+
+#### Draw-call attribution with all graphics effects enabled
+
+Two local sessions on map 1 at 1920×1006 used fixed elevated cameras 90°
+apart, a disposable server, and 100 measured frames per state. Before
+spawning 300 bots, a second measurement removed scene entities to isolate
+the environment. The base UI and local character remained visible in
+that measurement. The map-only count below excludes those two items.
+Water reflections were outside both views. Counts use the game's HUD
+convention, which counts an indirect submission once and excludes
+Vulkan's internal post-processing passes.
+
+| HUD draw calls | Camera A | Camera B |
+| --- | ---: | ---: |
+| Environment only | 46 | 99 |
+| Gameplay frame without bots (median) | 110 | 189 |
+| Gameplay with 300 bots (median) | 792 | 866 |
+| Gameplay with 300 bots (p95) | 848 | 948 |
+
+Camera B's mean of 880.97 calls in combat breaks down as follows. Environment
+and NPC counts matched its measurement before adding the bots.
+
+| Source | Mean calls per frame |
+| --- | ---: |
+| Resolved skill effects, including projectiles and impacts | 213.22 |
+| Weapons and shields | 169.34 |
+| Other actors' shadows | 155.00 |
+| Bot skin batches | 123.00 |
+| Map environment | 99.00 |
+| NPCs | 45.00 |
+| UI | 40.00 |
+| Bot capes | 16.00 |
+| Skill casting effects | 7.41 |
+| Weapon enchant effects | 7.00 |
+| Local character | 6.00 |
+
+The environment's 99 calls include 16 terrain, 35 other opaque map geometry,
+31 translucent animated objects, 14 map effects and 3 sky calls. The other
+actor shadow counter includes silhouette captures and their projection.
+Blob shadows are already streamed together as one draw when present.
