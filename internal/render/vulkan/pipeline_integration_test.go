@@ -283,14 +283,27 @@ func TestFragmentClipWithoutDeviceClipDistance(t *testing.T) {
 		mode     uint32
 		material bool
 		visible  color.NRGBA
+		cloth    bool
 	}{
-		{"tinted scene", 5, false, color.NRGBA{R: 255, A: 255}},
-		{"map material", 0, true, color.NRGBA{R: 255, G: 255, B: 255, A: 255}},
+		{name: "tinted scene", mode: 5, visible: color.NRGBA{R: 255, A: 255}},
+		{name: "map material", material: true, visible: color.NRGBA{R: 255, G: 255, B: 255, A: 255}},
+		{name: "instanced cloth", cloth: true, visible: color.NRGBA{R: 255, G: 255, B: 255, A: 255}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			frame.Reset()
 			uniforms.MaterialFlags[0] = tc.mode
-			frame.AddMesh(part, uniforms, MeshMaterial{}, MeshRaster{MapMaterial: tc.material})
+			raster := MeshRaster{MapMaterial: tc.material}
+			if tc.cloth {
+				first, pose := frame.ReserveClothPose(len(vertices))
+				for i, vertex := range vertices {
+					pose[i] = [4]float32{vertex[0], vertex[1], vertex[2], 1}
+				}
+				frame.AddClothInstances(part, uniforms, MeshMaterial{}, raster, []MeshInstance{
+					{Model: identity, ModelView: identity, ModelViewProjection: identity, TextureIndex: first},
+				})
+			} else {
+				frame.AddMesh(part, uniforms, MeshMaterial{}, raster)
+			}
 			img, err := frame.Capture([4]float32{0, 0, 0, 1})
 			if err != nil {
 				t.Fatal(err)

@@ -12,6 +12,7 @@ import (
 
 const sceneUniformBinding = 8
 const skinPaletteBinding = 9
+const clothPositionsBinding = 10
 const maxSkinBones = 256
 const paletteBytes = 64 * maxSkinBones
 const terrainBitsBinding = 15
@@ -42,7 +43,7 @@ const (
 
 // MeshRaster describes the depth, face and blend state at submission.
 type MeshRaster struct {
-	Lines                           bool
+	Lines, ClothInstanced           bool
 	MapMaterial                     bool
 	InstanceColor, EffectKeyframes  bool
 	DepthEqual                      bool
@@ -118,6 +119,8 @@ type scenePass struct {
 	indirect                            allocation
 	indirectBytes                       int
 	instances                           allocation
+	clothPositions                      allocation
+	clothBytes                          int
 	instanceBytes                       int
 	streamVertices, streamIndices       allocation
 	vertexBytes, indexBytes             int
@@ -144,7 +147,7 @@ func (d *Device) newScenePass(t *offscreen, writeAlpha bool) (*scenePass, error)
 func (p *scenePass) init() (err error) {
 	d := p.device
 	const vertexAndFragment = vk.SHADER_STAGE_VERTEX_BIT | vk.SHADER_STAGE_FRAGMENT_BIT
-	bindings := make([]vk.DescriptorSetLayoutBinding, sceneTextureCount+2)
+	bindings := make([]vk.DescriptorSetLayoutBinding, sceneTextureCount+3)
 	for i := range sceneTextureCount {
 		bindings[i] = vk.DescriptorSetLayoutBinding{
 			Binding: sceneTextureBinding(i), DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
@@ -157,6 +160,10 @@ func (p *scenePass) init() (err error) {
 	}
 	bindings[sceneTextureCount+1] = vk.DescriptorSetLayoutBinding{
 		Binding: skinPaletteBinding, DescriptorType: vk.DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,
+		DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_VERTEX_BIT,
+	}
+	bindings[sceneTextureCount+2] = vk.DescriptorSetLayoutBinding{
+		Binding: clothPositionsBinding, DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
 		DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_VERTEX_BIT,
 	}
 	p.setLayout, err = vk.CreateDescriptorSetLayout(d.logical, &vk.DescriptorSetLayoutCreateInfo{PBindings: bindings}, nil)
@@ -215,6 +222,7 @@ func (p *scenePass) close() {
 	p.uniforms.close(d)
 	p.indirect.close(d)
 	p.instances.close(d)
+	p.clothPositions.close(d)
 	p.streamVertices.close(d)
 	p.streamIndices.close(d)
 	if p.pool != 0 {
@@ -286,6 +294,12 @@ func (p *scenePass) prepare(frame *Frame) error {
 	if len(instances) > 0 {
 		data := unsafe.Slice((*byte)(unsafe.Pointer(&instances[0])), len(instances)*meshInstanceStride)
 		if err := p.uploadGeometry(&p.instances, &p.instanceBytes, vk.BUFFER_USAGE_VERTEX_BUFFER_BIT, data); err != nil {
+			return err
+		}
+	}
+	if len(frame.clothPositions) > 0 {
+		data := unsafe.Slice((*byte)(unsafe.Pointer(&frame.clothPositions[0])), len(frame.clothPositions)*16)
+		if err := p.uploadGeometry(&p.clothPositions, &p.clothBytes, vk.BUFFER_USAGE_STORAGE_BUFFER_BIT, data); err != nil {
 			return err
 		}
 	}
@@ -397,6 +411,15 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			input.PVertexAttributeDescriptions = append(input.PVertexAttributeDescriptions, vk.VertexInputAttributeDescription{
 				Location: 4 + column, Binding: 1, Format: vk.FORMAT_R32G32B32A32_SFLOAT, Offset: 16 * column,
 			})
+		}
+	}
+	if state.ClothInstanced {
+		vertex = shaders.ClothInstancedVertexSPIRV
+		if !p.device.clip {
+			vertex = shaders.ClothInstancedClipVertexSPIRV
+		}
+		input.PVertexAttributeDescriptions[0] = vk.VertexInputAttributeDescription{
+			Location: 0, Binding: 1, Format: vk.FORMAT_R32_UINT, Offset: uint32(unsafe.Offsetof(MeshInstance{}.TextureIndex)),
 		}
 	}
 	if key.instanced && state.InstanceColor {
@@ -572,6 +595,7 @@ func (p *scenePass) allocateDescriptors(count int) error {
 			PPoolSizes: []vk.DescriptorPoolSize{
 				{Typ: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, DescriptorCount: uint32(capacity * sceneTextureCount)},
 				{Typ: vk.DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, DescriptorCount: uint32(capacity * 2)},
+				{Typ: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER, DescriptorCount: uint32(capacity)},
 			},
 		}, nil)
 		if err != nil {
@@ -608,7 +632,14 @@ func (p *scenePass) writeDescriptors(fallback *SpriteTexture) {
 	writes := p.descriptorWrites[:0]
 	uniform := []vk.DescriptorBufferInfo{{Buffer: p.uniforms.buffer, Rang: vk.DeviceSize(unsafe.Sizeof(SceneUniforms{}))}}
 	palette := []vk.DescriptorBufferInfo{{Buffer: p.uniforms.buffer, Rang: paletteBytes}}
+	cloth := []vk.DescriptorBufferInfo{{Buffer: p.clothPositions.buffer, Rang: vk.DeviceSize(p.clothBytes)}}
 	for i, material := range p.materials {
+		if p.clothPositions.buffer != 0 {
+			writes = append(writes, vk.WriteDescriptorSet{
+				DstSet: p.sets[i], DstBinding: clothPositionsBinding, DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
+				PBufferInfo: cloth,
+			})
+		}
 		writes = append(writes, vk.WriteDescriptorSet{
 			DstSet: p.sets[i], DstBinding: sceneUniformBinding, DescriptorType: vk.DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,
 			PBufferInfo: uniform,

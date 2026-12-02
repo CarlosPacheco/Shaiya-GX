@@ -937,3 +937,37 @@ In three alternating runs per revision with the same 300 equipped
 actors, the frame median went from 10.78 to 10.54 ms and the median
 update and draw recording time went from 5.10 to 4.87 ms. The renderer
 recorded 354 draws in both revisions.
+
+#### Vulkan cape instancing
+
+Opaque crowd capes with the same mesh and texture share an indexed draw.
+The vertex shader reads each actor's deformed positions from a frame
+buffer and shares the authored UVs and indices. Blended capes and capes
+with emblem decals retain their ordered rendering path.
+
+On the 300-cape fixture at 1280×720, three alternating runs per revision
+measured the following medians of run percentiles.
+
+| Measurement | Streamed individually | Instanced |
+| --- | ---: | ---: |
+| Cape draws | 300 | 1 |
+| Total draw calls | 354 | 55 |
+| Median frame time | 14.26 ms | 13.52 ms |
+| p95 frame time | 16.48 ms | 15.77 ms |
+
+The Vulkan parity test compares streamed and instanced output pixel for
+pixel with distinct deformations, transforms and materials, alpha cutouts
+and a clip plane.
+
+In one local `/bots 300` combat session, the two modes alternated within
+the same fight and supplied 120 frames each after warmup. The viewport
+was 1280×720. The mixed capes and their existing render pass boundaries
+left less opportunity for instancing.
+
+| Measurement | Streamed individually | Instanced |
+| --- | ---: | ---: |
+| Median cape draw calls in the crowd pass | 83 | 81 |
+| Median total draw calls | 679 | 679 |
+| p95 total draw calls | 720 | 718 |
+| Median frame time | 17.94 ms | 17.98 ms |
+| p95 frame time | 31.34 ms | 27.12 ms |

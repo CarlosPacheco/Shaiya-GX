@@ -5,7 +5,11 @@
 #else
 #define VARYING(location)
 #endif
+#ifdef GX_CLOTH_INSTANCED
+layout(location=0) in uint cloakPositionOffset;
+#else
 layout(location=0) in vec3 pos;
+#endif
 layout(location=1) in vec3 nrm;
 layout(location=2) in vec2 uv;
 layout(location=3) in vec2 uv2;
@@ -55,6 +59,9 @@ struct EffectKey { vec4 position; vec4 uv; };
 layout(set=1,binding=0,std430) readonly buffer EffectKeyframes { EffectKey effectKeys[]; };
 layout(location=17) in vec4 instancePose;
 #endif
+#ifdef GX_CLOTH_INSTANCED
+layout(set=0,binding=10,std430) readonly buffer CloakPositions { vec4 cloakPositions[]; };
+#endif
 #ifdef GX_EFFECT_BATCH
 layout(location=17) in uint instanceTexture;
 layout(location=8) flat out uint vEffectTexture;
@@ -69,7 +76,11 @@ void main() {
 #ifdef GX_TERRAIN_OVERLAY
  vTerrainOverlay = gl_InstanceIndex;
 #endif
+	#ifdef GX_CLOTH_INSTANCED
+	vec4 local = vec4(cloakPositions[cloakPositionOffset + uint(gl_VertexIndex)].xyz, 1.0);
+#else
 	vec4 local = vec4(pos, 1.0);
+#endif
 	vUV = uv; vUV2 = uv2;
 	#ifdef GX_EFFECT_KEYS
 	EffectKey keyA = effectKeys[int(instancePose.x) + gl_VertexIndex];

@@ -188,9 +188,7 @@ func (s *Assets) cloakGeometry(a Appearance) (*cloakGeometry, error) {
 	}
 	g := &cloakGeometry{record: src.record, vertices: src.vertices, shoulder: shoulder, texture: texture}
 	g.indices = src.Indices
-	if s.vulkan == nil {
-		g.mesh = s.newPosedMesh(g.vertices, g.indices)
-	}
+	g.mesh = s.newPosedMesh(g.vertices, g.indices)
 	g.grid = src.grid
 	if s.cloaks == nil {
 		s.cloaks = map[string]*cloakGeometry{}

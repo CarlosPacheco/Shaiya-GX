@@ -48,6 +48,15 @@ import (
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_INSTANCED -DGX_INSTANCE_COLOR -DGX_EFFECT_KEYS -o effect_keys.vert.spv scene.vert
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_INSTANCED -DGX_INSTANCE_COLOR -DGX_EFFECT_KEYS -DGX_FRAGMENT_CLIP -o effect_keys_clip.vert.spv scene.vert
 
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_INSTANCED -DGX_CLOTH_INSTANCED -o cloth_instanced.vert.spv scene.vert
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_INSTANCED -DGX_CLOTH_INSTANCED -DGX_FRAGMENT_CLIP -o cloth_instanced_clip.vert.spv scene.vert
+
+//go:embed cloth_instanced.vert.spv
+var ClothInstancedVertexSPIRV []byte
+
+//go:embed cloth_instanced_clip.vert.spv
+var ClothInstancedClipVertexSPIRV []byte
+
 //go:embed scene.vert
 var sceneVertex string
 

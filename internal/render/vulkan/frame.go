@@ -91,6 +91,7 @@ type Frame struct {
 	meshes                     []sceneDraw
 	indirect                   []vk.DrawIndexedIndirectCommand
 	instances                  []MeshInstance
+	clothPositions             [][4]float32
 	skinInstances              []SkinInstance
 	skinPalettes               [][16]float32
 	mapTextures                []MapBatchTexture
@@ -234,6 +235,7 @@ func (f *Frame) Reset() {
 	f.meshes = f.meshes[:0]
 	f.indirect = f.indirect[:0]
 	f.instances = f.instances[:0]
+	f.clothPositions = f.clothPositions[:0]
 	f.skinInstances = f.skinInstances[:0]
 	f.skinPalettes = f.skinPalettes[:0]
 	clear(f.mapTextures)

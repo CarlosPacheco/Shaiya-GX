@@ -292,3 +292,83 @@ func BenchmarkVulkanCloakSubmission(b *testing.B) {
 		})
 	}
 }
+
+func TestVulkanClothInstancesMatchStreamedCapes(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	frame, err := device.NewFrame(64, 64, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	scene := NewVulkanScene3D(frame)
+	scene.View, scene.Proj = Identity(), Identity()
+	scene.ClipPlane = [4]float32{0, 1, 0, .25}
+	texture, err := UploadVulkanSprite(device, img.Texture{
+		RGBA: &img.RGBA{W: 2, H: 1, Pix: []byte{0, 255, 0, 255, 255, 0, 0, 0}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer texture.Delete()
+	vertices := []Vertex{
+		{Pos: V3{-.2, -.5, .5}, UV: [2]float32{0, 0}},
+		{Pos: V3{.2, -.5, .5}, UV: [2]float32{1, 0}},
+		{Pos: V3{0, .5, .5}, UV: [2]float32{.5, 0}},
+	}
+	indices := []uint32{0, 1, 2}
+	mesh, err := NewVulkanMesh(device, vertices, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Delete()
+
+	var crowd ClothCrowd
+	var expected []byte
+	for _, instanced := range []bool{false, true, true} {
+		frame.Reset()
+		scene.Begin()
+		before := DrawCalls()
+		crowd.Begin(3)
+		for i, x := range []float32{-.6, 0, .6} {
+			world := Identity()
+			world[12] = x
+			pose := append([]Vertex(nil), vertices...)
+			pose[2].Pos[1] = .15 + float32(i)*.16
+			material := texture
+			if i == 1 {
+				material = nil
+			}
+			if instanced {
+				if !crowd.Queue(scene, mesh, material, 0, 0, pose, world) {
+					t.Fatal("capable frame rejected cloak instance")
+				}
+				clear(pose)
+			} else {
+				scene.DrawStreamedCloth(pose, indices, material, world, .5, 1)
+			}
+		}
+		crowd.Draw(scene)
+		if instanced && DrawCalls()-before != 2 {
+			t.Fatalf("three cloaks and two materials took %d draws", DrawCalls()-before)
+		}
+		pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !instanced {
+			expected = pixels.Pix
+			if p := pixels.NRGBAAt(32, 32); p.R == 0 {
+				t.Fatalf("reference did not draw the middle cloak: %v", p)
+			}
+		} else if !bytes.Equal(expected, pixels.Pix) {
+			t.Fatal("instanced cloth differs from streamed cloth")
+		}
+	}
+}

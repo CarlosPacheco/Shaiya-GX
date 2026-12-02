@@ -7,6 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 const clothScatterCS = `#version 450 core
@@ -31,8 +32,9 @@ type clothMaterial struct {
 	texture *Texture
 }
 type clothGroup struct {
-	material   clothMaterial
-	placements []clothPlacement
+	material         clothMaterial
+	placements       []clothPlacement
+	vulkanPlacements []vulkan.MeshInstance
 }
 type clothSlot struct {
 	start   int
@@ -40,9 +42,9 @@ type clothSlot struct {
 }
 type clothSpan struct{ start, end int }
 
-// ClothCrowd owns GPU storage for opaque cloth instances. Pose vertices remain
-// resident until the actor's mesh version changes. Each camera supplies its own
-// placements, with the same mesh IDs and UVs as the serial path.
+// ClothCrowd groups opaque cloth by shared mesh and texture. Vulkan streams
+// positions into the active frame, while OpenGL retains each pose until the
+// actor's mesh version changes.
 type ClothCrowd struct {
 	slots              map[uint64]clothSlot
 	positions          [][4]float32
@@ -70,7 +72,10 @@ func (b *ClothCrowd) Begin(actors int) {
 }
 
 func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version uint64, vertices []Vertex, world M4) bool {
-	if s.UsesVulkan() || !sceneStorageSupported {
+	if s.UsesVulkan() {
+		return b.queueVulkan(s, mesh, texture, vertices, world)
+	}
+	if !sceneStorageSupported {
 		return false
 	}
 	if mesh.Count == 0 || len(vertices) == 0 {
@@ -78,7 +83,6 @@ func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version
 	}
 	if b.slots == nil {
 		b.slots = make(map[uint64]clothSlot)
-		b.materials = make(map[clothMaterial]int)
 	}
 	slot, cached := b.slots[id]
 	if !cached {
@@ -97,7 +101,18 @@ func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version
 		}
 		b.dirty = append(b.dirty, clothSpan{slot.start, slot.start + len(vertices)})
 	}
-	material := clothMaterial{mesh, texture}
+	view := s.modelView(world)
+	group := b.group(clothMaterial{mesh, texture})
+	group.placements = append(group.placements, clothPlacement{
+		World: world, View: view, Projection: view.Mul(s.depthProjection(s.Proj)), Offsets: [4]int32{int32(slot.start)},
+	})
+	return true
+}
+
+func (b *ClothCrowd) group(material clothMaterial) *clothGroup {
+	if b.materials == nil {
+		b.materials = make(map[clothMaterial]int)
+	}
 	i, existed := b.materials[material]
 	if !existed {
 		i = len(b.materials)
@@ -107,12 +122,46 @@ func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version
 		}
 		b.groups[i].material = material
 	}
+	return &b.groups[i]
+}
+
+func (b *ClothCrowd) queueVulkan(s *Scene3D, mesh *Mesh, texture *Texture, vertices []Vertex, world M4) bool {
+	if mesh == nil || mesh.vulkan == nil || len(vertices) == 0 {
+		return false
+	}
+	first, positions := s.vulkanFrame.ReserveClothPose(len(vertices))
+	if positions == nil {
+		return false
+	}
+	for i := range positions {
+		pos := vertices[i].Pos
+		positions[i] = [4]float32{pos[0], pos[1], pos[2], 1}
+	}
 	view := s.modelView(world)
-	group := &b.groups[i]
-	group.placements = append(group.placements, clothPlacement{
-		World: world, View: view, Projection: view.Mul(s.depthProjection(s.Proj)), Offsets: [4]int32{int32(slot.start)},
+	group := b.group(clothMaterial{mesh, texture})
+	group.vulkanPlacements = append(group.vulkanPlacements, vulkan.MeshInstance{
+		Model: world, ModelView: view, ModelViewProjection: view.Mul(s.projection), TextureIndex: first,
 	})
+	b.Uploaded += len(positions) * 16
 	return true
+}
+
+func (b *ClothCrowd) drawVulkan(s *Scene3D) {
+	style := vulkanSceneStyle{alphaRef: .5}
+	raster := s.vulkanDrawRaster(style)
+	uniforms := s.vulkanUniforms(Identity(), Identity(), Identity(), style, raster.DepthTest)
+	b.UploadOps = 1
+	for i := range len(b.materials) {
+		group := &b.groups[i]
+		material, ok := s.vulkanMaterial([8]*Texture{group.material.texture})
+		if ok {
+			s.vulkanFrame.AddClothInstances(group.material.mesh.vulkan, uniforms, material, raster, group.vulkanPlacements)
+			drawCalls++
+		}
+		group.vulkanPlacements = group.vulkanPlacements[:0]
+		group.material = clothMaterial{}
+	}
+	clear(b.materials)
 }
 
 func (b *ClothCrowd) bufferData(i, size int, data unsafe.Pointer) {
@@ -181,6 +230,10 @@ func (b *ClothCrowd) prepareScatter() bool {
 func (b *ClothCrowd) Draw(s *Scene3D) {
 	count := len(b.materials)
 	if count == 0 {
+		return
+	}
+	if s.UsesVulkan() {
+		b.drawVulkan(s)
 		return
 	}
 	b.uploadPositions(s)
