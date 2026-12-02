@@ -82,8 +82,6 @@ The internal N2 probe exercises end-to-end client/server behavior on Linux with 
 
 ## Package a portable server
 
-For macOS, run `python3 server/tools/package.py --platform macos-arm64 --platform macos-amd64 --output out/portable`. Extract the archive for your Mac and run `./build/gx_console` in Terminal.
-
 ```sh
 python3 server/tools/package.py --output out/portable
 ```

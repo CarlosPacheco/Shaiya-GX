@@ -306,7 +306,7 @@ available. Common presets fit the logical work area; a native monitor-size
 choice preserves its requested client size and keeps the title bar reachable.
 Old saved fullscreen resolutions migrate to ordinary window sizes. Resolution
 changes apply on OK, Cancel discards them, and explicit `-w`/`-h` arguments retain
-their startup override. The existing OpenGL context is preserved.
+their startup override. The graphics device remains active while the framebuffer is resized.
 
 VSync retains the fixed startup behavior (enabled); there is no VSync setting.
 Help remains visible but disabled in the options menu.

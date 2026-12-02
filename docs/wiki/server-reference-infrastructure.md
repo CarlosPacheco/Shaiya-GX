@@ -100,9 +100,9 @@ Direct GX dependencies: `server/internal/admin`, `server/internal/control`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`short`](../../server/cmd/gx_console/main.go#L15)<br>`func short(name string) string` | See the source definition and the subsystem ownership contract. |
-| [`status`](../../server/cmd/gx_console/main.go#L17)<br>`func status()` | See the source definition and the subsystem ownership contract. |
-| [`main`](../../server/cmd/gx_console/main.go#L27)<br>`func main()` | See the source definition and the subsystem ownership contract. |
+| [`short`](../../server/cmd/gx_console/main.go#L17)<br>`func short(name string) string` | See the source definition and the subsystem ownership contract. |
+| [`status`](../../server/cmd/gx_console/main.go#L19)<br>`func status()` | See the source definition and the subsystem ownership contract. |
+| [`main`](../../server/cmd/gx_console/main.go#L29)<br>`func main()` | See the source definition and the subsystem ownership contract. |
 
 ## server/cmd/gx_export_catalogs
 
@@ -142,19 +142,19 @@ Direct GX dependencies: `internal/authwire`, `internal/itemstack`, `internal/tra
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`nextConnection`](../../server/cmd/gx_login/main.go#L31)<br>`var nextConnection atomic.Int64` | See the source definition and the subsystem ownership contract. |
-| [`loginByIP`](../../server/cmd/gx_login/main.go#L32)<br>`var loginByIP` | See the source definition and the subsystem ownership contract. |
-| [`loginByAccount`](../../server/cmd/gx_login/main.go#L33)<br>`var loginByAccount` | See the source definition and the subsystem ownership contract. |
-| [`main`](../../server/cmd/gx_login/main.go#L35)<br>`func main()` | See the source definition and the subsystem ownership contract. |
-| [`run`](../../server/cmd/gx_login/main.go#L41)<br>`func run() error` | See the source definition and the subsystem ownership contract. |
-| [`handshake`](../../server/cmd/gx_login/main.go#L101)<br>`func handshake() []byte` | See the source definition and the subsystem ownership contract. |
-| [`loginReply`](../../server/cmd/gx_login/main.go#L112)<br>`func loginReply(result uint8, userUID uint32, permission uint8, identity [16]byte) []byte` | See the source definition and the subsystem ownership contract. |
-| [`serverList`](../../server/cmd/gx_login/main.go#L123)<br>`func serverList() []byte` | See the source definition and the subsystem ownership contract. |
-| [`selectServerReply`](../../server/cmd/gx_login/main.go#L134)<br>`func selectServerReply(status uint8) []byte` | See the source definition and the subsystem ownership contract. |
-| [`client`](../../server/cmd/gx_login/main.go#L145)<br>`type client` | See the source definition and the subsystem ownership contract. |
-| [`write`](../../server/cmd/gx_login/main.go#L155)<br>`func (c *client) write(frame []byte, label string) error` | See the source definition and the subsystem ownership contract. |
-| [`handle`](../../server/cmd/gx_login/main.go#L168)<br>`func handle(conn net.Conn, log *logx.Tag) error` | See the source definition and the subsystem ownership contract. |
-| [`frame`](../../server/cmd/gx_login/main.go#L198)<br>`func (c *client) frame(frame []byte, remote string) error` | See the source definition and the subsystem ownership contract. |
+| [`nextConnection`](../../server/cmd/gx_login/main.go#L33)<br>`var nextConnection atomic.Int64` | See the source definition and the subsystem ownership contract. |
+| [`loginByIP`](../../server/cmd/gx_login/main.go#L34)<br>`var loginByIP` | See the source definition and the subsystem ownership contract. |
+| [`loginByAccount`](../../server/cmd/gx_login/main.go#L35)<br>`var loginByAccount` | See the source definition and the subsystem ownership contract. |
+| [`main`](../../server/cmd/gx_login/main.go#L37)<br>`func main()` | See the source definition and the subsystem ownership contract. |
+| [`run`](../../server/cmd/gx_login/main.go#L43)<br>`func run() error` | See the source definition and the subsystem ownership contract. |
+| [`handshake`](../../server/cmd/gx_login/main.go#L103)<br>`func handshake() []byte` | See the source definition and the subsystem ownership contract. |
+| [`loginReply`](../../server/cmd/gx_login/main.go#L114)<br>`func loginReply(result uint8, userUID uint32, permission uint8, identity [16]byte) []byte` | See the source definition and the subsystem ownership contract. |
+| [`serverList`](../../server/cmd/gx_login/main.go#L125)<br>`func serverList() []byte` | See the source definition and the subsystem ownership contract. |
+| [`selectServerReply`](../../server/cmd/gx_login/main.go#L136)<br>`func selectServerReply(status uint8) []byte` | See the source definition and the subsystem ownership contract. |
+| [`client`](../../server/cmd/gx_login/main.go#L147)<br>`type client` | See the source definition and the subsystem ownership contract. |
+| [`write`](../../server/cmd/gx_login/main.go#L157)<br>`func (c *client) write(frame []byte, label string) error` | See the source definition and the subsystem ownership contract. |
+| [`handle`](../../server/cmd/gx_login/main.go#L170)<br>`func handle(conn net.Conn, log *logx.Tag) error` | See the source definition and the subsystem ownership contract. |
+| [`frame`](../../server/cmd/gx_login/main.go#L200)<br>`func (c *client) frame(frame []byte, remote string) error` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -190,9 +190,9 @@ Direct GX dependencies: `internal/transport`, `server/internal/config`, `server/
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`nextConnection`](../../server/cmd/gx_world/main.go#L25)<br>`var nextConnection atomic.Int64` | See the source definition and the subsystem ownership contract. |
-| [`main`](../../server/cmd/gx_world/main.go#L27)<br>`func main()` | See the source definition and the subsystem ownership contract. |
-| [`run`](../../server/cmd/gx_world/main.go#L33)<br>`func run() error` | See the source definition and the subsystem ownership contract. |
+| [`nextConnection`](../../server/cmd/gx_world/main.go#L27)<br>`var nextConnection atomic.Int64` | See the source definition and the subsystem ownership contract. |
+| [`main`](../../server/cmd/gx_world/main.go#L29)<br>`func main()` | See the source definition and the subsystem ownership contract. |
+| [`run`](../../server/cmd/gx_world/main.go#L35)<br>`func run() error` | See the source definition and the subsystem ownership contract. |
 
 ## server/internal/admin
 
@@ -315,7 +315,7 @@ Direct GX dependencies: `server/internal/controlplane`.
 |---|---|
 | [`Servers`](../../server/internal/control/control.go#L19)<br>`var Servers` | Servers are started in this order and stopped together. |
 | [`exeName`](../../server/internal/control/control.go#L21)<br>`func exeName(name string) string` | See the source definition and the subsystem ownership contract. |
-| [`binDir`](../../server/internal/control/control.go#L30)<br>`func binDir() string` | binDir is the directory of the running executable: build/, or a per-platform build/<platform>/ (macOS binaries in a combined portable). |
+| [`binDir`](../../server/internal/control/control.go#L30)<br>`func binDir() string` | binDir is the directory of the running executable: build/, or a per-platform build/<platform>/. |
 | [`RepoRoot`](../../server/internal/control/control.go#L43)<br>`func RepoRoot() string` | RepoRoot is the parent of the build/ directory holding the running executable, directly or through a per-platform subdirectory. |
 | [`serverRoot`](../../server/internal/control/control.go#L45)<br>`func serverRoot(dir string) string` | See the source definition and the subsystem ownership contract. |
 | [`binPath`](../../server/internal/control/control.go#L53)<br>`func binPath(name string) string` | binPath is a server program beside the running one. |
@@ -358,14 +358,6 @@ Direct GX dependencies: `server/internal/config`, `server/internal/db`.
 |---|---|
 | [`createNoWindow`](../../server/internal/control/detach_windows.go#L10)<br>`const createNoWindow = 0x08000000` | See the source definition and the subsystem ownership contract. |
 | [`detach`](../../server/internal/control/detach_windows.go#L13)<br>`func detach(cmd *exec.Cmd)` | detach starts the server without opening a console window. |
-
-### pids_darwin.go
-
-[server/internal/control/pids_darwin.go](../../server/internal/control/pids_darwin.go#L1)
-
-| Declaration | Responsibility / source comment |
-|---|---|
-| [`unixPIDs`](../../server/internal/control/pids_darwin.go#L10)<br>`func unixPIDs(want string) []int` | See the source definition and the subsystem ownership contract. |
 
 ### pids_procfs.go
 

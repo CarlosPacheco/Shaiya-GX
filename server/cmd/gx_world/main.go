@@ -1,3 +1,5 @@
+//go:build linux || windows
+
 // Command gx_world is the Shaiya 5.4 game server on the original
 // EP4.5 tables translated to SQLite: character select, world simulation (maps,
 // NPCs, mobs, combat, skills), items, trade and the item mall.

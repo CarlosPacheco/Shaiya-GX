@@ -26,7 +26,7 @@ func exeName(name string) string {
 }
 
 // binDir is the directory of the running executable: build/, or a
-// per-platform build/<platform>/ (macOS binaries in a combined portable).
+// per-platform build/<platform>/.
 func binDir() string {
 	exe, err := os.Executable()
 	if err != nil {

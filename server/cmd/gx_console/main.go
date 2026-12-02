@@ -1,3 +1,5 @@
+//go:build linux || windows
+
 // Command gx_console starts and stops gx_login and gx_world
 // from a plain terminal prompt: "start server" and "shutdown server".
 package main

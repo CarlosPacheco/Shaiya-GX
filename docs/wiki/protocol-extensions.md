@@ -2242,7 +2242,7 @@ Declarations: [proto.GXEnchantRules](../../internal/proto/enchant_rules.go#L9), 
 
 Source notes: GXEnchantRules publishes server enchant bonuses for authoritative tooltips.
 
-**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L224)
+**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L226)
 
 **S→C serializers:** [sendEnchantRules (server/internal/world/enchant_rules.go)](../../server/internal/world/enchant_rules.go#L80)
 
@@ -2387,9 +2387,9 @@ func Decode(payload []byte) (string, string, error) {
 
 ### Dispatch and client processing
 
-<details><summary>frame — server/cmd/gx_login/main.go:224</summary>
+<details><summary>frame — server/cmd/gx_login/main.go:226</summary>
 
-[Source branch](../../server/cmd/gx_login/main.go#L224)
+[Source branch](../../server/cmd/gx_login/main.go#L226)
 
 ```go
 case packet.LoginRequest, packet.Opcode(authwire.Opcode):

@@ -26,9 +26,9 @@ Starts login negotiation and exchanges the handshake fields used to establish lo
 
 Declarations: [packet.LoginHandshake](../../server/internal/packet/packet.go#L210), [proto.LoginHandshake](../../internal/proto/opcodes.go#L197).
 
-**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L198)
+**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L200)
 
-**S→C serializers:** [handshake (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L101)
+**S→C serializers:** [handshake (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L103)
 
 **Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L76)
 
@@ -38,7 +38,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>handshake — server/cmd/gx_login/main.go</summary>
 
-[Source definition](../../server/cmd/gx_login/main.go#L101)
+[Source definition](../../server/cmd/gx_login/main.go#L103)
 
 **Field operations in source order** — `w.U8(0)` → `w.U8(uint8(len(exponent)))` → `w.U8(uint8(len(modulus)))` → `w.Bytes(exponent[:])` → `w.Bytes(modulus[:])`.
 
@@ -112,9 +112,9 @@ Authenticates the account via the fixed-width credential route. The request carr
 
 Declarations: [packet.LoginRequest](../../server/internal/packet/packet.go#L211), [proto.LoginRequest](../../internal/proto/opcodes.go#L198).
 
-**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L224)
+**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L226)
 
-**S→C serializers:** [loginReply (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L112)
+**S→C serializers:** [loginReply (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L114)
 
 **Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L76)
 
@@ -124,7 +124,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>loginReply — server/cmd/gx_login/main.go</summary>
 
-[Source definition](../../server/cmd/gx_login/main.go#L112)
+[Source definition](../../server/cmd/gx_login/main.go#L114)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(userUID)` → `w.U8(permission)` → `w.Bytes(identity[:])`.
 
@@ -192,9 +192,9 @@ type LoginResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>frame — server/cmd/gx_login/main.go:224</summary>
+<details><summary>frame — server/cmd/gx_login/main.go:226</summary>
 
-[Source branch](../../server/cmd/gx_login/main.go#L224)
+[Source branch](../../server/cmd/gx_login/main.go#L226)
 
 ```go
 case packet.LoginRequest, packet.Opcode(authwire.Opcode):
@@ -278,7 +278,7 @@ Declarations: [packet.ServerList](../../server/internal/packet/packet.go#L212), 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [serverList (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L123)
+**S→C serializers:** [serverList (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L125)
 
 **Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L76)
 
@@ -288,7 +288,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>serverList — server/cmd/gx_login/main.go</summary>
 
-[Source definition](../../server/cmd/gx_login/main.go#L123)
+[Source definition](../../server/cmd/gx_login/main.go#L125)
 
 **Field operations in source order** — `w.U8(1)` → `w.U8(1)` → `w.U8(0)` → `w.U16(0)` → `w.U16(100)` → `w.FixedString("GX Server", 32)`.
 
@@ -345,9 +345,9 @@ Selects a world by server ID and client revision. On success the reply contains 
 
 Declarations: [packet.SelectServer](../../server/internal/packet/packet.go#L213), [proto.SelectServer](../../internal/proto/opcodes.go#L200).
 
-**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L273)
+**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L275)
 
-**S→C serializers:** [selectServerReply (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L134)
+**S→C serializers:** [selectServerReply (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L136)
 
 **Client receive paths:** [SelectServer (internal/session/session.go)](../../internal/session/session.go#L131)
 
@@ -357,7 +357,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>selectServerReply — server/cmd/gx_login/main.go</summary>
 
-[Source definition](../../server/cmd/gx_login/main.go#L134)
+[Source definition](../../server/cmd/gx_login/main.go#L136)
 
 **Field operations in source order** — `w.U8(status)` → `w.Bytes(ip)`.
 
@@ -419,9 +419,9 @@ type SelectServerResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>frame — server/cmd/gx_login/main.go:273</summary>
+<details><summary>frame — server/cmd/gx_login/main.go:275</summary>
 
-[Source branch](../../server/cmd/gx_login/main.go#L273)
+[Source branch](../../server/cmd/gx_login/main.go#L275)
 
 ```go
 case packet.SelectServer:

@@ -17,7 +17,7 @@ FPS | frame ms | CPU ms / GPU ms | RAM / VRAM~ MiB | DC | Vulkan
 | RAM | Resident memory of the client process, in MiB | Not total system usage or all virtual/reserved memory |
 | VRAM~ | Estimated GPU image/buffer storage tracked by GX, in MiB | Excludes driver overhead and the window-system framebuffer; not exact device-wide VRAM usage |
 | DC | Average draw calls per frame during the sampling interval | A rendering workload indicator, not a count of visible objects or triangles |
-| Graphics API | Active graphics API, such as Vulkan, Direct3D 11 or Metal | Matches the API recorded at startup |
+| Graphics API | Active graphics API (Vulkan 1.3 in the game client) | Matches the API recorded at startup |
 
 Displayed values refresh approximately every 250 ms. FPS, frame time and CPU time use the frames in that interval. GPU time averages the timestamp results that became available during the interval and shows `--` if none arrived. Memory counters are sampled when the display refreshes. GPU timestamps are read only when available, avoiding a forced GPU wait. CPU and GPU overlap, so adding their times does not give total frame time.
 
@@ -94,7 +94,7 @@ See [streaming and LOD](streaming-lod.md) for visibility sectors, asynchronous
 CPU loading, bounded GPU work, conservative object LOD and later measurements.
 Initial compressed-mipmap uploads can still exceed the soft frame budget.
 
-## GPU preference at startup
+## GPU preference in the OpenGL reference
 
 The client requests a dedicated GPU before GLFW creates its OpenGL context.
 Linux discovers accessible PCI render devices through DRM/sysfs, recognizes
@@ -810,10 +810,9 @@ and the final water composite with full and cropped reflections. The packed
 field path differed by up to two channels per captured frame, each by one
 8-bit level. Asynchronous route tests cover movement and terrain residency.
 
-## BGFX crowd rendering (2026-12-02)
+## Historical BGFX crowd benchmark (2026-12-02)
 
-`TestBGFXCrowdCost` (`internal/app`, tags `integration gx_bgfx`; set `GX_CROWD_ACTORS`,
-`GX_CROWD_OFFSCREEN`, `GX_CROWD_CULL`, `GX_CROWD_GPU`) measures the CPU submission time of
+The archived BGFX crowd benchmark measured the CPU submission time of
 N skinned actors per frame, headless at 1280×720 (Ryzen 7 5700G, RTX 3050, Vulkan). The
 actors are the armored Beika guard model. The numbers below are submission time, not
 presented FPS.

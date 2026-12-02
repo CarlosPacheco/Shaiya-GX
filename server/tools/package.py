@@ -22,20 +22,11 @@ sys.path.insert(0, str(ROOT.parent))
 
 PROGRAMS = ("gx_login", "gx_world", "gx_console")
 
-# One launcher for Linux and macOS. A combined portable keeps the macOS
-# programs in build/macos-<arch>/ beside the Linux ones in build/.
+PLATFORMS = ("linux-amd64", "windows-amd64")
+
 UNIX_LAUNCHER = """#!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-if [ "$(uname -s)" = Darwin ]; then
-  case "$(uname -m)" in
-    arm64) platform=macos-arm64 ;;
-    *) platform=macos-amd64 ;;
-  esac
-  if [ -x "./build/$platform/gx_console" ]; then
-    exec "./build/$platform/gx_console"
-  fi
-fi
 exec ./build/gx_console
 """
 GAME_DATA = (
@@ -206,13 +197,15 @@ def copy_runtime_data(source, target):
 
 
 def build_package(platform, output, go):
+    if platform not in PLATFORMS:
+        raise ValueError("unsupported server platform: " + platform)
     system, architecture = platform.split("-", 1)
     suffix = ".exe" if system == "windows" else ""
     name = "gx-server-" + platform
     with tempfile.TemporaryDirectory(prefix=".package-", dir=output) as temporary:
         root = Path(temporary) / name
         (root / "build").mkdir(parents=True)
-        environment = dict(os.environ, CGO_ENABLED="0", GOOS="darwin" if system == "macos" else system, GOARCH=architecture, GOTOOLCHAIN="local")
+        environment = dict(os.environ, CGO_ENABLED="0", GOOS=system, GOARCH=architecture, GOTOOLCHAIN="local")
         for program in PROGRAMS:
             subprocess.run([go, "build", "-trimpath", "-ldflags=-s -w", "-o", str(root / "build" / (program + suffix)),
                             "./cmd/" + program], cwd=ROOT, env=environment, check=True)
@@ -238,18 +231,13 @@ def build_package(platform, output, go):
             launcher = root / "Start GX Server.sh"
             launcher.write_text(UNIX_LAUNCHER)
             launcher.chmod(0o755)
-            if platform.startswith("macos"):
-                # Finder opens .command files in Terminal; .sh files open in an editor.
-                command = root / "Start GX Server.command"
-                command.write_text(UNIX_LAUNCHER)
-                command.chmod(0o755)
         check_seed(root)
         files = {str(path.relative_to(root)).replace(os.sep, "/"): checksum(path)
                  for path in sorted(root.rglob("*")) if path.is_file()}
         (root / "package.manifest.json").write_text(json.dumps({"platform": platform, "files": files}, indent=2) + "\n")
-        native_system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}.get(host_platform.system())
+        native_system = {"Linux": "linux", "Windows": "windows"}.get(host_platform.system())
         machine = host_platform.machine().lower()
-        native_arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(machine, machine)
+        native_arch = {"x86_64": "amd64"}.get(machine, machine)
         if (system, architecture) == (native_system, native_arch):
             verify_native(root)
         staged = Path(temporary) / (name + ".tar.gz")
@@ -263,7 +251,7 @@ def build_package(platform, output, go):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--platform", action="append", choices=("linux-amd64", "windows-amd64", "macos-arm64", "macos-amd64"))
+    parser.add_argument("--platform", action="append", choices=PLATFORMS)
     parser.add_argument("--output", type=Path, default=ROOT / "out/portable")
     args = parser.parse_args()
     go = shutil.which("go")
@@ -276,7 +264,7 @@ def main():
     output = args.output.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
     archives = [build_package(platform, output, go)
-                for platform in (args.platform or ("linux-amd64", "windows-amd64"))]
+                for platform in (args.platform or PLATFORMS)]
     staged = output / ".SHA256SUMS.next"
     staged.write_text("".join(checksum(path) + "  " + path.name + "\n" for path in archives))
     os.replace(staged, output / "SHA256SUMS.txt")

@@ -19,7 +19,7 @@ in **Go**. See the [build guide](docs/building.md) for requirements.
 ## Download and play
 
 The [gx-v0.1.26 complete portable build](https://drive.google.com/file/d/13WCaePY_u8RnW8_WalPb2gEyTnqxDhBJ/view?usp=sharing)
-bundles the Windows, Linux and macOS clients, GX Server, game data, a development
+bundles the Windows and Linux clients, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source
 or setting up a separate database. This archived build uses OpenGL 3.3 Core.

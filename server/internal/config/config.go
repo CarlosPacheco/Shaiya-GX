@@ -29,7 +29,7 @@ func LoadRuntimeEnv() error {
 			executable = resolved
 		}
 		directory := filepath.Dir(executable)
-		// build/<platform>/ holds the macOS programs of a combined portable.
+		// Also allow executables in a per-platform build subdirectory.
 		for _, root := range []string{directory, filepath.Dir(directory), filepath.Dir(filepath.Dir(directory))} {
 			if info, err := os.Stat(filepath.Join(root, "data", "rapture.sqlite")); err == nil && !info.IsDir() {
 				if err = os.Chdir(root); err != nil {

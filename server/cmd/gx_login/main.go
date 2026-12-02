@@ -1,3 +1,5 @@
+//go:build linux || windows
+
 // Command gx_login is the Shaiya 5.4 login server: RSA/AES key
 // exchange, credential check through the original
 // PS_UserData.dbo.usp_Try_GameLogin_Taiwan, server list and the session
