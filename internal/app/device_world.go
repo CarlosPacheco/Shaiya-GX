@@ -178,11 +178,23 @@ func (a *App) updateWorldEffects() {
 	}
 }
 
-func (a *App) submitWorldEffects(view render.M4, submit func(scene.EffectPacket) error) error {
+type actorEffectSubmit func(render.M4, func(scene.EffectPacket) error) error
+
+func (a *App) drawDeviceWorldEffects(draw func(actorEffectSubmit) error) error {
 	v := a.wv
 	defer v.clearQueuedEffects()
 	a.queueRunEffects()
 	a.queueCastEffects()
+	// Flush the earlier effects before projectile geometry writes depth.
+	if len(v.visibleEffects) != 0 {
+		if err := draw(v.submitQueuedEffects); err != nil {
+			return err
+		}
+		v.clearQueuedEffects()
+	}
+	if err := a.submitPhysicalProjectiles(); err != nil {
+		return err
+	}
 	a.queueResolvedEffects()
 	if v.travel && v.travelEffect != nil {
 		v.visibleEffects = append(v.visibleEffects, v.travelEffect)
@@ -190,6 +202,13 @@ func (a *App) submitWorldEffects(view render.M4, submit func(scene.EffectPacket)
 	if v.effect != nil {
 		v.visibleEffects = append(v.visibleEffects, v.effect)
 	}
+	if len(v.visibleEffects) != 0 {
+		return draw(v.submitQueuedEffects)
+	}
+	return nil
+}
+
+func (v *worldView) submitQueuedEffects(view render.M4, submit func(scene.EffectPacket) error) error {
 	for _, instance := range v.visibleEffects {
 		if err := instance.SubmitPortable(view, submit); err != nil {
 			return err

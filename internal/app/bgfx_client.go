@@ -17,8 +17,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
-type actorEffectSubmit func(render.M4, func(scene.EffectPacket) error) error
-
 type projectileModelKey struct {
 	prefix     string
 	typ, model uint8
@@ -488,11 +486,10 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		})
 	}
 	drawWorldEffects := func(view render.M4) error {
-		if err := a.submitPhysicalProjectiles(); err != nil {
-			return err
-		}
-		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
-			return a.submitWorldEffects(view, submit)
+		return a.drawDeviceWorldEffects(func(group actorEffectSubmit) error {
+			return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+				return group(view, submit)
+			})
 		})
 	}
 	err := a.drawDeviceWorld(sw, sh, func(frame render.WorldFrame, drawActors func() error) error {

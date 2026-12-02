@@ -385,10 +385,12 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 			if err := drawActors(); err != nil {
 				return err
 			}
-			return effects.Submit(models, particles, func(submit func(scene.EffectPacket) error) error {
-				return a.submitWorldEffects(frame.View, func(packet scene.EffectPacket) error {
-					markerPackets++
-					return submit(packet)
+			return a.drawDeviceWorldEffects(func(group actorEffectSubmit) error {
+				return effects.Submit(models, particles, func(submit func(scene.EffectPacket) error) error {
+					return group(frame.View, func(packet scene.EffectPacket) error {
+						markerPackets++
+						return submit(packet)
+					})
 				})
 			})
 		}, nil, nil)
@@ -671,10 +673,12 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	a.wv.travelEffect.Update(.2)
 	var reflectedPackets int
 	captureMarker := func(view render.M4) error {
-		return effects.Submit(models, particles, func(submit func(scene.EffectPacket) error) error {
-			return a.submitWorldEffects(view, func(packet scene.EffectPacket) error {
-				reflectedPackets++
-				return submit(packet)
+		return a.drawDeviceWorldEffects(func(group actorEffectSubmit) error {
+			return effects.Submit(models, particles, func(submit func(scene.EffectPacket) error) error {
+				return group(view, func(packet scene.EffectPacket) error {
+					reflectedPackets++
+					return submit(packet)
+				})
 			})
 		})
 	}
