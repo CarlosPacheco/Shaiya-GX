@@ -100,6 +100,41 @@ func TestBGFXPreviewMonstersMatchGL(t *testing.T) {
 	}
 }
 
+func TestBGFXCapeEmblemMatchesGL(t *testing.T) {
+	arc, exe := parityAssets(t)
+	appearance := scene.Appearance{
+		Race: 0, Height: 2, Helmet: -1, CloakType: 24, CloakModel: 21,
+		CloakEmblem: [6]uint8{4, 0, 2, 6, 9, 11},
+	}
+	compareBGFXActor(t, arc, exe, "cape and emblem", []parityPose{
+		{view: 2}, {view: 2, dt: .016}, {view: 2, dt: .016}, {view: 1},
+	}, func(assets *scene.Assets) (*scene.Character, error) {
+		actor, err := scene.BuildCharacter(assets, appearance, "000_normal")
+		if err == nil {
+			if !actor.HasCloak() {
+				t.Fatalf("missing reference cape: %v", assets.Missing)
+			}
+			source, err := assets.CloakSource(appearance)
+			if err != nil || assets.CloakEmblemSource(appearance.CloakEmblem, source) == nil {
+				t.Fatalf("missing reference emblem: %v", err)
+			}
+			actor.World = parityWorld
+			actor.DetachCloth()
+		}
+		return actor, err
+	}, func(device *bgfxgpu.Device, assets *scene.Assets) (*bgfxgpu.Character, error) {
+		actor, err := device.LoadCharacter(assets, appearance)
+		if err == nil {
+			if !actor.Pose.HasCloak() {
+				t.Fatalf("missing BGFX cape: %v", assets.Missing)
+			}
+			actor.Pose.World = parityWorld
+			actor.Pose.DetachCloth()
+		}
+		return actor, err
+	})
+}
+
 func TestBGFXCharacterAnimationsMatchGL(t *testing.T) {
 	arc, exe := parityAssets(t)
 	// The two playable body families per race have separate animation files.
@@ -306,6 +341,7 @@ func compareBGFXActor(t *testing.T, arc *archive.Archive, exe, name string, fram
 		}
 		actual := readback.Image()
 		var body, overlap, mismatch, darkPatches int
+		var colorDelta float64
 		for y := range size {
 			for x := range size {
 				want, got := reference[i].NRGBAAt(x, y), actual.NRGBAAt(x, y)
@@ -318,6 +354,8 @@ func compareBGFXActor(t *testing.T, arc *archive.Archive, exe, name string, fram
 					continue
 				}
 				overlap++
+				colorDelta += math.Abs(float64(want.R)-float64(got.R)) +
+					math.Abs(float64(want.G)-float64(got.G)) + math.Abs(float64(want.B)-float64(got.B))
 				wantLight := int(want.R) + int(want.G) + int(want.B)
 				gotLight := int(got.R) + int(got.G) + int(got.B)
 				if wantLight > 90 && gotLight < wantLight/2 {
@@ -328,6 +366,6 @@ func compareBGFXActor(t *testing.T, arc *archive.Archive, exe, name string, fram
 		if body < 500 || float64(mismatch)/float64(body) > .05 || darkPatches > int(math.Ceil(float64(overlap)*.02)) {
 			t.Fatalf("%s pose %d: body=%d silhouette mismatch=%d dark pixels=%d", name, i, body, mismatch, darkPatches)
 		}
-		t.Logf("%s pose %d: %d shared actor pixels, %d silhouette and %d dark differences", name, i, overlap, mismatch, darkPatches)
+		t.Logf("%s pose %d: %d shared actor pixels, %d silhouette and %d dark differences, mean RGB delta %.2f", name, i, overlap, mismatch, darkPatches, colorDelta/float64(3*overlap))
 	}
 }
