@@ -15,6 +15,7 @@ const ShadowTiles = 16
 
 type ShadowMap struct {
 	tiles                   [ShadowTiles - 1]*ShadowMap
+	actorSkin               SkinCrowd
 	native, spare           *vulkan.Frame
 	silhouette              *Texture
 	bytes                   uint64
@@ -152,6 +153,15 @@ func (m *ShadowMap) Tile(scene *Scene3D, index int) *ShadowMap {
 	return m.tiles[index]
 }
 
+// DrawActorSkin submits one detailed caster's prepared skin to its tile.
+func (m *ShadowMap) DrawActorSkin(k *Skinner, s *Scene3D, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes) bool {
+	if !s.UsesVulkan() {
+		return false
+	}
+	packed, _ := k.DrawCrowdIndirect(s, &m.actorSkin, groups, instances, palettes, 1)
+	return packed
+}
+
 func (m *ShadowMap) CaptureScene(scene *Scene3D, draw func()) {
 	if m.native == nil {
 		m.Capture(draw)
@@ -265,6 +275,7 @@ func (m *ShadowMap) Delete() {
 		tile.Delete()
 	}
 	if m.native != nil {
+		m.actorSkin.Delete()
 		m.native.Close()
 		if m.spare != nil {
 			m.spare.Close()

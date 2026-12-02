@@ -166,7 +166,7 @@ func (c *Character) DrawShadow(target *render.ShadowMap, k *render.Skinner, s *r
 	if !fit.valid {
 		return
 	}
-	c.projectShadow(target, k, s, w, fit)
+	c.projectShadow(target, k, s, w, fit, nil, nil)
 }
 
 // DrawShadowOnQuad projects the silhouette onto a flat 6x6 square at the
@@ -229,6 +229,7 @@ func DrawActorShadows(chars []*Character, target *render.ShadowMap, k *render.Sk
 	if n == 0 {
 		return
 	}
+	var scratch shadowSkinScratch
 	for i, q := range queued[:n] {
 		tile := target.Tile(s, i)
 		if tile == nil {
@@ -237,16 +238,19 @@ func DrawActorShadows(chars []*Character, target *render.ShadowMap, k *render.Sk
 		if !w.HasTerrain() && q.c.shadowSeen == nil {
 			q.c.shadowSeen = make(map[int]bool)
 		}
-		q.c.projectShadow(tile, k, s, w, q.fit)
+		q.c.projectShadow(tile, k, s, w, q.fit, target, &scratch)
 	}
 }
 
-func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World, fit characterShadowFit) {
+func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World, fit characterShadowFit, batch *render.ShadowMap, scratch *shadowSkinScratch) {
 	capture := *s
 	capture.View, capture.Proj, capture.Shadow = fit.view, fit.projection, true
 	capture.ClipPlane = [4]float32{}
 	capture.FogStart, capture.FogEnd = 0, 0
-	target.CaptureScene(&capture, func() { capture.Begin(); c.Draw(k, &capture) })
+	target.CaptureScene(&capture, func() {
+		capture.Begin()
+		c.drawWithShadowSkin(k, &capture, batch, scratch)
+	})
 	s.Begin()
 	vertices, indices := c.shadowReceiver(w, fit)
 	projector := fit.view.Mul(fit.projection)
@@ -254,6 +258,41 @@ func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s
 		target.Project(s, projector, vertices, indices, .45)
 	}
 	s.Begin()
+}
+
+type shadowSkinScratch struct {
+	groups    []render.SkinGroup
+	instances []render.SkinInstance
+	palettes  render.CrowdPalettes
+	offsets   [][2]int32
+}
+
+func (b *shadowSkinScratch) draw(target *render.ShadowMap, c *Character, k *render.Skinner, s *render.Scene3D) bool {
+	if !s.UsesVulkan() || len(c.parts) < 2 {
+		return false
+	}
+	b.groups, b.instances, b.offsets = b.groups[:0], b.instances[:0], b.offsets[:0]
+	b.palettes.Reset()
+	placement := s.CrowdSkinInstance(c.World)
+	for i, part := range c.parts {
+		source := c.poseSources[i]
+		if source == i {
+			count := min(len(part.pose), render.MaxBones)
+			b.offsets = append(b.offsets, [2]int32{int32(len(b.palettes.Matrices)), int32(count)})
+			b.palettes.Matrices = append(b.palettes.Matrices, part.pose[:count]...)
+		} else {
+			b.offsets = append(b.offsets, b.offsets[source])
+		}
+		if part.mesh.Count != 0 {
+			placement.Palette[0], placement.Palette[1] = b.offsets[i][0], b.offsets[i][1]
+			b.groups = append(b.groups, render.SkinGroup{
+				Mesh: part.mesh, Texture: part.tex, AlphaRef: part.alphaTest(), TwoSided: part.twoSided,
+				First: len(b.instances), Count: 1,
+			})
+			b.instances = append(b.instances, placement)
+		}
+	}
+	return target.DrawActorSkin(k, s, b.groups, b.instances, &b.palettes)
 }
 
 // Only terrain and dungeon floor geometry receive the local character shadow.

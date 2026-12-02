@@ -1224,10 +1224,28 @@ func (c *Character) drawOcclusionBounds() (render.V3, render.V3, bool) {
 const CharacterAmbient = float32(.8)
 
 func (c *Character) Draw(k *render.Skinner, s *render.Scene3D) {
+	c.drawWithShadowSkin(k, s, nil, nil)
+}
+
+func (c *Character) drawWithShadowSkin(k *render.Skinner, s *render.Scene3D, target *render.ShadowMap, scratch *shadowSkinScratch) {
 	finals, visible := c.prepareDraw(s)
 	if !visible {
 		return
 	}
+	if target == nil || !scratch.draw(target, c, k, s) {
+		c.drawSkin(k, s)
+	}
+	// A concealed character (stealth, GM char mode) shows neither its cloak nor
+	// the emblem printed on it; only the faded body remains.
+	if c.cloak != nil && !c.Concealed {
+		c.cloak.draw(s, c.World, false)
+	}
+	if !c.Mounted {
+		c.drawAttachments(s, finals)
+	}
+}
+
+func (c *Character) drawSkin(k *render.Skinner, s *render.Scene3D) {
 	ambient := CharacterAmbient
 	if s.CharacterAmbient > 0 {
 		ambient = s.CharacterAmbient
@@ -1261,14 +1279,6 @@ func (c *Character) Draw(k *render.Skinner, s *render.Scene3D) {
 		if p.unlit {
 			k.SetAmbient(ambient)
 		}
-	}
-	// A concealed character (stealth, GM char mode) shows neither its cloak nor
-	// the emblem printed on it; only the faded body remains.
-	if c.cloak != nil && !c.Concealed {
-		c.cloak.draw(s, c.World, false)
-	}
-	if !c.Mounted {
-		c.drawAttachments(s, finals)
 	}
 }
 

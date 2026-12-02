@@ -589,3 +589,109 @@ func TestVulkanEquipmentBatchMatchesIndividualGroups(t *testing.T) {
 		}
 	}
 }
+
+func TestVulkanShadowSkinBatchPreservesProjectedSilhouettes(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	device.EnableTextureBatches()
+	if device.MapBatchLimit() < 2 {
+		t.Skip("requires indirect skin batches")
+	}
+	frame, err := device.NewFrame(64, 64, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	s := NewVulkanScene3D(frame)
+	s.View, s.Proj = Identity(), Identity()
+	s.ReverseDepth = true
+	target, err := s.NewShadowMap()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer target.Delete()
+	k := NewVulkanSkinner()
+	vertices := []SkinVertex{
+		{Pos: V3{-.35, -.42, .4}, UV: [2]float32{0, 0}, Weight: 1},
+		{Pos: V3{.35, -.42, .4}, UV: [2]float32{1, 0}, Weight: 1},
+		{Pos: V3{0, .42, .4}, UV: [2]float32{.5, 0}, Weight: 1},
+	}
+	indices := []uint32{0, 1, 2, 2, 1, 0}
+	mesh, err := NewVulkanSkinMesh(device, vertices, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Delete()
+	texture, err := UploadVulkanSprite(device, img.Texture{
+		RGBA: &img.RGBA{W: 2, H: 1, Pix: []byte{255, 255, 255, 0, 255, 255, 255, 220}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer texture.Delete()
+
+	worlds := [2]M4{Identity(), Identity()}
+	worlds[0][12], worlds[1][12] = -.32, .32
+	groups := []SkinGroup{
+		{Mesh: mesh, Texture: texture, AlphaRef: .5, First: 0, Count: 1},
+		{Mesh: mesh, Texture: texture, AlphaRef: -1, First: 1, Count: 1},
+	}
+	receiver := []Vertex{{Pos: V3{-1, -1, .5}}, {Pos: V3{1, -1, .5}}, {Pos: V3{1, 1, .5}}, {Pos: V3{-1, 1, .5}}}
+	var expected []byte
+	for _, batch := range []bool{false, true} {
+		frame.Reset()
+		frame.SetDepthClear(0)
+		s.Shadow = true
+		before := DrawCalls()
+		target.CaptureScene(s, func() {
+			s.Begin()
+			if batch {
+				poses := CrowdPalettes{Matrices: []M4{Identity()}}
+				var instances []SkinInstance
+				for _, world := range worlds {
+					instance := s.CrowdSkinInstance(world)
+					instance.Palette[1] = 1
+					instances = append(instances, instance)
+				}
+				if !target.DrawActorSkin(k, s, groups, instances, &poses) {
+					t.Fatal("could not batch detailed shadow")
+				}
+				return
+			}
+			k.Begin(s, 1)
+			k.SetPalette([]M4{Identity()})
+			for i, world := range worlds {
+				k.SetWorld(world)
+				k.Draw(mesh, texture, groups[i].AlphaRef)
+			}
+		})
+		want := 2
+		if batch {
+			want = 1
+		}
+		if calls := DrawCalls() - before; calls != want {
+			t.Fatalf("batch=%v drew %d times, want %d", batch, calls, want)
+		}
+		s.Shadow = false
+		s.Begin()
+		target.Project(s, Identity(), receiver, []uint32{0, 1, 2, 0, 2, 3}, .45)
+		pixels, err := frame.Capture([4]float32{1, 1, 1, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !batch {
+			expected = pixels.Pix
+			if pixels.NRGBAAt(42, 32).R >= 250 || pixels.NRGBAAt(5, 32).R != 255 {
+				t.Fatal("reference did not project the expected shadow")
+			}
+		} else if !bytes.Equal(expected, pixels.Pix) {
+			t.Fatal("batched capture changed the projected shadow")
+		}
+	}
+}

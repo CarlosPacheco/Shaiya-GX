@@ -278,13 +278,16 @@ func (s *Scene3D) drawVulkanSkinCrowd(groups []SkinGroup, instances []SkinInstan
 
 func (s *Scene3D) skinGroupRaster(twoSided bool) vulkan.MeshRaster {
 	return vulkan.MeshRaster{
-		DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth,
+		DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth && !s.Shadow,
 		CullBack: !twoSided, Clockwise: !twoSided,
 	}
 }
 
 func (s *Scene3D) drawVulkanSkinGroup(group SkinGroup, instances []SkinInstance, paletteBase int, ambient float32) {
 	style := vulkanSceneStyle{mode: 10, alphaRef: group.AlphaRef}
+	if s.Shadow {
+		style.mode = 7
+	}
 	style.textures[0], style.tint[3] = group.Texture, 1
 	uniforms := s.vulkanUniforms(M4{}, M4{}, M4{}, style, true)
 	uniforms.LightAmbient[3] = ambient
@@ -308,6 +311,9 @@ func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.MapGeometry, groups []S
 	limit := min(len(scratch), frame.Device().MapBatchLimit())
 	var twoSided bool
 	style := vulkanSceneStyle{mode: 10, tint: [4]float32{0, 0, 0, 1}}
+	if s.Shadow {
+		style.mode = 7
+	}
 	uniforms := s.vulkanUniforms(M4{}, M4{}, M4{}, style, true)
 	flush := func() {
 		if len(run) != 0 {
@@ -316,40 +322,46 @@ func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.MapGeometry, groups []S
 			run = run[:0]
 		}
 	}
-	// Translucent actors have already taken the serial path. Group the
-	// remaining depth-writing parts by raster state so alternating helmets
-	// do not split the draws for the rest of the crowd.
-	for _, doubleSided := range []bool{false, true} {
-		twoSided = doubleSided
-		for _, group := range groups {
-			if group.TwoSided != twoSided {
-				continue
-			}
-			placed, ok := geometry.Include(group.Mesh.vulkan, 48<<20, 16<<20)
-			if !ok {
-				flush()
-				s.drawVulkanSkinGroup(group, instances, base, ambient)
-				continue
-			}
-			if len(run) == limit {
-				flush()
-			}
-			material, ok := s.vulkanMaterial([8]*Texture{group.Texture})
-			if !ok {
-				break
-			}
-			light := ambient
-			if group.Unlit {
-				light = 1
-			}
-			run = append(run, vulkan.SkinBatchDraw{
-				Range: placed, Instances: instances[group.First : group.First+group.Count],
-				Texture:  vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
-				AlphaRef: group.AlphaRef, Ambient: light,
-			})
+	appendGroup := func(group SkinGroup) {
+		if twoSided != group.TwoSided || len(run) == limit {
+			flush()
 		}
-		flush()
+		twoSided = group.TwoSided
+		placed, ok := geometry.Include(group.Mesh.vulkan, 48<<20, 16<<20)
+		if !ok {
+			flush()
+			s.drawVulkanSkinGroup(group, instances, base, ambient)
+			return
+		}
+		material, ok := s.vulkanMaterial([8]*Texture{group.Texture})
+		if !ok {
+			return
+		}
+		light := ambient
+		if group.Unlit {
+			light = 1
+		}
+		run = append(run, vulkan.SkinBatchDraw{
+			Range: placed, Instances: instances[group.First : group.First+group.Count],
+			Texture:  vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
+			AlphaRef: group.AlphaRef, Ambient: light,
+		})
 	}
+	if s.Shadow {
+		// A silhouette retains the order of equal-depth alpha-tested parts.
+		for _, group := range groups {
+			appendGroup(group)
+		}
+	} else {
+		for _, doubleSided := range []bool{false, true} {
+			for _, group := range groups {
+				if group.TwoSided == doubleSided {
+					appendGroup(group)
+				}
+			}
+		}
+	}
+	flush()
 	return len(matrices) * 64
 }
 

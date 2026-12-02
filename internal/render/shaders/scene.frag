@@ -109,8 +109,13 @@ void main() {
  }
 	vec4 c;
 	if (mode == 7) {
+		#ifdef GX_SKIN_BATCH
+		float a = vSkinAlphaRef < 0.0 ? 1.0 : texture(skinBatchTextures[vSkinSlot], vUV).a;
+		if (a <= vSkinAlphaRef) discard;
+		#else
 		float a = alphaRef < 0.0 ? 1.0 : texture(tex0, vUV).a;
 		if (a <= alphaRef) discard;
+		#endif
 		frag = vec4(0, 0, 0, a);
 		return;
 	} else if (mode == 8) {

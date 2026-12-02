@@ -1147,3 +1147,24 @@ fight with 300 bots at 1920×1006.
 
 The pixel parity fixture covers distinct meshes, textures and alpha-test
 thresholds. The savings are primarily in API submissions.
+
+#### Detailed actor shadows
+
+Detailed remote silhouettes now batch consecutive compatible skin parts
+inside each original capture. The path preserves alpha-tested textures,
+skin poses, face culling, capture placement and independent projection.
+The local character's dedicated shadow and the remote blob draw retain
+their prior paths.
+
+In one interleaved map 1 fight with 300 bots at 1920×1006, each mode
+sampled 200 frames.
+
+| Measurement | Individual skin parts | Batched skin parts |
+| --- | ---: | ---: |
+| Mean silhouette capture calls | 138.87 | 64.87 |
+| Mean silhouette projection calls | 15.00 | 15.00 |
+| Mean other-actor shadow calls | 154.87 | 80.87 |
+| Mean total frame calls | 594.86 | 520.58 |
+| Median GPU time | 17.99 ms | 17.89 ms |
+| Median offscreen frame time | 32.59 ms | 32.74 ms |
+| p95 offscreen frame time | 38.72 ms | 41.13 ms |
