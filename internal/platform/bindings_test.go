@@ -65,3 +65,25 @@ func TestCharRepeatsStayParallelToChars(t *testing.T) {
 		t.Fatalf("repeat flags lost their characters: %q %v", string(got.Chars), got.CharRepeats)
 	}
 }
+
+func TestPostureRequiresBoundPhysicalPress(t *testing.T) {
+	text := Input{physical: true, Chars: []rune{'c', 'C'}}
+	if got := text.WithBindings(KeyBindings{}); len(got.Chars) != 0 {
+		t.Fatalf("text composition triggered the posture shortcut: %q", got.Chars)
+	}
+	text.KeyPresses = []PhysicalKey{glfw.KeyC}
+	if got := text.WithBindings(KeyBindings{}); string(got.Chars) != "c" {
+		t.Fatalf("fresh posture press produced %q, want one c", got.Chars)
+	}
+	var rebound KeyBindings
+	if !rebound.Bind(8, glfw.KeyJ) {
+		t.Fatal("failed to remap posture")
+	}
+	if got := text.WithBindings(rebound); len(got.Chars) != 0 {
+		t.Fatalf("old posture key produced %q after remap", got.Chars)
+	}
+	text.KeyPresses = []PhysicalKey{glfw.KeyJ}
+	if got := text.WithBindings(rebound); string(got.Chars) != "c" {
+		t.Fatalf("remapped posture key produced %q", got.Chars)
+	}
+}

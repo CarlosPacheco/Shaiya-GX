@@ -150,6 +150,11 @@ func (in Input) WithBindings(b KeyBindings) Input {
 	chars := make([]rune, 0, len(in.Chars))
 	repeats := make([]bool, 0, len(in.Chars))
 	for i, char := range in.Chars {
+		// Posture comes from the bound key press. Text delivered separately
+		// by the input method may have no hardware key attached.
+		if char == 'c' || char == 'C' {
+			continue
+		}
 		if i >= len(in.charKeys) || bindingKeyBit(in.charKeys[i])&mask == 0 {
 			chars = append(chars, char)
 			repeats = append(repeats, i < len(in.CharRepeats) && in.CharRepeats[i])
