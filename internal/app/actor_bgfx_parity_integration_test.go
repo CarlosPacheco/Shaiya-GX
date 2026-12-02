@@ -32,11 +32,27 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	npc := npcs[sdata.NPCKey{Type: 1, ID: 6}]
-	if npc.Name == "" {
-		t.Fatal("missing armored NPC fixture")
+	// Include the guard visible in Beika and distinct armored guard models.
+	keys := [...]sdata.NPCKey{
+		{Type: 1, ID: 6},  // Kei Bierhawk
+		{Type: 8, ID: 20}, // Beika Security
+		{Type: 8, ID: 22}, // Aridon Security
+		{Type: 8, ID: 23}, // Suteron Security
+		{Type: 8, ID: 27}, // Coralion Gate Guard
 	}
+	for _, key := range keys {
+		npc := npcs[key]
+		if npc.Name == "" {
+			t.Fatalf("missing armored NPC fixture %+v", key)
+		}
+		t.Run(npc.Name, func(t *testing.T) {
+			compareNPCArmor(t, arc, exe, npc)
+		})
+	}
+}
 
+func compareNPCArmor(t *testing.T, arc *archive.Archive, exe string, npc sdata.NPC) {
+	t.Helper()
 	compareBGFXActor(t, arc, exe, npc.Name,
 		[]parityPose{{}, {dt: .4}, {dt: .4}, {view: 1}, {view: 2}},
 		func(assets *scene.Assets) (*scene.Character, error) {
