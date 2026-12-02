@@ -788,7 +788,11 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 
 	t.Setenv("GX_CONFIG_DIR", t.TempDir())
-	client, renderer, err := NewBGFX(Config{}, arc, device, exe, backend)
+	var appliedVSync bool
+	client, renderer, err := NewBGFX(Config{SetVSync: func(enabled bool) {
+		appliedVSync = enabled
+		device.SetVSync(enabled)
+	}}, arc, device, exe, backend)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -854,6 +858,19 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	drawClient()
 	if sw, sh := renderer.worldTarget.Size(); sw != w/2 || sh != h/2 || renderer.sceneSamples != sceneSampleCount(device.SceneMSAASamples()) {
 		t.Fatalf("low-detail scene with AA = %dx%d, samples %d", sw, sh, renderer.sceneSamples)
+	}
+
+	targetBeforeVSync := renderer.worldTarget
+	for _, enabled := range []bool{true, false} {
+		settings.VSync = enabled
+		client.applyClientSettings()
+		if appliedVSync != enabled {
+			t.Fatalf("VSync setting did not reach the BGFX device: want %v", enabled)
+		}
+		drawClient()
+		if renderer.worldTarget != targetBeforeVSync {
+			t.Fatal("changing VSync reallocated the scene target")
+		}
 	}
 
 	var cape proto.InventoryItem
