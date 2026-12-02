@@ -315,6 +315,7 @@ func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.MapGeometry, groups []S
 		style.mode = 7
 	}
 	uniforms := s.vulkanUniforms(M4{}, M4{}, M4{}, style, true)
+	uniforms.LightAmbient[3] = ambient
 	flush := func() {
 		if len(run) != 0 {
 			frame.AddSkinBatch(geometry, run, uniforms, s.skinGroupRaster(twoSided), base)
@@ -337,14 +338,10 @@ func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.MapGeometry, groups []S
 		if !ok {
 			return
 		}
-		light := ambient
-		if group.Unlit {
-			light = 1
-		}
 		run = append(run, vulkan.SkinBatchDraw{
 			Range: placed, Instances: instances[group.First : group.First+group.Count],
 			Texture:  vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
-			AlphaRef: group.AlphaRef, Ambient: light,
+			AlphaRef: group.AlphaRef, Unlit: group.Unlit,
 		})
 	}
 	if s.Shadow {

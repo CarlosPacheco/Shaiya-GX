@@ -695,3 +695,91 @@ func TestVulkanShadowSkinBatchPreservesProjectedSilhouettes(t *testing.T) {
 		}
 	}
 }
+
+func TestVulkanSkinBatchUsesAllSixteenTextureSlots(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	device.EnableTextureBatches()
+	if device.MapBatchLimit() < 16 {
+		t.Skip("requires sixteen indirect slots")
+	}
+	frame, err := device.NewFrame(64, 64, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	s := NewVulkanScene3D(frame)
+	s.View, s.Proj, s.LightDir = Identity(), Identity(), V3{0, -1, 0}
+	k := NewVulkanSkinner()
+	vertices := []SkinVertex{
+		{Pos: V3{-.2, -.15, .4}, Normal: V3{1, 0, 0}, Weight: 1},
+		{Pos: V3{.2, -.15, .4}, Normal: V3{1, 0, 0}, Weight: 1},
+		{Pos: V3{0, .22, .4}, Normal: V3{1, 0, 0}, Weight: 1},
+	}
+	mesh, err := NewVulkanSkinMesh(device, vertices, []uint32{0, 1, 2, 2, 1, 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Delete()
+	var groups [16]SkinGroup
+	var instances [16]SkinInstance
+	poses := CrowdPalettes{Matrices: []M4{Identity()}}
+	for i := range groups {
+		texture, err := UploadVulkanSprite(device, img.Texture{
+			RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{uint8(20 + i*14), 255, 32, 128}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer texture.Delete()
+		world := Identity()
+		world[12], world[13] = float32(i%4)*.5-.75, float32(i/4)*.5-.75
+		ref := float32(-1)
+		if i%3 == 0 && i != 15 {
+			ref = .6
+		}
+		groups[i] = SkinGroup{Mesh: mesh, Texture: texture, AlphaRef: ref, Unlit: i%2 == 1, First: i, Count: 1}
+		instances[i] = s.CrowdSkinInstance(world)
+		instances[i].Palette[1] = 1
+	}
+	var batch SkinCrowd
+	defer batch.Delete()
+	var reference []byte
+	for _, indirect := range []bool{false, true} {
+		frame.Reset()
+		s.Begin()
+		before := DrawCalls()
+		if indirect {
+			if ok, _ := k.DrawCrowdIndirect(s, &batch, groups[:], instances[:], &poses, .35); !ok {
+				t.Fatal("could not submit sixteen skin groups")
+			}
+		} else {
+			k.DrawCrowd(s, groups[:], instances[:], &poses, .35)
+		}
+		want := 16
+		if indirect {
+			want = 1
+		}
+		if calls := DrawCalls() - before; calls != want {
+			t.Fatalf("indirect=%v drew %d times, want %d", indirect, calls, want)
+		}
+		pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !indirect {
+			reference = pixels.Pix
+			if pixels.NRGBAAt(56, 8).G == 0 && pixels.NRGBAAt(56, 56).G == 0 {
+				t.Fatal("reference did not draw the skinned sample")
+			}
+		} else if !bytes.Equal(reference, pixels.Pix) {
+			t.Fatal("sixteen-slot skin batch changed the reference image")
+		}
+	}
+}

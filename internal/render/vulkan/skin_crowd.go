@@ -54,13 +54,14 @@ func (f *Frame) offsetSkinPalettes(first, paletteBase int) {
 	}
 }
 
-const SkinBatchGroups = 8
+const SkinBatchGroups = 16
 
 type SkinBatchDraw struct {
-	Range             MapMeshRange
-	Instances         []SkinInstance
-	Texture           MapBatchTexture
-	AlphaRef, Ambient float32
+	Range     MapMeshRange
+	Instances []SkinInstance
+	Texture   MapBatchTexture
+	AlphaRef  float32
+	Unlit     bool
 }
 
 // AddSkinBatch submits ordered mesh/material groups using shared pose data.
@@ -75,9 +76,8 @@ func (f *Frame) AddSkinBatch(geometry *MapGeometry, groups []SkinBatchDraw, unif
 		return
 	}
 	for i, group := range groups {
-		// The projector is unused by skinned draws. Store arbitrary cutoffs
-		// and lighting for each ordered group in its existing uniform space.
-		uniforms.Projector[i], uniforms.Projector[SkinBatchGroups+i] = group.AlphaRef, group.Ambient
+		// Skinned draws use the projector's uniform space for alpha cutoffs.
+		uniforms.Projector[i] = group.AlphaRef
 	}
 	f.addMesh(mesh, uniforms, MeshMaterial{}, raster, 0, 0, 0)
 	if f.err != nil {
@@ -99,8 +99,13 @@ func (f *Frame) AddSkinBatch(geometry *MapGeometry, groups []SkinBatchDraw, unif
 		}
 		f.skinInstances = append(f.skinInstances, group.Instances...)
 		f.offsetSkinPalettes(first, paletteBase)
+		material := int32(slot)
+		if group.Unlit {
+			// The bit above the 16 texture slots selects full ambient light.
+			material |= SkinBatchGroups
+		}
 		for i := first; i < len(f.skinInstances); i++ {
-			f.skinInstances[i].Palette[3] = int32(slot)
+			f.skinInstances[i].Palette[3] = material
 		}
 		f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
 			IndexCount: r.indexCount, InstanceCount: uint32(len(group.Instances)), FirstIndex: r.firstIndex,

@@ -84,10 +84,10 @@ void main() {
 	float instanceFade = intBitsToFloat(instance.palette.z);
 	mat4 model = instance.model, mv = instance.modelView, mvp = instance.modelViewProj;
 	#ifdef GX_SKIN_BATCH
-	vSkinSlot = instance.palette.w;
+	vSkinSlot = instance.palette.w & 15;
 	int column = vSkinSlot / 4, row = vSkinSlot % 4;
 	vSkinAlphaRef = gx.projector[column][row];
-	materialAmbient = gx.projector[2 + column][row];
+	materialAmbient = (instance.palette.w & 16) != 0 ? 1.0 : ambient;
 	#endif
 	#else
 	int count = boneCount;

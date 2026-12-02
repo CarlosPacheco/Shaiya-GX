@@ -1168,3 +1168,24 @@ sampled 200 frames.
 | Median GPU time | 17.99 ms | 17.89 ms |
 | Median offscreen frame time | 32.59 ms | 32.74 ms |
 | p95 offscreen frame time | 38.72 ms | 41.13 ms |
+
+#### Sixteen texture slots for skinned bodies
+
+Vulkan skin batches use all 16 texture slots. The per-group alpha
+threshold remains a float, and a bit in the per-instance material index
+selects full ambient lighting for unlit parts. Ordinary parts still
+use the actor's ambient value. Batch order and face culling are unchanged.
+
+With the detailed shadow optimization active, modes alternated for
+200 frames each in a new 300-bot fight on map 1 at 1920×1006.
+
+| Measurement | 8 slots | 16 slots |
+| --- | ---: | ---: |
+| Mean body calls | 120.99 | 60.98 |
+| Mean total frame calls | 525.97 | 466.09 |
+| Median GPU time | 13.64 ms | 13.58 ms |
+| Median offscreen frame time | 27.85 ms | 27.82 ms |
+| p95 offscreen frame time | 33.35 ms | 33.84 ms |
+
+The 16-slot fixture matches direct submissions pixel for pixel and
+exercises lit and unlit parts, distinct textures and per-part cutoffs.
