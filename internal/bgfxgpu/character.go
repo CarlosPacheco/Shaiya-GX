@@ -439,7 +439,7 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 		if item.cutout {
 			alpha = .5
 		}
-		material := StaticMaterial{Texture: item.texture, AlphaRef: alpha, CorpseFade: c.Pose.CorpseFade, LightDir: light, Ambient: ambient}
+		material := StaticMaterial{Texture: item.texture, AlphaRef: alpha, CullBack: true, CorpseFade: c.Pose.CorpseFade, LightDir: light, Ambient: ambient}
 		for _, binding := range item.bindings {
 			if binding.Bone < 0 || binding.Bone >= len(finals) {
 				continue
