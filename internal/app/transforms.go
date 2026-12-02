@@ -98,7 +98,7 @@ func (a *App) prepareTransform(id uint32, mob uint16, budget *int) {
 	v := a.wv
 	t := v.transforms[id]
 	if t == nil || t.typeID != mob {
-		actor, err := a.assets.BuildMonster(mob)
+		actor, err := a.buildWorldMonster(mob)
 		if err != nil {
 			log.Printf("transformation into monster %d: %v", mob, err)
 		}

@@ -42,6 +42,7 @@ type Assets struct {
 	textures             map[string]*render.Texture
 	models               map[string]*Model
 	parts                map[string]*skinPart
+	portableSkin         map[string]*skinPart
 	clips                map[string]*Clip
 	clipPaths            map[string]clipResult // exact request, including missing files
 	Missing              map[string]bool

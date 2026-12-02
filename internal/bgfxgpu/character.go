@@ -15,7 +15,7 @@ import (
 
 type characterPart struct {
 	mesh          *Mesh
-	source        *model.Mesh3DC
+	source        scene.PortableSkinPart
 	texture       *Texture
 	vertices      []render.Vertex
 	palette       []render.M4
@@ -83,6 +83,7 @@ func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance
 			clientlog.Warnf("bgfx cloak model %d: %v", appearance.CloakModel, err)
 		}
 	}
+	var heldGeometry []scene.HeldItemGeometry
 	for _, item := range [...]struct {
 		typ, index uint8
 		shield     bool
@@ -106,7 +107,9 @@ func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance
 			return nil, err
 		}
 		c.held = append(c.held, heldPart{shield: item.shield, mesh: mesh, texture: texture, bindings: spec.Bindings, cutout: spec.Cutout})
+		heldGeometry = append(heldGeometry, spec)
 	}
+	c.bindPoseGeometry(heldGeometry)
 	return c, nil
 }
 
@@ -116,7 +119,16 @@ func (d *Device) LoadCreature(assets *scene.Assets, pose *scene.CreatureActor) (
 		body.Close()
 		return nil, err
 	}
+	body.bindPoseGeometry(nil)
 	return body, nil
+}
+
+func (c *Character) bindPoseGeometry(held []scene.HeldItemGeometry) {
+	parts := make([]scene.PortableSkinPart, len(c.parts))
+	for i, part := range c.parts {
+		parts[i] = part.source
+	}
+	c.Pose.BindPortableGeometry(parts, held)
 }
 
 func (d *Device) loadCharacterParts(c *Character, assets *scene.Assets, parts []scene.CharacterPartFile) error {
@@ -166,7 +178,7 @@ func (d *Device) appendCharacterPart(c *Character, assets *scene.Assets, spec sc
 			c.bindMax[axis] = max(c.bindMax[axis], value)
 		}
 	}
-	c.parts = append(c.parts, characterPart{mesh: mesh, source: src, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), cutout: spec.Cutout, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
+	c.parts = append(c.parts, characterPart{mesh: mesh, source: scene.PortableSkinPart{File: spec.Mesh, Mesh: src, Face: spec.Kind == "face"}, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), cutout: spec.Cutout, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
 	return true, nil
 }
 
@@ -335,6 +347,9 @@ func (c *Character) Draw(pass *StaticModels, matrix render.M4) error {
 
 // DrawWorldPose submits the transform already prepared and scaled by App.
 func (c *Character) DrawWorldPose(pass *StaticModels, ambient float32) error {
+	if c.Pose.Hidden || c.Pose.CorpseFade >= 1 {
+		return nil
+	}
 	return c.drawLit(pass, c.Pose.World, render.V3{-1, -1, -1}, ambient)
 }
 
@@ -372,14 +387,14 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 		if p.cloakShoulder && (c.HideCloak || c.Pose.Concealed) {
 			continue
 		}
-		for j, bind := range p.source.Bones {
+		for j, bind := range p.source.Mesh.Bones {
 			final := render.Identity()
 			if j < len(finals) {
 				final = finals[j]
 			}
 			p.palette[j] = render.M4(bind).MulAffine(final)
 		}
-		for j, v := range p.source.Vertices {
+		for j, v := range p.source.Mesh.Vertices {
 			pos, normal := render.V3(v.Pos), render.V3(v.Normal)
 			if len(p.palette) != 0 {
 				pos, normal = render.V3{}, render.V3{}

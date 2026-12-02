@@ -427,6 +427,23 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if hi[1]-lo[1] < .1 || lo[0] < x-5 || hi[0] > x+5 {
 		t.Fatalf("world actor submitted incorrect geometry at spawn: %v to %v", lo, hi)
 	}
+	drawnLo, drawnHi := remote.DrawnBounds()
+	pose := a.wv.actors[8].character
+	lo, hi, valid := pose.WorldBounds()
+	for axis := range 3 {
+		if !valid || lo[axis] > drawnLo[axis] || hi[axis] < drawnHi[axis] {
+			t.Fatalf("shared target bounds %v to %v do not enclose the rendered player %v to %v", lo, hi, drawnLo, drawnHi)
+		}
+	}
+	direction := drawnLo.Add(drawnHi).Scale(.5).Sub(worldFrame.Eye).Norm()
+	if _, hit := characterRayHit(pose, worldFrame.Eye, direction); !hit {
+		t.Fatal("shared combat picker missed the drawn BGFX player")
+	}
+	for _, actor := range []*scene.Character{pose, a.wv.npcs[10].actor.Character, a.wv.mobs[9].actor.Character} {
+		if anchor, valid := actor.NameAnchor(); !valid || anchor[1] <= actor.World[13] {
+			t.Fatalf("rendered actor has no valid name anchor: %v", anchor)
+		}
+	}
 	painter.DrawTarget(worldTarget, 0, 0, float32(w), float32(h))
 	a.drawDeviceWorldInterface(w, h, worldFrame)
 	if !a.performance.hasDevice || a.graphicsAPI() != "BGFX / "+device.Backend() {
@@ -467,6 +484,30 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	if !sampled {
 		t.Fatal("BGFX depth did not reach the shared pointer visibility check")
+	}
+
+	a.state.Transforms = map[uint32]uint16{8: 2009}
+	var forms int
+	err = a.drawDeviceWorld(w, h, func(_ render.WorldFrame, drawActors func() error) error {
+		return drawActors()
+	}, func(*scene.Character, scene.Appearance, float32) error {
+		return nil
+	}, func(body *scene.CreatureActor, _ *scene.Effect) error {
+		if form := a.wv.transforms[8]; form != nil && form.actor == body {
+			forms++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.wv.actors[8].character.Hidden || forms != 1 {
+		t.Fatal("the shared transformation did not replace the player's visible body")
+	}
+	delete(a.state.Transforms, 8)
+	a.prepareTransforms()
+	if a.wv.actors[8].character.Hidden {
+		t.Fatal("the player body stayed hidden after the transformation ended")
 	}
 
 	var pool render.V3

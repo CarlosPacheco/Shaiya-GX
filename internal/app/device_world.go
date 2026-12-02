@@ -81,6 +81,7 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 	if drawCreature != nil {
 		a.updatePendingNumbers()
 		a.prepareMonsters()
+		a.prepareTransforms()
 		a.prepareNPCs()
 	}
 	a.updateWorldEffects()
@@ -133,6 +134,13 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 			for _, monster := range v.mobs {
 				if monster.actor != nil {
 					if err := drawCreature(monster.actor, nil); err != nil {
+						return err
+					}
+				}
+			}
+			for id, form := range v.transforms {
+				if form.actor != nil && (id != a.state.SelfID || !v.firstPerson) {
+					if err := drawCreature(form.actor, nil); err != nil {
 						return err
 					}
 				}

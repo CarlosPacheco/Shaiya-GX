@@ -137,7 +137,14 @@ func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	p := &Part{Mesh: render.NewMesh(vertices, indices), Tex: s.modelTexture(texture)}
+	p := itemBounds(vertices)
+	p.Mesh, p.Tex = render.NewMesh(vertices, indices), s.modelTexture(texture)
+	s.itemParts[key] = p
+	return p, table, rec, nil
+}
+
+func itemBounds(vertices []render.Vertex) *Part {
+	p := &Part{}
 	if len(vertices) > 0 {
 		p.boundMin, p.boundMax, p.bounded = vertices[0].Pos, vertices[0].Pos, true
 		for _, vertex := range vertices[1:] {
@@ -147,8 +154,7 @@ func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel
 			}
 		}
 	}
-	s.itemParts[key] = p
-	return p, table, rec, nil
+	return p
 }
 
 func (c *Character) attachItem(typ, index uint8, shield bool, enchant uint8) {

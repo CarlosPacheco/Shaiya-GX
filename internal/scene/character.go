@@ -448,19 +448,64 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
+	p := skinMetadata(m)
+	idx := make([]uint32, 0, len(m.Faces)*3)
+	for _, f := range m.Faces {
+		if int(f[0]) < len(p.vertices) && int(f[1]) < len(p.vertices) && int(f[2]) < len(p.vertices) {
+			idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
+		}
+	}
+	p.mesh = render.NewSkinMesh(p.vertices, idx)
+	s.parts[key] = p
+	return p, nil
+}
+
+// PortableSkinPart identifies a skinned part already loaded by a device.
+type PortableSkinPart struct {
+	File string
+	Mesh *model.Mesh3DC
+	Face bool
+}
+
+// BindPortableGeometry supplies the shared pose with the geometry used for
+// pointer hit tests, name anchors and culling, without allocating GL resources.
+func (c *Character) BindPortableGeometry(parts []PortableSkinPart, held []HeldItemGeometry) {
+	if c.assets.portableSkin == nil {
+		c.assets.portableSkin = make(map[string]*skinPart)
+	}
+	c.parts = c.parts[:0]
+	c.head = nil
+	for _, part := range parts {
+		key := strings.ToLower(part.File)
+		data := c.assets.portableSkin[key]
+		if data == nil {
+			data = skinMetadata(part.Mesh)
+			c.assets.portableSkin[key] = data
+		}
+		instance := *data
+		c.parts = append(c.parts, &instance)
+		if part.Face {
+			c.head = &instance
+		}
+	}
+	c.attachments = c.attachments[:0]
+	for _, item := range held {
+		bounds := itemBounds(item.Vertices)
+		for _, binding := range item.Bindings {
+			c.attachments = append(c.attachments, attachment{part: bounds, bone: binding.Bone, extra: binding.Extra})
+		}
+	}
+	c.invalidatePose()
+}
+
+func skinMetadata(m *model.Mesh3DC) *skinPart {
 	v := make([]render.SkinVertex, len(m.Vertices))
 	for i, x := range m.Vertices {
 		v[i] = render.SkinVertex{Pos: render.V3(x.Pos), Normal: render.V3(x.Normal), UV: x.UV,
 			Weight: x.Weight, Bone0: x.Bones[0], Bone1: x.Bones[1],
 			SecondWeight: x.SecondWeight, ThirdWeight: x.ThirdWeight, Bone2: x.Bones[2]}
 	}
-	idx := make([]uint32, 0, len(m.Faces)*3)
-	for _, f := range m.Faces {
-		if int(f[0]) < len(v) && int(f[1]) < len(v) && int(f[2]) < len(v) {
-			idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
-		}
-	}
-	p := &skinPart{mesh: render.NewSkinMesh(v, idx), vertices: v}
+	p := &skinPart{vertices: v}
 	if len(v) > 0 {
 		p.min, p.max = v[0].Pos, v[0].Pos
 		p.top = v[0]
@@ -482,8 +527,7 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 	if p.bounded {
 		setBoneRadii(p.bounds, v, p.bones)
 	}
-	s.parts[key] = p
-	return p, nil
+	return p
 }
 
 // Clip is an ANI prepared for sampling.
