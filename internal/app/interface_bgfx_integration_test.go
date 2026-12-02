@@ -692,6 +692,15 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	defer renderer.Close()
 	defer client.Close()
+	missingAppearance := scene.Appearance{Race: 0, Job: 3, Height: 2, Helmet: -1}
+	missingPose, _ := scene.NewCharacterPoseForClip(client.assets, missingAppearance, "000_normal")
+	for range 2 {
+		actor, err := renderer.actor(missingPose, missingAppearance)
+		if err != nil || actor != nil || !renderer.drawn[missingPose] {
+			t.Fatalf("missing local actor geometry interrupted rendering: actor=%v, err=%v", actor, err)
+		}
+	}
+
 	settings := &client.gameMenu.Settings
 	settings.Details, settings.Glow, settings.Brightness, settings.AntiAliasing = 2, 0, 0, false
 	drawClient := func() []byte {

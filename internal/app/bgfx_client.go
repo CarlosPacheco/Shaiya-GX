@@ -3,11 +3,13 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/bgfxgpu"
+	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -191,11 +193,19 @@ func (r *BGFXClient) projectile(kind uint8, appearance scene.Appearance) (func(r
 }
 
 func (r *BGFXClient) actor(pose *scene.Character, appearance scene.Appearance) (*bgfxgpu.Character, error) {
-	actor := r.actors[pose]
-	if actor == nil {
+	return r.cacheActor(pose, func() (*bgfxgpu.Character, error) {
+		return r.device.BindCharacter(r.app.assets, appearance, pose)
+	})
+}
+
+func (r *BGFXClient) cacheActor(pose *scene.Character, load func() (*bgfxgpu.Character, error)) (*bgfxgpu.Character, error) {
+	actor, cached := r.actors[pose]
+	if !cached {
 		var err error
-		actor, err = r.device.BindCharacter(r.app.assets, appearance, pose)
-		if err != nil {
+		actor, err = load()
+		if errors.Is(err, bgfxgpu.ErrNoActorMeshes) {
+			clientlog.Warnf("BGFX actor: %v", err)
+		} else if err != nil {
 			return nil, err
 		}
 		r.actors[pose] = actor
@@ -243,7 +253,7 @@ func (r *BGFXClient) drawInventory(pose *scene.Character, appearance scene.Appea
 		}
 	}
 	actor, err := r.actor(pose, appearance)
-	if err != nil {
+	if err != nil || actor == nil {
 		return err
 	}
 	if err := r.models.DrawEquipment(r.equipment, actor, appearance.HeightScale(), dt); err != nil {
@@ -254,17 +264,9 @@ func (r *BGFXClient) drawInventory(pose *scene.Character, appearance scene.Appea
 }
 
 func (r *BGFXClient) creature(pose *scene.CreatureActor) (*bgfxgpu.Character, error) {
-	actor := r.actors[pose.Character]
-	if actor == nil {
-		var err error
-		actor, err = r.device.LoadCreature(r.app.assets, pose)
-		if err != nil {
-			return nil, err
-		}
-		r.actors[pose.Character] = actor
-	}
-	r.drawn[pose.Character] = true
-	return actor, nil
+	return r.cacheActor(pose.Character, func() (*bgfxgpu.Character, error) {
+		return r.device.LoadCreature(r.app.assets, pose)
+	})
 }
 
 func (r *BGFXClient) drawActorPreview(p deviceActorPreview, dt float32) error {
@@ -284,7 +286,7 @@ func (r *BGFXClient) drawActorPreview(p deviceActorPreview, dt float32) error {
 	} else {
 		actor, err = r.actor(p.actor, p.appearance)
 	}
-	if err != nil {
+	if err != nil || actor == nil {
 		return err
 	}
 	switch p.kind {
@@ -405,7 +407,7 @@ func (r *BGFXClient) drawRoster(w, h int) error {
 	}
 	drawActor := func(pose *scene.Character, appearance scene.Appearance, matrix render.M4) error {
 		actor, err := r.actor(pose, appearance)
-		if err != nil {
+		if err != nil || actor == nil {
 			return err
 		}
 		return r.selfShadow.DrawPreview(r.models, actor, matrix, light, receivers)
@@ -415,6 +417,9 @@ func (r *BGFXClient) drawRoster(w, h int) error {
 			actor, err := r.actor(pose, appearance)
 			if err != nil {
 				return 0, 0, err
+			}
+			if actor == nil {
+				return 1, 0, nil
 			}
 			center, distance := actor.PortraitFrame(aspect, fov)
 			return center, distance, nil
@@ -508,7 +513,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		return r.drawWeather(surfacePass, &a.wv.weather, frame)
 	}, func(pose *scene.Character, appearance scene.Appearance, ambient float32) error {
 		actor, err := r.actor(pose, appearance)
-		if err != nil {
+		if err != nil || actor == nil {
 			return err
 		}
 		settings := a.clientSettings()
@@ -529,7 +534,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		})
 	}, func(pose *scene.CreatureActor, marker *scene.Effect) error {
 		actor, err := r.creature(pose)
-		if err != nil {
+		if err != nil || actor == nil {
 			return err
 		}
 		if err := drawBody(actor, scene.CharacterAmbient); err != nil {
@@ -560,7 +565,7 @@ func (r *BGFXClient) drawFirstPersonReflection() error {
 	a, v := r.app, r.app.wv
 	drawCreature := func(pose *scene.CreatureActor) error {
 		actor, err := r.creature(pose)
-		if err != nil {
+		if err != nil || actor == nil {
 			return err
 		}
 		return actor.DrawReflection(r.models, scene.CharacterAmbient)
@@ -586,6 +591,9 @@ func (r *BGFXClient) drawFirstPersonReflection() error {
 		actor, err := r.actor(pose, v.selfAppearance)
 		if err != nil {
 			return err
+		}
+		if actor == nil {
+			continue
 		}
 		if err := actor.DrawReflection(r.models, ambient); err != nil {
 			return err

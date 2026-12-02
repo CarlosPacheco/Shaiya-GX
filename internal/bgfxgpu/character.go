@@ -3,6 +3,7 @@
 package bgfxgpu
 
 import (
+	"errors"
 	"fmt"
 	"math"
 
@@ -12,6 +13,9 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
+
+// ErrNoActorMeshes identifies a missing model in the local asset pack.
+var ErrNoActorMeshes = errors.New("no character meshes available")
 
 type characterPart struct {
 	mesh          *Mesh
@@ -142,7 +146,7 @@ func (d *Device) loadCharacterParts(c *Character, assets *scene.Assets, parts []
 		}
 	}
 	if len(c.parts) == 0 {
-		return fmt.Errorf("no character meshes available")
+		return ErrNoActorMeshes
 	}
 	return nil
 }
