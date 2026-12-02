@@ -1212,3 +1212,25 @@ scenario. Both modes used the same sprite shader.
 In combat, median offscreen frame time was 30.92 ms and 31.09 ms,
 respectively. The p95 was 37.81 ms and 39.31 ms. This capture shows fewer
 API calls without a clear improvement in total frame time.
+
+#### NPCs in ordinary exploration
+
+Visible NPC models reuse the ordered skin batches for groups of two or
+more, including small groups in towns. Quest indicators are submitted
+after NPC depth writes and use the ordered effect path.
+
+An isolated server with its normal map 1 NPCs and no bots measured
+120 interleaved frames per mode and camera at 1920×1006.
+
+| Measurement | Individual NPCs | Batched NPCs |
+| --- | ---: | ---: |
+| Camera A, NPC calls | 19 | 2 |
+| Camera A, total calls | 75 | 58 |
+| Camera B, NPC calls | 45 | 3 |
+| Camera B, total calls | 152 | 110 |
+| Camera B, median offscreen frame time | 4.42 ms | 4.37 ms |
+
+Camera A stayed near 3.01 ms. Both views reduced API calls substantially
+with little change in total frame time.
+The isolated NPC render in Camera B matched the original path pixel for
+pixel at the same camera and animation state.

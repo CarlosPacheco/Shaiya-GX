@@ -53,6 +53,7 @@ type worldView struct {
 	uiLeft                      int
 	uiRight                     bool
 	npcs                        map[uint32]*npcActor
+	npcDrawEffects              []*scene.Effect
 	mapID                       uint16
 	portalAt                    int // 1-based index of the portal already requested; 0 for none
 	portalRetryAt               float64

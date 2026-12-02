@@ -75,8 +75,17 @@ type CharacterBatch struct {
 }
 
 func (b *CharacterBatch) Draw(k *render.Skinner, s *render.Scene3D, actors []*Character) {
+	b.draw(k, s, actors, MinCrowdActors)
+}
+
+// DrawNPCs shares packed skin draws even in small groups of visible NPCs.
+func (b *CharacterBatch) DrawNPCs(k *render.Skinner, s *render.Scene3D, actors []*Character) {
+	b.draw(k, s, actors, 2)
+}
+
+func (b *CharacterBatch) draw(k *render.Skinner, s *render.Scene3D, actors []*Character, minimum int) {
 	b.Stats = CrowdDrawStats{}
-	if len(actors) < MinCrowdActors || s.Shadow || !k.CrowdInstancing() {
+	if len(actors) < minimum || s.Shadow || !k.CrowdInstancing() {
 		before := render.DrawCalls()
 		for _, c := range actors {
 			c.Draw(k, s)

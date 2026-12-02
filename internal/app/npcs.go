@@ -153,20 +153,29 @@ func (a *App) prepareNPCs() {
 }
 
 func (a *App) drawNPCs() {
-	frustum := render.ViewFrustum(a.scene3d.View, a.scene3d.VisibilityProjection())
-	for id, e := range a.state.Entities {
-		if e.Kind != game.KindNpc {
+	v, s := a.wv, a.scene3d
+	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
+	actors, effects := v.crowdCharacters[:0], v.npcDrawEffects[:0]
+	for id, cached := range v.npcs {
+		if e := a.state.Entities[id]; e == nil || e.Kind != game.KindNpc {
 			continue
 		}
-		if cached := a.wv.npcs[id]; cached != nil && cached.actor != nil {
-			if cached.actor.Visible(frustum, a.scene3d.ClipPlane) {
-				cached.actor.Draw(a.skinner, a.scene3d)
-				if cached.questEffect != nil && !a.scene3d.Shadow {
-					cached.questEffect.Draw(a.scene3d)
-				}
-			}
+		if cached == nil || cached.actor == nil || !cached.actor.Visible(frustum, s.ClipPlane) {
+			continue
+		}
+		actors = append(actors, cached.actor.Character)
+		if cached.questEffect != nil && !s.Shadow {
+			effects = append(effects, cached.questEffect)
 		}
 	}
+	if len(actors) != 0 {
+		v.crowdBatch.DrawNPCs(a.skinner, s, actors)
+	}
+	// Draw depth-writing NPCs before their translucent quest indicators.
+	scene.DrawEffects(s, effects)
+	clear(actors)
+	clear(effects)
+	v.crowdCharacters, v.npcDrawEffects = actors[:0], effects[:0]
 }
 
 func (a *App) prepareNPCQuestEffect(n *npcActor, e *game.Entity, pos render.V3, budget *int) {
