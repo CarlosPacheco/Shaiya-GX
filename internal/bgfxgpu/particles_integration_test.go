@@ -4,6 +4,8 @@ package bgfxgpu
 
 import (
 	"bytes"
+	"image"
+	"image/color"
 	"os"
 	"runtime"
 	"testing"
@@ -15,7 +17,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
-func TestParticleBatchPreservesAlphaOrder(t *testing.T) {
+func TestParticleBatchPreservesAlphaOrderAndUVs(t *testing.T) {
 	exe := os.Getenv("GX_BGFX_TEST_EXE")
 	if exe == "" {
 		t.Skip("requires installed bgfx shaders and a native display")
@@ -69,7 +71,7 @@ func TestParticleBatchPreservesAlphaOrder(t *testing.T) {
 	a[12], b[12] = -.25, .25
 	a[14], b[14] = .5, .5
 	instances := []particleInstance{{a, [4]float32{1, 0, 0, .5}}, {b, [4]float32{0, 1, 0, .5}}}
-	draw := func(batched bool) []byte {
+	draw := func(mesh *Mesh, material StaticMaterial, instances []particleInstance, batched bool) *image.NRGBA {
 		t.Helper()
 		if !device.BeginFrame(0x000000ff, true) {
 			t.Fatal("empty framebuffer")
@@ -97,14 +99,58 @@ func TestParticleBatchPreservesAlphaOrder(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		im := frame.Image()
-		r, g, blue, _ := im.At(w/2, h/2).RGBA()
-		if r == 0 || g <= r || blue != 0 {
-			t.Fatalf("expected overlapping red then green, got (%d,%d,%d)", r, g, blue)
-		}
-		return im.Pix
+		return frame.Image()
 	}
-	if !bytes.Equal(draw(false), draw(true)) {
+	ordered := draw(mesh, material, instances, true)
+	w, h := ordered.Bounds().Dx(), ordered.Bounds().Dy()
+	r, g, blue, _ := ordered.At(w/2, h/2).RGBA()
+	if r == 0 || g <= r || blue != 0 {
+		t.Fatalf("expected overlapping red then green, got (%d,%d,%d)", r, g, blue)
+	}
+	if !bytes.Equal(draw(mesh, material, instances, false).Pix, ordered.Pix) {
 		t.Fatal("particle instancing changed the composed pixels")
+	}
+
+	// Asymmetric texels catch a lost axis flip even when the geometry matches.
+	pattern, err := device.UploadTexture(img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
+		255, 0, 0, 255, 0, 255, 0, 255,
+		0, 0, 255, 255, 255, 255, 255, 255,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pattern.Close()
+	mirrored, err := device.NewMesh(scene.EffectQuadGeometry(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mirrored.Close()
+	material.Texture, material.Clamp = pattern, true
+	world := render.Identity()
+	world[14] = .5
+	billboard := particleInstance{world, [4]float32{1, 1, 1, 1}}
+	instances = []particleInstance{billboard, billboard}
+	for _, tc := range []struct {
+		name string
+		mesh *Mesh
+		want [4]color.NRGBA
+	}{
+		{"ordinary", mesh, [4]color.NRGBA{{R: 255, A: 255}, {G: 255, A: 255}, {B: 255, A: 255}, {R: 255, G: 255, B: 255, A: 255}}},
+		{"mirrored", mirrored, [4]color.NRGBA{{G: 255, A: 255}, {G: 255, A: 255}, {G: 255, A: 255}, {G: 255, A: 255}}},
+	} {
+		got := draw(tc.mesh, material, instances, true)
+		if !bytes.Equal(got.Pix, draw(tc.mesh, material, instances, false).Pix) {
+			t.Errorf("%s billboard changed texture orientation when instanced", tc.name)
+		}
+		for i, point := range [...]image.Point{
+			{X: w * 11 / 32, Y: h * 11 / 32}, {X: w*21/32 - 1, Y: h * 11 / 32},
+			{X: w * 11 / 32, Y: h*21/32 - 1}, {X: w*21/32 - 1, Y: h*21/32 - 1},
+		} {
+			pixel, want := got.NRGBAAt(point.X, point.Y), tc.want[i]
+			// Linear filtering can mix some color from the adjacent texel.
+			if (pixel.R > 127) != (want.R > 127) || (pixel.G > 127) != (want.G > 127) || (pixel.B > 127) != (want.B > 127) {
+				t.Errorf("%s billboard quadrant %d = %v, expected dominant channels of %v", tc.name, i, pixel, want)
+			}
+		}
 	}
 }
