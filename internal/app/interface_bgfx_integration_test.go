@@ -96,11 +96,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	a := &App{
 		arc: arc, assets: scene.NewPortableEffectAssets(arc, effects.Texture), cache: make(map[string]*render.Texture),
 		deviceAPI: "BGFX / " + device.Backend(),
-		deviceGPUFrame: func() deviceGPUFrame {
-			stats := device.FrameTiming()
-			return deviceGPUFrame{Milliseconds: stats.GPU, Frame: stats.GPUFrame, Draws: int(stats.Draws), Bytes: stats.VRAM, Capacity: stats.Capacity}
-		},
-		uploadUI: painter.Upload, uploadUIWrapped: painter.UploadWrapped, sprites: render.NewDeviceSprites(painter, depth),
+		uploadUI:  painter.Upload, uploadUIWrapped: painter.UploadWrapped, sprites: render.NewDeviceSprites(painter, depth),
 	}
 	defer a.sprites.Delete()
 	if _, err := a.initialize(a.cfg, arc); err != nil {
@@ -313,7 +309,9 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	a.state.Entities[10] = &game.Entity{ID: 10, Kind: game.KindNpc, NpcType: 1, TypeID: 6, X: x - 3, Y: a.wv.pos[1], Z: z}
 	var remote *bgfxgpu.Character
 	defer func() { remote.Close() }()
-	worldTarget, err := device.NewRenderTarget(w, h)
+	sceneSamples := sceneSampleCount(device.SceneMSAASamples())
+	t.Logf("world depth and water test scene samples: %d", sceneSamples)
+	worldTarget, err := device.NewSceneTarget(w, h, sceneSamples)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -446,7 +444,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	painter.DrawTarget(worldTarget, 0, 0, float32(w), float32(h))
 	a.drawDeviceWorldInterface(w, h, worldFrame)
-	if !a.performance.hasDevice || a.graphicsAPI() != "BGFX / "+device.Backend() {
+	if a.graphicsAPI() != "BGFX / "+device.Backend() {
 		t.Fatal("shared HUD did not select the active BGFX statistics and API")
 	}
 	if portrait := a.wv.portrait; portrait == nil || portrait.W != 384 || portrait.H != 384 {
@@ -614,6 +612,50 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	winding := read().Image()
 	if left, right := winding.NRGBAAt(w/5, h*5/8), winding.NRGBAAt(w*7/10, h*5/8); left.R < 240 || right != clear {
 		t.Fatalf("clockwise creature face = %v, culled reverse face = %v", left, right)
+	}
+
+	t.Setenv("GX_CONFIG_DIR", t.TempDir())
+	client, renderer, err := NewBGFX(Config{}, arc, device, exe, backend)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer renderer.Close()
+	defer client.Close()
+	settings := &client.gameMenu.Settings
+	settings.Details, settings.Glow, settings.Brightness, settings.AntiAliasing = 2, 0, 0, false
+	drawClient := func() []byte {
+		t.Helper()
+		if err := renderer.Draw(w, h); err != nil {
+			t.Fatal(err)
+		}
+		return read().Image().Pix
+	}
+	dark := drawClient()
+	if !client.performance.hasDevice || client.graphicsAPI() != "BGFX / "+device.Backend() {
+		t.Fatal("the login screen did not receive BGFX metrics")
+	}
+	if sw, sh := renderer.worldTarget.Size(); sw != w || sh != h || renderer.sceneSamples != 0 {
+		t.Fatalf("high-detail scene without AA = %dx%d, samples %d", sw, sh, renderer.sceneSamples)
+	}
+	settings.Brightness = 4
+	bright := drawClient()
+	var brighter int
+	for i := 0; i < len(dark); i += 4 {
+		if bright[i] > dark[i] && bright[i+1] >= dark[i+1] && bright[i+2] >= dark[i+2] {
+			brighter++
+		}
+	}
+	if brighter < w*h/10 {
+		t.Fatalf("brightness adjustment did not affect the composed frame (%d pixels)", brighter)
+	}
+	settings.Glow = 2
+	if bytes.Equal(bright, drawClient()) {
+		t.Fatal("glow adjustment did not affect the scene")
+	}
+	settings.Details, settings.AntiAliasing = 0, true
+	drawClient()
+	if sw, sh := renderer.worldTarget.Size(); sw != w/2 || sh != h/2 || renderer.sceneSamples != sceneSampleCount(device.SceneMSAASamples()) {
+		t.Fatalf("low-detail scene with AA = %dx%d, samples %d", sw, sh, renderer.sceneSamples)
 	}
 
 }

@@ -39,6 +39,8 @@ type BGFXClient struct {
 	rosterTime             float64
 	live                   *bgfxgpu.MapScene
 	worldTarget, equipment *bgfxgpu.RenderTarget
+	sceneSamples           int
+	sceneGlow              *bgfxgpu.SceneGlow
 	actors                 map[*scene.Character]*bgfxgpu.Character
 	drawn                  map[*scene.Character]bool
 	exe                    string
@@ -78,6 +80,9 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 	if err := load("shadow", func(v, f []byte) (err error) { r.selfShadow, err = device.NewSelfShadow(v, f); return }); err != nil {
 		return nil, nil, err
 	}
+	if err := load("glow", func(v, f []byte) (err error) { r.sceneGlow, err = bgfxgpu.NewSceneGlow(v, f); return }); err != nil {
+		return nil, nil, err
+	}
 	r.effects, resultErr = device.NewEffects(arc)
 	if resultErr != nil {
 		return nil, nil, resultErr
@@ -95,10 +100,6 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 	}
 	r.app = a
 	a.assets.GroundGeometryOnly = true
-	a.deviceGPUFrame = func() deviceGPUFrame {
-		stats := device.FrameTiming()
-		return deviceGPUFrame{Milliseconds: stats.GPU, Frame: stats.GPUFrame, Draws: int(stats.Draws), Bytes: stats.VRAM, Capacity: stats.Capacity}
-	}
 	a.loadRosterMap = func(stem string) (*scene.World, error) {
 		stage, err := r.rosterMap(stem)
 		if err != nil {
@@ -144,6 +145,9 @@ func (r *BGFXClient) Close() {
 	r.depth = nil
 	r.picker.Close()
 	r.selfShadow.Close()
+	if r.sceneGlow != nil {
+		r.sceneGlow.Close()
+	}
 	for _, actor := range r.actors {
 		actor.Close()
 	}
@@ -305,6 +309,29 @@ func (r *BGFXClient) Draw(w, h int) error {
 	}
 	started := time.Now()
 	defer func() { r.app.performance.drawCPU = time.Since(started) }()
+	stats := r.device.FrameTiming()
+	r.app.performance.sampleDevice(r.app.frameDT, deviceGPUFrame{
+		Milliseconds: stats.GPU, Frame: stats.GPUFrame, Draws: int(stats.Draws), Bytes: stats.VRAM, Capacity: stats.Capacity,
+	})
+	settings := r.app.clientSettings()
+	sw, sh := scaledSize(w, h, settings.Details)
+	samples := 0
+	if settings.AntiAliasing {
+		samples = sceneSampleCount(r.app.aaSamples)
+	}
+	width, height := r.worldTarget.Size()
+	if width != sw || height != sh || r.sceneSamples != samples {
+		target, err := r.device.NewSceneTarget(sw, sh, samples)
+		if err != nil {
+			return err
+		}
+		r.worldTarget.Close()
+		r.worldTarget, r.sceneSamples = target, samples
+	}
+	r.device.BindWorldTarget(r.worldTarget, 0x000000ff)
+	if r.app.screen != screenWorld || r.app.loading.active {
+		r.depth.SetWorldTarget(nil)
+	}
 	clear(r.drawn)
 	err := r.draw(w, h)
 	for pose, actor := range r.actors {
@@ -316,6 +343,14 @@ func (r *BGFXClient) Draw(w, h int) error {
 	if err != nil {
 		return err
 	}
+	level := settings.Glow
+	if r.app.loading.active {
+		level = 0
+	}
+	if err := r.sceneGlow.CompositeScene(r.worldTarget, w, h, level, false); err != nil {
+		return err
+	}
+	r.sceneGlow.PresentBrightness(settings.Brightness)
 	return r.ui.Err()
 }
 
@@ -387,18 +422,10 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		}
 		return nil
 	}
-	if width, height := r.worldTarget.Size(); width != w || height != h {
-		target, err := r.device.NewRenderTarget(w, h)
-		if err != nil {
-			return err
-		}
-		r.worldTarget.Close()
-		r.worldTarget = target
-	}
-	r.device.BindWorldTarget(r.worldTarget, 0x000000ff)
+	sw, sh := r.worldTarget.Size()
 	r.depth.SetWorldTarget(r.worldTarget)
 	var view render.WorldFrame
-	err := a.drawDeviceWorld(w, h, func(frame render.WorldFrame, drawActors func() error) error {
+	err := a.drawDeviceWorld(sw, sh, func(frame render.WorldFrame, drawActors func() error) error {
 		view = frame
 		return r.live.DrawWorld(r.device, r.models, r.particles, frame, func() error {
 			a.scene3d.View, a.scene3d.Proj = frame.View, frame.Projection
@@ -469,7 +496,6 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		a.drawMapLoading(w, h)
 		return r.ui.Err()
 	}
-	r.ui.DrawTarget(r.worldTarget, 0, 0, float32(w), float32(h))
 	a.drawDeviceWorldInterface(w, h, view)
 	return r.ui.Err()
 }

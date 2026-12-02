@@ -164,9 +164,6 @@ func (a *App) drawDeviceWorldInterface(w, h int, frame render.WorldFrame) {
 		a.scene3d = &render.Scene3D{}
 	}
 	a.scene3d.View, a.scene3d.Proj, a.scene3d.SkyProj = frame.View, frame.Projection, frame.SkyProjection
-	if a.deviceGPUFrame != nil {
-		a.performance.sampleDevice(a.frameDT, a.deviceGPUFrame())
-	}
 	a.drawInterface(w, h)
 }
 

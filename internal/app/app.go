@@ -133,7 +133,6 @@ type App struct {
 	duelMessage                         *ui.Message
 	duel                                duelView
 	performance                         performanceHUD
-	deviceGPUFrame                      func() deviceGPUFrame
 	deviceAPI                           string
 	nameOrder                           []nameOrderEntry
 	plateIcons                          []plateIcon

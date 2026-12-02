@@ -19,12 +19,7 @@ func (a *App) beginSceneAntialias(w, h int) *render.MSAATarget {
 		}
 		return nil
 	}
-	samples := 0
-	for _, n := range a.aaSamples {
-		if n <= antialiasSamples {
-			samples = max(samples, n)
-		}
-	}
+	samples := sceneSampleCount(a.aaSamples)
 	if samples < 2 {
 		return nil
 	}
@@ -40,6 +35,16 @@ func (a *App) beginSceneAntialias(w, h int) *render.MSAATarget {
 	}
 	a.msaaTarget.Begin()
 	return a.msaaTarget
+}
+
+func sceneSampleCount(supported []int) int {
+	samples := 0
+	for _, n := range supported {
+		if n <= antialiasSamples {
+			samples = max(samples, n)
+		}
+	}
+	return samples
 }
 
 // endSceneAntialias resolves MSAA on the finished 3D scene, before glow and
