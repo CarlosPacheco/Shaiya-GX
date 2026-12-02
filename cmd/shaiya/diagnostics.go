@@ -63,27 +63,16 @@ func (d *clientDiagnostics) logStartup() {
 		platform.OSVersion(), platform.CPUModel(), runtime.NumCPU(), ram)
 }
 
-// logBase names the log files; a test build can set it with
-// -ldflags "-X main.logBase=windowstesting".
-var logBase = "client"
-
 func openDiagnostics(directories []string) *clientDiagnostics {
 	d := &clientDiagnostics{previous: log.Writer()}
 	for _, directory := range directories {
 		if err := os.MkdirAll(directory, 0700); err != nil {
 			continue
 		}
-		path := filepath.Join(directory, logBase+".log")
-		// Keep the preceding session while bounding history to two logs.
-		if _, err := os.Stat(path); err == nil {
-			previous := filepath.Join(directory, logBase+".previous.log")
-			if err := os.Remove(previous); err != nil && !os.IsNotExist(err) {
-				continue
-			}
-			if err := os.Rename(path, previous); err != nil {
-				continue
-			}
-		}
+		path := filepath.Join(directory, "client.log")
+		// One log only: each launch starts it afresh. A rotated copy left by
+		// an older build would be stale, so it is removed.
+		_ = os.Remove(filepath.Join(directory, "client.previous.log"))
 		f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 		if err != nil {
 			continue

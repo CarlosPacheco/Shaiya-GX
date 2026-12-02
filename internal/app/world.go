@@ -275,6 +275,7 @@ func (a *App) updateWorld(in *platform.Input, dt float64) {
 	if a.wv != nil {
 		a.wv.controlTime += max(dt, 0)
 	}
+	a.profileKey(in)
 	remaining := min(max(dt, 0), .25)
 	controls := *in
 	for {
@@ -819,6 +820,7 @@ func (a *App) drawWorldView(w, h int) {
 	v.crowdBatch.BeginFrame()
 	defer v.crowdBatch.EndFrame()
 	drawStart := render.DrawCalls()
+	render.ProfilePhase("world prepare (visibility, actors)")
 	eye, target := v.eye, v.target()
 	if v.cameraReady {
 		eye, target = v.cameraEye, v.cameraTarget
@@ -918,6 +920,7 @@ func (a *App) drawWorldView(w, h int) {
 			}
 		}
 	}
+	render.ProfilePhase("water reflection")
 	beforeReflection := render.DrawCalls()
 	if v.waterReflection != nil && waterVisible && !underwater {
 		view := s.View
@@ -945,9 +948,11 @@ func (a *App) drawWorldView(w, h int) {
 				s.View, s.ClipPlane = reflectedView, [4]float32{0, 1, 0, 0}
 				s.CullProjection = projection
 				s.Begin()
+				render.ProfileScope("reflection: ")
 				a.drawWorldContents(reflectedEye, false)
 				v.world.DrawTranslucentVANI(s)
 				v.world.RenderMapEffects(s)
+				render.ProfileScope("")
 			})
 			s.CullProjection = render.M4{}
 			s.View, s.ClipPlane = view, [4]float32{}
@@ -967,9 +972,11 @@ func (a *App) drawWorldView(w, h int) {
 		v.waterReflection.Capture(s.FogColor, func() {
 			s.ClipPlane = [4]float32{0, 1, 0, 0}
 			s.Begin()
+			render.ProfileScope("underwater: ")
 			a.drawWorldContents(eye, false)
 			v.world.DrawTranslucentVANI(s)
 			v.world.RenderMapEffects(s)
+			render.ProfileScope("")
 		})
 		s.ClipPlane = [4]float32{}
 		s.FogColor, s.FogStart, s.FogEnd = fogColor, fogStart, fogEnd
@@ -981,6 +988,7 @@ func (a *App) drawWorldView(w, h int) {
 	}
 	v.draws.Reflected = render.DrawCalls() - beforeReflection
 	a.drawWorldContents(eye, underwater)
+	render.ProfilePhase("water surface")
 	if s.WaterReflection != nil && !s.WaterBelow && v.world.HasWaterNormals() {
 		// Refraction has a shorter displacement than reflection and can use
 		// the same conservative region, including its filtering border.
@@ -990,6 +998,7 @@ func (a *App) drawWorldView(w, h int) {
 	if surfaceVisible {
 		v.world.DrawVisibleWater(s)
 	}
+	render.ProfilePhase("translucent objects + map effects")
 	beforeVANI := render.DrawCalls()
 	v.world.DrawTranslucentVANI(s)
 	v.draws.WorldGeometry += render.DrawCalls() - beforeVANI
@@ -1001,6 +1010,7 @@ func (a *App) drawWorldView(w, h int) {
 		a.editorEffect.Update(float32(a.frameDT))
 		a.editorEffect.Draw(s)
 	}
+	render.ProfilePhase("weather + sun flare")
 	if !underwater {
 		v.weather.draw(s, a.assets, eye)
 	}
@@ -1018,9 +1028,11 @@ func (a *App) drawWorldView(w, h int) {
 
 func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	v, s := a.wv, a.scene3d
+	render.ProfilePhase("sky")
 	if !underwater && v.world.Sky != nil {
 		v.world.Sky.DrawWeather(s, eye, v.weather.blend)
 	}
+	render.ProfilePhase("map geometry")
 	beforeMap := render.DrawCalls()
 	v.world.DrawOpaque(s)
 	if s.ClipPlane == [4]float32{} {
@@ -1031,17 +1043,23 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 		a.drawLayoutActors()
 		return
 	}
+	render.ProfilePhase("ground items")
 	a.drawGroundItems()
 	// Own and Other Enchant Effects: the flag is read when each actor is
 	// drawn or queued, so set it before each group.
 	settings := a.clientSettings()
 	a.scene3d.HideWeaponEffects = !settings.EnchantEffects
+	render.ProfilePhase("own character")
 	a.drawSelf()
 	a.scene3d.HideWeaponEffects = !settings.OtherEnchantEffects
+	render.ProfilePhase("other players")
 	a.drawRemotePlayers()
+	render.ProfilePhase("monsters")
 	a.drawMonsters()
+	render.ProfilePhase("transforms + NPCs")
 	a.drawTransforms()
 	a.drawNPCs()
+	render.ProfilePhase("skill and run effects")
 	a.drawRunEffects()
 	a.drawCastEffects()
 	a.drawResolvedEffects()

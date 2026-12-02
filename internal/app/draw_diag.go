@@ -3,8 +3,11 @@ package app
 import (
 	"fmt"
 	"log"
+	"runtime"
+	"strings"
 	"time"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
@@ -43,9 +46,17 @@ func (a *App) logDrawBreakdown(w, h int) {
 	}
 	v.drawLogAt = a.clock + 10
 	p := &a.performance
-	log.Printf("frame: fps=%.0f ms=%.1f cpu=%.1f gpu=%.1f worst=%.0fms hitches=%d ram=%dMiB vram=%dMiB/%dMiB view=%dx%d entities=%d",
-		p.fps, p.frameMS, p.cpuMS, p.gpuMS, p.worstDT*1000, p.hitches, p.ram>>20, p.vram>>20, p.vramTotal>>20, w, h, len(a.state.Entities))
-	p.worstDT, p.hitches = 0, 0
+	vramTotal := "unknown"
+	if p.vramTotal > 0 {
+		vramTotal = fmt.Sprintf("%dMiB", p.vramTotal>>20)
+	}
+	log.Printf("frame: fps=%.0f ms=%.1f cpu=%.1f gpu=%.1f worst=%.0fms hitches=%d ram=%dMiB vram=%dMiB/%s view=%dx%d entities=%d",
+		p.fps, p.frameMS, p.cpuMS, p.gpuMS, p.worstDT*1000, p.hitches, p.ram>>20, p.vram>>20, vramTotal, w, h, len(a.state.Entities))
+	var ms runtime.MemStats
+	runtime.ReadMemStats(&ms)
+	log.Printf("cpu: update=%.1fms(worst %.0f) draw=%.1fms(worst %.0f) go_heap=%dMiB go_sys=%dMiB gc_cycles=%d gc_pause_total=%dms goroutines=%d",
+		p.updateMS, p.worstUpdate, p.drawMS, p.worstDraw, ms.HeapAlloc>>20, ms.Sys>>20, ms.NumGC, ms.PauseTotalNs/1e6, runtime.NumGoroutine())
+	p.worstDT, p.hitches, p.worstUpdate, p.worstDraw = 0, 0, 0, 0
 	log.Printf("draws: total=%d world=%d map=%d reflection=%d(reused=%t) ui=%d",
 		p.calls, v.draws.WorldScene, v.draws.WorldGeometry, v.draws.Reflected, v.draws.ReflectionReused, v.draws.UI)
 	if text := renderSettingsText(a.clientSettings()); text != v.drawLogSettings {
@@ -54,5 +65,42 @@ func (a *App) logDrawBreakdown(w, h int) {
 	}
 	if errs := render.TakeGLErrors(); errs != "" {
 		log.Printf("OpenGL errors since the last report: %s", errs)
+	}
+}
+
+const profileFrames = 120
+
+// profileKey starts a profile capture on Shift+F12.
+func (a *App) profileKey(in *platform.Input) {
+	if in.Shift && in.HasKey(platform.KeyScreenshot) {
+		a.startProfile()
+	}
+}
+
+// profileCommand handles the chat command "/profile", the keyboard-free way
+// to start a capture. It only consumes exactly that command.
+func (a *App) profileCommand(text string) bool {
+	if !strings.EqualFold(strings.TrimSpace(text), "/profile") {
+		return false
+	}
+	a.startProfile()
+	return true
+}
+
+func (a *App) startProfile() {
+	if a.wv == nil || a.wv.world == nil || render.ProfileActive() {
+		return
+	}
+	log.Printf("profile: capture of %d frames started (%s)", profileFrames, renderSettingsText(a.clientSettings()))
+	render.ProfileStart(profileFrames)
+	a.profiling = true
+	a.systemMessage(7, 12386, nil)
+}
+
+// finishProfile tells the player once the capture has been written.
+func (a *App) finishProfile() {
+	if a.profiling && !render.ProfileActive() {
+		a.profiling = false
+		a.systemMessage(7, 12387, nil)
 	}
 }

@@ -31,17 +31,13 @@ func TestDiagnosticsFallbackRotationAndFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	previous, err := os.ReadFile(filepath.Join(target, "client.previous.log"))
-	if err != nil {
-		t.Fatal(err)
+	if _, err := os.Stat(filepath.Join(target, "client.previous.log")); err == nil {
+		t.Fatal("a rotated log must not be kept")
 	}
 	for _, expected := range []string{"third session", "Data directory:", "interface/example.png unavailable", "Shaiya GX startup platform=", "System OS=", "CPU=", "physical_ram="} {
 		if !strings.Contains(string(current), expected) {
 			t.Fatalf("missing diagnostic %q", expected)
 		}
-	}
-	if !strings.Contains(string(previous), "second session") || strings.Contains(string(previous), "first session") {
-		t.Fatal("rotation did not retain the preceding session")
 	}
 	if strings.Contains(string(current), "second session") {
 		t.Fatal("current log was not reset")

@@ -52,6 +52,7 @@ const (
 )
 
 type App struct {
+	profiling                           bool
 	editorPreview                       bool
 	editorBrushPoint                    render.V3
 	editorBrushRadius                   float32
@@ -750,8 +751,15 @@ func (a *App) drawFrame(w, h int) {
 	a.performance.meter.Begin()
 	a.performance.sample(a.frameDT)
 	render.ResetDrawCalls()
+	render.ProfileFrameBegin()
+	render.ProfilePhase("frame setup")
 	started := time.Now()
-	defer func() { a.performance.meter.End(); a.performance.drawCPU = time.Since(started) }()
+	defer func() {
+		render.ProfileFrameEnd()
+		a.finishProfile()
+		a.performance.meter.End()
+		a.performance.drawCPU = time.Since(started)
+	}()
 	if a.loading.active && !a.loading.started {
 		a.drawMapLoading(w, h)
 		return
@@ -782,6 +790,7 @@ func (a *App) drawFrame(w, h int) {
 		}
 	}
 	// Resolve before the loading screen so it never draws into the MSAA target.
+	render.ProfilePhase("MSAA resolve + glow")
 	a.endSceneAntialias(msaa)
 	if !a.loading.active {
 		// Glow blurs the whole scene; at a reduced Details scale it runs on
@@ -805,6 +814,7 @@ func (a *App) drawFrame(w, h int) {
 		a.sprites.End()
 		return
 	}
+	render.ProfilePhase("UI")
 	uiBefore := render.DrawCalls()
 	a.physW, a.physH = w, h
 	render.SetUIScale(1)

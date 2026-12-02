@@ -181,7 +181,7 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 		gl.ClearDepth(1)
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 		a.Draw(fw, fh)
-		if shot == "" && auto == nil && in.HasKey(platform.KeyScreenshot) && a.InWorld() {
+		if shot == "" && auto == nil && in.HasKey(platform.KeyScreenshot) && !in.Shift && a.InWorld() {
 			if err := screenshots.readback.Start(fw, fh); err != nil {
 				screenshotResult{err: err}.report(a)
 			} else {
