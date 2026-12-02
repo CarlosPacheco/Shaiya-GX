@@ -50,6 +50,8 @@ root="$(cd "$root" && pwd -P)"
 output="${GX_BGFX_OUTPUT:-$root}"
 mkdir -p "$output"
 output="$(cd "$output" && pwd -P)"
+staging="$(mktemp -d "$output/.gx-build.XXXXXXXX")"
+trap 'rm -rf -- "$staging"' EXIT
 source_dir="$root/bgfx.cmake"
 revision=c07b70ddc18d84538a460d6b022b6bb22d0e0950
 if [[ ! -d "$source_dir/.git" ]]; then
@@ -77,18 +79,18 @@ if [[ ! -x "$shaderc" ]]; then
   echo 'The bgfx shader compiler was not produced.' >&2
   exit 1
 fi
-tools/build-bgfx-shaders.sh "$shaderc" "$root/build/_deps/bgfx-src/src" "$output/shaders" "${backends[@]}"
-mkdir -p "$output/bgfx-licenses"
+tools/build-bgfx-shaders.sh "$shaderc" "$root/build/_deps/bgfx-src/src" "$staging/shaders" "${backends[@]}"
+mkdir -p "$staging/bgfx-licenses"
 for dependency in bgfx bx bimg; do
-  cp "$root/build/_deps/$dependency-src/LICENSE" "$output/bgfx-licenses/$dependency.txt"
+  cp "$root/build/_deps/$dependency-src/LICENSE" "$staging/bgfx-licenses/$dependency.txt"
 done
 library_dir="$(dirname "$library")"
 rpath="$library_dir"
 if [[ "$host" == Linux ]]; then
-  cp -L "$library" "$output/$library_name"
+  cp -L "$library" "$staging/$library_name"
   rpath='$ORIGIN'
 elif [[ "$host" == Darwin ]]; then
-  cp -L "$library" "$output/$library_name"
+  cp -L "$library" "$staging/$library_name"
   rpath=@loader_path
 fi
 bx_include="$root/build/_deps/bx-src/include"
@@ -101,7 +103,7 @@ if [[ "$executable_suffix" == .exe ]]; then
   for runtime in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll; do
     runtime_path="$("${CXX:-g++}" -print-file-name="$runtime")"
     if [[ -f "$runtime_path" ]]; then
-      cp -L "$runtime_path" "$output/"
+      cp -L "$runtime_path" "$staging/"
     fi
   done
 fi
@@ -111,5 +113,20 @@ if "$use_rpath"; then
   export CGO_LDFLAGS="$CGO_LDFLAGS \"-Wl,-rpath,$rpath\""
 fi
 probe="$output/$name$executable_suffix"
-CGO_ENABLED=1 go build -tags gx_bgfx -o "$probe" "$target"
+CGO_ENABLED=1 go build -tags gx_bgfx -o "$staging/$name$executable_suffix" "$target"
+
+# Publish only completed files. In-place copies can corrupt the mappings of
+# the client already running from this directory.
+for backend in "${backends[@]}"; do
+  mkdir -p "$output/shaders/$backend"
+  mv -f -- "$staging/shaders/$backend/"*.bin "$output/shaders/$backend/"
+done
+mkdir -p "$output/bgfx-licenses"
+mv -f -- "$staging/bgfx-licenses/"*.txt "$output/bgfx-licenses/"
+for library_file in "$staging/"*.so "$staging/"*.dylib "$staging/"*.dll; do
+  if [[ -f "$library_file" ]]; then
+    mv -f -- "$library_file" "$output/"
+  fi
+done
+mv -f -- "$staging/$name$executable_suffix" "$probe"
 printf '%s\n' "$probe"
