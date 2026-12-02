@@ -909,3 +909,23 @@ draw calls without adding CPU-side mesh assembly.
 | Skinned draw calls in the sampled frame | 162 | 54 |
 | Median frame time | 19.19 ms | 18.38 ms |
 | p95 frame time | 31.64 ms | 25.86 ms |
+
+#### Isolating cape cost
+
+On the RTX 3050, the same fixed 300-character scene at 1280×720 was run
+with three cape settings. Each setting took three alternating runs with
+24 samples per run after warmup. Times are medians of the run medians.
+
+| Cape setting | Total draws | Cape draws | Frame time | Update and draw recording |
+| --- | ---: | ---: | ---: | ---: |
+| Equipped and rendered | 354 | 300 | 10.56 ms | 5.09 ms |
+| Equipped, cape draw skipped | 54 | 0 | 9.64 ms | 4.89 ms |
+| Unequipped | 53 | 0 | 6.20 ms | 1.72 ms |
+
+Skipping cape submission while keeping its preparation recovers 0.91 ms
+per frame in this fixture. Removing the cape equipment also removes the
+cloth preparation path and recovers another 3.45 ms. The submission delta
+includes vertex upload and rasterization. The equipment delta includes
+associated character preparation in addition to the solver. In the mixed
+300-bot combat run above, the batched cloth pass recorded 84 draws in the
+sampled frame.
