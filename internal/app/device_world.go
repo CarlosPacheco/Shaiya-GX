@@ -74,6 +74,10 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		fog, near, end = color, 5, 65
 	}
 	v.world.Update(float32(a.frameDT))
+	a.assets.ClothPasses = 1
+	if settings.Water && v.world.HasWater() {
+		a.assets.ClothPasses = 2
+	}
 	a.vehicle.effectBudget = 2
 	a.prepareSelfForDraw()
 	a.prepareRemotePlayers()

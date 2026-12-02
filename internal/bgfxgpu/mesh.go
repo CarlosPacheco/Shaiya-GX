@@ -319,6 +319,7 @@ func (p *StaticModels) drawPlaced(mesh *Mesh, material StaticMaterial, transform
 
 // DrawPortrait fills a persistent target with the character's idle pose.
 func (p *StaticModels) DrawPortrait(target *RenderTarget, actor *Character, view, projection render.M4) error {
+	actor.Pose.DetachCloth()
 	target.bind(C.GX_VIEW_PORTRAIT, 0x000000ff, 1)
 	p.device.setCamera(C.GX_VIEW_PORTRAIT, view, projection, false)
 	pass := *p
@@ -370,6 +371,7 @@ func (p *StaticModels) DrawMall(target *RenderTarget, actor *Character, heightSc
 }
 
 func (p *StaticModels) DrawAppearance(target *RenderTarget, actor *Character, scale, x, y, dt float32) error {
+	actor.Pose.DetachCloth()
 	w, h := target.Size()
 	id := C.bgfx_view_id_t(C.GX_VIEW_APPEARANCE)
 	target.bind(id, 0, 1)
@@ -385,6 +387,7 @@ func (p *StaticModels) DrawAppearance(target *RenderTarget, actor *Character, sc
 }
 
 func (p *StaticModels) drawEquipment(target *RenderTarget, actor *Character, heightScale, dt float32, id C.bgfx_view_id_t, centerScale, distanceScale float32, yaw float64) error {
+	actor.Pose.DetachCloth()
 	const fov = 34 * math.Pi / 180
 	w, h := target.Size()
 	center, distance := actor.inventoryFrame(fov, heightScale)

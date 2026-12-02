@@ -21,23 +21,24 @@ type cloakGeometry struct {
 	grid     *clothGrid
 }
 type cloakInstance struct {
-	id, version uint64
-	geometry    *cloakGeometry
-	physics     *clothPhysics
-	coarse      *clothPhysics
-	coarseLocal []render.V3
-	usingGrid   bool
-	emblem      *cloakEmblem
-	assets      *Assets
-	vertices    []render.Vertex
-	initialized bool
-	prepared    bool
-	reused      bool
-	min, max    render.V3
-	world       render.M4
-	elapsed     float32
-	lodInterval float64
-	lodAt       float64
+	id, version    uint64
+	geometry       *cloakGeometry
+	portableSource *CloakSource
+	physics        *clothPhysics
+	coarse         *clothPhysics
+	coarseLocal    []render.V3
+	usingGrid      bool
+	emblem         *cloakEmblem
+	assets         *Assets
+	vertices       []render.Vertex
+	initialized    bool
+	prepared       bool
+	reused         bool
+	min, max       render.V3
+	world          render.M4
+	elapsed        float32
+	lodInterval    float64
+	lodAt          float64
 	// Retain the native simulation and animated pin mapping for each grid.
 	native           *clothNative
 	nativePins       []clothPinRef
@@ -218,7 +219,11 @@ func (c *Character) attachCloak(a Appearance) {
 
 // AttachPortableCloak creates cloth physics for a renderer-owned mesh.
 func (c *Character) AttachPortableCloak(src *CloakSource) {
+	if src == nil || c.cloak != nil && c.cloak.portableSource == src {
+		return
+	}
 	c.cloak = newCloakInstance(&cloakGeometry{record: src.record, vertices: src.vertices, grid: src.grid})
+	c.cloak.portableSource, c.cloak.assets = src, c.assets
 }
 
 // PortableCloakVertices consumes the prepared crowd pose or advances cloth for

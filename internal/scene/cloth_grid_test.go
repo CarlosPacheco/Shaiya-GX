@@ -103,3 +103,27 @@ func TestReducedClothPreservesPinsAndResumesFullGrid(t *testing.T) {
 		}
 	}
 }
+
+func TestPortableCloakRebindKeepsWorldSimulation(t *testing.T) {
+	assets := &Assets{ClothPasses: 2}
+	actor := &Character{assets: assets}
+	source := &CloakSource{
+		record: model.CloakRecord{Columns: 2, Rows: 2},
+		vertices: []render.Vertex{
+			{Pos: render.V3{0, 1, 0}},
+			{Pos: render.V3{1, 1, 0}},
+			{Pos: render.V3{0, 0, 0}},
+			{Pos: render.V3{1, 0, 0}},
+		},
+	}
+	actor.AttachPortableCloak(source)
+	initial := actor.cloak
+	if initial.assets != assets {
+		t.Fatal("portable cape lost the world terrain and water settings")
+	}
+	initial.elapsed = .1
+	actor.AttachPortableCloak(source)
+	if actor.cloak != initial || actor.cloak.elapsed != .1 {
+		t.Fatal("rebinding renderer resources reset the cape simulation")
+	}
+}
