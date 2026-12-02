@@ -3,7 +3,6 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -232,10 +231,11 @@ func (r *BGFXClient) cacheActor(pose *scene.Character, load func() (*bgfxgpu.Cha
 	if !cached {
 		var err error
 		actor, err = load()
-		if errors.Is(err, bgfxgpu.ErrNoActorMeshes) {
+		if err != nil {
+			// A single actor that cannot load, such as one past a GPU resource
+			// limit, is skipped and logged once instead of closing the client.
 			clientlog.Warnf("BGFX actor: %v", err)
-		} else if err != nil {
-			return nil, err
+			actor = nil
 		}
 		r.actors[pose] = actor
 	}

@@ -18,8 +18,8 @@ import (
 var ErrNoActorMeshes = errors.New("no character meshes available")
 
 type characterPart struct {
-	mesh          *Mesh // CPU-posed stream, created on first use by a shadow caster
-	skinMesh      *Mesh // bind pose with bone weights for GPU skinning, nil when unsupported
+	mesh          *Mesh       // CPU-posed stream, created on first use by a shadow caster
+	skinShared    *sharedSkin // bind pose with bone weights shared by every actor using the file, nil when unsupported
 	gpuBones      BonePalette
 	indices       []uint32
 	source        scene.PortableSkinPart
@@ -78,7 +78,7 @@ func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance
 	if pose == nil {
 		return nil, fmt.Errorf("missing character pose")
 	}
-	c := &Character{device: d, Pose: pose, textures: make(map[string]*Texture), scale: appearance.ScaleMatrix()}
+	c := &Character{device: d, Pose: pose, textures: d.characterTextureCache(), scale: appearance.ScaleMatrix()}
 	defer func() {
 		if resultErr != nil {
 			c.Close()
@@ -123,7 +123,7 @@ func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance
 }
 
 func (d *Device) LoadCreature(assets *scene.Assets, pose *scene.CreatureActor) (*Character, error) {
-	body := &Character{device: d, Pose: pose.Character, textures: make(map[string]*Texture), scale: render.Identity()}
+	body := &Character{device: d, Pose: pose.Character, textures: d.characterTextureCache(), scale: render.Identity()}
 	if err := d.loadCharacterParts(body, assets, pose.PartFiles()); err != nil {
 		body.Close()
 		return nil, err
@@ -177,18 +177,10 @@ func (d *Device) appendCharacterPart(c *Character, assets *scene.Assets, spec sc
 	if err != nil {
 		return false, err
 	}
-	var skinMesh *Mesh
+	var skinMesh *sharedSkin
 	if bones := len(src.Bones); bones > 0 && bones <= MaxGPUBones {
-		bind := make([]render.Vertex, len(src.Vertices))
-		weights := make([]SkinVertex, len(src.Vertices))
-		for i, v := range src.Vertices {
-			bind[i] = render.Vertex{Pos: v.Pos, Normal: v.Normal, UV: v.UV}
-			for k, weight := range [3]float32{v.Weight, v.SecondWeight, v.ThirdWeight} {
-				weights[i].Index[k] = float32(min(int(v.Bones[k]), bones-1))
-				weights[i].Weight[k] = max(weight, 0)
-			}
-		}
-		if skinMesh, err = d.NewSkinnedMesh(bind, weights, indices); err != nil {
+		var err error
+		if skinMesh, err = d.sharedSkinMesh(spec.Mesh, src, indices); err != nil {
 			return false, err
 		}
 	}
@@ -205,7 +197,7 @@ func (d *Device) appendCharacterPart(c *Character, assets *scene.Assets, spec sc
 			alpha = .5
 		}
 	}
-	c.parts = append(c.parts, characterPart{skinMesh: skinMesh, indices: indices, source: scene.PortableSkinPart{File: spec.Mesh, Mesh: src, Face: spec.Kind == "face"}, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), alphaRef: alpha, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
+	c.parts = append(c.parts, characterPart{skinShared: skinMesh, indices: indices, source: scene.PortableSkinPart{File: spec.Mesh, Mesh: src, Face: spec.Kind == "face"}, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), alphaRef: alpha, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
 	return true, nil
 }
 
@@ -457,12 +449,12 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 			}
 			p.palette[j] = render.M4(bind).MulAffine(final)
 		}
-		if p.skinMesh != nil && !pass.shadowCaster && pass.skinProgram.idx != invalidHandle {
+		if p.skinShared != nil && !pass.shadowCaster && pass.skinProgram.idx != invalidHandle {
 			// The shader reproduces the loop below from the same palette.
 			p.gpuBones.Data = packBones(p.gpuBones.Data[:0], p.palette)
 			material := StaticMaterial{Texture: p.texture, AlphaRef: p.alphaRef, CorpseFade: c.Pose.CorpseFade, Unlit: p.cloakShoulder, CullBack: !p.twoSided,
 				LightDir: light, Ambient: ambient, Bones: &p.gpuBones}
-			if err := pass.Draw(p.skinMesh, material, c.world); err != nil {
+			if err := pass.Draw(p.skinShared.mesh, material, c.world); err != nil {
 				return err
 			}
 			continue
@@ -568,15 +560,65 @@ func (c *Character) Close() {
 	c.emblem.mesh.Close()
 	for _, part := range c.parts {
 		part.mesh.Close()
-		part.skinMesh.Close()
+		c.device.releaseSkinMesh(part.skinShared)
 	}
 	for _, item := range c.held {
 		item.mesh.Close()
 	}
 	c.held = nil
-	for _, tex := range c.textures {
-		tex.Close()
-	}
+	// Textures are shared across actors and live as long as the device.
 	c.parts = nil
-	clear(c.textures)
+}
+
+// characterTextureCache is shared by every actor; bgfx allows only 4096
+// textures, which hundreds of players would otherwise exhaust.
+func (d *Device) characterTextureCache() map[string]*Texture {
+	if d.characterTextures == nil {
+		d.characterTextures = make(map[string]*Texture)
+	}
+	return d.characterTextures
+}
+
+// sharedSkin is one bind-pose mesh with bone weights, shared by file.
+type sharedSkin struct {
+	key  string
+	mesh *Mesh
+	refs int
+}
+
+func (d *Device) sharedSkinMesh(key string, src *model.Mesh3DC, indices []uint32) (*sharedSkin, error) {
+	if shared := d.skinMeshes[key]; shared != nil {
+		shared.refs++
+		return shared, nil
+	}
+	bones := len(src.Bones)
+	bind := make([]render.Vertex, len(src.Vertices))
+	weights := make([]SkinVertex, len(src.Vertices))
+	for i, v := range src.Vertices {
+		bind[i] = render.Vertex{Pos: v.Pos, Normal: v.Normal, UV: v.UV}
+		for k, weight := range [3]float32{v.Weight, v.SecondWeight, v.ThirdWeight} {
+			weights[i].Index[k] = float32(min(int(v.Bones[k]), bones-1))
+			weights[i].Weight[k] = max(weight, 0)
+		}
+	}
+	mesh, err := d.NewSkinnedMesh(bind, weights, indices)
+	if err != nil {
+		return nil, err
+	}
+	if d.skinMeshes == nil {
+		d.skinMeshes = make(map[string]*sharedSkin)
+	}
+	shared := &sharedSkin{key: key, mesh: mesh, refs: 1}
+	d.skinMeshes[key] = shared
+	return shared, nil
+}
+
+func (d *Device) releaseSkinMesh(shared *sharedSkin) {
+	if shared == nil {
+		return
+	}
+	if shared.refs--; shared.refs <= 0 {
+		shared.mesh.Close()
+		delete(d.skinMeshes, shared.key)
+	}
 }

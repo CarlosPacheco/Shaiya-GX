@@ -70,6 +70,8 @@ type Device struct {
 	reflecting, reflectionReady      bool
 	waterCaptureScheduled            bool
 	actorCulling                     bool
+	characterTextures                map[string]*Texture
+	skinMeshes                       map[string]*sharedSkin
 	worldFrustum, reflectionFrustum  render.Frustum
 	reflectionCache                  reflectionCache
 	waterTransmission                bool
