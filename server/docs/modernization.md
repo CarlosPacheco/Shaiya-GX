@@ -87,7 +87,7 @@ configured; configured trust always requires TLS. Existing loopback installation
 
 ## Verification and operating boundaries
 
-Run `tools/check.sh`, the server integration suite, targeted race checks and
+Run [`tools/check.sh`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/check.sh), the server integration suite, targeted race checks and
 frame/credential fuzzing. Integration fixtures use disposable databases and
 isolated ports. Tests cover concurrent transactions, replay, injected constraint
 and disk-full failures, process crash recovery, backup/restore, TLS client login,

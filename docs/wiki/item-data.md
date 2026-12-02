@@ -91,13 +91,11 @@ or character-mode requirements for forge attempts.
 
 ## Current hammer values and definition migration
 
-The exact shipped changes, including item keys and matching English descriptions,
-are in [`tools/data/forge-item-patches.csv`](../../tools/data/forge-item-patches.csv).
-It includes both Type44 and Type100 variants of numbered linking hammers,
-common/operator hammers, extraction hammers and lapisias. Lapisias stack to
+The forge catalog contains the Type44 and Type100 variants of numbered linking
+hammers, common and operator hammers, extraction hammers and lapisias. Lapisias stack to
 255; existing player quantities are not rewritten or automatically merged.
 
-`cmd/itempatch` applies that CSV to a native Item.SData, preserving every unrelated
+`cmd/itempatch` applies a supplied CSV to a native Item.SData, preserving every unrelated
 record byte. It supports encrypted input and writes a plaintext native table
 accepted by the client. Use a distinct output file, verify it, then install it
 atomically with the client stopped. Original archives and client assets are not

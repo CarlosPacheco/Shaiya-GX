@@ -35,7 +35,7 @@ Check running clients/services before modifying an installation or moving its mu
 
 `server/data/` is explicitly distributed: its test DB intentionally includes the author's current accounts, characters and inventory. Refresh only when requested, using SQLite backup and manifest validation. Never snapshot a different personal DB automatically. Keep mutable runtime, `.local`, logs, packet dumps, private backups and credentials out of Git.
 
-The redistributable external font pack is published separately and pinned by `tools/font_pack.lock.json`. Preserve LGPL/OFL notices and per-font copyrights. Native client packages include it under `data/fonts/`.
+The redistributable external font pack is published separately and pinned by `.local/tools/project/font_pack.lock.json`. Preserve LGPL/OFL notices and per-font copyrights. Native client packages include it under `data/fonts/`.
 
 Client game archives/assets and original executables are not distributable source. Do not add them or downloaded assets to the repo. Retain source copyrights and licenses, including server/LICENSE. Other local projects are reference-only unless the user authorizes changes.
 
@@ -51,7 +51,7 @@ directives and continuity live in `~/Documents/Shaiya-GX/`; local ignored links
 `docs/directivas.md` and `docs/continuar.md` provide access. Do not copy notes to
 the Desktop. Historical notes may contain superseded instructions.
 
-Use `tools/check.sh <affected packages>` during iteration; omit packages for all
+Use `.local/tools/project/check.sh <affected packages>` during iteration; omit packages for all
 unit checks. It runs vet once and reuses Go's test cache. `tools/go-env.sh` selects
 the local Go 1.27.4 installation for build/check scripts. Build only affected
 commands when possible. Keep full integration/N2 for relevant behavior or release
@@ -67,10 +67,10 @@ From the GX root:
 go vet ./...
 go test ./...
 go test -tags integration ./server/... -count=1
-python3 -m unittest discover -s server/tools -p 'test_*.py'
-python3 tools/check_publication.py --history
+python3 -m unittest discover -s .local/tools/server -p 'test_*.py'
+python3 .local/tools/project/check_publication.py --history
 ```
 
-Use Go 1.27.4. Build Linux with `tools/build.sh`, Windows with `tools/build.ps1`; graphics require CGO and platform prerequisites. The private N2 probe uses local assets and a disposable server DB. Server portables: `python3 server/tools/package.py --output out/portable`. They must include the terminal console and login/world services, validate the seed and pass native relocated startup. Release assets belong to GX releases, never source-history binary blobs.
+Use Go 1.27.4. Build Linux with `tools/build.sh`, Windows with `tools/build.ps1`; graphics require CGO and platform prerequisites. The private N2 probe uses local assets and a disposable server DB. Server portables: `python3 .local/tools/server/package.py --output out/portable`. They must include the terminal console and login/world services, validate the seed and pass native relocated startup. Release assets belong to GX releases, never source-history binary blobs.
 
 Run checks appropriate to changed behavior and report actual evidence. Windows cross-compilation or Wine is not native Windows validation. Full client visual parity requires runtime tests with game assets. Update user-facing docs and local continuity when behavior/workflow changes. Avoid unnecessary architecture layers and keep rendering optimizations measured and visually comparable.

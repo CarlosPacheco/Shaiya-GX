@@ -1,5 +1,6 @@
 # GX data layout and media formats
 
+Commands that use maintenance scripts refer to the [archived maintenance checkout](https://github.com/Spelunkern/Shaiya-GX/tree/c09edbcca1898f3d5865b7feaf56eeca0e16bee4).
 The playable package is:
 
 ```text
@@ -149,7 +150,7 @@ bounded. The bundled Wine Tahoma (`fonts/ui.ttf`) is the primary face for all te
 Arial is not preferred. Without a bold face, tooltip headings use the regular one.
 `SHAIYA_FONT` and `SHAIYA_FONT_BOLD` can explicitly select the two local files.
 The Unicode and color emoji fallbacks remain available with each face.
-`tools/prepare_fonts.py` indexes an existing primary/fallback source; fontTools is
+[`tools/prepare_fonts.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/prepare_fonts.py) indexes an existing primary/fallback source; fontTools is
 an offline import dependency, never a game runtime dependency. Keep the primary
 font's license beside `ui.ttf`. No font data is embedded in the game executable.
 Emoji ZWJ, flag, skin-tone and keycap clusters use the colour-emoji face, with a
@@ -434,7 +435,7 @@ results and sample ordinary attacks and hits. GX Sound Option uses
 for battle music. **Sound Effect** still controls weapon and spell audio.
 The original **NPC Sound** option (`VOICE_NPC`) played `Sound/Ment` NPC
 greetings that the EP5 data does not ship; GX removes it from the art
-(`tools/patch_option_sound.py`).
+([`tools/patch_option_sound.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/patch_option_sound.py)).
 
 A loose pack needs the original character cues in `Sound/` as Ogg Vorbis.
 Use the same import command below with the stems

@@ -184,7 +184,7 @@ Add protocol changes to shared codecs, server adapters and client reducers, with
 matching version behavior. Add atomic storage operations rather than independent
 writes followed by compensation. Update the package/field documentation, run
 `python3 tools/generate_server_reference.py`, and export the common Wiki with
-`tools/publish_wiki.py`. Never publish runtime DBs, private certificates or personal
+[`tools/publish_wiki.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/publish_wiki.py). Never publish runtime DBs, private certificates or personal
 packet captures to explain a protocol field.
 
 The modernization validates named invariants and fixtures; it is not a claim of

@@ -25,8 +25,8 @@ For parity work, explain the original behavior, GX's current behavior and the ev
 ## Set up
 
 1. Read [README](README.md), [build instructions](docs/building.md), [architecture](docs/architecture.md) and the component's status/parity notes.
-2. Install Go 1.27.3, an x64 C compiler and the documented platform dependencies.
-3. Develop primarily on Linux and build with `tools/build.sh`. Use `tools/build.ps1` for the supported Windows target. Keep workstation scripts and private probes in `.local/tools/`.
+2. Install Go 1.27.4, an x64 C compiler and the documented platform dependencies.
+3. Develop primarily on Linux and build with `tools/build.sh`. Use `tools/build.ps1` for the supported Windows target. Keep workstation scripts and private probes in `.local/tools/`. The [maintenance snapshot](https://github.com/Spelunkern/Shaiya-GX/tree/c09edbcca1898f3d5865b7feaf56eeca0e16bee4) contains tools from before the move.
 4. Run `go vet ./...`, `go test ./...` and, for server changes, `go test -tags integration ./server/... -count=1`.
 5. Use compatible loose client `data/` locally; see [data formats](docs/data-formats.md) for importing archives. Server maps and the requested test DB are included; client game data is not.
 
@@ -44,13 +44,13 @@ Report what was actually tested. Call out skipped tests, Wine versus native Wind
 
 ## Data and publication policy
 
-The project screenshot in `screenshot.png` is approved for the README. Documentation images must follow the allowlist in `tools/check_publication.py`.
+The project screenshot in `screenshot.png` is approved for the README. Documentation images must follow the allowlist in `.local/tools/project/check_publication.py`.
 
-Allowed fixtures are `server/data/` (supplied server maps/configuration and the intentionally shared development DB/manifest) and the authored GX Server icon. The shared DB intentionally includes test accounts, characters and inventory; do not refresh it from a different runtime without explicit authorization. SQLite snapshot/manifest must be updated together via `server/tools/snapshot_sqlite.py`.
+Allowed fixtures are `server/data/` (supplied server maps/configuration and the intentionally shared development DB/manifest) and the authored GX Server icon. The shared DB intentionally includes test accounts, characters and inventory; do not refresh it from a different runtime without explicit authorization. SQLite snapshot/manifest must be updated together via `.local/tools/server/snapshot_sqlite.py`.
 
-Never commit `data.sah`, `data.saf`, original executables, client textures/models/music, private fonts, personal runtime DBs, local overrides, credentials, packets, private/unapproved screenshots, research dumps, build outputs or private backups. Keep game-asset rights separate from the source license. Preserve [NOTICE](NOTICE) and [server/LICENSE](server/LICENSE).
+Never commit `data.sah`, `data.saf`, original executables, client textures/models/music, private fonts, personal runtime DBs, local overrides, credentials, packets, private/unapproved screenshots, research dumps, build outputs or private backups. Keep game-asset rights separate from the source license. Preserve [third-party licenses and notices](THIRD_PARTY_LICENSES.md) and [server/LICENSE](server/LICENSE).
 
-Run `python3 tools/check_publication.py --history` after staging the intended changes. Publish portable server binaries as GX release assets; use `python3 server/tools/package.py --output out/portable` and attach its checksums. Do not commit generated ZIPs/EXEs into source history.
+Run `python3 .local/tools/project/check_publication.py --history` after staging the intended changes. Publish portable server binaries as GX release assets; use `python3 .local/tools/server/package.py --output out/portable` and attach its checksums. Do not commit generated ZIPs/EXEs into source history.
 
 ## Submit a change
 

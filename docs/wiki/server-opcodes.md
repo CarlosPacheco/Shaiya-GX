@@ -1,6 +1,6 @@
 # Complete opcode catalog
 
-> Generated from Go source by `tools/generate_server_reference.py`; do not edit by hand.
+> Generated from Go source by the local server reference tool.
 
 This catalog covers every typed opcode declaration in the shared/client and server codecs, plus literal opcodes found in live opcode switches and serializers. It documents the current GX implementation, not every opcode in every historical Shaiya client. Unknown fields keep their source names. A declaration alone is not evidence of a working endpoint.
 
@@ -349,4 +349,4 @@ Read [wire conventions and session phases](server-protocol.md) first. The family
 
 Inventory: **336 numeric opcodes**, **548 typed declarations**, **15 families**.
 
-Regenerate with `python3 tools/generate_server_reference.py`; verify freshness with `--check`. The generator parses source for both operating systems and tests are excluded from implementation evidence. Source links track main; use Git history when comparing older binaries.
+Maintainers regenerate these pages with the local server reference tool. The generator parses source for both operating systems and tests are excluded from implementation evidence. Source links track main; use Git history when comparing older binaries.

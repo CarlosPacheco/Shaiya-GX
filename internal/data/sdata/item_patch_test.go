@@ -51,8 +51,9 @@ func TestNativeItemPatchPreservesUnrelatedBytes(t *testing.T) {
 
 func TestRealForgePatchPreservesEveryOtherDefinition(t *testing.T) {
 	dir, candidate := os.Getenv("SHAIYA_DATA"), os.Getenv("SHAIYA_PATCHED_ITEMS")
-	if dir == "" || candidate == "" {
-		t.Skip("requires original and staged item data")
+	patches := os.Getenv("SHAIYA_FORGE_PATCH_CSV")
+	if dir == "" || candidate == "" || patches == "" {
+		t.Skip("requires original and staged item data and SHAIYA_FORGE_PATCH_CSV")
 	}
 	raw, err := os.ReadFile(filepath.Join(dir, "Item/Item.SData"))
 	if err != nil {
@@ -70,7 +71,7 @@ func TestRealForgePatchPreservesEveryOtherDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := os.Open("../../../tools/data/forge-item-patches.csv")
+	f, err := os.Open(patches)
 	if err != nil {
 		t.Fatal(err)
 	}

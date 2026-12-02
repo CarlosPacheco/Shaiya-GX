@@ -1,5 +1,6 @@
 # Server package responsibilities and contracts
 
+Commands that use maintenance scripts refer to the [archived maintenance checkout](https://github.com/Spelunkern/Shaiya-GX/tree/c09edbcca1898f3d5865b7feaf56eeca0e16bee4).
 This is the package map for the integrated GX Server, including all runtime
 packages, commands and the Lua runtime. Detailed file-by-file declarations are
 in [infrastructure](server-reference-infrastructure.md),
@@ -244,7 +245,7 @@ client/server math or wire layouts; server authority does not move to the client
 
 ## Tools and verification
 
-`server/tools/sqlite.py` initializes/queries or delegates account creation to
+[`server/tools/sqlite.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/server/tools/sqlite.py) initializes/queries or delegates account creation to
 `gx_console`. `snapshot_sqlite.py` performs a consistent backup and manifest;
 `runtime_lock.py` interoperates with initialization locks. Packaging preserves
 existing runtimes and bundles operational documentation. Content migration scripts

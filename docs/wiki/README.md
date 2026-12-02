@@ -146,10 +146,10 @@ item or authorize a mutation.
 
 Editable Markdown sources live under `docs/wiki/` in the development checkout.
 The GitHub Wiki is a separate Git repository, `Shaiya-GX.wiki.git`; changing a
-local Markdown file alone does not publish it. `tools/generate_server_reference.py` regenerates the server API/opcode/codec
-inventories. Update `tools/packet_behavior.tsv` when an opcode is added, removed
+local Markdown file alone does not publish it. [`tools/generate_server_reference.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/generate_server_reference.py) regenerates the server API/opcode/codec
+inventories. Update [`tools/packet_behavior.tsv`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/packet_behavior.tsv) when an opcode is added, removed
 or changes meaning. The generator checks that every opcode has an explanation.
-Use `--check` to detect stale generated pages. `tools/publish_wiki.py` validates
+Use `--check` to detect stale generated pages. [`tools/publish_wiki.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/publish_wiki.py) validates
 page links and exports native Wiki page filenames before an explicit push.
 Keep rules and examples aligned with executable handlers, not only legacy item
 descriptions. Do not publish private runtime files, credentials or original

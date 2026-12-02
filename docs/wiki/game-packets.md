@@ -1,6 +1,6 @@
 # Game packets
 
-> Generated from Go source by `tools/generate_server_reference.py`; do not edit by hand.
+> Generated from Go source by the local server reference tool.
 
 This reference covers **336 GX opcodes** in **15 families**, from login through live world traffic.
 Each entry describes the packet’s purpose in GX and links the code for its payload, processing and client behavior. The same numeric opcode can have separate request and response bodies or different meanings in different session phases.

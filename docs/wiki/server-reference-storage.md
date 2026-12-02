@@ -1,6 +1,6 @@
 # SQLite package API
 
-> Generated from Go source by `tools/generate_server_reference.py`; do not edit by hand.
+> Generated from Go source by the local server reference tool.
 
 [Package responsibilities](server-packages.md) · [Server architecture](server-architecture.md)
 

@@ -160,7 +160,7 @@ bounded. A local `fonts/arial.ttf` takes precedence over the bundled Wine Tahoma
 Pair it with `fonts/arialbd.ttf` for 12 px emphasized tooltip headings.
 `SHAIYA_FONT` and `SHAIYA_FONT_BOLD` can explicitly select the two local files.
 The Unicode and color emoji fallbacks remain available with each face.
-`tools/prepare_fonts.py` indexes an existing primary/fallback source; fontTools is
+[`tools/prepare_fonts.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/prepare_fonts.py) indexes an existing primary/fallback source; fontTools is
 an offline import dependency, never a game runtime dependency. Keep the primary
 font's license beside `ui.ttf`. No font data is embedded in the game executable.
 Emoji ZWJ, flag, skin-tone and keycap clusters use the colour-emoji face, with a

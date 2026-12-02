@@ -1,5 +1,7 @@
 # GX Server portable distribution
 
+The packaging and snapshot commands in this guide use the [archived maintenance checkout](https://github.com/Spelunkern/Shaiya-GX/tree/c09edbcca1898f3d5865b7feaf56eeca0e16bee4).
+
 Download portable Linux/Windows builds from [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest). Both include login, world, the **GX Server** terminal console, server maps/configuration and the requested development database with current test accounts, characters and inventory.
 
 SQLite is the primary production database. Packages include the embedded database engine and require no separate database service.

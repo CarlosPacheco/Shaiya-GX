@@ -1,5 +1,6 @@
 # Mounts
 
+Commands that use maintenance scripts refer to the [archived maintenance checkout](https://github.com/Spelunkern/Shaiya-GX/tree/c09edbcca1898f3d5865b7feaf56eeca0e16bee4).
 Click the equipped mount in equipment slot 13, or use a quick slot pointing to
 that equipped item. Mounting takes two seconds and uses the ordinary cast bar
 and the native Town Portal preparation effect attached to both casting hands. `U` has no mount binding.
@@ -84,7 +85,7 @@ validates client/server correspondence before writing and supports already
 migrated content. Do not substitute a personal runtime database for the public
 seed. The distributed seed definitions are updated independently.
 
-Validation: `tools/check.sh`; `python3 -m unittest discover -s tools -p
+Validation: [`tools/check.sh`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/check.sh); `python3 -m unittest discover -s tools -p
  'test_update_mount_content.py'`; the internal mount integration probe with local original
 assets and a working Linux graphics session. The latter creates disposable
 accounts and a database copy, checks two-client invitation/secondary-seat/jump
