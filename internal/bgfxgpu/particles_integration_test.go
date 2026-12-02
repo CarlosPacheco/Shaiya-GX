@@ -67,6 +67,7 @@ func TestParticleBatchPreservesAlphaOrder(t *testing.T) {
 	material := StaticMaterial{Texture: texture, Unlit: true, AlphaRef: -1}
 	a, b := render.Identity(), render.Identity()
 	a[12], b[12] = -.25, .25
+	a[14], b[14] = .5, .5
 	instances := []particleInstance{{a, [4]float32{1, 0, 0, .5}}, {b, [4]float32{0, 1, 0, .5}}}
 	draw := func(batched bool) []byte {
 		t.Helper()
@@ -74,6 +75,8 @@ func TestParticleBatchPreservesAlphaOrder(t *testing.T) {
 			t.Fatal("empty framebuffer")
 		}
 		device.SetWorldCamera(render.Identity(), render.Identity())
+		// EFT draws preserve their authored tint even beyond the fog end.
+		device.SetWorldFog(render.V3{0, 0, 1}, .1, .3)
 		if batched {
 			if err := batch.draw(pass, mesh, material, 4, 5, instances); err != nil {
 				t.Fatal(err)

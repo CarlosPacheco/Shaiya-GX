@@ -52,7 +52,8 @@ static void gx_particle_submit(bgfx_view_id_t view, bgfx_program_handle_t progra
                                const bgfx_instance_data_buffer_t *instances, uint32_t num,
                                bool clamp, bool reversed, uint64_t blend,
                                const bgfx_uniform_handle_t *fogUniforms, const float *fog) {
-	gx_set_fog(fogUniforms, fog, true, view == GX_VIEW_REFLECTION);
+	// Authored EFT tint bypasses distance fog; preserve water-plane clipping.
+	gx_set_fog(fogUniforms, fog, false, view == GX_VIEW_REFLECTION);
 	bgfx_set_texture(0, sampler, texture, clamp ? BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP : 0);
 	bgfx_set_vertex_buffer(0, vertices, 0, UINT32_MAX);
 	bgfx_set_index_buffer(indices, 0, count);
@@ -559,6 +560,7 @@ func (p *StaticModels) DrawEffectMesh(vertices []render.Vertex, indices []uint32
 
 func (p *StaticModels) drawEffect(mesh *Mesh, vertices []render.Vertex, indices []uint32, material StaticMaterial,
 	matrix render.M4, tint [4]float32, source, destination int32) error {
+	material.NoFog = true
 	blend := C.gx_eft_blend(C.int32_t(source), C.int32_t(destination))
 	if blend == 0 {
 		return nil
@@ -608,6 +610,7 @@ func (b *ParticleBatches) Close() {
 // draw batches only consecutive identical geometry and material to retain native blending order.
 func (b *ParticleBatches) draw(pass *StaticModels, mesh *Mesh, material StaticMaterial,
 	source, destination int32, instances []particleInstance) error {
+	material.NoFog = true
 	blend := C.gx_eft_blend(C.int32_t(source), C.int32_t(destination))
 	if blend == 0 {
 		return nil
