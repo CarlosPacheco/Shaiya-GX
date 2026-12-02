@@ -845,4 +845,65 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatalf("BGFX sword enchant produced %d particles: %v", enchantParticles, err)
 	}
 
+	for _, weapon := range []uint8{13, 14, 11} {
+		combat := inputApp()
+		combat.assets, combat.deviceProjectile = client.assets, renderer.projectile
+		combat.state.SelfID = 1
+		appearance := scene.Appearance{Race: 1, Job: 2, Height: 2, Helmet: -1, WeaponType: weapon}
+		body, err := device.LoadCharacter(client.assets, appearance)
+		if err != nil {
+			t.Fatal(weapon, err)
+		}
+		defer body.Close()
+		actor := body.Pose
+		actor.World = render.Identity()
+		combat.wv.self, combat.wv.selfAppearance = actor, appearance
+		combat.state.Entities[2] = &game.Entity{ID: 2, Kind: game.KindMob, X: 8}
+		if !actor.PlayAction(scene.AttackAction(weapon, 0), false) {
+			t.Fatalf("weapon %d has no attack clip", weapon)
+		}
+		if !combat.startPhysicalProjectile(proto.AttackResult{Source: 1, Target: 2, HP: 10}, weapon, actor) {
+			t.Fatalf("weapon %d did not queue a projectile", weapon)
+		}
+		for range 240 {
+			actor.Update(1.0 / 120)
+			combat.updatePhysicalProjectiles(1.0 / 120)
+			if len(combat.wv.physicalProjectiles) != 1 {
+				t.Fatalf("weapon %d lost its projectile before release", weapon)
+			}
+			if combat.wv.physicalProjectiles[0].released {
+				break
+			}
+		}
+		if !combat.wv.physicalProjectiles[0].released || len(combat.combatNumbers) != 0 {
+			t.Fatalf("weapon %d did not defer damage until projectile arrival", weapon)
+		}
+		begin()
+		view := render.LookAtLH(render.V3{4, 3, -8}, render.V3{4, 1, 0}, render.V3{0, 1, 0})
+		device.SetWorldCamera(view, render.PerspectiveFovLH(.785398, float32(w)/float32(h), .1, 100))
+		if err := combat.submitPhysicalProjectiles(); err != nil {
+			t.Fatal(weapon, err)
+		}
+		var visible int
+		frame := read().Image()
+		for y := range h {
+			for x := range w {
+				if frame.NRGBAAt(x, y) != clear {
+					visible++
+				}
+			}
+		}
+		if visible < 3 {
+			t.Fatalf("weapon %d projectile rendered %d pixels", weapon, visible)
+		}
+		actor.ReleaseAction()
+		combat.state.Entities[2].X = 11
+		for i := 0; i < 120 && len(combat.wv.physicalProjectiles) > 0; i++ {
+			combat.updatePhysicalProjectiles(1.0 / 120)
+		}
+		if len(combat.wv.physicalProjectiles) != 0 || len(combat.combatNumbers) != 1 {
+			t.Fatalf("weapon %d did not deliver damage at the moving target", weapon)
+		}
+	}
+
 }
