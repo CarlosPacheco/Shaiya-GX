@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
@@ -10,6 +11,27 @@ func (a *App) buildWorldCharacter(appearance scene.Appearance, clip string) (*sc
 		return a.worldCharacterFactory(appearance, clip)
 	}
 	return scene.BuildCharacter(a.assets, appearance, clip)
+}
+
+func (a *App) buildWorldMonster(id uint16) (*scene.CreatureActor, error) {
+	if a.worldCharacterFactory != nil {
+		return a.assets.BuildMonsterPose(id)
+	}
+	return a.assets.BuildMonster(id)
+}
+
+func (a *App) buildWorldNPC(def sdata.NPC) (*scene.CreatureActor, error) {
+	if a.worldCharacterFactory != nil {
+		return a.assets.BuildNPCPose(def)
+	}
+	return a.assets.BuildNPC(def)
+}
+
+func (a *App) buildWorldVehicle(race, shape uint8) (*scene.Vehicle, error) {
+	if a.worldCharacterFactory != nil {
+		return a.assets.BuildVehiclePose(race, shape)
+	}
+	return a.assets.BuildVehicle(race, shape)
 }
 
 func (v *worldView) renderCamera() (render.V3, render.V3) {
@@ -29,7 +51,8 @@ func (v *worldView) renderDistance(visualDistance int) (scale, far float32) {
 }
 
 func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() error) error,
-	drawActor func(*scene.Character, scene.Appearance, float32) error) error {
+	drawActor func(*scene.Character, scene.Appearance, float32) error,
+	drawCreature func(*scene.CreatureActor, *scene.Effect) error) error {
 	v := a.wv
 	if v == nil || v.world == nil || w <= 0 || h <= 0 {
 		return nil
@@ -53,6 +76,11 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 	a.prepareSelfForDraw()
 	a.prepareRemotePlayers()
 	a.attachVehiclePassengers()
+	if drawCreature != nil {
+		a.updatePendingNumbers()
+		a.prepareMonsters()
+		a.prepareNPCs()
+	}
 	frame := render.WorldFrame{
 		Eye: eye, View: render.LookAtLH(eye, target, render.V3{0, 1, 0}),
 		Projection:    render.PerspectiveFovLH(nativeWorldFOV, aspect, .1, far),
@@ -61,6 +89,11 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		Elapsed: v.world.DynamicTime(), DT: a.frameDT, MapEffects: a.clientSettings().MapEffects,
 	}
 	return drawMap(frame, func() error {
+		if drawCreature != nil && v.selfMount != nil && !v.firstPerson {
+			if err := drawCreature(v.selfMount.CreatureActor, nil); err != nil {
+				return err
+			}
+		}
 		if v.self != nil && !v.firstPerson {
 			ambient := scene.CharacterAmbient
 			if v.personalLight {
@@ -76,6 +109,11 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 			}
 		}
 		for _, actor := range v.actors {
+			if drawCreature != nil && actor.mount != nil {
+				if err := drawCreature(actor.mount.CreatureActor, nil); err != nil {
+					return err
+				}
+			}
 			if actor.character != nil {
 				if err := drawActor(actor.character, actor.appearance, scene.CharacterAmbient); err != nil {
 					return err
@@ -84,6 +122,22 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 			if actor.ghost != nil {
 				if err := drawActor(actor.ghost, actor.appearance, scene.CharacterAmbient); err != nil {
 					return err
+				}
+			}
+		}
+		if drawCreature != nil {
+			for _, monster := range v.mobs {
+				if monster.actor != nil {
+					if err := drawCreature(monster.actor, nil); err != nil {
+						return err
+					}
+				}
+			}
+			for _, npc := range v.npcs {
+				if npc.actor != nil {
+					if err := drawCreature(npc.actor, npc.questEffect); err != nil {
+						return err
+					}
 				}
 			}
 		}

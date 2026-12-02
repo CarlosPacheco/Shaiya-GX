@@ -92,7 +92,7 @@ func (a *App) prepareNPCs() {
 			cached = &npcActor{key: key, entity: e, facing: render.V3{-float32(math.Sin(angle)), 0, float32(math.Cos(angle))}}
 			if def, ok := a.npcDefs[key]; ok {
 				var err error
-				cached.actor, err = a.assets.BuildNPC(def)
+				cached.actor, err = a.buildWorldNPC(def)
 				if err != nil {
 					clientlog.Warnf("NPC %d (%d/%d): %v", id, key.Type, key.ID, err)
 				}

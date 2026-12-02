@@ -87,8 +87,13 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	defer picker.Close()
 	depth := bgfxgpu.NewSpriteDepth(painter, picker)
+	effects, err := device.NewEffects(arc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer effects.Close()
 	a := &App{
-		arc: arc, assets: scene.NewAssets(arc), cache: make(map[string]*render.Texture),
+		arc: arc, assets: scene.NewPortableEffectAssets(arc, effects.Texture), cache: make(map[string]*render.Texture),
 		deviceAPI: "BGFX / " + device.Backend(),
 		deviceGPUFrame: func() deviceGPUFrame {
 			stats := device.FrameTiming()
@@ -303,6 +308,8 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		ID: 8, Kind: game.KindUser, X: x + 2, Y: a.wv.pos[1], Z: z,
 		Shape: &proto.UserShape{ID: 8, Name: "Nearby", Height: 2},
 	}
+	a.state.Entities[9] = &game.Entity{ID: 9, Kind: game.KindMob, TypeID: 2009, X: x + 3, Y: a.wv.pos[1], Z: z}
+	a.state.Entities[10] = &game.Entity{ID: 10, Kind: game.KindNpc, NpcType: 1, TypeID: 6, X: x - 3, Y: a.wv.pos[1], Z: z}
 	var remote *bgfxgpu.Character
 	defer func() { remote.Close() }()
 	worldTarget, err := device.NewRenderTarget(w, h)
@@ -352,6 +359,12 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	begin()
 	device.BindWorldTarget(worldTarget, 0x000000ff)
 	depth.SetWorldTarget(worldTarget)
+	creatures := make(map[*scene.CreatureActor]*bgfxgpu.Character)
+	defer func() {
+		for _, body := range creatures {
+			body.Close()
+		}
+	}()
 	var worldFrame render.WorldFrame
 	err = a.drawDeviceWorld(w, h, func(frame render.WorldFrame, drawActors func() error) error {
 		worldFrame = frame
@@ -371,12 +384,22 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 			return err
 		}
 		return (*dst).DrawWorldPose(models, ambient)
+	}, func(pose *scene.CreatureActor, _ *scene.Effect) error {
+		body, err := device.LoadCreature(a.assets, pose)
+		if err != nil {
+			return err
+		}
+		creatures[pose] = body
+		return body.DrawWorldPose(models, scene.CharacterAmbient)
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if character == nil || remote == nil {
 		t.Fatal("world frame did not submit both player poses")
+	}
+	if len(creatures) != 2 || creatures[a.wv.npcs[10].actor] == nil || creatures[a.wv.mobs[9].actor] == nil {
+		t.Fatal("device world did not submit the NPC and monster owned by App")
 	}
 	lo, hi = character.DrawnBounds()
 	if hi[1]-lo[1] < .1 || lo[0] < x-5 || hi[0] > x+5 {

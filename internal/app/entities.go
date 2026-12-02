@@ -259,7 +259,7 @@ func (a *App) prepareRemotePlayers() {
 			if !cached.mountLoaded || cached.mountShape != e.MountShape {
 				cached.mountShape, cached.mountLoaded = e.MountShape, true
 				var err error
-				cached.mount, err = a.assets.BuildVehicle(sh.Race, e.MountShape)
+				cached.mount, err = a.buildWorldVehicle(sh.Race, e.MountShape)
 				if err != nil {
 					clientlog.Warnf("player %d mount: %v", id, err)
 				}

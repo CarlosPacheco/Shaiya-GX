@@ -16,6 +16,7 @@ func (a *App) Close() {
 	a.tooltipFont.Delete()
 	a.tooltipHeadingFont.Delete()
 	a.font.Delete()
+	a.chatTextFont.Delete()
 	if a.hud != nil {
 		a.hud.NumberFont.Delete()
 	}
@@ -42,6 +43,15 @@ func (a *App) Close() {
 	}
 	if a.sceneGlow != nil {
 		a.sceneGlow.Delete()
+	}
+	if a.uploadUI != nil {
+		for _, texture := range a.cache {
+			texture.Delete()
+		}
+		for _, texture := range a.performance.systemIcons {
+			texture.Delete()
+		}
+		a.white.Delete()
 	}
 	a.msaaTarget.Delete()
 	a.sprites.Delete()

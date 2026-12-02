@@ -20,7 +20,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
 func init() { platform.LockMainThread() }
@@ -122,14 +121,11 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 		}
 	})
 	win, err := platform.Open(platform.Config{Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h, Debug: debugGL, VSync: true,
-		Hidden: shot != "" || autoUser != "", RememberSize: true, RestoreSize: restoreSize})
+		Hidden: shot != "" || autoUser != "", NoClientAPI: clientNoAPI, RememberSize: true, RestoreSize: restoreSize})
 	if err != nil {
 		return err
 	}
 	defer win.Close()
-	if err := render.Init(debugGL); err != nil {
-		return fmt.Errorf("initialize graphics: %w", err)
-	}
 	if shot != "" || autoUser != "" {
 		cfg.Volume = 0
 	}
@@ -140,10 +136,11 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 		cfg.SetVSync = win.SetVSync
 	}
 	cfg.OverrideDisplay = !restoreSize
-	a, err := app.New(cfg, arc)
+	a, graphics, err := openClientGraphics(win, cfg, arc, debugGL)
 	if err != nil {
 		return fmt.Errorf("initialize client resources: %w", err)
 	}
+	defer graphics.close()
 	defer a.Close()
 	cursors := a.LoadCursors(win)
 	defer cursors.Close()
@@ -156,10 +153,10 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 	if autoUser != "" {
 		auto = &app.Autoplay{User: autoUser, Password: os.Getenv("SHAIYA_PASSWORD"), StopAtSelect: autoSelect >= 0, Slot: autoSelect, CastSlot: uint8(autoCast), WaitResult: shotScreen == "world-projectile"}
 	}
-	var screenshots gameScreenshots
+	screenshots := gameScreenshots{readback: graphics.readback}
 	defer screenshots.close()
 	lastWidth, lastHeight := w, h
-	frame := func(dt float64) {
+	frame := func(dt float64) error {
 		screenshots.poll(a)
 		fw, fh := win.GetFramebufferSize()
 		if fw > 0 && fh > 0 {
@@ -174,13 +171,11 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 		queue.SetMouseLook(a.MouseLookActive())
 		queue.SetSwapMouse(a.MouseButtonsSwapped())
 		if fw <= 0 || fh <= 0 {
-			return
+			return nil
 		}
-		gl.Viewport(0, 0, int32(fw), int32(fh))
-		gl.ClearColor(0, 0, 0, 1)
-		gl.ClearDepth(1)
-		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-		a.Draw(fw, fh)
+		if err := graphics.draw(fw, fh); err != nil {
+			return err
+		}
 		if shot == "" && auto == nil && in.HasKey(platform.KeyScreenshot) && a.InWorld() {
 			if err := screenshots.readback.Start(fw, fh); err != nil {
 				screenshotResult{err: err}.report(a)
@@ -189,6 +184,14 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 			}
 		}
 		cursors.Set(a.CursorIndex(fw, fh))
+		return nil
+	}
+	save := func() error {
+		w, h := win.GetFramebufferSize()
+		if err := graphics.readback.Start(w, h); err != nil {
+			return err
+		}
+		return render.WriteCapturePNG(graphics.readback, shot)
 	}
 	if auto != nil {
 		start := platform.Time()
@@ -198,23 +201,28 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 			if now-start > 30 {
 				return fmt.Errorf("autoplay: not in world after 30 s")
 			}
-			frame(now - last)
+			if err := frame(now - last); err != nil {
+				return err
+			}
 			last = now
-			win.SwapBuffers()
+			graphics.present()
 		}
 		if ctx.Err() != nil {
 			return nil
 		}
 		for i := 0; i < 30; i++ { // let the view fill in
-			frame(1.0 / 60)
-			win.SwapBuffers()
+			if err := frame(1.0 / 60); err != nil {
+				return err
+			}
+			graphics.present()
 		}
-		frame(1.0 / 60)
-		gl.Finish()
+		if err := frame(1.0 / 60); err != nil {
+			return err
+		}
 		if shot != "" {
-			fw, fh := win.GetFramebufferSize()
-			return render.SavePNG(shot, fw, fh)
+			return save()
 		}
+		graphics.present()
 		return nil
 	}
 	if shot != "" {
@@ -225,15 +233,23 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 			if i >= 240 {
 				return fmt.Errorf("preview scene did not finish streaming")
 			}
-			frame(0) // Resource warmup must not change the animation time of a capture.
+			if err := frame(0); err != nil {
+				return err
+			} // Resource warmup keeps the animation clock fixed.
+			if clientNoAPI {
+				graphics.present()
+			}
 		}
 		for i := 0; i < 3; i++ {
-			frame(.25)
+			if err := frame(.25); err != nil {
+				return err
+			}
+			if clientNoAPI && i < 2 {
+				graphics.present()
+			}
 		}
 
-		gl.Finish()
-		fw, fh := win.GetFramebufferSize()
-		if err := render.SavePNG(shot, fw, fh); err != nil {
+		if err := save(); err != nil {
 			return err
 		}
 		fmt.Println("saved", shot)
@@ -242,12 +258,14 @@ func run(dataDir string, cfg app.Config, w, h int, debugGL bool, shot, shotScree
 	last := platform.Time()
 	for win.Poll() && !a.Quit && ctx.Err() == nil {
 		now := platform.Time()
-		frame(now - last)
+		if err := frame(now - last); err != nil {
+			return err
+		}
 		last = now
 		if win.Minimized() {
 			time.Sleep(time.Second / 60)
 		} else {
-			win.SwapBuffers()
+			graphics.present()
 		}
 	}
 	return nil

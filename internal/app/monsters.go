@@ -60,7 +60,7 @@ func (a *App) loadMobActor(m *mobActor) {
 		return
 	}
 	m.modelLoaded = true
-	actor, err := a.assets.BuildMonster(m.entity.TypeID)
+	actor, err := a.buildWorldMonster(m.entity.TypeID)
 	if err != nil {
 		clientlog.Warnf("mob %d type %d: %v", m.entity.ID, m.entity.TypeID, err)
 	}

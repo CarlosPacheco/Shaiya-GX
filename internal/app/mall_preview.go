@@ -79,17 +79,27 @@ func (a *App) drawMallPreview(w, h int) {
 		*p = mallPreview{loaded: true, appearance: ap, mount: mount, race: slot.Race}
 		var err error
 		if mount >= 0 {
-			if p.vehicle, err = a.assets.BuildVehicle(slot.Race, uint8(mount)); err != nil {
+			if p.vehicle, err = a.buildWorldVehicle(slot.Race, uint8(mount)); err != nil {
 				log.Printf("mall preview mount: %v", err)
 			}
-		} else if p.actor, err = scene.BuildCharacter(a.assets, ap, "000_normal"); err != nil {
+		} else if p.actor, err = a.buildWorldCharacter(ap, "000_normal"); err != nil {
 			log.Printf("mall preview: %v", err)
 			// A model missing for this race or gender keeps the current look.
-			p.actor, _ = scene.BuildCharacter(a.assets, base, "000_normal")
+			p.actor, _ = a.buildWorldCharacter(base, "000_normal")
 		}
 	}
 	x, y := a.mallUI.Origin(w, h)
 	px, py, pw, ph := ui.MallPreviewRect()
+	if a.actorPreviewCapture != nil {
+		preview := deviceActorPreview{kind: deviceMall, actor: p.actor, appearance: p.appearance, x: x + px, y: y + py, w: pw, h: ph, yaw: a.mallUI.PreviewYaw}
+		if p.vehicle != nil {
+			preview.vehicle = p.vehicle.CreatureActor
+		}
+		if preview.actor != nil || preview.vehicle != nil {
+			a.drawDeviceActorPreview(preview)
+		}
+		return
+	}
 	switch {
 	case p.vehicle != nil:
 		if lo, hi, ok := p.vehicle.PreviewBounds(); ok {

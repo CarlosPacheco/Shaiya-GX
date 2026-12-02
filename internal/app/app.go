@@ -217,9 +217,11 @@ type App struct {
 	uploadUIWrapped                     func(img.Texture) (*render.Texture, error)
 	assets                              *scene.Assets
 	loadMap                             func(uint16) (*scene.World, error)
+	loadRosterMap                       func(string) (*scene.World, error)
 	worldCharacterFactory               func(scene.Appearance, string) (*scene.Character, error)
 	portraitCapture                     func(scene.Appearance, render.M4, render.M4) (*render.Texture, error)
 	inventoryCapture                    func(*scene.Character, scene.Appearance, float32, int, int, int, int) error
+	actorPreviewCapture                 func(deviceActorPreview, float32) error
 	scene3d                             *render.Scene3D
 	frameTarget                         *render.WaterTarget
 	sceneGlow                           *render.SceneGlow

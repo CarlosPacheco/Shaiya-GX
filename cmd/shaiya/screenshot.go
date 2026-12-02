@@ -8,12 +8,11 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/app"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
 // Allow one pending GPU transfer and one PNG writer to bound screenshot memory.
 type gameScreenshots struct {
-	readback   render.FramebufferReadback
+	readback   render.CaptureReadback
 	capturedAt time.Time
 	writing    <-chan screenshotResult
 }
@@ -69,13 +68,12 @@ func (s *gameScreenshots) close() {
 		(<-s.writing).report(nil)
 		s.writing = nil
 	}
-	if s.readback.Pending() {
-		// Finish a pending request on exit while the context is still live.
-		gl.Finish()
-		s.poll(nil)
-		if s.writing != nil {
-			(<-s.writing).report(nil)
-		}
+	frame, err := s.readback.Finish()
+	if err != nil {
+		screenshotResult{err: err}.report(nil)
+	} else if frame != nil {
+		path, err := saveGameScreenshot(frame, s.capturedAt)
+		screenshotResult{path: path, err: err}.report(nil)
 	}
 }
 

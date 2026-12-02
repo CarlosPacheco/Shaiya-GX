@@ -131,7 +131,7 @@ func (a *App) drawAppearancePreview(w, h int) {
 	// Height shows only on the world character, never in this window.
 	ap.Helmet, ap.ShowHelmet, ap.Height = -1, false, 0
 	if e.actor == nil || ap != e.built {
-		actor, err := scene.BuildCharacter(a.assets, ap, "000_normal")
+		actor, err := a.buildWorldCharacter(ap, "000_normal")
 		if err != nil {
 			log.Printf("appearance preview: %v", err)
 			return
@@ -142,6 +142,13 @@ func (a *App) drawAppearancePreview(w, h int) {
 	scale, tx, ty := appearancePreviewPlacement(ap.Race, ap.Gender)
 	left, top := x+ui.AppearanceViewX, y+ui.AppearanceViewTop
 	vw, vh := ui.AppearanceViewRight-ui.AppearanceViewX, ui.AppearanceViewBottom-ui.AppearanceViewTop
+	if a.actorPreviewCapture != nil {
+		a.drawDeviceActorPreview(deviceActorPreview{
+			kind: deviceAppearance, actor: e.actor, appearance: ap, x: left, y: top, w: vw, h: vh,
+			scale: scale, offsetX: tx - ui.AppearanceViewX, offsetY: float32(vh+ui.AppearanceViewTop) - ty,
+		})
+		return
+	}
 	a.sprites.Flush()
 	render.InViewport(left, top, vw, vh, h, func() {
 		s := a.actorPreviewScene()

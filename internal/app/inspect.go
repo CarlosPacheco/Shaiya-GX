@@ -114,7 +114,11 @@ func (a *App) drawInspect(w, h int) {
 		a.buildInspectPreview()
 	}
 	if v.preview != nil {
-		a.drawEquipmentActor(v.preview, v.appearance, x+60, y+51, 125, 203, w, h)
+		if a.actorPreviewCapture != nil {
+			a.drawDeviceActorPreview(deviceActorPreview{kind: deviceInspect, actor: v.preview, appearance: v.appearance, x: x + 60, y: y + 51, w: 125, h: 203})
+		} else {
+			a.drawEquipmentActor(v.preview, v.appearance, x+60, y+51, 125, 203, w, h)
+		}
 	}
 	for i, item := range v.items {
 		if item.Type == 0 {
@@ -147,7 +151,7 @@ func (a *App) buildInspectPreview() {
 	ap.OffhandEnchant = weaponEnchantFromCraft(v.items[6].Craft)
 	v.appearance = ap
 	var err error
-	v.preview, err = scene.BuildCharacter(a.assets, ap, "000_normal")
+	v.preview, err = a.buildWorldCharacter(ap, "000_normal")
 	if err != nil {
 		log.Printf("inspect preview: %v", err)
 	}

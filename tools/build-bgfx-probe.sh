@@ -3,8 +3,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source tools/go-env.sh
 
+target=./cmd/gxrenderprobe
+name=gxrenderprobe
+if [[ ${1:-} == --client ]]; then
+  target=./cmd/shaiya
+  name="Shaiya GX"
+  shift
+fi
 if (( $# )); then
-  echo "Usage: $0" >&2
+  echo "Usage: $0 [--client]" >&2
   exit 2
 fi
 
@@ -103,6 +110,6 @@ export CGO_LDFLAGS="$link_options ${CGO_LDFLAGS:-} \"-L$library_dir\" -lbgfx"
 if "$use_rpath"; then
   export CGO_LDFLAGS="$CGO_LDFLAGS \"-Wl,-rpath,$rpath\""
 fi
-probe="$output/gxrenderprobe$executable_suffix"
-CGO_ENABLED=1 go build -tags gx_bgfx -o "$probe" ./cmd/gxrenderprobe
+probe="$output/$name$executable_suffix"
+CGO_ENABLED=1 go build -tags gx_bgfx -o "$probe" "$target"
 printf '%s\n' "$probe"

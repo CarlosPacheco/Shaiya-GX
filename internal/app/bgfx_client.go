@@ -1,0 +1,418 @@
+//go:build gx_bgfx && cgo && (windows || darwin || (linux && !x11 && !wayland))
+
+package app
+
+import (
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/bgfxgpu"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
+	"github.com/Spelunkern/Shaiya-GX/internal/game"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/renderapi"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+)
+
+type BGFXClient struct {
+	previews               [devicePreviewCount]*bgfxgpu.RenderTarget
+	ground                 [4]*bgfxgpu.GroundItemModel
+	app                    *App
+	device                 *bgfxgpu.Device
+	ui                     *bgfxgpu.UI
+	models                 *bgfxgpu.StaticModels
+	particles              *bgfxgpu.ParticleBatches
+	effects                *bgfxgpu.Effects
+	picker                 *bgfxgpu.DepthPicker
+	depth                  *bgfxgpu.SpriteDepth
+	login                  *bgfxgpu.LoginBackdrop
+	loginMotion            scene.LoginMotion
+	roster                 map[string]*bgfxgpu.MapScene
+	rosterTime             float64
+	live                   *bgfxgpu.MapScene
+	worldTarget, equipment *bgfxgpu.RenderTarget
+	actors                 map[*scene.Character]*bgfxgpu.Character
+	drawn                  map[*scene.Character]bool
+	exe                    string
+	backend                renderapi.Backend
+}
+
+func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe string, backend renderapi.Backend) (_ *App, _ *BGFXClient, resultErr error) {
+	r := &BGFXClient{
+		device: device, exe: exe, backend: backend, loginMotion: scene.NewLoginMotion(),
+		roster: make(map[string]*bgfxgpu.MapScene), actors: make(map[*scene.Character]*bgfxgpu.Character), drawn: make(map[*scene.Character]bool),
+	}
+	defer func() {
+		if resultErr != nil {
+			r.Close()
+		}
+	}()
+	load := func(name string, create func([]byte, []byte) error) error {
+		vertex, fragment, err := bgfxgpu.LoadShaders(exe, backend, name)
+		if err != nil {
+			return err
+		}
+		return create(vertex, fragment)
+	}
+	if err := load("sprite", func(v, f []byte) (err error) { r.ui, err = device.NewUI(v, f); return }); err != nil {
+		return nil, nil, err
+	}
+	if err := load("mesh", func(v, f []byte) (err error) { r.models, err = device.NewStaticModels(v, f); return }); err != nil {
+		return nil, nil, err
+	}
+	if err := load("particles", func(v, f []byte) (err error) { r.particles, err = device.NewParticleBatches(v, f); return }); err != nil {
+		return nil, nil, err
+	}
+	if err := load("pick", func(v, f []byte) (err error) { r.picker, err = device.NewDepthPicker(v, f); return }); err != nil {
+		return nil, nil, err
+	}
+	r.effects, resultErr = device.NewEffects(arc)
+	if resultErr != nil {
+		return nil, nil, resultErr
+	}
+	r.depth = bgfxgpu.NewSpriteDepth(r.ui, r.picker)
+	r.login, resultErr = device.LoadLoginBackdrop(arc)
+	if resultErr != nil {
+		return nil, nil, resultErr
+	}
+
+	a := &App{cfg: cfg, arc: arc, cache: make(map[string]*render.Texture), assets: scene.NewPortableEffectAssets(arc, r.effects.Texture),
+		worlds: make(map[string]*scene.World), scene3d: &render.Scene3D{}, sprites: render.NewDeviceSprites(r.ui, r.depth),
+		uploadUI: r.ui.Upload, uploadUIWrapped: r.ui.UploadWrapped, aaSamples: device.SceneMSAASamples(),
+		deviceAPI: "BGFX / " + device.Backend(),
+	}
+	r.app = a
+	a.assets.GroundGeometryOnly = true
+	a.deviceGPUFrame = func() deviceGPUFrame {
+		stats := device.FrameTiming()
+		return deviceGPUFrame{Milliseconds: stats.GPU, Frame: stats.GPUFrame, Draws: int(stats.Draws), Bytes: stats.VRAM, Capacity: stats.Capacity}
+	}
+	a.loadRosterMap = func(stem string) (*scene.World, error) {
+		stage, err := r.rosterMap(stem)
+		if err != nil {
+			return nil, err
+		}
+		return stage.Physics(a.assets)
+	}
+	a.loadMap = func(id uint16) (*scene.World, error) {
+		stage, err := device.LoadMapScene(arc, exe, backend, strconv.Itoa(int(id)))
+		if err != nil {
+			return nil, err
+		}
+		physics, err := stage.Physics(a.assets)
+		if err != nil {
+			stage.Close()
+			return nil, err
+		}
+		r.live.Close()
+		r.live = stage
+		r.depth.ResetHoverDepth()
+		return physics, nil
+	}
+	a.worldCharacterFactory = func(appearance scene.Appearance, clip string) (*scene.Character, error) {
+		return scene.NewCharacterPoseForClip(a.assets, appearance, clip)
+	}
+	a.portraitCapture = r.portrait
+	a.inventoryCapture = r.drawInventory
+	a.actorPreviewCapture = r.drawActorPreview
+	if _, err := a.initialize(cfg, arc); err != nil {
+		return nil, nil, err
+	}
+	return a, r, nil
+}
+
+func (r *BGFXClient) Close() {
+	for _, model := range r.ground {
+		model.Close()
+	}
+	r.depth = nil
+	r.picker.Close()
+	for _, actor := range r.actors {
+		actor.Close()
+	}
+	for _, stage := range r.roster {
+		stage.Close()
+	}
+	r.live.Close()
+	r.login.Close()
+	r.worldTarget.Close()
+	r.equipment.Close()
+	for _, target := range r.previews {
+		target.Close()
+	}
+	r.effects.Close()
+	r.particles.Close()
+	r.models.Close()
+	if r.ui != nil {
+		r.ui.Close()
+	}
+}
+
+func (r *BGFXClient) actor(pose *scene.Character, appearance scene.Appearance) (*bgfxgpu.Character, error) {
+	actor := r.actors[pose]
+	if actor == nil {
+		var err error
+		actor, err = r.device.BindCharacter(r.app.assets, appearance, pose)
+		if err != nil {
+			return nil, err
+		}
+		r.actors[pose] = actor
+	}
+	r.drawn[pose] = true
+	return actor, nil
+}
+
+func (r *BGFXClient) rosterMap(stem string) (*bgfxgpu.MapScene, error) {
+	stage := r.roster[stem]
+	if stage == nil {
+		var err error
+		stage, err = r.device.LoadMapScene(r.app.arc, r.exe, r.backend, stem)
+		if err != nil {
+			return nil, err
+		}
+		r.roster[stem] = stage
+	}
+	return stage, nil
+}
+
+func (r *BGFXClient) portrait(ap scene.Appearance, view, projection render.M4) (*render.Texture, error) {
+	actor, err := r.device.LoadCharacter(r.app.assets, ap)
+	if err != nil {
+		return nil, err
+	}
+	defer actor.Close()
+	target, err := r.device.NewPortraitTarget()
+	if err != nil {
+		return nil, err
+	}
+	if err := r.models.DrawPortrait(target, actor, view, projection); err != nil {
+		target.Close()
+		return nil, err
+	}
+	return target.SnapshotTexture(), nil
+}
+
+func (r *BGFXClient) drawInventory(pose *scene.Character, appearance scene.Appearance, dt float32, x, y, w, h int) error {
+	if r.equipment == nil {
+		var err error
+		r.equipment, err = r.device.NewRenderTarget(w, h)
+		if err != nil {
+			return err
+		}
+	}
+	actor, err := r.actor(pose, appearance)
+	if err != nil {
+		return err
+	}
+	if err := r.models.DrawEquipment(r.equipment, actor, appearance.HeightScale(), dt); err != nil {
+		return err
+	}
+	r.ui.DrawTransparentTarget(r.equipment, float32(x), float32(y), float32(w), float32(h))
+	return r.ui.Err()
+}
+
+func (r *BGFXClient) creature(pose *scene.CreatureActor) (*bgfxgpu.Character, error) {
+	actor := r.actors[pose.Character]
+	if actor == nil {
+		var err error
+		actor, err = r.device.LoadCreature(r.app.assets, pose)
+		if err != nil {
+			return nil, err
+		}
+		r.actors[pose.Character] = actor
+	}
+	r.drawn[pose.Character] = true
+	return actor, nil
+}
+
+func (r *BGFXClient) drawActorPreview(p deviceActorPreview, dt float32) error {
+	target := r.previews[p.kind]
+	if target == nil {
+		var err error
+		target, err = r.device.NewRenderTarget(p.w, p.h)
+		if err != nil {
+			return err
+		}
+		r.previews[p.kind] = target
+	}
+	var actor *bgfxgpu.Character
+	var err error
+	if p.vehicle != nil {
+		actor, err = r.creature(p.vehicle)
+	} else {
+		actor, err = r.actor(p.actor, p.appearance)
+	}
+	if err != nil {
+		return err
+	}
+	switch p.kind {
+	case deviceInspect:
+		err = r.models.DrawInspect(target, actor, p.appearance.HeightScale(), dt)
+	case deviceMall:
+		err = r.models.DrawMall(target, actor, p.appearance.HeightScale(), dt, p.yaw, p.vehicle != nil)
+	case deviceAppearance:
+		err = r.models.DrawAppearance(target, actor, p.scale, p.offsetX, p.offsetY, dt)
+	}
+	if err != nil {
+		return err
+	}
+	r.ui.DrawTransparentTarget(target, float32(p.x), float32(p.y), float32(p.w), float32(p.h))
+	return r.ui.Err()
+}
+
+// Draw submits one frame of the same App driven by the shared client loop.
+func (r *BGFXClient) Draw(w, h int) error {
+	if !r.device.BeginFrame(0x000000ff, true) {
+		return nil
+	}
+	started := time.Now()
+	defer func() { r.app.performance.drawCPU = time.Since(started) }()
+	clear(r.drawn)
+	err := r.draw(w, h)
+	for pose, actor := range r.actors {
+		if !r.drawn[pose] {
+			actor.Close()
+			delete(r.actors, pose)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	return r.ui.Err()
+}
+
+func (r *BGFXClient) draw(w, h int) error {
+	a := r.app
+	if a.loading.active && !a.loading.started {
+		a.drawMapLoading(w, h)
+		return nil
+	}
+	switch a.screen {
+	case screenLogin, screenServers:
+		return a.drawDeviceLogin(&r.loginMotion, w, h, func(motion scene.LoginMotion, aspect float32, dt float64) error {
+			return r.login.Draw(r.device, r.models, r.particles, motion, aspect, dt)
+		})
+	case screenCharacters:
+		if a.state == nil || a.state.Phase == game.PhaseFaction {
+			a.drawInterface(w, h)
+			return nil
+		}
+		return r.drawRoster(w, h)
+	case screenWorld:
+		return r.drawLive(w, h)
+	}
+	return fmt.Errorf("unknown client screen %v", a.screen)
+}
+
+func (r *BGFXClient) drawRoster(w, h int) error {
+	a := r.app
+	stem := "select_a"
+	if a.creating {
+		stem = "Login"
+	} else if a.state.Faction.Faction == 1 {
+		stem = "select_b"
+	}
+	stage, err := r.rosterMap(stem)
+	if err != nil {
+		return err
+	}
+	r.rosterTime += a.frameDT
+	light := render.V3{-.513, -1, .858}
+	drawMap := func(eye, target render.V3, aspect float32, actor func() error) error {
+		return stage.DrawPreview(r.device, r.models.WithPlacementLight(light), r.particles, eye, target, aspect, r.rosterTime, a.frameDT, actor)
+	}
+	drawActor := func(pose *scene.Character, appearance scene.Appearance, matrix render.M4) error {
+		actor, err := r.actor(pose, appearance)
+		if err != nil {
+			return err
+		}
+		return actor.DrawPreview(r.models, matrix, light)
+	}
+	if a.creating {
+		return a.drawDeviceCreation(w, h, drawMap, func(pose *scene.Character, appearance scene.Appearance, aspect, fov float32) (float32, float32, error) {
+			actor, err := r.actor(pose, appearance)
+			if err != nil {
+				return 0, 0, err
+			}
+			center, distance := actor.PortraitFrame(aspect, fov)
+			return center, distance, nil
+		}, drawActor)
+	}
+	return a.drawDeviceSelection(w, h, stage.Height, drawMap, drawActor)
+}
+
+func (r *BGFXClient) drawLive(w, h int) error {
+	a := r.app
+	if r.live == nil || a.wv == nil {
+		if a.loading.active {
+			a.drawMapLoading(w, h)
+		}
+		return nil
+	}
+	if width, height := r.worldTarget.Size(); width != w || height != h {
+		target, err := r.device.NewRenderTarget(w, h)
+		if err != nil {
+			return err
+		}
+		r.worldTarget.Close()
+		r.worldTarget = target
+	}
+	r.device.BindWorldTarget(r.worldTarget, 0x000000ff)
+	r.depth.SetWorldTarget(r.worldTarget)
+	var view render.WorldFrame
+	err := a.drawDeviceWorld(w, h, func(frame render.WorldFrame, drawActors func() error) error {
+		view = frame
+		return r.live.DrawWorld(r.device, r.models, r.particles, frame, func() error {
+			a.scene3d.View, a.scene3d.Proj = frame.View, frame.Projection
+			a.prepareGroundItems()
+			for kind, batch := range a.wv.groundBatches {
+				if len(batch) == 0 {
+					continue
+				}
+				if r.ground[kind] == nil {
+					var err error
+					r.ground[kind], err = r.device.LoadGroundItem(a.arc, kind)
+					if err != nil {
+						return err
+					}
+				}
+				r.ground[kind].Draw(r.models, batch, a.wv.groundColors[kind])
+			}
+			return drawActors()
+		})
+	}, func(pose *scene.Character, appearance scene.Appearance, ambient float32) error {
+		actor, err := r.actor(pose, appearance)
+		if err != nil {
+			return err
+		}
+		return actor.DrawWorldPose(r.models, ambient)
+	}, func(pose *scene.CreatureActor, marker *scene.Effect) error {
+		actor, err := r.creature(pose)
+		if err != nil {
+			return err
+		}
+		if err := actor.DrawWorldPose(r.models, scene.CharacterAmbient); err != nil {
+			return err
+		}
+		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+			if err := pose.SubmitEffectsPortable(view.View, submit); err != nil {
+				return err
+			}
+			if marker != nil {
+				return marker.SubmitPortable(view.View, submit)
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		return err
+	}
+	if a.loading.active {
+		a.drawMapLoading(w, h)
+		return r.ui.Err()
+	}
+	r.ui.DrawTarget(r.worldTarget, 0, 0, float32(w), float32(h))
+	a.drawDeviceWorldInterface(w, h, view)
+	return r.ui.Err()
+}

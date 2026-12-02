@@ -6,7 +6,7 @@ import (
 	"math"
 )
 
-func (a *App) drawGroundItems() {
+func (a *App) prepareGroundItems() {
 	v, s := a.wv, a.scene3d
 	if v.groundFirst == 0 {
 		v.groundFirst = a.clock + 1e-9
@@ -55,6 +55,11 @@ func (a *App) drawGroundItems() {
 		brightness := groundBrightness(a.clock-start, item.Type, item.TypeID)
 		v.groundColors[kind] = append(v.groundColors[kind], [4]float32{brightness, brightness, brightness, 1})
 	}
+}
+
+func (a *App) drawGroundItems() {
+	a.prepareGroundItems()
+	v, s := a.wv, a.scene3d
 	for kind, batch := range v.groundBatches {
 		if len(batch) == 0 {
 			continue

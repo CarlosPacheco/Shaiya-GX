@@ -27,7 +27,13 @@ func (a *App) selectWorld(fury bool) *scene.World {
 	if w, ok := a.worlds[stem]; ok {
 		return w
 	}
-	w, err := scene.LoadField(a.assets, stem)
+	var w *scene.World
+	var err error
+	if a.loadRosterMap != nil {
+		w, err = a.loadRosterMap(stem)
+	} else {
+		w, err = scene.LoadField(a.assets, stem)
+	}
 	if err != nil {
 		log.Printf("scene %s: %v", stem, err)
 	}

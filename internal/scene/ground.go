@@ -43,15 +43,19 @@ func (s *Assets) GroundModel(kind int) *GroundModel {
 		s.Missing[err.Error()] = true
 		return nil
 	}
-	tex := s.modelTexture(texture)
-	if tex == nil {
-		return nil
+	var part Part
+	if !s.GroundGeometryOnly {
+		tex := s.modelTexture(texture)
+		if tex == nil {
+			return nil
+		}
+		part = Part{Mesh: render.NewMesh(vertices, indices), Tex: tex}
 	}
 	points := make([]render.V3, len(vertices))
 	for i := range vertices {
 		points[i] = vertices[i].Pos
 	}
-	m := &GroundModel{Part: Part{Mesh: render.NewMesh(vertices, indices), Tex: tex}, Radius: radius, vertices: points, indices: indices}
+	m := &GroundModel{Part: part, Radius: radius, vertices: points, indices: indices}
 	s.groundModels[kind] = m
 	return m
 }

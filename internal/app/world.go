@@ -1069,7 +1069,7 @@ func (a *App) prepareSelfForDraw() {
 				if !v.selfMountLoaded || v.selfMountShape != a.state.Self.MountShape || v.selfMountRace != slot.Race {
 					v.selfMountShape, v.selfMountRace, v.selfMountLoaded = a.state.Self.MountShape, slot.Race, true
 					var err error
-					v.selfMount, err = a.assets.BuildVehicle(slot.Race, v.selfMountShape)
+					v.selfMount, err = a.buildWorldVehicle(slot.Race, v.selfMountShape)
 					if err != nil {
 						log.Printf("mount: %v", err)
 					}
