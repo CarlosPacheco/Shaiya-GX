@@ -404,6 +404,10 @@ func compareBGFXActor(t *testing.T, arc *archive.Archive, exe, name string, fram
 		if body < 500 || float64(mismatch)/float64(body) > .05 || darkPatches > int(math.Ceil(float64(overlap)*.02)) {
 			t.Fatalf("%s pose %d: body=%d silhouette mismatch=%d dark pixels=%d", name, i, body, mismatch, darkPatches)
 		}
-		t.Logf("%s pose %d: %d shared actor pixels, %d silhouette and %d dark differences, mean RGB delta %.2f", name, i, overlap, mismatch, darkPatches, colorDelta/float64(3*overlap))
+		meanColorDelta := colorDelta / float64(3*overlap)
+		if meanColorDelta > 1 {
+			t.Fatalf("%s pose %d: mean RGB difference %.2f exceeds one level", name, i, meanColorDelta)
+		}
+		t.Logf("%s pose %d: %d shared actor pixels, %d silhouette and %d dark differences, mean RGB delta %.2f", name, i, overlap, mismatch, darkPatches, meanColorDelta)
 	}
 }

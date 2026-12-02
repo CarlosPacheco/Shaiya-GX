@@ -439,7 +439,9 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 		if item.cutout {
 			alpha = .5
 		}
-		material := StaticMaterial{Texture: item.texture, AlphaRef: alpha, CullBack: true, CorpseFade: c.Pose.CorpseFade, LightDir: light, Ambient: ambient}
+		// Rigid equipment uses scene lighting. The stronger character fill
+		// is used by the skinned body.
+		material := StaticMaterial{Texture: item.texture, AlphaRef: alpha, CullBack: true, CorpseFade: c.Pose.CorpseFade, LightDir: light, Ambient: 128.0 / 255}
 		for _, binding := range item.bindings {
 			if binding.Bone < 0 || binding.Bone >= len(finals) {
 				continue
