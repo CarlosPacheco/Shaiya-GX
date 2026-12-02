@@ -40,12 +40,8 @@ func (a *App) collisionViewCommand(text string) bool {
 	return true
 }
 func (a *App) drawCollisionView() {
-	v := a.wv
-	if v == nil || !v.collisionView {
-		return
-	}
-	if a.state == nil || !a.state.Self.IsGM {
-		v.collisionView = false
+	vertices := a.collisionOverlayVertices()
+	if len(vertices) == 0 {
 		return
 	}
 	if a.collisionLines == nil {
@@ -53,9 +49,24 @@ func (a *App) drawCollisionView() {
 		a.collisionLines, err = render.NewDebugLines()
 		if err != nil {
 			log.Printf("collision view: %v", err)
-			v.collisionView = false
+			a.wv.collisionView = false
 			return
 		}
+	}
+	a.collisionLines.Draw(a.scene3d, vertices)
+}
+
+func (a *App) collisionOverlayVertices() []render.DebugLineVertex {
+	v := a.wv
+	if v == nil || !v.collisionView {
+		return nil
+	}
+	if a.state == nil || !a.state.Self.IsGM {
+		v.collisionView = false
+		return nil
+	}
+	if v.world == nil {
+		return nil
 	}
 	vertices := a.collisionVertices[:0]
 	line := func(start, end render.V3, color [4]float32) {
@@ -98,5 +109,5 @@ func (a *App) drawCollisionView() {
 		}
 	}
 	a.collisionVertices = vertices
-	a.collisionLines.Draw(a.scene3d, vertices)
+	return vertices
 }

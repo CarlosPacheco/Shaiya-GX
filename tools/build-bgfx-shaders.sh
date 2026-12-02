@@ -19,7 +19,7 @@ for backend in "$@"; do
     *) echo "Unknown shader backend $backend" >&2; exit 2 ;;
   esac
   mkdir -p "$output/$backend"
-  for program in sprite mesh terrain pick particles water placed glow temporal shadow; do
+  for program in sprite mesh terrain pick particles water placed glow temporal shadow debug_lines; do
     varying=varying.def.sc
     if [[ "$program" != sprite ]]; then
       varying="varying_$program.def.sc"

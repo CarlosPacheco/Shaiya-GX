@@ -1098,6 +1098,26 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if oldStage == nil || client.wv.world == nil || client.wv.portrait == nil {
 		t.Fatal("the source map did not render before the transition")
 	}
+	client.frameDT = 0
+	client.state.Self.IsGM = true
+	client.collisionViewCommand("/cview on")
+	collisionFrame := drawClient()
+	if len(client.collisionVertices) == 0 {
+		t.Fatal("BGFX did not build the shared collision overlay")
+	}
+	client.collisionViewCommand("/cview off")
+	cleanFrame := drawClient()
+	var collisionPixels int
+	for i := w * 4 * 40; i < len(cleanFrame); i += 4 {
+		if collisionFrame[i] > 225 && collisionFrame[i+1] < 110 && collisionFrame[i+2] > 225 &&
+			(cleanFrame[i] < 200 || cleanFrame[i+2] < 200) {
+			collisionPixels++
+		}
+	}
+	if collisionPixels < 5 {
+		t.Fatalf("BGFX collision overlay drew only %d magenta player-outline pixels", collisionPixels)
+	}
+
 	if err := client.Preview("world-recording"); err != nil {
 		t.Fatal(err)
 	}

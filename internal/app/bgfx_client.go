@@ -32,6 +32,7 @@ type BGFXClient struct {
 	ui                     *bgfxgpu.UI
 	models                 *bgfxgpu.StaticModels
 	particles              *bgfxgpu.ParticleBatches
+	collisionLines         *bgfxgpu.DebugLines
 	effects                *bgfxgpu.Effects
 	picker                 *bgfxgpu.DepthPicker
 	depth                  *bgfxgpu.SpriteDepth
@@ -75,6 +76,9 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		return nil, nil, err
 	}
 	if err := load("particles", func(v, f []byte) (err error) { r.particles, err = device.NewParticleBatches(v, f); return }); err != nil {
+		return nil, nil, err
+	}
+	if err := load("debug_lines", func(v, f []byte) (err error) { r.collisionLines, err = bgfxgpu.NewDebugLines(v, f); return }); err != nil {
 		return nil, nil, err
 	}
 	if err := load("pick", func(v, f []byte) (err error) { r.picker, err = device.NewDepthPicker(v, f); return }); err != nil {
@@ -182,6 +186,7 @@ func (r *BGFXClient) Close() {
 	}
 	r.effects.Close()
 	r.particles.Close()
+	r.collisionLines.Close()
 	r.models.Close()
 	if r.ui != nil {
 		r.ui.Close()
@@ -599,7 +604,10 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if err != nil {
 			return err
 		}
-		return r.drawWeather(surfacePass, &a.wv.weather, frame)
+		if err := r.drawWeather(surfacePass, &a.wv.weather, frame); err != nil {
+			return err
+		}
+		return r.collisionLines.Draw(surfacePass, a.collisionOverlayVertices())
 	}, func(pose *scene.Character, appearance scene.Appearance, ambient float32) error {
 		actor, err := r.actor(pose, appearance)
 		if err != nil || actor == nil {
