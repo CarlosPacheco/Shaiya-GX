@@ -23,16 +23,16 @@ func TestSunFlareProjectionAndFade(t *testing.T) {
 	}
 	field := &scene.World{Sky: &scene.Sky{}, WLD: &world.WLD{}}
 	var flare sunFlare
-	flare.update(field, eye, view, projection, 400, .125)
+	flare.update(field, eye, view, projection, 400, .125, true)
 	if flare.strength != .5 {
 		t.Fatalf("halfway through the fade: %v", flare.strength)
 	}
-	flare.update(field, eye, back, projection, 400, .125)
+	flare.update(field, eye, back, projection, 400, .125, true)
 	if flare.strength != 0 {
 		t.Fatal("offscreen flare")
 	}
 	field.WLD.Dungeon = true
-	flare.update(field, eye, view, projection, 400, 1)
+	flare.update(field, eye, view, projection, 400, 1, true)
 	if flare.strength != 0 || flare.visibility != 0 {
 		t.Fatal("dungeon carried outdoor flare")
 	}

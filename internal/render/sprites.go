@@ -231,13 +231,17 @@ func (s *Sprites) DrawImage(t *Texture, x, y float32) {
 }
 
 // DrawAdditive blends this quad over the previous draws.
-func (s *Sprites) DrawAdditive(texture *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32) {
+func (s *Sprites) DrawAdditive(texture *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32, useAlpha bool) {
 	if s.backend != nil {
-		s.backend.DrawAdditive(texture, x, y, w, h, u0, v0, u1, v1, tint)
+		s.backend.DrawAdditive(texture, x, y, w, h, u0, v0, u1, v1, tint, useAlpha)
 		return
 	}
 	s.Flush()
-	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE)
+	source := uint32(gl.ONE)
+	if useAlpha {
+		source = gl.SRC_ALPHA
+	}
+	gl.BlendFunc(source, gl.ONE)
 	s.Draw(texture, x, y, w, h, u0, v0, u1, v1, tint)
 	s.Flush()
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)

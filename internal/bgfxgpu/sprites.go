@@ -26,7 +26,8 @@ static void gx_sprite_layout(bgfx_vertex_layout_t *layout) {
 typedef enum gx_sprite_blend {
 	GX_SPRITE_ALPHA,
 	GX_SPRITE_OPAQUE,
-	GX_SPRITE_ADDITIVE
+	GX_SPRITE_ADDITIVE,
+ GX_SPRITE_ADDITIVE_RGB
 } gx_sprite_blend;
 
 static void gx_sprite_submit(bgfx_program_handle_t program, bgfx_uniform_handle_t sampler,
@@ -40,7 +41,9 @@ static void gx_sprite_submit(bgfx_program_handle_t program, bgfx_uniform_handle_
 	bgfx_set_uniform(depthSettings, settings, 1);
 	bgfx_set_transient_vertex_buffer(0, buffer, 0, count);
 	uint64_t state = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
-	if (blend != GX_SPRITE_OPAQUE) {
+	if (blend == GX_SPRITE_ADDITIVE_RGB) {
+		state |= BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE);
+	} else if (blend != GX_SPRITE_OPAQUE) {
 		state |= BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_SRC_ALPHA,
 			blend == GX_SPRITE_ADDITIVE ? BGFX_STATE_BLEND_ONE : BGFX_STATE_BLEND_INV_SRC_ALPHA);
 	}
@@ -64,9 +67,10 @@ const maxBatchVertices = 8192 * 6
 type spriteBlend uint8
 
 const (
-	spriteAlpha    spriteBlend = C.GX_SPRITE_ALPHA
-	spriteOpaque   spriteBlend = C.GX_SPRITE_OPAQUE
-	spriteAdditive spriteBlend = C.GX_SPRITE_ADDITIVE
+	spriteAlpha       spriteBlend = C.GX_SPRITE_ALPHA
+	spriteOpaque      spriteBlend = C.GX_SPRITE_OPAQUE
+	spriteAdditive    spriteBlend = C.GX_SPRITE_ADDITIVE
+	spriteAdditiveRGB spriteBlend = C.GX_SPRITE_ADDITIVE_RGB
 )
 
 type Sprites struct {

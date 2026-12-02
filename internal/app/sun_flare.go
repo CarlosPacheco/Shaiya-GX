@@ -4,7 +4,6 @@ import (
 	"math"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
@@ -46,9 +45,9 @@ func projectSun(view, projection render.M4) (x, y float32, inView bool) {
 	return x, y, x >= -1.2 && x <= 1.2 && y >= -1.2 && y <= 1.2
 }
 
-func (f *sunFlare) update(world *scene.World, eye render.V3, view, projection render.M4, far, dt float32) {
+func (f *sunFlare) update(world *scene.World, eye render.V3, view, projection render.M4, far, dt float32, hasSky bool) {
 	f.strength = 0
-	if world.Sky == nil || world.WLD == nil || world.WLD.Dungeon || eye[1] <= 0 {
+	if !hasSky || world.WLD == nil || world.WLD.Dungeon || eye[1] <= 0 {
 		f.visibility = 0
 		return
 	}
@@ -77,7 +76,6 @@ func (a *App) drawSunFlare(width, height int) {
 	f := a.wv.sunFlare
 	halfW, halfH := float32(width)*.5, float32(height)*.5
 	verticalScale := (math.Pi / 2) / projectionAspect(width, height)
-	gl.BlendFunc(gl.ONE, gl.ONE)
 	for _, layer := range sunFlareLayers {
 		tex := a.lensFlareTexture(layer.texture)
 		if tex == nil {
@@ -87,11 +85,9 @@ func (a *App) drawSunFlare(width, height int) {
 		y := (1 - f.y*(1-layer.along)) * halfH
 		dx, dy := layer.size*halfW, layer.size*verticalScale*halfH
 		c := layer.color
-		a.sprites.Draw(tex, x-dx, y-dy, dx*2, dy*2, 0, 0, 1, 1,
-			[4]float32{c[0] * f.strength, c[1] * f.strength, c[2] * f.strength, 1})
+		a.sprites.DrawAdditive(tex, x-dx, y-dy, dx*2, dy*2, 0, 0, 1, 1,
+			[4]float32{c[0] * f.strength, c[1] * f.strength, c[2] * f.strength, 1}, false)
 	}
-	a.sprites.Flush()
-	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
 }
 
 // Prefer PNG while allowing existing loose asset packs to retain their JPEGs.

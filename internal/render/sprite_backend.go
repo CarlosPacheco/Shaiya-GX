@@ -7,7 +7,7 @@ type SpriteBackend interface {
 	Begin(w, h int)
 	Close()
 	DrawFlat(t *Texture, x, y, w, h float32, tint [4]float32)
-	DrawAdditive(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32)
+	DrawAdditive(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32, useAlpha bool)
 	DrawGrayscale(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32)
 	DrawCircle(t *Texture, x, y, diameter, u0, v0, u1, v1 float32, tint [4]float32)
 	DrawRotated(t *Texture, cx, cy, w, h, angle, u0, v0, u1, v1 float32, tint [4]float32)

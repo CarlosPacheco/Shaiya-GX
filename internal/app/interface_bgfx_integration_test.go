@@ -740,4 +740,17 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		}
 	}
 
+	a.wv.sunFlare = sunFlare{strength: 1}
+	for _, overcast := range []float32{0, .5} {
+		a.wv.weather.blend = overcast
+		begin()
+		a.sprites.Begin(w, h)
+		a.drawSunFlare(w, h)
+		a.sprites.End()
+		pixel := read().Image().NRGBAAt(w/2, h/2)
+		if overcast == 0 && pixel.R <= clear.R || overcast > 0 && pixel != clear {
+			t.Fatalf("sun flare at overcast %v produced %v", overcast, pixel)
+		}
+	}
+
 }

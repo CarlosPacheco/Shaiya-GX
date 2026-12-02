@@ -134,8 +134,12 @@ func (u *UI) DrawGrayscale(texture *render.Texture, x, y, w, h, u0, v0, u1, v1 f
 	u.sprites.grayscale = false
 }
 
-func (u *UI) DrawAdditive(texture *render.Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32) {
-	u.draw(texture, x, y, w, h, u0, v0, u1, v1, tint, spriteAdditive)
+func (u *UI) DrawAdditive(texture *render.Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32, useAlpha bool) {
+	blend := spriteAdditive
+	if !useAlpha {
+		blend = spriteAdditiveRGB
+	}
+	u.draw(texture, x, y, w, h, u0, v0, u1, v1, tint, blend)
 }
 
 func (u *UI) draw(texture *render.Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32, blend spriteBlend) {

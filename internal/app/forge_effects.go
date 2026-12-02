@@ -32,5 +32,5 @@ func (a *App) drawForgeShine(x, y int) {
 	}
 	progress := (.5 - remaining) / .5
 	alpha := float32(math.Sin(progress * math.Pi))
-	a.sprites.DrawAdditive(tex, float32(x+sx-32), float32(y+sy-32), 100, 100, 0, 0, 1, 1, [4]float32{1, 1, 1, alpha})
+	a.sprites.DrawAdditive(tex, float32(x+sx-32), float32(y+sy-32), 100, 100, 0, 0, 1, 1, [4]float32{1, 1, 1, alpha}, true)
 }

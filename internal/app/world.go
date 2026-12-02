@@ -995,7 +995,7 @@ func (a *App) drawWorldView(w, h int) {
 	s.WaterBelow = false
 	s.SetTerrainHalo(nil, render.V3{})
 	s.End()
-	v.sunFlare.update(v.world, eye, s.View, s.SkyProj, far, float32(a.frameDT))
+	v.sunFlare.update(v.world, eye, s.View, s.SkyProj, far, float32(a.frameDT), v.world.Sky != nil)
 	a.drawCollisionView()
 	if a.editorPreview {
 		a.drawLayoutRegions()

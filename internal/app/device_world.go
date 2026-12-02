@@ -93,6 +93,8 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		WaterEffects: settings.Water, SurfaceFog: surfaceFog, SurfaceFogStart: surfaceNear, SurfaceFogEnd: surfaceEnd,
 		Elapsed: v.world.DynamicTime(), DT: a.frameDT, MapEffects: settings.MapEffects,
 	}
+	hasSky := v.world.WLD != nil && v.world.WLD.Sky != ""
+	v.sunFlare.update(v.world, eye, frame.View, frame.SkyProjection, far, float32(a.frameDT), hasSky && !underwater)
 	return drawMap(frame, func() error {
 		if drawCreature != nil && v.selfMount != nil && !v.firstPerson {
 			if err := drawCreature(v.selfMount.CreatureActor, nil); err != nil {
