@@ -367,11 +367,21 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 			body.Close()
 		}
 	}()
-	a.wv.travel = true
-	a.wv.destination = a.wv.pos.Add(render.V3{2, 0, 0})
-	a.startTravelEffect()
-	if a.wv.travelEffect == nil {
-		t.Fatal("click-to-move effect did not load through the BGFX assets")
+	cameraEye, cameraTarget := a.wv.renderCamera()
+	a.scene3d = &render.Scene3D{
+		View: render.LookAtLH(cameraEye, cameraTarget, render.V3{0, 1, 0}),
+		Proj: render.PerspectiveFovLH(nativeWorldFOV, projectionAspect(w, h), .1, 400),
+	}
+	ground := a.wv.pos.Add(render.V3{2, 0, 0})
+	ground[1] = physics.Height(ground[0], ground[2])
+	px, py, _, visible := projectLabel(ground, a.scene3d.View.Mul(a.scene3d.Proj), w, h)
+	if !visible {
+		t.Fatal("click-to-move fixture is outside the BGFX scene camera")
+	}
+	a.moveToGround(&platform.Input{MouseX: px, MouseY: py, Clicked: true}, w, h)
+	if !a.wv.travel || a.wv.destination.Sub(ground).Len() > 1 ||
+		a.wv.travelEffect == nil || a.wv.travelEffect.Origin != a.wv.destination {
+		t.Fatalf("ground click did not anchor the BGFX marker to the selected floor: %v", a.wv.destination)
 	}
 	a.frameDT = .2
 	var markerPackets int
