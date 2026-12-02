@@ -100,6 +100,44 @@ func TestBGFXPreviewMonstersMatchGL(t *testing.T) {
 	}
 }
 
+func TestBGFXMountAnimationMatchesGL(t *testing.T) {
+	arc, exe := parityAssets(t)
+	for _, motion := range []struct {
+		name   string
+		walk   bool
+		jump   bool
+		action int
+	}{{name: "walk", walk: true}, {name: "run", action: 1}, {name: "jump", jump: true, action: 2}} {
+		t.Run(motion.name, func(t *testing.T) {
+			prepare := func(mount *scene.Vehicle) {
+				mount.SetTransform(parityWorld)
+				mount.SetMotion(true, motion.walk, false, motion.jump)
+				mount.Update(0)
+				if action, _ := mount.StepCursor(); action != motion.action {
+					t.Fatalf("mount selected action %d, want %d", action, motion.action)
+				}
+			}
+			compareBGFXActor(t, arc, exe, motion.name, []parityPose{
+				{view: 1, dt: .22}, {view: 1, dt: .12}, {view: 1, dt: .12}, {view: 2},
+			}, func(assets *scene.Assets) (*scene.Character, error) {
+				mount, err := assets.BuildVehicle(0, 0)
+				if err != nil {
+					return nil, err
+				}
+				prepare(mount)
+				return mount.Character, nil
+			}, func(device *bgfxgpu.Device, assets *scene.Assets) (*bgfxgpu.Character, error) {
+				mount, err := assets.BuildVehiclePose(0, 0)
+				if err != nil {
+					return nil, err
+				}
+				prepare(mount)
+				return device.LoadCreature(assets, mount.CreatureActor)
+			})
+		})
+	}
+}
+
 func TestBGFXCapeEmblemMatchesGL(t *testing.T) {
 	arc, exe := parityAssets(t)
 	appearance := scene.Appearance{
