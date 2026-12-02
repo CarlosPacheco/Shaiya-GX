@@ -455,6 +455,13 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	}
 	err := a.drawDeviceWorld(sw, sh, func(frame render.WorldFrame, drawActors func() error) error {
 		view = frame
+		var halo *bgfxgpu.Texture
+		if a.wv.personalLight && a.wv.self != nil && !a.state.Self.Concealed && a.wv.world.HasTerrain() {
+			if texture := a.assets.Texture("interface/cl.png"); texture != nil {
+				halo, _ = texture.Resource().(*bgfxgpu.Texture)
+			}
+		}
+		stage.SetTerrainHalo(halo, a.wv.visualPosition())
 		if otherShadows {
 			silhouettes = a.prepareOtherShadows(frame.Eye)
 			for i, caster := range a.wv.blobs.candidates[:silhouettes] {

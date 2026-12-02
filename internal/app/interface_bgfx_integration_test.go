@@ -546,6 +546,27 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatalf("projected character silhouette did not darken the scene (%d pixels)", darker)
 	}
 
+	lightImage := a.assets.Texture("interface/cl.png")
+	if lightImage == nil {
+		t.Fatal("personal light texture is missing")
+	}
+	light, ok := lightImage.Resource().(*bgfxgpu.Texture)
+	if !ok {
+		t.Fatal("personal light texture is not owned by BGFX")
+	}
+	field.SetTerrainHalo(light, a.wv.visualPosition())
+	lightOn := drawShadowFrame(-1)
+	field.SetTerrainHalo(nil, render.V3{})
+	var illuminated int
+	for i := 0; i < len(lit); i += 4 {
+		if lightOn[i] > lit[i] && lightOn[i+1] >= lit[i+1] && lightOn[i+2] >= lit[i+2] {
+			illuminated++
+		}
+	}
+	if illuminated < 10 {
+		t.Fatalf("personal light failed to illuminate the terrain (%d pixels)", illuminated)
+	}
+
 	// Input samples are requested from the previous presented world frame.
 	a.sprites.NameHoverVisibleAt(w/2, h/2, w, h, 0)
 	var sampled bool

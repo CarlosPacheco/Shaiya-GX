@@ -1,4 +1,4 @@
-$input v_texcoord0, v_texcoord1, v_viewDepth
+$input v_texcoord0, v_texcoord1, v_viewDepth, v_halo
 
 #include <bgfx_shader.sh>
 #include "world_fog.sh"
@@ -12,6 +12,17 @@ uniform vec4 u_terrain;
 void main()
 {
 	if (u_gxFogRange.z > .5 && v_viewDepth.y < 0.0) discard;
+	if (u_terrain.x < 0.0)
+	{
+		if (any(greaterThan(abs(v_texcoord1 - u_terrain.yz), vec2_splat(u_terrain.w))) || v_halo.w <= 0.0) discard;
+		vec2 uv = v_halo.xy / v_halo.w * vec2(9.8, -9.8) + 0.5;
+		if (any(lessThan(uv, vec2_splat(0.0))) || any(greaterThan(uv, vec2_splat(1.0)))) discard;
+		vec4 halo = texture2D(s_mask, uv);
+		if (u_gxFogRange.y > u_gxFogRange.x)
+			halo.a *= clamp((u_gxFogRange.y - v_viewDepth.x) / (u_gxFogRange.y - u_gxFogRange.x), 0.0, 1.0);
+		gl_FragColor = halo;
+		return;
+	}
 	float alpha = texture2D(s_mask, v_texcoord0).a;
 	if (alpha <= u_terrain.y)
 	{

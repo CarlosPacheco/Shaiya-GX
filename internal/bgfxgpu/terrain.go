@@ -8,8 +8,8 @@ package bgfxgpu
 #include "fog.h"
 
 static bgfx_uniform_handle_t gx_terrain_uniform(uint8_t index) {
-	static const char *names[] = { "s_mask", "s_tile", "s_lightmap", "s_blocks", "u_terrain" };
-	return bgfx_create_uniform(names[index], index < 4 ? BGFX_UNIFORM_TYPE_SAMPLER : BGFX_UNIFORM_TYPE_VEC4, 1);
+	static const char *names[] = { "s_mask", "s_tile", "s_lightmap", "s_blocks", "u_terrain", "u_terrainHalo" };
+	return bgfx_create_uniform(names[index], index < 4 ? BGFX_UNIFORM_TYPE_SAMPLER : index == 4 ? BGFX_UNIFORM_TYPE_VEC4 : BGFX_UNIFORM_TYPE_MAT4, 1);
 }
 
 static void gx_terrain_submit(bgfx_view_id_t view, bgfx_program_handle_t program, const bgfx_uniform_handle_t *uniforms,
@@ -34,20 +34,40 @@ static void gx_terrain_submit(bgfx_view_id_t view, bgfx_program_handle_t program
 	bgfx_set_state(state, 0);
 	bgfx_submit(view, program, 0, BGFX_DISCARD_ALL);
 }
+
+static void gx_terrain_halo(bgfx_view_id_t view, bgfx_program_handle_t program, const bgfx_uniform_handle_t *uniforms,
+                            bgfx_vertex_buffer_handle_t vertices, bgfx_index_buffer_handle_t indices,
+                            uint32_t count, bgfx_texture_handle_t texture, const float *settings, const float *projector,
+                            const bgfx_uniform_handle_t *fogUniforms, const float *fog) {
+	gx_set_fog(fogUniforms, fog, true, view == GX_VIEW_REFLECTION);
+	bgfx_set_texture(0, uniforms[0], texture, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
+	bgfx_set_uniform(uniforms[4], settings, 1);
+	bgfx_set_uniform(uniforms[5], projector, 1);
+	bgfx_set_vertex_buffer(0, vertices, 0, UINT32_MAX);
+	bgfx_set_index_buffer(indices, 0, count);
+	bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_MSAA | BGFX_STATE_DEPTH_TEST_EQUAL |
+	               BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_ONE), 0);
+	bgfx_submit(view, program, 0, BGFX_DISCARD_ALL);
+}
 */
 import "C"
 
 import (
 	"fmt"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"unsafe"
 
 	gximage "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 )
 
 type Terrain struct {
-	device   *Device
-	program  C.bgfx_program_handle_t
-	uniforms [5]C.bgfx_uniform_handle_t
-	white    *Texture
+	device        *Device
+	program       C.bgfx_program_handle_t
+	uniforms      [6]C.bgfx_uniform_handle_t
+	white         *Texture
+	halo          *Texture
+	haloCenter    render.V3
+	haloProjector render.M4
 }
 
 func (d *Device) NewTerrain(vertex, fragment []byte) (*Terrain, error) {
@@ -121,4 +141,18 @@ func (t *Terrain) Draw(mesh *Mesh, layers []TerrainLayer, lightmap, blocks *Text
 		C.gx_terrain_submit(view, t.program, &t.uniforms[0], mesh.vertices, mesh.indices, C.uint32_t(mesh.count), &textures[0], &settings[0], C.bool(i == 0), C.bool(t.device.reverseDepth), &t.device.fog[0], t.device.fogForView(view))
 	}
 	return nil
+}
+
+func (t *Terrain) drawHalo(section fieldTerrainSection) {
+	const reach = 16
+	x, z := t.haloCenter[0], t.haloCenter[2]
+	if t.halo == nil || section.maximum[0] < x-reach || section.minimum[0] > x+reach ||
+		section.maximum[2] < z-reach || section.minimum[2] > z+reach {
+		return
+	}
+	view := t.device.worldView()
+	settings := [4]C.float{-1, C.float(x), C.float(z), reach}
+	mesh := section.mesh
+	C.gx_terrain_halo(view, t.program, &t.uniforms[0], mesh.vertices, mesh.indices, C.uint32_t(mesh.count),
+		t.halo.handle, &settings[0], (*C.float)(unsafe.Pointer(&t.haloProjector[0])), &t.device.fog[0], t.device.fogForView(view))
 }

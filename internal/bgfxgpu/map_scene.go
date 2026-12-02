@@ -137,6 +137,17 @@ func (s *MapScene) DrawPreview(device *Device, meshes *StaticModels, particles *
 	return s.DrawWorld(device, meshes, particles, frame, drawActor, nil)
 }
 
+// SetTerrainHalo supplies the original personal-light texture for the terrain pass.
+func (s *MapScene) SetTerrainHalo(texture *Texture, feet render.V3) {
+	if s.pass == nil {
+		return
+	}
+	s.pass.halo, s.pass.haloCenter = texture, feet
+	if texture != nil {
+		s.pass.haloProjector = render.TerrainHaloProjector(feet)
+	}
+}
+
 // DrawWorld submits the map and actor batches with the shared App camera.
 func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *ParticleBatches, frame render.WorldFrame, drawActors func() error, drawSurfaceEffects func(*StaticModels) error) error {
 	device.SetWorldFog(frame.Fog, frame.FogStart, frame.FogEnd)

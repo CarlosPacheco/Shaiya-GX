@@ -32,8 +32,12 @@ func (s *Scene3D) SetTerrainHalo(texture *Texture, feet V3) {
 		}
 	}
 	h.center = feet
+	h.projector = TerrainHaloProjector(feet)
+}
+
+func TerrainHaloProjector(feet V3) M4 {
 	view := LookAtLH(feet.Add(V3{20, 50, 20}), feet, V3{0, 1, 0})
-	h.projector = view.Mul(PerspectiveFovLH(math.Pi/4, 1.25, .1, 400))
+	return view.Mul(PerspectiveFovLH(math.Pi/4, 1.25, .1, 400))
 }
 
 func (s *Scene3D) HasTerrainHalo() bool {

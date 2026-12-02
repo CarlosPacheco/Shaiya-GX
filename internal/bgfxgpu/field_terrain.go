@@ -138,6 +138,7 @@ func (t *FieldTerrain) Draw(pass *Terrain, frustum render.Frustum) error {
 		if err := pass.Draw(section.mesh, section.layers, section.lightmap, t.blocks); err != nil {
 			return err
 		}
+		pass.drawHalo(section)
 	}
 	return nil
 }
