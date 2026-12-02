@@ -384,7 +384,8 @@ func (p *StaticModels) DrawAppearance(target *RenderTarget, actor *Character, sc
 	model[0], model[5], model[10] = scale, scale, scale
 	model[12], model[13], model[14] = x, y, 150
 	actor.Pose.Update(dt)
-	return actor.Draw(&pass, model)
+	// The appearance editor uses pixel-space placement with its own scale.
+	return actor.drawLit(&pass, model, render.V3{-1, -1, -1}, 1)
 }
 
 func (p *StaticModels) drawEquipment(target *RenderTarget, actor *Character, heightScale, dt float32, id C.bgfx_view_id_t, centerScale, distanceScale float32, yaw float64) error {
