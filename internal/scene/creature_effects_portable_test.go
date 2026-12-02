@@ -19,7 +19,7 @@ func TestPortableMonsterAttachmentSubmitsOriginalEmitter(t *testing.T) {
 	}
 	defer arc.Close()
 	tex := &render.Texture{W: 32, H: 32}
-	assets := NewPortableEffectAssets(arc, func(file string) *render.Texture {
+	assets := NewPortableEffectAssets(arc, func(file string, _ bool) *render.Texture {
 		if _, ok := arc.Lookup(file); !ok {
 			return nil
 		}

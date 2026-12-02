@@ -17,9 +17,14 @@ type Effects struct {
 	instances []particleInstance
 	device    *Device
 	assets    *archive.Archive
-	textures  map[string]*render.Texture
+	textures  map[effectTextureKey]*render.Texture
 	quads     [2]*Mesh
 	geometry  map[uint64]*Mesh
+}
+
+type effectTextureKey struct {
+	file  string
+	world bool
 }
 
 type MapEffects struct {
@@ -28,7 +33,7 @@ type MapEffects struct {
 }
 
 func (d *Device) NewEffects(assets *archive.Archive) (*Effects, error) {
-	f := &Effects{device: d, assets: assets, textures: map[string]*render.Texture{}, geometry: map[uint64]*Mesh{}}
+	f := &Effects{device: d, assets: assets, textures: map[effectTextureKey]*render.Texture{}, geometry: map[uint64]*Mesh{}}
 	for i := range f.quads {
 		vertices, indices := scene.EffectQuadGeometry(i != 0)
 		mesh, err := d.NewMesh(vertices, indices)
@@ -54,8 +59,8 @@ func (d *Device) LoadMapEffects(assets *archive.Archive, wld *world.WLD) (*MapEf
 	return &MapEffects{f, sim}, nil
 }
 
-func (f *Effects) Texture(file string) *render.Texture {
-	key := strings.ToLower(file)
+func (f *Effects) Texture(file string, world bool) *render.Texture {
+	key := effectTextureKey{strings.ToLower(file), world}
 	if tex, ok := f.textures[key]; ok {
 		return tex
 	}
@@ -69,7 +74,11 @@ func (f *Effects) Texture(file string) *render.Texture {
 		f.textures[key] = nil
 		return nil
 	}
-	texture, err := f.device.UploadTexture(decoded)
+	upload := f.device.UploadTexture
+	if world {
+		upload = f.device.uploadWorldTexture
+	}
+	texture, err := upload(decoded)
 	if err != nil {
 		f.textures[key] = nil
 		return nil

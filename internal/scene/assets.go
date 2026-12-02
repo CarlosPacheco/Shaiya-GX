@@ -61,7 +61,7 @@ type Assets struct {
 	mapEffectFile        string
 	mapEffectLibrary     *effect.Library
 	gpuEffects           render.EffectGeometryCache
-	effectTexture        func(string) *render.Texture
+	effectTexture        func(file string, world bool) *render.Texture
 	effectQuad           *render.Mesh
 	effectMirrorQuad     *render.Mesh
 	weaponSEFF           *effect.SEFF

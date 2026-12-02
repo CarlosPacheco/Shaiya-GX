@@ -59,7 +59,7 @@ func (a *Assets) weaponEnchantRecipe(record int32) *weaponEnchantRecipe {
 		var texture *render.Texture
 		file := "Effect/DDS/" + name
 		if a.effectTexture != nil {
-			texture = a.effectTexture(file)
+			texture = a.effectTexture(file, true)
 		} else {
 			texture = a.worldTexture(file)
 		}

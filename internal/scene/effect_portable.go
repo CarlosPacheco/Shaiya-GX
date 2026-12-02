@@ -63,14 +63,14 @@ type PortableMapEffects struct {
 }
 
 // NewPortableEffectAssets uses renderer-owned textures for all EFT loads.
-func NewPortableEffectAssets(arc *archive.Archive, texture func(string) *render.Texture) *Assets {
+func NewPortableEffectAssets(arc *archive.Archive, texture func(file string, world bool) *render.Texture) *Assets {
 	a := NewAssets(arc)
 	a.effectTexture = texture
 	return a
 }
 
 // LoadPortableMapEffects prepares the CPU simulation using renderer-owned textures.
-func LoadPortableMapEffects(arc *archive.Archive, definition *world.WLD, texture func(string) *render.Texture) (*PortableMapEffects, error) {
+func LoadPortableMapEffects(arc *archive.Archive, definition *world.WLD, texture func(file string, world bool) *render.Texture) (*PortableMapEffects, error) {
 	if texture == nil {
 		return nil, fmt.Errorf("portable effects require a texture uploader")
 	}

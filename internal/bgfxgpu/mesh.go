@@ -50,11 +50,11 @@ static void gx_particle_submit(bgfx_view_id_t view, bgfx_program_handle_t progra
                                bgfx_index_buffer_handle_t indices, uint32_t count,
                                bgfx_uniform_handle_t sampler, bgfx_texture_handle_t texture,
                                const bgfx_instance_data_buffer_t *instances, uint32_t num,
-                               bool clamp, bool reversed, uint64_t blend,
+                               uint32_t samplerFlags, bool reversed, uint64_t blend,
                                const bgfx_uniform_handle_t *fogUniforms, const float *fog) {
 	// Authored EFT tint bypasses distance fog; preserve water-plane clipping.
 	gx_set_fog(fogUniforms, fog, false, view == GX_VIEW_REFLECTION);
-	bgfx_set_texture(0, sampler, texture, clamp ? BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP : 0);
+	bgfx_set_texture(0, sampler, texture, samplerFlags);
 	bgfx_set_vertex_buffer(0, vertices, 0, UINT32_MAX);
 	bgfx_set_index_buffer(indices, 0, count);
 	bgfx_set_instance_data_buffer(instances, 0, num);
@@ -624,7 +624,7 @@ func (b *ParticleBatches) draw(pass *StaticModels, mesh *Mesh, material StaticMa
 			copy(unsafe.Slice((*particleInstance)(unsafe.Pointer(buffer.data)), len(instances)), instances)
 			view := pass.worldView()
 			C.gx_particle_submit(view, b.program, mesh.vertices, mesh.indices, C.uint32_t(mesh.count),
-				pass.sampler, material.Texture.handle, &buffer, count, C.bool(material.Clamp), C.bool(pass.device.reverseDepth), blend,
+				pass.sampler, material.Texture.handle, &buffer, count, material.Texture.meshSampler(material.Clamp), C.bool(pass.device.reverseDepth), blend,
 				&pass.device.fog[0], pass.device.fogForView(view))
 			return nil
 		}

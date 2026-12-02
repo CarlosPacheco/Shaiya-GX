@@ -152,11 +152,13 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 				continue
 			}
 			name := path.Base(strings.ReplaceAll(l.Textures[id], `\`, "/"))
-			load := a.effectTexture
-			if load == nil {
-				load = a.Texture
+			file := "Effect/DDS/" + name
+			var t *render.Texture
+			if a.effectTexture != nil {
+				t = a.effectTexture(file, false)
+			} else {
+				t = a.Texture(file)
 			}
-			t := load("Effect/DDS/" + name)
 			if t == nil {
 				return nil, fmt.Errorf("EFT: missing texture %s", name)
 			}
