@@ -9,15 +9,14 @@ import (
 // LoginScene is the login3 backdrop (0x4bcd60 load, 0x4ba650 render;
 // Phoenix ep5_login.json for the placed extras).
 type LoginScene struct {
-	World      *World
-	Camera     *LoginCamera
-	sky        *render.Texture
-	quad       *render.Mesh
-	skyBelow   *render.Mesh
-	back       *Model
-	smoke      *Model
-	rock       *Model
-	smokeAngle float64
+	World *World
+	LoginMotion
+	sky      *render.Texture
+	quad     *render.Mesh
+	skyBelow *render.Mesh
+	back     *Model
+	smoke    *Model
+	rock     *Model
 }
 
 func LoadLoginScene(a *Assets) (*LoginScene, error) {
@@ -25,7 +24,7 @@ func LoadLoginScene(a *Assets) (*LoginScene, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &LoginScene{World: w, Camera: NewLoginCamera(), sky: a.Texture("Sky/login_sky.dds")}
+	s := &LoginScene{World: w, LoginMotion: NewLoginMotion(), sky: a.Texture("Sky/login_sky.dds")}
 	s.back, _ = a.SMOD("Entity/Building/login_effect_back01a.SMOD")
 	s.smoke, _ = a.SMOD("Entity/Building/Logineffect_smoke01a.SMOD")
 	s.rock, _ = a.SMOD("Entity/Building/Login_floatrock.SMOD")
@@ -48,10 +47,26 @@ func LoadLoginScene(a *Assets) (*LoginScene, error) {
 	return s, nil
 }
 
+// LoginMotion holds the backdrop's camera and authored animation time.
+type LoginMotion struct {
+	Camera     *LoginCamera
+	Elapsed    float64
+	smokeAngle float64
+}
+
+func NewLoginMotion() LoginMotion { return LoginMotion{Camera: NewLoginCamera()} }
+
+func (s *LoginMotion) Advance(dt float64) {
+	s.Camera.Update(dt)
+	s.Elapsed += dt
+	s.smokeAngle = math.Mod(s.smokeAngle+dt*0.1, 2*math.Pi)
+}
+
+func (s LoginMotion) SmokeTransform() render.M4 { return LoginSmokeWorld(s.smokeAngle) }
+
 func (s *LoginScene) Update(dt float64) {
 	s.World.Update(float32(dt))
-	s.Camera.Update(dt)
-	s.smokeAngle = math.Mod(s.smokeAngle+dt*0.1, 2*math.Pi)
+	s.Advance(dt)
 }
 
 func translate(v render.V3) render.M4 {
@@ -101,7 +116,7 @@ func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
 	}
 	if s.smoke != nil {
 		for _, p := range s.smoke.Parts {
-			r.DrawTinted(p.Mesh, p.Tex, LoginSmokeWorld(s.smokeAngle), [4]float32{1, 1, 1, 1}, true, true)
+			r.DrawTinted(p.Mesh, p.Tex, s.SmokeTransform(), [4]float32{1, 1, 1, 1}, true, true)
 		}
 	}
 	if s.back != nil {

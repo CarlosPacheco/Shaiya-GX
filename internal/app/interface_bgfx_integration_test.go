@@ -51,6 +51,29 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	meshVS, meshFS, err := bgfxgpu.LoadShaders(exe, backend, "mesh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	models, err := device.NewStaticModels(meshVS, meshFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer models.Close()
+	particleVS, particleFS, err := bgfxgpu.LoadShaders(exe, backend, "particles")
+	if err != nil {
+		t.Fatal(err)
+	}
+	particles, err := device.NewParticleBatches(particleVS, particleFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer particles.Close()
+	backdrop, err := device.LoadLoginBackdrop(arc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backdrop.Close()
 	a := &App{
 		arc: arc, assets: scene.NewAssets(arc), cache: make(map[string]*render.Texture),
 		uploadUI: painter.Upload, sprites: render.NewDeviceSprites(painter, nil),
@@ -79,26 +102,34 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if a.login.ID.Text != "Fixture" || a.login.Focus != 1 {
 		t.Fatalf("original login input did not update the App: ID=%q, focus=%d", a.login.ID.Text, a.login.Focus)
 	}
-	if !device.BeginFrame(0x263b56ff, true) {
-		t.Fatal("BGFX framebuffer is unavailable")
-	}
-	a.drawInterface(w, h)
-	if err := painter.Err(); err != nil {
-		t.Fatal(err)
-	}
 	capture := device.CaptureReadback()
 	defer capture.Close()
-	if err := capture.Start(w, h); err != nil {
-		t.Fatal(err)
+	read := func() *render.CapturedFrame {
+		t.Helper()
+		if err := painter.Err(); err != nil {
+			t.Fatal(err)
+		}
+		if err := capture.Start(w, h); err != nil {
+			t.Fatal(err)
+		}
+		frame, err := capture.Finish()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if frame == nil {
+			t.Fatal("BGFX returned no frame")
+		}
+		return frame
 	}
-	frame, err := capture.Finish()
-	if err != nil {
-		t.Fatal(err)
+	begin := func() {
+		t.Helper()
+		if !device.BeginFrame(0x263b56ff, true) {
+			t.Fatal("BGFX framebuffer is unavailable")
+		}
 	}
-	if frame == nil {
-		t.Fatal("BGFX returned no frame")
-	}
-	image := frame.Image()
+	begin()
+	a.drawInterface(w, h)
+	image := read().Image()
 	clear := color.NRGBA{R: 0x26, G: 0x3b, B: 0x56, A: 255}
 	var drawn int
 	for y := h / 3; y < h; y++ {
@@ -110,5 +141,27 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	if drawn < 1000 {
 		t.Fatalf("BGFX did not draw the login form over the cleared frame (%d pixels)", drawn)
+	}
+	begin()
+	motion := scene.NewLoginMotion()
+	motion.Camera.Skip()
+	err = a.drawDeviceLogin(&motion, w, h, func(motion scene.LoginMotion, aspect float32, dt float64) error {
+		return backdrop.Draw(device, models, particles, motion, aspect, dt)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sceneFrame := read().Image()
+	var scenePixels int
+	for y := h / 4; y < 2*h/3; y++ {
+		for x := 0; x < w/4; x++ {
+			pixel := sceneFrame.NRGBAAt(x, y)
+			if pixel != image.NRGBAAt(x, y) && pixel != (color.NRGBA{A: 255}) {
+				scenePixels++
+			}
+		}
+	}
+	if scenePixels < 1000 {
+		t.Fatalf("BGFX did not present the login backdrop with the App UI (%d pixels)", scenePixels)
 	}
 }
