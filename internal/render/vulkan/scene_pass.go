@@ -46,6 +46,7 @@ type MeshRaster struct {
 	Lines, ClothInstanced           bool
 	MapMaterial                     bool
 	InstanceColor, EffectKeyframes  bool
+	EffectPackedKeys                bool
 	DepthEqual                      bool
 	DepthBias                       float32
 	Source, Destination             vk.BlendFactor
@@ -129,7 +130,7 @@ type scenePass struct {
 	pipelines                           map[scenePipelineKey]vk.Pipeline
 	mapDescriptors                      mapDescriptors
 	crowd                               skinCrowdPass
-	effectLayout                        vk.PipelineLayout
+	effectLayout, packedEffectLayout    vk.PipelineLayout
 }
 
 func (d *Device) newScenePass(t *offscreen, writeAlpha bool) (*scenePass, error) {
@@ -234,6 +235,9 @@ func (p *scenePass) close() {
 	p.crowd.close(d)
 	if p.effectLayout != 0 {
 		vk.DestroyPipelineLayout(d.logical, p.effectLayout, nil)
+	}
+	if p.packedEffectLayout != 0 {
+		vk.DestroyPipelineLayout(d.logical, p.packedEffectLayout, nil)
 	}
 	p.mapDescriptors.close(d)
 	if p.layout != 0 {
@@ -498,6 +502,24 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			Location: slot, Binding: 1, Format: vk.FORMAT_R32_UINT, Offset: uint32(unsafe.Offsetof(MeshInstance{}.TextureIndex)),
 		})
 		layout = p.mapDescriptors.pipelineLayout
+		if state.EffectPackedKeys {
+			if p.packedEffectLayout == 0 {
+				var err error
+				p.packedEffectLayout, err = vk.CreatePipelineLayout(p.device.logical, &vk.PipelineLayoutCreateInfo{
+					PSetLayouts: []vk.DescriptorSetLayout{p.setLayout, p.mapDescriptors.layout, p.device.effectKeyLayout},
+				}, nil)
+				if err != nil {
+					return 0, err
+				}
+			}
+			layout, vertex = p.packedEffectLayout, shaders.EffectPackedKeysVertexSPIRV
+			if !p.device.clip {
+				vertex = shaders.EffectPackedKeysClipVertexSPIRV
+			}
+			input.PVertexAttributeDescriptions[1] = vk.VertexInputAttributeDescription{
+				Location: 1, Binding: 1, Format: vk.FORMAT_R32G32B32A32_SFLOAT, Offset: uint32(unsafe.Offsetof(MeshInstance{}.EffectPose)),
+			}
+		}
 	}
 	topology := vk.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
 	if state.Lines {
@@ -707,8 +729,13 @@ func (p *scenePass) draw(cmd vk.CommandBuffer, draws []sceneDraw, firstDescripto
 			sets := [3]vk.DescriptorSet{p.sets[set], p.crowd.set, p.mapDescriptors.setsByDraw[index]}
 			vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.crowd.batchLayout, 0, sets[:], offsets[:])
 		} else if draw.mapTextureCount != 0 {
-			sets := [2]vk.DescriptorSet{p.sets[set], p.mapDescriptors.setsByDraw[index]}
-			vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.mapDescriptors.pipelineLayout, 0, sets[:], offsets[:])
+			if draw.raster.EffectPackedKeys {
+				sets := [3]vk.DescriptorSet{p.sets[set], p.mapDescriptors.setsByDraw[index], draw.mesh.effectSet}
+				vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.packedEffectLayout, 0, sets[:], offsets[:])
+			} else {
+				sets := [2]vk.DescriptorSet{p.sets[set], p.mapDescriptors.setsByDraw[index]}
+				vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.mapDescriptors.pipelineLayout, 0, sets[:], offsets[:])
+			}
 			if !draw.terrainOverlay && !instancesBound {
 				vk.CmdBindVertexBuffers(cmd, 1, []vk.Buffer{p.instances.buffer}, []vk.DeviceSize{0})
 				instancesBound = true

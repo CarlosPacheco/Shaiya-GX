@@ -427,15 +427,25 @@ func TestVulkanConsecutiveEffectsPreserveBlendedPixels(t *testing.T) {
 	s.View, s.Proj = Identity(), Identity()
 	var cache EffectGeometryCache
 	defer cache.Delete()
-	animated := cache.VulkanGeometry(s, 1, vertices, indices, 6, func() []EffectKeyVertex {
+	keysFor := func() []EffectKeyVertex {
 		keys := make([]EffectKeyVertex, 6)
 		for i, v := range vertices {
 			keys[i].Position = [4]float32{v.Pos[0], v.Pos[1], v.Pos[2], 1}
 			keys[i+3].Position = [4]float32{v.Pos[0] + .12, v.Pos[1], v.Pos[2], 1}
 		}
 		return keys
+	}
+	animated := cache.VulkanGeometry(s, 1, vertices, indices, 6, keysFor)
+	const secondKeyCount = 2052 // Forces the packed key buffer to grow.
+	second := cache.VulkanGeometry(s, 2, vertices, indices, secondKeyCount, func() []EffectKeyVertex {
+		keys := make([]EffectKeyVertex, secondKeyCount)
+		for i, key := range keysFor() {
+			keys[i] = key
+			keys[i].Position[1] += .16
+		}
+		return keys
 	})
-	if animated == nil {
+	if animated == nil || second == nil {
 		t.Fatal("could not upload animated EFT geometry")
 	}
 	var reference []byte
@@ -458,14 +468,18 @@ func TestVulkanConsecutiveEffectsPreserveBlendedPixels(t *testing.T) {
 			if i == 6 {
 				dest = 1
 			}
-			s.DrawEffectGeometry(animated, texture, []M4{world}, [][4]float32{c}, []EffectPose{{0, 3, float32(i) / 6}}, 4, dest)
+			geometry := animated
+			if i == 4 || i == 5 {
+				geometry = second
+			}
+			s.DrawEffectGeometry(geometry, texture, []M4{world}, [][4]float32{c}, []EffectPose{{0, 3, float32(i) / 6}}, 4, dest)
 		}
 		if batch {
 			s.EndEffects()
 		}
 		wantCalls := 7
 		if batch {
-			wantCalls = 4
+			wantCalls = 2
 		}
 		if calls := DrawCalls() - before; calls != wantCalls {
 			t.Fatalf("batch=%v drew %d times, want %d", batch, calls, wantCalls)

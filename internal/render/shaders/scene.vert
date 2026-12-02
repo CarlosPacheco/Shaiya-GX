@@ -13,6 +13,9 @@ layout(location=0) in vec3 pos;
 #ifdef GX_CLOTH_BATCH
 layout(location=1) in uint instanceTexture;
 const vec3 nrm = vec3(0.0, 1.0, 0.0);
+#elif defined(GX_EFFECT_PACKED_KEYS)
+layout(location=1) in vec4 instancePose;
+const vec3 nrm = vec3(0.0, 1.0, 0.0);
 #else
 layout(location=1) in vec3 nrm;
 #endif
@@ -59,10 +62,14 @@ VARYING(6) out float vClipDistance;
 layout(location=16) in vec4 instanceColor;
 layout(location=7) flat out vec4 vInstanceColor;
 #endif
-#ifdef GX_EFFECT_KEYS
+#if defined(GX_EFFECT_KEYS) || defined(GX_EFFECT_PACKED_KEYS)
 struct EffectKey { vec4 position; vec4 uv; };
+#ifdef GX_EFFECT_PACKED_KEYS
+layout(set=2,binding=0,std430) readonly buffer EffectKeyframes { EffectKey effectKeys[]; };
+#else
 layout(set=1,binding=0,std430) readonly buffer EffectKeyframes { EffectKey effectKeys[]; };
 layout(location=17) in vec4 instancePose;
+#endif
 #endif
 #ifdef GX_CLOTH_INSTANCED
 layout(set=0,binding=10,std430) readonly buffer CloakPositions { vec4 cloakPositions[]; };
@@ -89,13 +96,19 @@ void main() {
 	vec4 local = vec4(pos, 1.0);
 #endif
 	vUV = uv; vUV2 = uv2;
-	#ifdef GX_EFFECT_KEYS
+	#if defined(GX_EFFECT_KEYS) || defined(GX_EFFECT_PACKED_KEYS)
+	#ifdef GX_EFFECT_PACKED_KEYS
+	if (instancePose.w != 0.0) {
+	#endif
 	EffectKey keyA = effectKeys[int(instancePose.x) + gl_VertexIndex];
 	EffectKey keyB = effectKeys[int(instancePose.y) + gl_VertexIndex];
 	precise vec3 position = keyA.position.xyz + (keyB.position.xyz - keyA.position.xyz) * instancePose.z;
 	precise vec2 texCoord = keyA.uv.xy + (keyB.uv.xy - keyA.uv.xy) * instancePose.z;
 	local = vec4(position, 1.0);
 	vUV = texCoord;
+	#ifdef GX_EFFECT_PACKED_KEYS
+	}
+	#endif
 	#endif
 	#ifdef SCENE_STORAGE
 	if (effectPoseOffset != 0) {

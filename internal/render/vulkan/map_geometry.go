@@ -12,12 +12,14 @@ type MapGeometry struct {
 	packed                        *Mesh
 	meshes                        map[*Mesh]MapMeshRange
 	vertexCapacity, indexCapacity int
+	effectKeyCapacity             int
 }
 
 type MapMeshRange struct {
-	firstIndex, indexCount uint32
-	baseVertex             int32
-	vertexCount            int
+	firstIndex, indexCount        uint32
+	baseVertex                    int32
+	vertexCount                   int
+	effectKeyBase, effectKeyCount int
 }
 
 func (g *MapGeometry) Include(mesh *Mesh, vertexLimit, indexLimit int) (MapMeshRange, bool) {

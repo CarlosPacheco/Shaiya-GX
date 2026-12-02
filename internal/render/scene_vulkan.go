@@ -363,7 +363,7 @@ func vulkanEffectStyle(t *Texture, color [4]float32, src, dst uint32) vulkanScen
 }
 
 func (s *Scene3D) drawVulkanEffect(m *Mesh, t *Texture, world M4, color [4]float32, src, dst uint32, clamp bool) {
-	if s.queueVulkanPackedEffect(m, t, []M4{world}, [][4]float32{color}, src, dst, !clamp) {
+	if s.queueVulkanPackedEffect(m, t, []M4{world}, [][4]float32{color}, src, dst, !clamp, nil) {
 		return
 	}
 	previous := t.repeat

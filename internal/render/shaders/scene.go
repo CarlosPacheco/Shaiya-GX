@@ -73,6 +73,15 @@ var ClothBatchClipVertexSPIRV []byte
 //go:embed cloth_batch_clip.frag.spv
 var ClothBatchClipFragmentSPIRV []byte
 
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_INSTANCED -DGX_INSTANCE_COLOR -DGX_EFFECT_BATCH -DGX_EFFECT_PACKED_KEYS -o effect_packed_keys.vert.spv scene.vert
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_INSTANCED -DGX_INSTANCE_COLOR -DGX_EFFECT_BATCH -DGX_EFFECT_PACKED_KEYS -DGX_FRAGMENT_CLIP -o effect_packed_keys_clip.vert.spv scene.vert
+
+//go:embed effect_packed_keys.vert.spv
+var EffectPackedKeysVertexSPIRV []byte
+
+//go:embed effect_packed_keys_clip.vert.spv
+var EffectPackedKeysClipVertexSPIRV []byte
+
 //go:embed scene.vert
 var sceneVertex string
 

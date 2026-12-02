@@ -13,17 +13,19 @@ const skinStride = 48 // position, normal, UV, three weights and three byte bone
 
 // Mesh owns GPU buffers for the shared GX triangle-list vertex layout.
 type Mesh struct {
-	skinned    bool
-	device     *Device
-	vertex     allocation
-	index      allocation
-	indexType  vk.IndexType
-	indexCount uint32
-	vertexSize int
-	references int
-	closed     bool
-	effectKeys allocation
-	effectSet  vk.DescriptorSet
+	skinned        bool
+	device         *Device
+	vertex         allocation
+	index          allocation
+	indexType      vk.IndexType
+	indexCount     uint32
+	vertexSize     int
+	references     int
+	closed         bool
+	effectKeys     allocation
+	effectKeyBytes int
+	effectKeyBound vk.Buffer
+	effectSet      vk.DescriptorSet
 }
 
 func (d *Device) NewMesh(vertices []byte, indices []uint32) (*Mesh, error) {
@@ -116,8 +118,8 @@ func (m *Mesh) destroyIfUnused() {
 	if m.closed && m.references == 0 && m.device != nil {
 		if m.effectSet != 0 {
 			_ = vk.FreeDescriptorSets(m.device.logical, m.device.effectKeyPool, []vk.DescriptorSet{m.effectSet})
-			m.effectKeys.close(m.device)
 		}
+		m.effectKeys.close(m.device)
 		m.index.close(m.device)
 		m.vertex.close(m.device)
 		m.device = nil

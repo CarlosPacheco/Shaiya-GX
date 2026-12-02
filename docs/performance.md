@@ -1099,3 +1099,29 @@ That is potential savings of about 95 API calls per frame, or 11% of
 the 862.5 total calls in this capture. The GPU timestamp difference
 measures the cost of removing the draws entirely. Indirect batching
 continues to render the same geometry and fragments.
+
+#### Mixed static and animated EFT submissions
+
+The implemented path places authored animation keys in a shared Vulkan
+buffer and submits static and animated effects together within ordered
+blend-state runs. A draw outside a batch and devices without suitable
+indirect or texture indexing support use direct draws. Packed geometry
+and keys have bounded allocations and fall back to the ordered direct
+path if the cache cannot hold them.
+
+The previous and new implementations alternated over 200 frames each in
+the same 300-bot fight, on map 1 at 1920×1006.
+
+| Measurement | Previous | Mixed indirect |
+| --- | ---: | ---: |
+| Mean resolved EFT calls, excluding physical projectiles | 191.2 | 83.6 |
+| Mean physical projectile calls | 20.8 | 20.7 |
+| Mean total scene and UI calls | 867.6 | 756.6 |
+| Mean resolved EFT draws and indirect subdraws | 317.0 | 316.3 |
+| Median GPU time | 17.80 ms | 17.79 ms |
+| Median offscreen frame time | 33.03 ms | 32.66 ms |
+| p95 offscreen frame time | 40.07 ms | 41.76 ms |
+
+The ordered blending fixture verifies that a mixed indirect batch
+matches direct submissions pixel for pixel, including distinct keyframe
+tables, a growing key buffer and a change of blend state.

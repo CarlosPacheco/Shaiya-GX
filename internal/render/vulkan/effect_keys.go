@@ -63,6 +63,49 @@ func (m *Mesh) SetEffectKeys(keys []EffectKeyVertex) error {
 		DstSet: sets[0], DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
 		PBufferInfo: []vk.DescriptorBufferInfo{{Buffer: buffer.buffer, Rang: vk.DeviceSize(len(data))}},
 	}}, nil)
-	m.effectKeys, m.effectSet = buffer, sets[0]
+	m.effectKeys, m.effectSet, m.effectKeyBytes = buffer, sets[0], len(data)
 	return nil
+}
+
+// IncludeEffect packs immutable geometry and its local key table together.
+// An existing range keeps the same key offsets across buffer growth.
+func (g *MapGeometry) IncludeEffect(mesh *Mesh, vertexLimit, indexLimit int) (MapMeshRange, bool) {
+	r, ok := g.Include(mesh, vertexLimit, indexLimit)
+	if !ok || mesh.effectKeyBytes == 0 || r.effectKeyCount != 0 {
+		return r, ok
+	}
+	packed := g.packed
+	d := packed.device
+	used := packed.effectKeyBytes
+	size := used + mesh.effectKeyBytes
+	const stride = int(unsafe.Sizeof(EffectKeyVertex{}))
+	limit := min(32<<20, d.maxStorageRange)
+	if size > limit || !g.reserve(&packed.effectKeys, &g.effectKeyCapacity, used, size, limit, vk.BUFFER_USAGE_STORAGE_BUFFER_BIT) {
+		return MapMeshRange{}, false
+	}
+	if packed.effectSet == 0 {
+		sets, err := vk.AllocateDescriptorSets(d.logical, &vk.DescriptorSetAllocateInfo{
+			DescriptorPool: d.effectKeyPool, PSetLayouts: []vk.DescriptorSetLayout{d.effectKeyLayout},
+		})
+		if err != nil {
+			return MapMeshRange{}, false
+		}
+		packed.effectSet = sets[0]
+	}
+	// Reserve waits for submitted frames before replacing a bound buffer.
+	// Update the descriptor only if it has acquired a new buffer handle.
+	if packed.effectKeyBound != packed.effectKeys.buffer {
+		vk.UpdateDescriptorSets(d.logical, []vk.WriteDescriptorSet{{
+			DstSet: packed.effectSet, DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
+			PBufferInfo: []vk.DescriptorBufferInfo{{Buffer: packed.effectKeys.buffer, Rang: vk.DeviceSize(g.effectKeyCapacity)}},
+		}}, nil)
+		packed.effectKeyBound = packed.effectKeys.buffer
+	}
+	if !d.copyMapped(mesh.effectKeys, packed.effectKeys, mesh.effectKeyBytes, used, mesh.effectKeyBytes, false) {
+		return MapMeshRange{}, false
+	}
+	r.effectKeyBase, r.effectKeyCount = used/stride, mesh.effectKeyBytes/stride
+	packed.effectKeyBytes = size
+	g.meshes[mesh] = r
+	return r, true
 }

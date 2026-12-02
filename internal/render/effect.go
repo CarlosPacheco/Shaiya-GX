@@ -104,7 +104,7 @@ func (s *Scene3D) drawEffectBatch(m *Mesh, t *Texture, worlds []M4, colors [][4]
 		}
 	}
 	if s.UsesVulkan() {
-		if s.queueVulkanPackedEffect(m, t, worlds, colors, src, dst, !clamp) {
+		if s.queueVulkanPackedEffect(m, t, worlds, colors, src, dst, !clamp, nil) {
 			return
 		}
 		previous := t.repeat

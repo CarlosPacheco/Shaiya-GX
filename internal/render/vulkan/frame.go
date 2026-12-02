@@ -548,6 +548,7 @@ type MapBatchDraw struct {
 	Range        MapMeshRange
 	First, Count int
 	Texture      MapBatchTexture
+	EffectKeys   bool
 }
 
 // AddMapBatch queues different meshes in the original order with one shared
@@ -558,6 +559,10 @@ func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 	}
 	if geometry.packed == nil || geometry.packed.skinned || len(draws) > f.device.MapBatchLimit() || (raster.InstanceColor && !f.device.SupportsEffectBatches()) {
 		f.err = fmt.Errorf("invalid Vulkan map batch")
+		return
+	}
+	if raster.EffectPackedKeys && (!raster.InstanceColor || geometry.packed.effectSet == 0) {
+		f.err = fmt.Errorf("Vulkan effect batch is missing packed keys")
 		return
 	}
 	f.AddMesh(geometry.packed, uniforms, MeshMaterial{}, raster)
@@ -591,6 +596,19 @@ func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 				}
 				// gl_VertexIndex includes the packed mesh's base vertex.
 				f.instances[i].ClothOffset -= uint32(r.baseVertex)
+			}
+			if raster.EffectPackedKeys && entry.EffectKeys {
+				pose := &f.instances[i].EffectPose
+				for axis := range 2 {
+					if !(pose[axis] >= 0 && pose[axis] <= float32(r.effectKeyCount-r.vertexCount)) {
+						f.err = fmt.Errorf("Vulkan effect pose exceeds its key table")
+						return
+					}
+					// The shader adds gl_VertexIndex, including the packed
+					// geometry's base vertex, to this signed offset.
+					pose[axis] += float32(r.effectKeyBase - int(r.baseVertex))
+				}
+				pose[3] = 1
 			}
 		}
 		f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
