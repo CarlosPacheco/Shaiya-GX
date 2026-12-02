@@ -420,6 +420,15 @@ func (r *BGFXClient) drawLive(w, h int) error {
 			return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
 				return a.submitWorldEffects(frame.View, submit)
 			})
+		}, func(surface *bgfxgpu.StaticModels) error {
+			return r.effects.Submit(surface, r.particles, func(submit func(scene.EffectPacket) error) error {
+				for _, effect := range a.wv.waterPresentation.effects {
+					if err := effect.SubmitPortable(frame.View, submit); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
 		})
 	}, func(pose *scene.Character, appearance scene.Appearance, ambient float32) error {
 		actor, err := r.actor(pose, appearance)

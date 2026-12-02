@@ -134,16 +134,16 @@ func (s *MapScene) DrawPreview(device *Device, meshes *StaticModels, particles *
 		frame.Fog = render.V3(s.layout.FogColor).Scale(1.0 / 255)
 		frame.FogStart, frame.FogEnd = s.layout.FogStart, s.layout.FogEnd
 	}
-	return s.DrawWorld(device, meshes, particles, frame, drawActor)
+	return s.DrawWorld(device, meshes, particles, frame, drawActor, nil)
 }
 
 // DrawWorld submits the map and actor batches with the shared App camera.
-func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *ParticleBatches, frame render.WorldFrame, drawActors func() error) error {
+func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *ParticleBatches, frame render.WorldFrame, drawActors func() error, drawSurfaceEffects func(*StaticModels) error) error {
 	device.SetWorldFog(frame.Fog, frame.FogStart, frame.FogEnd)
 	s.sky.Advance(float32(frame.DT))
 	clear := uint32(0x000000ff)
 	if frame.Underwater || frame.Overcast > 0 {
-		clear = uint32(frame.Fog[0]*255+.5)<<24 | uint32(frame.Fog[1]*255+.5)<<16 | uint32(frame.Fog[2]*255+.5)<<8 | 255
+		clear = waterCaptureColor(frame.Fog)
 	}
 	if frame.Underwater {
 		device.BeginSky(frame.View, frame.SkyProjection, clear)
@@ -154,20 +154,72 @@ func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *Pa
 	if err := s.drawOpaque(meshes, frame.View, frame.Projection, frame.Elapsed); err != nil {
 		return err
 	}
+	mainCamera := scene.EffectCamera{Eye: frame.Eye, View: frame.View, Projection: frame.Projection}
+	var captureCamera scene.EffectCamera
+	var captureCull render.M4
+	if frame.WaterEffects {
+		clear := waterCaptureColor(frame.SurfaceFog)
+		device.SetWorldFog(frame.SurfaceFog, frame.SurfaceFogStart, frame.SurfaceFogEnd)
+		err := s.water.CaptureWaterSurface(device, frame.Eye, frame.View, frame.Projection, clear, frame.Underwater, frame.Overcast, frame.DT,
+			func(eye render.V3, view, cull render.M4, redraw bool) error {
+				captureCamera = scene.EffectCamera{Eye: eye, View: view, Projection: frame.Projection}
+				captureCull = cull
+				if !redraw {
+					return nil
+				}
+				if err := s.sky.Draw(device, meshes, eye, view, frame.SkyProjection, clear, frame.Overcast); err != nil {
+					return err
+				}
+				return s.drawOpaque(meshes, view, cull, frame.Elapsed)
+			})
+		device.SetWorldFog(frame.Fog, frame.FogStart, frame.FogEnd)
+		if err != nil {
+			return err
+		}
+	}
 	if err := drawActors(); err != nil {
 		return err
 	}
-	surface, err := s.water.Draw(meshes, frame.View, frame.Projection, frame.Elapsed, false)
+	surface, err := s.water.Draw(meshes, frame.View, frame.Projection, frame.Elapsed, frame.WaterEffects)
 	if err != nil {
+		return err
+	}
+	if frame.MapEffects {
+		if captureCamera.Projection != (render.M4{}) {
+			s.effects.Prepare(float32(frame.DT), mainCamera, captureCamera)
+		} else {
+			s.effects.Prepare(float32(frame.DT), mainCamera)
+		}
+	}
+	if err := device.FinishWaterCapture(func() error {
+		device.SetWorldFog(frame.SurfaceFog, frame.SurfaceFogStart, frame.SurfaceFogEnd)
+		defer device.SetWorldFog(frame.Fog, frame.FogStart, frame.FogEnd)
+		if err := s.animated.DrawBlended(meshes, captureCamera.View, captureCull, frame.Elapsed); err != nil {
+			return err
+		}
+		if frame.MapEffects {
+			return s.effects.DrawPrepared(meshes, particles, captureCamera)
+		}
+		return nil
+	}); err != nil {
 		return err
 	}
 	if err := s.animated.DrawBlended(surface, frame.View, frame.Projection, frame.Elapsed); err != nil {
 		return err
 	}
+	if drawSurfaceEffects != nil {
+		if err := drawSurfaceEffects(surface); err != nil {
+			return err
+		}
+	}
 	if frame.MapEffects {
-		return s.effects.Draw(surface, particles, frame.View, frame.Projection, frame.Eye, float32(frame.DT))
+		return s.effects.DrawPrepared(surface, particles, mainCamera)
 	}
 	return nil
+}
+
+func waterCaptureColor(fog render.V3) uint32 {
+	return uint32(fog[0]*255+.5)<<24 | uint32(fog[1]*255+.5)<<16 | uint32(fog[2]*255+.5)<<8 | 255
 }
 
 func (s *MapScene) drawOpaque(meshes *StaticModels, view, projection render.M4, elapsed float64) error {

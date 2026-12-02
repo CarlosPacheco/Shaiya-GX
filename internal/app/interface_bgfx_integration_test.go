@@ -3,6 +3,7 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
 	"image/color"
 	"os"
@@ -386,7 +387,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 					return submit(packet)
 				})
 			})
-		})
+		}, nil)
 	}, func(pose *scene.Character, ap scene.Appearance, ambient float32) error {
 		dst := &character
 		if pose != a.wv.self {
@@ -466,6 +467,50 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	if !sampled {
 		t.Fatal("BGFX depth did not reach the shared pointer visibility check")
+	}
+
+	var pool render.V3
+	for x := float32(20); x < float32(physics.WLD.MapSize)-20 && pool[1] == 0; x += 10 {
+		for z := float32(20); z < float32(physics.WLD.MapSize)-20; z += 10 {
+			if floor, deep := physics.WaterFloor(x, z); deep && floor < -8 && physics.Height(x, z+10) < -8 {
+				pool = render.V3{x, -2, z}
+				break
+			}
+		}
+	}
+	fog, submerged := physics.UnderwaterFogAt(pool)
+	if !submerged {
+		t.Fatal("map has no deep water sample for the BGFX capture")
+	}
+	drawWater := func(eye, target render.V3, enabled bool) []byte {
+		t.Helper()
+		frame := worldFrame
+		frame.Eye, frame.View = eye, render.LookAtLH(eye, target, render.V3{0, 1, 0})
+		frame.WaterEffects, frame.MapEffects, frame.DT = enabled, false, 0
+		frame.Fog, frame.Underwater = physics.UnderwaterFogAt(eye)
+		if frame.Underwater {
+			frame.Fog, frame.FogStart, frame.FogEnd = fog, 5, 65
+		} else {
+			frame.Fog, frame.FogStart, frame.FogEnd = frame.SurfaceFog, frame.SurfaceFogStart, frame.SurfaceFogEnd
+		}
+		begin()
+		device.BindWorldTarget(worldTarget, 0x000000ff)
+		if err := field.DrawWorld(device, models, particles, frame, func() error { return nil }, nil); err != nil {
+			t.Fatal(err)
+		}
+		reflected := device.WaterReflectionTarget() != nil
+		if reflected != (enabled && !frame.Underwater) {
+			t.Fatalf("reflection target state = %v, water enabled = %v, submerged = %v", reflected, enabled, frame.Underwater)
+		}
+		painter.DrawTarget(worldTarget, 0, 0, float32(w), float32(h))
+		painter.Flush()
+		return read().Image().Pix
+	}
+	eye := pool.Add(render.V3{0, 4, 0})
+	drawWater(eye, eye.Add(render.V3{0, -2, 6}), true)
+	target := pool.Add(render.V3{0, 3, 6})
+	if bytes.Equal(drawWater(pool, target, true), drawWater(pool, target, false)) {
+		t.Fatal("enabling the BGFX water pass did not change the submerged view")
 	}
 
 }

@@ -64,14 +64,10 @@ func (d *Device) LoadFieldWater(assets *archive.Archive, layout *world.WLD, shad
 		}
 	}
 	if len(w.frames) > 0 {
-		for i, name := range [...]string{"WaterBumps1.tga", "WaterBumps2.tga"} {
-			file := "Entity/Water/" + name
-			if _, ok := assets.Lookup(file); !ok {
-				file = name
-			}
-			if raw, err := assets.ReadFile(file); err == nil {
-				if height, err := gximage.DecodeTGA(raw); err == nil {
-					if normals := gximage.WaterNormals(height); normals != nil {
+		for i, name := range [...]string{"WaterBumps1.png", "WaterBumps2.png"} {
+			if raw, err := assets.ReadFile("Entity/Water/" + name); err == nil {
+				if height, err := gximage.DecodePNG(raw); err == nil && height.RGBA != nil {
+					if normals := gximage.WaterNormals(height.RGBA); normals != nil {
 						w.normals[i], err = d.UploadTexture(gximage.Texture{RGBA: normals})
 						if err != nil {
 							return nil, err

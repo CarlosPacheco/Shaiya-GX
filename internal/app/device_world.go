@@ -58,7 +58,8 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		return nil
 	}
 	eye, target := v.renderCamera()
-	distanceScale, far := v.renderDistance(a.clientSettings().VisualDistance)
+	settings := a.clientSettings()
+	distanceScale, far := v.renderDistance(settings.VisualDistance)
 	aspect := projectionAspect(w, h)
 	forward := target.Sub(eye)
 	forward[1] = 0
@@ -67,6 +68,7 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 	}
 	v.weather.update(a.weatherForView(), float32(a.frameDT), eye.Add(forward).Add(render.V3{0, 15, 0}))
 	fog, near, end := v.weather.fog(v.world.FogColor, v.world.FogStart*distanceScale, v.world.FogEnd*distanceScale)
+	surfaceFog, surfaceNear, surfaceEnd := fog, near, end
 	color, underwater := v.world.UnderwaterFogAt(eye)
 	if underwater {
 		fog, near, end = color, 5, 65
@@ -87,7 +89,8 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		Projection:    render.PerspectiveFovLH(nativeWorldFOV, aspect, .1, far),
 		SkyProjection: render.PerspectiveFovLH(nativeWorldFOV, aspect, 10, 100000),
 		Fog:           fog, FogStart: near, FogEnd: end, Overcast: v.weather.blend, Underwater: underwater,
-		Elapsed: v.world.DynamicTime(), DT: a.frameDT, MapEffects: a.clientSettings().MapEffects,
+		WaterEffects: settings.Water, SurfaceFog: surfaceFog, SurfaceFogStart: surfaceNear, SurfaceFogEnd: surfaceEnd,
+		Elapsed: v.world.DynamicTime(), DT: a.frameDT, MapEffects: settings.MapEffects,
 	}
 	return drawMap(frame, func() error {
 		if drawCreature != nil && v.selfMount != nil && !v.firstPerson {
