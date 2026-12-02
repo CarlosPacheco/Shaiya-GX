@@ -318,6 +318,7 @@ func (s *Assets) StyleCounts(a Appearance) (hair, face int) {
 type CharacterPartFile struct {
 	Kind, Mesh, Texture string
 	Cutout              bool
+	AlphaRef            float32
 }
 
 func (s *Assets) CharacterPartFiles(a Appearance) []CharacterPartFile {
@@ -413,7 +414,7 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 		if file.Texture != "" {
 			cp.tex = s.modelTexture(file.Texture)
 		}
-		cp.cut = file.Cutout
+		cp.cut, cp.alphaRef = file.Cutout, file.AlphaRef
 		cp.twoSided = file.Kind == "helmet"
 		c.parts = append(c.parts, &cp)
 		if file.Kind == "face" {

@@ -123,11 +123,16 @@ func (s *Assets) newCreaturePose(folder string, visual model.Creature, name stri
 
 func (m *CreatureActor) PartFiles() []CharacterPartFile {
 	parts := make([]CharacterPartFile, 0, len(m.visual.Parts))
+	var alphaRef float32
+	if m.folder == "Monster" {
+		alphaRef = render.NativeCreatureAlphaRef()
+	}
 	for _, part := range m.visual.Parts {
 		parts = append(parts, CharacterPartFile{
-			Mesh:    m.folder + "/3DC/" + path.Base(part[0]),
-			Texture: m.folder + "/DDS/" + DDSName(path.Base(part[1])),
-			Cutout:  true,
+			Mesh:     m.folder + "/3DC/" + path.Base(part[0]),
+			Texture:  m.folder + "/DDS/" + DDSName(path.Base(part[1])),
+			Cutout:   true,
+			AlphaRef: alphaRef,
 		})
 	}
 	return parts
@@ -142,10 +147,7 @@ func (s *Assets) loadCreatureParts(m *CreatureActor) error {
 		}
 		cp := *p
 		cp.tex = s.modelTexture(part.Texture)
-		cp.cut = part.Cutout
-		if m.folder == "Monster" {
-			cp.alphaRef = render.NativeCreatureAlphaRef()
-		}
+		cp.cut, cp.alphaRef = part.Cutout, part.AlphaRef
 		m.parts = append(m.parts, &cp)
 	}
 	return nil

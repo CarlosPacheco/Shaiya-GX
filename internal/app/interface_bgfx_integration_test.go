@@ -469,6 +469,45 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatalf("world scene missing terrain or models (%d pixels)", fieldPixels)
 	}
 
+	shadowVS, shadowFS, err := bgfxgpu.LoadShaders(exe, backend, "shadow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shadow, err := device.NewSelfShadow(shadowVS, shadowFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shadow.Close()
+	drawShadowFrame := func(enabled bool) []byte {
+		t.Helper()
+		begin()
+		device.BindWorldTarget(worldTarget, 0x000000ff)
+		frame := worldFrame
+		frame.DT, frame.MapEffects, frame.WaterEffects = 0, false, false
+		err := field.DrawWorld(device, models, particles, frame, func() error {
+			if enabled {
+				return shadow.DrawWorldPose(models, character, scene.CharacterAmbient, physics)
+			}
+			return character.DrawWorldPose(models, scene.CharacterAmbient)
+		}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		painter.DrawTarget(worldTarget, 0, 0, float32(w), float32(h))
+		painter.Flush()
+		return read().Image().Pix
+	}
+	lit, shaded := drawShadowFrame(false), drawShadowFrame(true)
+	var darker int
+	for i := 0; i < len(lit); i += 4 {
+		if shaded[i] < lit[i] && shaded[i+1] <= lit[i+1] && shaded[i+2] <= lit[i+2] {
+			darker++
+		}
+	}
+	if darker < 10 {
+		t.Fatalf("projected character silhouette did not darken the scene (%d pixels)", darker)
+	}
+
 	// Input samples are requested from the previous presented world frame.
 	a.sprites.NameHoverVisibleAt(w/2, h/2, w, h, 0)
 	var sampled bool
@@ -552,6 +591,29 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	target := pool.Add(render.V3{0, 3, 6})
 	if bytes.Equal(drawWater(pool, target, true), drawWater(pool, target, false)) {
 		t.Fatal("enabling the BGFX water pass did not change the submerged view")
+	}
+
+	// The original skinner keeps clockwise fronts on opaque creature armor.
+	mesh, err := device.NewMesh([]render.Vertex{
+		{Pos: render.V3{-.75, -.5, 1}}, {Pos: render.V3{-.75, .5, 1}}, {Pos: render.V3{-.25, -.5, 1}},
+		{Pos: render.V3{.25, -.5, 1}}, {Pos: render.V3{.75, -.5, 1}}, {Pos: render.V3{.25, .5, 1}},
+	}, []uint32{0, 1, 2, 3, 4, 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Close()
+	begin()
+	device.SetWorldCamera(render.Identity(), render.PerspectiveFovLH(1.5707963, 1, .1, 10))
+	texture, ok := a.white.Resource().(*bgfxgpu.Texture)
+	if !ok {
+		t.Fatal("test white texture is not owned by BGFX")
+	}
+	if err := models.Draw(mesh, bgfxgpu.StaticMaterial{Texture: texture, Unlit: true, CullBack: true}, render.Identity()); err != nil {
+		t.Fatal(err)
+	}
+	winding := read().Image()
+	if left, right := winding.NRGBAAt(w/5, h*5/8), winding.NRGBAAt(w*7/10, h*5/8); left.R < 240 || right != clear {
+		t.Fatalf("clockwise creature face = %v, culled reverse face = %v", left, right)
 	}
 
 }

@@ -91,12 +91,12 @@ func (s *SelfShadow) Close() {
 	C.bgfx_destroy_program(s.program)
 }
 
-// Draw submits the actor once, with the silhouette using the same posed meshes.
-func (s *SelfShadow) Draw(pass *StaticModels, actor *Character, matrix render.M4, world *scene.World) error {
+// DrawWorldPose submits the actor and captures its silhouette from the same posed meshes.
+func (s *SelfShadow) DrawWorldPose(pass *StaticModels, actor *Character, ambient float32, world *scene.World) error {
 	caster := *pass
 	caster.shadowCaster = true
 	s.mask.bind(C.GX_VIEW_SELF_SHADOW, 0, 1)
-	if err := actor.Draw(&caster, matrix); err != nil {
+	if err := actor.DrawWorldPose(&caster, ambient); err != nil {
 		return err
 	}
 

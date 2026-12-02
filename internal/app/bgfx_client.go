@@ -32,6 +32,7 @@ type BGFXClient struct {
 	effects                *bgfxgpu.Effects
 	picker                 *bgfxgpu.DepthPicker
 	depth                  *bgfxgpu.SpriteDepth
+	selfShadow             *bgfxgpu.SelfShadow
 	login                  *bgfxgpu.LoginBackdrop
 	loginMotion            scene.LoginMotion
 	roster                 map[string]*bgfxgpu.MapScene
@@ -72,6 +73,9 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		return nil, nil, err
 	}
 	if err := load("pick", func(v, f []byte) (err error) { r.picker, err = device.NewDepthPicker(v, f); return }); err != nil {
+		return nil, nil, err
+	}
+	if err := load("shadow", func(v, f []byte) (err error) { r.selfShadow, err = device.NewSelfShadow(v, f); return }); err != nil {
 		return nil, nil, err
 	}
 	r.effects, resultErr = device.NewEffects(arc)
@@ -139,6 +143,7 @@ func (r *BGFXClient) Close() {
 	}
 	r.depth = nil
 	r.picker.Close()
+	r.selfShadow.Close()
 	for _, actor := range r.actors {
 		actor.Close()
 	}
@@ -434,6 +439,9 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		actor, err := r.actor(pose, appearance)
 		if err != nil {
 			return err
+		}
+		if pose == a.wv.self && (!a.wv.personalLight || !a.wv.world.HasTerrain()) && pose == a.selfShadowActor() {
+			return r.selfShadow.DrawWorldPose(r.models, actor, ambient, a.wv.world)
 		}
 		return actor.DrawWorldPose(r.models, ambient)
 	}, func(pose *scene.CreatureActor, marker *scene.Effect) error {

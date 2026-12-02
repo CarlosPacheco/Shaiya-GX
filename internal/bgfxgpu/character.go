@@ -19,7 +19,7 @@ type characterPart struct {
 	texture       *Texture
 	vertices      []render.Vertex
 	palette       []render.M4
-	cutout        bool
+	alphaRef      float32
 	cloakShoulder bool
 	twoSided      bool
 }
@@ -178,7 +178,14 @@ func (d *Device) appendCharacterPart(c *Character, assets *scene.Assets, spec sc
 			c.bindMax[axis] = max(c.bindMax[axis], value)
 		}
 	}
-	c.parts = append(c.parts, characterPart{mesh: mesh, source: scene.PortableSkinPart{File: spec.Mesh, Mesh: src, Face: spec.Kind == "face"}, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), cutout: spec.Cutout, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
+	alpha := float32(-1)
+	if spec.Cutout {
+		alpha = spec.AlphaRef
+		if alpha == 0 {
+			alpha = .5
+		}
+	}
+	c.parts = append(c.parts, characterPart{mesh: mesh, source: scene.PortableSkinPart{File: spec.Mesh, Mesh: src, Face: spec.Kind == "face"}, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), alphaRef: alpha, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
 	return true, nil
 }
 
@@ -413,18 +420,14 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 		if err := p.mesh.UpdateVertices(p.vertices); err != nil {
 			return err
 		}
-		alpha := float32(-1)
-		if p.cutout {
-			alpha = .5
-		}
-		if err := pass.Draw(p.mesh, StaticMaterial{Texture: p.texture, AlphaRef: alpha, CorpseFade: c.Pose.CorpseFade, Unlit: p.cloakShoulder, CullBack: !p.twoSided,
+		if err := pass.Draw(p.mesh, StaticMaterial{Texture: p.texture, AlphaRef: p.alphaRef, CorpseFade: c.Pose.CorpseFade, Unlit: p.cloakShoulder, CullBack: !p.twoSided,
 			LightDir: light, Ambient: ambient}, c.world); err != nil {
 			return err
 		}
 	}
 	actor := c.world
 	for _, item := range c.held {
-		if (c.HidePrimaryWeapon || c.Pose.ThrownWeaponHidden()) && !item.shield {
+		if c.Pose.Mounted || (c.HidePrimaryWeapon || c.Pose.ThrownWeaponHidden()) && !item.shield {
 			continue
 		}
 		alpha := float32(-1)
