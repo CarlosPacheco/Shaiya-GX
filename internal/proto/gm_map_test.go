@@ -17,3 +17,22 @@ func TestGMMapTeleportWireValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestGMMapLandingWire(t *testing.T) {
+	click := GMMapClickPacket(33, .25, .75)
+	if m, u, v, err := DecodeGMMapTeleport(click); err != nil || m != 33 || u != .25 || v != .75 {
+		t.Fatal("new click did not decode", m, u, v, err)
+	}
+	at := MapPosition{ID: 12, MapID: 33, X: 256, Y: 14.5, Z: 256}
+	p := GMMapLandingPacket(at)
+	if decoded, ok := DecodeGMMapLanding(p); !ok || decoded != at {
+		t.Fatal("landing report did not round trip")
+	}
+	rollback := append(p, 1)
+	if decoded, returning, ok := DecodeGMMapLandingNotice(rollback); !ok || !returning || decoded != at {
+		t.Fatal("rollback notification did not round trip")
+	}
+	if _, ok := DecodeGMMapLanding(rollback); ok {
+		t.Fatal("client landing reports accepted a server-only rollback")
+	}
+}

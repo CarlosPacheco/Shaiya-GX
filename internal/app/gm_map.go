@@ -3,9 +3,18 @@ package app
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 	"log"
+	"math"
 )
+
+type gmClickArrival struct {
+	at                           proto.MapPosition
+	armed, reported, unsupported bool
+	rollback                     bool
+}
 
 // mapClick separates a click from panning, including an out-and-back drag.
 type mapClick struct {
@@ -37,7 +46,7 @@ func (a *App) gmMapTeleport(mapID uint16, view ui.UV, fx, fy float32) {
 	if !ok {
 		return
 	}
-	if err := a.world.Send(proto.GMMapTeleportPacket(mapID, u, v)); err != nil {
+	if err := a.world.Send(proto.GMMapClickPacket(mapID, u, v)); err != nil {
 		log.Printf("GM map teleport: %v", err)
 	}
 }
@@ -62,4 +71,30 @@ func (a *App) mapTeleportCoordinates(mapID uint16, view ui.UV, fx, fy float32) (
 		}
 	}
 	return u, 1 - z, true
+}
+
+// Resolve the authoritative click on the destination's collision geometry
+// before the first visible frame and before sending any movement there.
+func (a *App) resolveMapEntry(w *scene.World, p render.V3, teleport bool) render.V3 {
+	at := a.gmMapArrival.at
+	if !teleport || a.gmMapArrival.rollback || at.ID == 0 || at.MapID != a.state.MapID || at.X != p[0] || at.Z != p[2] {
+		return w.EntryPosition(p)
+	}
+	p, supported := w.GMMapLanding(p)
+	if !a.gmMapArrival.reported && a.world != nil {
+		at.Y = p[1]
+		if !supported {
+			at.Y = float32(math.NaN())
+		}
+		if err := a.world.Send(proto.GMMapLandingPacket(at)); err != nil {
+			log.Printf("GM map landing: %v", err)
+		} else {
+			a.gmMapArrival.reported = true
+			a.gmMapArrival.unsupported = !supported
+		}
+	}
+	if !supported && a.wv != nil && a.wv.mapID == at.MapID {
+		return a.wv.pos
+	}
+	return p
 }

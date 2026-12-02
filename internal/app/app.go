@@ -58,6 +58,7 @@ const (
 type App struct {
 	teleportDeparture                   teleportDeparture
 	teleportArrivalEcho                 proto.MapPosition
+	gmMapArrival                        gmClickArrival
 	editorPreview                       bool
 	editorBrushPoint                    render.V3
 	editorBrushRadius                   float32
@@ -1061,6 +1062,7 @@ func (a *App) tr(id int) string { return a.msg.Lookup(id) }
 func (a *App) backToLogin(msg string) {
 	a.teleportDeparture = teleportDeparture{}
 	a.teleportArrivalEcho = proto.MapPosition{}
+	a.gmMapArrival = gmClickArrival{}
 	a.cancelConnection()
 	a.clearMapLoading()
 	a.menuOpen, a.menuPending = false, false

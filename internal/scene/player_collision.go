@@ -226,6 +226,27 @@ func (w *World) EntryPosition(p render.V3) render.V3 {
 	return p
 }
 
+// GMMapLanding uses the nearest solid floor to the height hint, including
+// surfaces above that hint. A neutral outdoor hint starts at terrain height.
+func (w *World) GMMapLanding(p render.V3) (render.V3, bool) {
+	if w == nil || w.physics == nil {
+		return p, false
+	}
+	hint := p
+	if w.HasTerrain() && hint[1] == 0 {
+		hint[1] = w.Height(p[0], p[2])
+	}
+	if y, ok := w.physics.Floor(mapgeometry.Position(hint), 4000, false); ok {
+		p[1] = y + mapgeometry.FootSkin
+		p = w.StandingPosition(p)
+		if w.PlayerSupported(p) {
+			return p, true
+		}
+	}
+	p = w.EntryPosition(hint)
+	return p, w.PlayerSupported(p) || w.SwimmingAt(p[0], p[1], p[2])
+}
+
 func (w *World) StandingPosition(p render.V3) render.V3 {
 	if w == nil || w.physics == nil {
 		return p

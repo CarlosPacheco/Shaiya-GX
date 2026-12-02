@@ -75,6 +75,7 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 	// /cmove may inspect the base map without joining a party/guild instance.
 	direct := (s.isAdmin || s.gmForced) && len(gmDirect) > 0 && gmDirect[0]
 	ch := s.char
+	origin := pendingTeleport{ch.MapID, ch.PosX, ch.PosY, ch.PosZ}
 	// CWorld::GetZoneByMapID: a guild ranking map resolves to the guild's
 	// instance while the battle is open; without one the move fails.
 	if !direct && mapID != ch.MapID && mapCreateType(mapID) == grbCreateType {
@@ -126,8 +127,18 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 	if changedZone {
 		s.refreshMapCurses(true)
 	}
-	s.savePosition()
+	if label != gmMapClickLabel {
+		s.savePosition()
+	}
 	s.partyMove(changedZone)
+	s.gmMapLanding = gmMapLanding{}
+	if label == gmMapClickLabel || label == gmMapReturnLabel {
+		at := proto.MapPosition{ID: ch.ID, MapID: realMap(ch.MapID), X: ch.PosX, Y: ch.PosY, Z: ch.PosZ}
+		if label == gmMapClickLabel {
+			s.gmMapLanding = gmMapLanding{at: at, until: time.Now().Add(30 * time.Second), origin: origin}
+		}
+		s.sendFrameGMMapLanding(at, label == gmMapReturnLabel)
+	}
 	s.send(buildCharacterMapPosition(ch), "0x020B "+label)
 	s.send(buildCharacterMove(ch, 0, 0), "0x0501 "+label+" move")
 	if changedMap {
@@ -150,6 +161,13 @@ func (s *Session) handleCharacterMove(p []byte) {
 		return
 	}
 	if len(p) < 17 || s.char == nil {
+		return
+	}
+	if s.gmMapLanding.at.ID == s.char.ID {
+		if time.Now().Before(s.gmMapLanding.until) {
+			return // in-flight samples predate the resolved landing height
+		}
+		s.cancelGMMapLanding("GM: map landing confirmation timed out.")
 		return
 	}
 	if s.player != nil && s.player.vehicleState().State == proto.VehiclePassenger {

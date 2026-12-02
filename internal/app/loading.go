@@ -164,7 +164,7 @@ func (a *App) updateMapLoading() bool {
 		l.started = true
 		l.progress = .1
 	}
-	if l.drawn && a.wv != nil && a.wv.world != nil && a.wv.world.Ready() {
+	if !a.gmMapArrival.unsupported && l.drawn && a.wv != nil && a.wv.world != nil && a.wv.world.Ready() {
 		if ready, _ := a.entryPlayerProgress(); ready {
 			a.clearMapLoading()
 			a.entryPlayers = nil

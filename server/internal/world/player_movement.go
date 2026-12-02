@@ -131,6 +131,9 @@ func (s *Session) recoverPlayerHeight() bool {
 }
 
 func (s *Session) tickPlayerMovement(now time.Time) {
+	if s.gmMapLanding.at.ID != 0 && !now.Before(s.gmMapLanding.until) {
+		s.cancelGMMapLanding("GM: map landing confirmation timed out.")
+	}
 	s.tickStinger()
 }
 

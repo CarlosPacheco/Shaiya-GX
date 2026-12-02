@@ -197,7 +197,7 @@ func (a *App) enterWorld() {
 	v.world = w
 	if w != nil {
 		// World sends map entries without floor geometry; land on our floor.
-		v.pos = w.EntryPosition(v.pos)
+		v.pos = a.resolveMapEntry(w, v.pos, true)
 		st.Self.X, st.Self.Y, st.Self.Z = v.pos[0], v.pos[1], v.pos[2]
 	}
 	a.assets.ClothGround = nil

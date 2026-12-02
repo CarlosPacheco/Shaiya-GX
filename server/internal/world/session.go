@@ -39,6 +39,7 @@ type Session struct {
 	nextTrapAt        time.Time
 	economy           *netx.RateLimiter
 	awaitingMapLoad   bool
+	gmMapLanding      gmMapLanding
 	inputReads        *netx.RateLimiter
 	lastInputTick     time.Time
 	persistenceFailed bool
@@ -1044,7 +1045,9 @@ func (s *Session) handleMapLoaded() {
 	// CZone::EnterUser + SendCellInfoView: the 5x5 cells around the user.
 	s.placeView()
 	sendInitialBots(s.player)
-	s.sendPlayerFeedback(proto.PlayerSpawnFeedback)
+	if s.gmMapLanding.at.ID == 0 {
+		s.sendPlayerFeedback(proto.PlayerSpawnFeedback)
+	}
 	// The client seals its initial player cohort at the end of this catalog.
 	s.syncQuestNPCCatalog(true)
 	s.syncQuestMobCatalog(true)
@@ -1131,6 +1134,7 @@ func (s *Session) handleLogout() {
 		return
 	}
 	s.awaitingMapLoad = false
+	s.gmMapLanding = gmMapLanding{}
 	s.buffs, s.cast, s.mounted, s.dead, s.autoAttack = nil, nil, false, false, false
 	s.items, s.skills, s.quickSlots, s.stored, s.points = nil, nil, nil, nil, 0
 	s.send(buildLeaveWorldAck(id), "0x0107 leave world ack")

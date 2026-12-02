@@ -3,8 +3,11 @@
 package app
 
 import (
+	"fmt"
+	"math"
 	"os"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -107,5 +110,43 @@ func TestVulkanTeleportDepartureAndLanding(t *testing.T) {
 			step()
 		}
 		t.Logf("map %d played %.3fs departure; server Y %.3f, settled Y %.3f", to.mapID, float64(frames)/60, raw.Y, a.wv.pos[1])
+	}
+
+	wait("GM fixture has no live HP pool", func() bool { return state.Pools.HP > 0 })
+	send(proto.ChatPacket(proto.ChannelNormal, false, "/attack off"))
+	wait("GM fixture did not disable attack protection", func() bool { return !state.GMImmune })
+	if state.GMTurbo {
+		t.Fatal("GM fixture must have turbo disabled")
+	}
+	for _, to := range []struct {
+		mapID uint16
+		u, v  float32
+	}{{1, 578.0 / 2048, 1 - 1762.0/2048}, {1, 580.0 / 2048, 1 - 1762.0/2048}} {
+		origin, hp := a.wv.pos, state.Pools.HP
+		before := len(state.Chat)
+		send(proto.GMMapClickPacket(to.mapID, to.u, to.v))
+		wait("GM map click did not confirm the floor", func() bool {
+			if a.teleportDeparture.packet != nil {
+				t.Fatal("GM map click entered the normal departure animation")
+			}
+			return onMap(to.mapID) && len(state.Chat) > before && a.gmMapArrival.reported && a.wv.pos != origin
+		})
+		var mapID uint16
+		var x, y, z float32
+		message := state.Chat[len(state.Chat)-1].Text
+		if !strings.HasPrefix(message, "GM: map ") {
+			t.Fatalf("GM map click did not confirm: %s", message)
+		}
+		if _, err := fmt.Sscanf(message, "GM: map %d, X %f Y %f Z %f.", &mapID, &x, &y, &z); err != nil ||
+			mapID != to.mapID || math.Abs(float64(a.wv.pos[1]-y)) > .06 {
+			t.Fatalf("server and client disagree on the landing floor: %q vs %v (%v)", message, a.wv.pos, err)
+		}
+		for range 20 {
+			step()
+			if state.Pools.HP < hp || state.Self.Dead || math.Abs(float64(a.wv.pos[1]-y)) > .08 {
+				t.Fatalf("GM landing fell after confirmation: pos=%v HP=%d/%d", a.wv.pos, state.Pools.HP, hp)
+			}
+		}
+		t.Logf("instant GM click on map %d settled at server-confirmed Y %.2f, HP %d", to.mapID, y, hp)
 	}
 }

@@ -59,6 +59,12 @@ func (a *App) pumpWorld() {
 }
 
 func (a *App) applyWorldPacket(p []byte) {
+	if at, rollback, ok := proto.DecodeGMMapLandingNotice(p); ok {
+		if a.state != nil && at.ID == a.state.SelfID {
+			a.gmMapArrival = gmClickArrival{at: at, armed: true, rollback: rollback}
+		}
+		return
+	}
 	if proto.Op(p) == proto.GXPartyAssist {
 		a.confirmPartyAssist(p)
 		return
@@ -162,6 +168,7 @@ func (a *App) applyWorldPacket(p []byte) {
 	a.drainPartyNotices()
 	if ev.Op == proto.Logout && a.state.Phase == game.PhaseCharSelect {
 		a.teleportArrivalEcho = proto.MapPosition{}
+		a.gmMapArrival = gmClickArrival{}
 		a.playerFeedback = a.playerFeedback[:0]
 		if a.menuPending && a.menuIntent == ui.MenuExit || a.relog.active && a.relog.intent == ui.MenuExit {
 			a.Quit = true

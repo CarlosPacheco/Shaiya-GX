@@ -17,6 +17,9 @@ func (a *App) queuePlayerFeedback(id uint32, kind uint8) {
 	if id == 0 || a.state == nil || a.state.Phase != game.PhaseInWorld {
 		return
 	}
+	if kind == proto.PlayerSpawnFeedback && id == a.state.SelfID && a.gmMapArrival.at.ID == id && a.gmMapArrival.at.MapID == a.state.MapID {
+		return
+	}
 	var pos render.V3
 	if id != a.state.SelfID {
 		e := a.state.Entities[id]

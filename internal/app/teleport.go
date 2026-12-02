@@ -28,9 +28,10 @@ func (a *App) beginTeleportDeparture(p []byte) bool {
 		return false
 	}
 	to, err := proto.DecodeMapPosition(p)
-	if err != nil || to.ID != a.state.SelfID {
+	if err != nil || to.ID != a.state.SelfID || a.gmMapArrival.armed && to == a.gmMapArrival.at {
 		return false
 	}
+	a.gmMapArrival = gmClickArrival{}
 	if v.self.ActionSeconds(teleportAction) <= 0 || !v.self.PlayAction(teleportAction, true) {
 		return false
 	}
@@ -61,6 +62,11 @@ func (a *App) reconcileTeleportEcho(p []byte) bool {
 	case proto.CharacterMapTeleport:
 		if to, err := proto.DecodeMapPosition(p); err == nil && to.ID == a.state.SelfID {
 			a.teleportArrivalEcho = to
+			initialSnapshot := a.loading.active || a.wv != nil && a.wv.mapID != to.MapID
+			if to != a.gmMapArrival.at || (!a.gmMapArrival.armed && !initialSnapshot) {
+				a.gmMapArrival = gmClickArrival{}
+			}
+			a.gmMapArrival.armed = false
 		}
 	case proto.CharacterMove:
 		if a.teleportArrivalEcho.ID == 0 {

@@ -310,7 +310,7 @@ func (a *App) confirmedPosition(p []byte) {
 		v.clearVisualCorrection()
 		pos := render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z}
 		if proto.Op(p) != proto.CharacterMove && v.world != nil {
-			pos = v.world.EntryPosition(pos)
+			pos = a.resolveMapEntry(v.world, pos, proto.Op(p) == proto.CharacterMapTeleport)
 			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
 		}
 		v.place(pos)

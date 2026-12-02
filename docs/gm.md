@@ -11,3 +11,9 @@ A GM can preview rain with `/weather 1` or snow with `/weather 2`. The preview l
 `/notice message` broadcasts custom text. `/notice index1` broadcasts notice 1 from the SQLite catalog.
 
 `/cure` restores HP, MP and SP, clears active debuffs, and resets skill, consumable and mount cooldowns.
+
+Clicking the map or minimap as a GM moves the character directly. The destination
+map still loads when it changes. The client resolves a walkable floor in the
+destination collision geometry, then the server uses that height as the
+starting point for movement and fall damage. An unsupported destination
+returns the character to the source.
