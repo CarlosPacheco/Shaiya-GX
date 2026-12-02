@@ -8,9 +8,12 @@
 #ifdef SKIN_BOUND
 layout(binding=16) uniform sampler2D skinTextures[8];
 #endif
-#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
+#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH) || defined(GX_EQUIPMENT_BATCH)
 layout(set=1,binding=0) uniform sampler2D effectTextures[16];
 layout(location=8) flat in uint vEffectTexture;
+#endif
+#ifdef GX_EQUIPMENT_BATCH
+layout(location=7) flat in float vEquipmentAlpha;
 #endif
 #ifdef GX_TERRAIN_OVERLAY
 layout(set=1,binding=0) uniform sampler2D overlayTextures[16];
@@ -175,7 +178,7 @@ void main() {
 	} else {
 		#ifdef GX_SKIN_BATCH
 		c = texture(skinBatchTextures[vSkinSlot], vUV);
-		#elif defined(GX_CLOTH_BATCH)
+		#elif defined(GX_CLOTH_BATCH) || defined(GX_EQUIPMENT_BATCH)
 		c = texture(effectTextures[vEffectTexture], vUV);
 		#elif defined(SKIN_INDIRECT)
 		#ifdef SKIN_BOUND
@@ -190,6 +193,8 @@ void main() {
 	}
 	#if defined(SKIN_INDIRECT) || defined(GX_SKIN_BATCH)
 	if (c.a <= vSkinAlphaRef) discard;
+	#elif defined(GX_EQUIPMENT_BATCH)
+	if (c.a <= vEquipmentAlpha) discard;
 	#else
 	if (c.a <= alphaRef) discard;
 	#endif

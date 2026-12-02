@@ -82,6 +82,22 @@ var EffectPackedKeysVertexSPIRV []byte
 //go:embed effect_packed_keys_clip.vert.spv
 var EffectPackedKeysClipVertexSPIRV []byte
 
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_EQUIPMENT_BATCH -DGX_INSTANCED -o equipment_batch.vert.spv scene.vert
+//go:embed equipment_batch.vert.spv
+var EquipmentBatchVertexSPIRV []byte
+
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_EQUIPMENT_BATCH -o equipment_batch.frag.spv scene.frag
+//go:embed equipment_batch.frag.spv
+var EquipmentBatchFragmentSPIRV []byte
+
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_EQUIPMENT_BATCH -DGX_FRAGMENT_CLIP -DGX_INSTANCED -o equipment_batch_clip.vert.spv scene.vert
+//go:embed equipment_batch_clip.vert.spv
+var EquipmentBatchClipVertexSPIRV []byte
+
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_EQUIPMENT_BATCH -DGX_FRAGMENT_CLIP -o equipment_batch_clip.frag.spv scene.frag
+//go:embed equipment_batch_clip.frag.spv
+var EquipmentBatchClipFragmentSPIRV []byte
+
 //go:embed scene.vert
 var sceneVertex string
 

@@ -1,0 +1,59 @@
+package render
+
+import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+
+// EquipmentCrowd packs opaque weapons and shields while retaining their
+// existing depth, lighting, face culling and alpha-test state.
+type EquipmentCrowd struct {
+	geometry  vulkan.MapGeometry
+	draws     []vulkan.MapBatchDraw
+	instances []vulkan.MeshInstance
+}
+
+func (b *EquipmentCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, worlds []M4, alphaRef float32) bool {
+	if !s.UsesVulkan() || s.vulkanFrame.Device().MapBatchLimit() < 2 ||
+		mesh == nil || mesh.vulkan == nil || (alphaRef != -1 && alphaRef != .5) || len(worlds) == 0 {
+		return false
+	}
+	material, ok := s.vulkanMaterial([8]*Texture{texture})
+	if !ok {
+		return false
+	}
+	packed, ok := b.geometry.Include(mesh.vulkan, 24<<20, 12<<20)
+	if !ok {
+		return false
+	}
+	if len(b.draws) == s.vulkanFrame.Device().MapBatchLimit() {
+		b.Draw(s)
+	}
+	b.draws = append(b.draws, vulkan.MapBatchDraw{
+		Range: packed, First: len(b.instances), Count: len(worlds), EquipmentCut: alphaRef == .5,
+		Texture: vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
+	})
+	for _, world := range worlds {
+		view := s.modelView(world)
+		b.instances = append(b.instances, vulkan.MeshInstance{
+			Model: world, ModelView: view, ModelViewProjection: view.Mul(s.projection),
+		})
+	}
+	return true
+}
+
+func (b *EquipmentCrowd) Draw(s *Scene3D) {
+	if len(b.draws) == 0 {
+		return
+	}
+	style := vulkanSceneStyle{lit: true, cullBack: true}
+	raster := s.vulkanDrawRaster(style)
+	raster.EquipmentBatch = true
+	uniforms := s.vulkanUniforms(Identity(), Identity(), Identity(), style, raster.DepthTest)
+	s.vulkanFrame.AddMapBatch(&b.geometry, b.draws, b.instances, uniforms, raster)
+	drawCalls++
+	clear(b.draws)
+	b.draws, b.instances = b.draws[:0], b.instances[:0]
+}
+
+func (b *EquipmentCrowd) Delete() {
+	b.geometry.Close()
+	*b = EquipmentCrowd{}
+}

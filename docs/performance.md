@@ -1125,3 +1125,25 @@ the same 300-bot fight, on map 1 at 1920×1006.
 The ordered blending fixture verifies that a mixed indirect batch
 matches direct submissions pixel for pixel, including distinct keyframe
 tables, a growing key buffer and a change of blend state.
+
+#### Opaque weapons and shields
+
+The Vulkan crowd pass uses ordered multi-draw for up to 16 equipment groups
+per submission. Each subdraw retains its texture and original alpha-test
+threshold. It also retains Gouraud lighting, fog, depth writes, clipping
+and clockwise front-face culling. Blended attachments continue through
+their existing ordered path.
+
+The two modes alternated for 200 measured frames each in one map 1
+fight with 300 bots at 1920×1006.
+
+| Measurement | Individual groups | Multi-draw |
+| --- | ---: | ---: |
+| Mean weapon and shield calls | 163.38 | 11.00 |
+| Mean total scene and UI calls | 749.16 | 596.63 |
+| Median GPU time | 8.13 ms | 8.11 ms |
+| Median offscreen frame time | 20.17 ms | 19.84 ms |
+| p95 offscreen frame time | 24.50 ms | 24.06 ms |
+
+The pixel parity fixture covers distinct meshes, textures and alpha-test
+thresholds. The savings are primarily in API submissions.

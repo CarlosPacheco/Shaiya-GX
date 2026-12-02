@@ -43,16 +43,16 @@ const (
 
 // MeshRaster describes the depth, face and blend state at submission.
 type MeshRaster struct {
-	Lines, ClothInstanced           bool
-	MapMaterial                     bool
-	InstanceColor, EffectKeyframes  bool
-	EffectPackedKeys                bool
-	DepthEqual                      bool
-	DepthBias                       float32
-	Source, Destination             vk.BlendFactor
-	Blend                           MeshBlend
-	DepthTest, DepthWrite, ReverseZ bool
-	CullBack, Clockwise             bool
+	Lines, ClothInstanced            bool
+	MapMaterial                      bool
+	InstanceColor, EffectKeyframes   bool
+	EffectPackedKeys, EquipmentBatch bool
+	DepthEqual                       bool
+	DepthBias                        float32
+	Source, Destination              vk.BlendFactor
+	Blend                            MeshBlend
+	DepthTest, DepthWrite, ReverseZ  bool
+	CullBack, Clockwise              bool
 }
 
 // MeshMaterial binds the scene shader's sampled data. The final slot is an
@@ -491,6 +491,11 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			vertex, fragment = shaders.EffectBatchVertexSPIRV, shaders.EffectBatchFragmentSPIRV
 			if !p.device.clip {
 				vertex, fragment = shaders.EffectBatchClipVertexSPIRV, shaders.EffectBatchClipFragmentSPIRV
+			}
+		} else if state.EquipmentBatch {
+			vertex, fragment = shaders.EquipmentBatchVertexSPIRV, shaders.EquipmentBatchFragmentSPIRV
+			if !p.device.clip {
+				vertex, fragment = shaders.EquipmentBatchClipVertexSPIRV, shaders.EquipmentBatchClipFragmentSPIRV
 			}
 		} else {
 			vertex, fragment = shaders.MapBatchVertexSPIRV, shaders.MapBatchFragmentSPIRV

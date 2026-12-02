@@ -549,6 +549,7 @@ type MapBatchDraw struct {
 	First, Count int
 	Texture      MapBatchTexture
 	EffectKeys   bool
+	EquipmentCut bool
 }
 
 // AddMapBatch queues different meshes in the original order with one shared
@@ -588,6 +589,11 @@ func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 		// The sampled image index is dynamically uniform within this subdraw.
 		for i := start; i < start+entry.Count; i++ {
 			f.instances[i].TextureIndex = uint32(slot)
+			if raster.EquipmentBatch && entry.EquipmentCut {
+				// Equipment shaders use the bit above the 16 sampler slots
+				// for the alpha-test threshold.
+				f.instances[i].TextureIndex |= MapBatchTextures
+			}
 			if raster.ClothInstanced {
 				lastOffset := len(f.clothPositions) - r.vertexCount
 				if lastOffset < 0 || f.instances[i].ClothOffset > uint32(lastOffset) {

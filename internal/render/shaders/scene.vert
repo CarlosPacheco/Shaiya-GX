@@ -77,14 +77,21 @@ layout(set=0,binding=10,std430) readonly buffer CloakPositions { vec4 cloakPosit
 #ifdef GX_EFFECT_BATCH
 layout(location=17) in uint instanceTexture;
 #endif
-#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
+#ifdef GX_EQUIPMENT_BATCH
+layout(location=16) in uint instanceTexture;
+layout(location=7) flat out float vEquipmentAlpha;
+#endif
+#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH) || defined(GX_EQUIPMENT_BATCH)
 layout(location=8) flat out uint vEffectTexture;
 #endif
 #ifdef GX_TERRAIN_OVERLAY
 layout(location=7) flat out int vTerrainOverlay;
 #endif
 void main() {
-#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
+#ifdef GX_EQUIPMENT_BATCH
+ vEffectTexture = instanceTexture & 15u;
+ vEquipmentAlpha = (instanceTexture & 16u) != 0u ? 0.5 : -1.0;
+#elif defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
  vEffectTexture = instanceTexture;
 #endif
 #ifdef GX_TERRAIN_OVERLAY

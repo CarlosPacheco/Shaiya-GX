@@ -66,6 +66,7 @@ type CharacterBatch struct {
 	offsets     [][4]int32
 	rigidKeys   map[rigidMaterial]int
 	rigidGroups []rigidGroup
+	equipment   render.EquipmentCrowd
 	cloaks      []*Character
 	cloth       render.ClothCrowd
 	skin        render.SkinCrowd
@@ -166,6 +167,7 @@ func (b *CharacterBatch) Draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 
 func (b *CharacterBatch) Delete() {
 	b.cloth.Delete()
+	b.equipment.Delete()
 	b.skin.Delete()
 	b.palettes.Delete()
 }
@@ -345,12 +347,16 @@ func (b *CharacterBatch) flush(k *render.Skinner, s *render.Scene3D) {
 		for i := range len(b.rigidKeys) {
 			group := &b.rigidGroups[i]
 			m := group.material
-			s.SetInstances(group.worlds)
-			s.DrawEquipmentInstanced(m.mesh, m.texture, m.ref)
+			if !b.equipment.Queue(s, m.mesh, m.texture, group.worlds, m.ref) {
+				b.equipment.Draw(s)
+				s.SetInstances(group.worlds)
+				s.DrawEquipmentInstanced(m.mesh, m.texture, m.ref)
+			}
 			group.material = rigidMaterial{}
 			group.worlds = group.worlds[:0]
 		}
 	}
+	b.equipment.Draw(s)
 	b.Stats.Rigid += render.DrawCalls() - before
 	if len(b.weaponFX) > 0 {
 		// Opaque depths are complete. Keep the original actor/attachment/layer

@@ -498,3 +498,94 @@ func TestVulkanConsecutiveEffectsPreserveBlendedPixels(t *testing.T) {
 		}
 	}
 }
+
+func TestVulkanEquipmentBatchMatchesIndividualGroups(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	device.EnableTextureBatches()
+	if device.MapBatchLimit() < 3 {
+		t.Skip("requires at least three indirect slots")
+	}
+	frame, err := device.NewFrame(64, 64, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	vertices := []Vertex{
+		{Pos: V3{-.23, -.4, .5}, Normal: V3{0, 1, 0}},
+		{Pos: V3{.23, -.4, .5}, Normal: V3{0, 0, -1}},
+		{Pos: V3{0, .4, .5}, Normal: V3{1, 0, 0}},
+	}
+	indices := []uint32{0, 1, 2, 2, 1, 0}
+	weapon, err := NewVulkanMesh(device, vertices, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer weapon.Delete()
+	shield, err := NewVulkanMesh(device, vertices, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shield.Delete()
+	cutout, err := UploadVulkanSprite(device, img.Texture{
+		RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{255, 0, 0, 64}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cutout.Delete()
+	scene := NewVulkanScene3D(frame)
+	scene.View, scene.Proj = Identity(), Identity()
+	scene.Ambient = .25
+	scene.ClipPlane = [4]float32{0, 1, 0, .2}
+	var crowd EquipmentCrowd
+	defer crowd.Delete()
+	var reference []byte
+	for _, batched := range []bool{false, true} {
+		frame.Reset()
+		scene.Begin()
+		before := DrawCalls()
+		for i, group := range []struct {
+			mesh      *Mesh
+			texture   *Texture
+			threshold float32
+		}{{weapon, cutout, -1}, {weapon, cutout, .5}, {shield, nil, .5}} {
+			world := Identity()
+			world[12] = float32(i-1) * .6
+			if batched {
+				if !crowd.Queue(scene, group.mesh, group.texture, []M4{world}, group.threshold) {
+					t.Fatal("could not queue rigid equipment")
+				}
+			} else {
+				scene.SetInstances([]M4{world})
+				scene.DrawEquipmentInstanced(group.mesh, group.texture, group.threshold)
+			}
+		}
+		crowd.Draw(scene)
+		want := 3
+		if batched {
+			want = 1
+		}
+		if calls := DrawCalls() - before; calls != want {
+			t.Fatalf("batched=%v, took %d draws, want %d", batched, calls, want)
+		}
+		pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !batched {
+			reference = pixels.Pix
+			if pixels.NRGBAAt(13, 32).R == 0 || pixels.NRGBAAt(32, 32).R != 0 || pixels.NRGBAAt(51, 32).R == 0 {
+				t.Fatal("reference did not exercise visible pieces and alpha rejection")
+			}
+		} else if !bytes.Equal(reference, pixels.Pix) {
+			t.Fatal("rigid batch changed texture, lighting, clipping or alpha-test results")
+		}
+	}
+}
