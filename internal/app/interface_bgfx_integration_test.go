@@ -950,6 +950,44 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		}
 	}
 
+	// Original +0 staffs cover each innate glow catalogue and do not use SEFF.
+	for _, model := range []uint8{135, 136, 137, 138} {
+		appearance := scene.Appearance{Race: 0, Job: 5, Height: 2, Helmet: -1, WeaponType: 12, WeaponModel: model}
+		staff, err := device.LoadCharacter(client.assets, appearance)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer staff.Close()
+		staff.Pose.World = render.Identity()
+		view := render.LookAtLH(render.V3{0, 1, 4}, render.V3{0, 1, 0}, render.V3{0, 1, 0})
+		for range 120 {
+			staff.Pose.Update(1.0 / 60)
+			if err := staff.Pose.SubmitWeaponEffectsPortable(view, func(scene.EffectPacket) error { return nil }); err != nil {
+				t.Fatal(err)
+			}
+		}
+		begin()
+		device.SetWorldCamera(view, render.PerspectiveFovLH(.785398, float32(w)/float32(h), .1, 100))
+		if err := renderer.effects.Submit(models, particles, func(submit func(scene.EffectPacket) error) error {
+			return staff.Pose.SubmitWeaponEffectsPortable(view, submit)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		var litPixels int
+		frame := read().Image()
+		for y := range h {
+			for x := range w {
+				pixel := frame.NRGBAAt(x, y)
+				if pixel.R > clear.R+8 || pixel.G > clear.G+8 || pixel.B > clear.B+8 {
+					litPixels++
+				}
+			}
+		}
+		if litPixels < 10 {
+			t.Fatalf("BGFX staff %d innate glow drew only %d pixels", model, litPixels)
+		}
+	}
+
 	weaponAppearance := scene.Appearance{Height: 2, Helmet: -1, WeaponType: 1, WeaponModel: 1, WeaponEnchant: 5}
 	armed, err := device.LoadCharacter(client.assets, weaponAppearance)
 	if err != nil {
