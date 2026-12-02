@@ -19,11 +19,11 @@ companion editor for game data and maps.
 
 ## Download and play
 
-The [gx-v0.1.26 complete portable build](https://drive.google.com/file/d/13WCaePY_u8RnW8_WalPb2gEyTnqxDhBJ/view?usp=sharing)
+The [gx-v0.1.27 complete portable build](https://drive.google.com/file/d/10ZgxV9vWPsF_ycMKqsgvjCD7K5m0o6q4/view?usp=sharing)
 bundles the Windows and Linux clients, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source
-or setting up a separate database. This archived build uses OpenGL 3.3 Core.
+or setting up a separate database.
 
 1. Extract the entire package to a writable folder. Keep `Client/` and
    `Server/` intact.
