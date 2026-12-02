@@ -312,13 +312,19 @@ func (a *App) drawEmblemPreview(w, h, wx, wy int) {
 	if v.previewReady && ap == v.previewApp && v.preview != nil {
 		if pattern != v.previewMark {
 			v.previewMark = pattern
-			v.preview.SetCloakEmblem(pattern)
+			if a.actorPreviewCapture == nil {
+				v.preview.SetCloakEmblem(pattern)
+			}
 		}
 	} else {
 		v.previewReady, v.previewApp, v.previewMark = true, ap, pattern
-		ap.CloakEmblem = pattern
 		var err error
-		v.preview, err = scene.BuildCharacter(a.assets, ap, "000_normal")
+		if a.actorPreviewCapture != nil {
+			v.preview, err = scene.NewCharacterPose(a.assets, ap)
+		} else {
+			ap.CloakEmblem = pattern
+			v.preview, err = scene.BuildCharacter(a.assets, ap, "000_normal")
+		}
 		if err != nil {
 			log.Printf("emblem preview: %v", err)
 		}
@@ -327,6 +333,13 @@ func (a *App) drawEmblemPreview(w, h, wx, wy int) {
 		return
 	}
 	px, py, pw, ph := ui.EmblemPreviewArea()
+	if a.actorPreviewCapture != nil {
+		a.drawDeviceActorPreview(deviceActorPreview{
+			kind: deviceEmblem, actor: v.preview, appearance: ap, emblem: pattern,
+			x: wx + px, y: wy + py, w: pw, h: ph, yaw: float32(emblemPreviewYaw),
+		})
+		return
+	}
 	a.sprites.Flush()
 	render.InViewport(wx+px, wy+py, pw, ph, h, func() {
 		s := a.actorPreviewScene()

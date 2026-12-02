@@ -1,9 +1,6 @@
 package app
 
-import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-	"math"
-)
+import "math"
 
 // EP5 0x56bc40/0x56be20 use ui_rapis001 for success, 002 for failure.
 // Its service panels flash flare0 additively over the target
@@ -35,9 +32,5 @@ func (a *App) drawForgeShine(x, y int) {
 	}
 	progress := (.5 - remaining) / .5
 	alpha := float32(math.Sin(progress * math.Pi))
-	a.sprites.Flush()
-	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE)
-	a.sprites.Draw(tex, float32(x+sx-32), float32(y+sy-32), 100, 100, 0, 0, 1, 1, [4]float32{1, 1, 1, alpha})
-	a.sprites.Flush()
-	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+	a.sprites.DrawAdditive(tex, float32(x+sx-32), float32(y+sy-32), 100, 100, 0, 0, 1, 1, [4]float32{1, 1, 1, alpha})
 }

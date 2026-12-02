@@ -331,8 +331,8 @@ func (p *StaticModels) DrawInspect(target *RenderTarget, actor *Character, heigh
 	return p.drawEquipment(target, actor, heightScale, dt, C.GX_VIEW_INSPECT, 1, 1, 0)
 }
 
-func (p *StaticModels) DrawEmblem(target *RenderTarget, actor *Character, heightScale, dt float32) error {
-	return p.drawEquipment(target, actor, heightScale, dt, C.GX_VIEW_EMBLEM, 1.22, .62, 225*math.Pi/180)
+func (p *StaticModels) DrawEmblem(target *RenderTarget, actor *Character, heightScale, dt, yaw float32) error {
+	return p.drawEquipment(target, actor, heightScale, dt, C.GX_VIEW_EMBLEM, 1.22, .62, float64(yaw))
 }
 
 // DrawMall renders the selected outfit or mount inside the shop panel.

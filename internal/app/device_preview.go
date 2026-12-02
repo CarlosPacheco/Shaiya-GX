@@ -12,6 +12,7 @@ const (
 	deviceInspect devicePreviewKind = iota
 	deviceMall
 	deviceAppearance
+	deviceEmblem
 	devicePreviewCount
 )
 
@@ -20,6 +21,7 @@ type deviceActorPreview struct {
 	actor                        *scene.Character
 	vehicle                      *scene.CreatureActor
 	appearance                   scene.Appearance
+	emblem                       [6]uint8
 	x, y, w, h                   int
 	yaw, scale, offsetX, offsetY float32
 }

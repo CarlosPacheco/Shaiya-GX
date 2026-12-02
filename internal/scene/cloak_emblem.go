@@ -71,7 +71,8 @@ func (s *Assets) EmblemCount(kind int) int {
 func (s *Assets) EmblemTexture(kind int, index uint8) *render.Texture {
 	if file := s.EmblemTextureFile(kind, index); file != "" {
 		tex := s.Texture(file)
-		if tex != nil {
+		// Device uploads for UI textures already use clamp addressing.
+		if tex != nil && tex.Resource() == nil {
 			tex.SetWrap(false)
 		}
 		return tex

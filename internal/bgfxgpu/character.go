@@ -33,9 +33,10 @@ type heldPart struct {
 }
 
 type characterEmblem struct {
-	mesh   *Mesh
-	source *scene.CloakEmblemSource
-	layers [3]*Texture
+	pattern [6]uint8
+	mesh    *Mesh
+	source  *scene.CloakEmblemSource
+	layers  [3]*Texture
 }
 
 type Character struct {
@@ -217,11 +218,11 @@ func (d *Device) loadCloak(c *Character, assets *scene.Assets, appearance scene.
 
 // SetCloakEmblem changes only the decal layers of the equipped cloak.
 func (d *Device) SetCloakEmblem(c *Character, assets *scene.Assets, pattern [6]uint8) error {
-	if c == nil || c.cloakSource == nil {
+	if c == nil || c.cloakSource == nil || c.emblem.pattern == pattern {
 		return nil
 	}
 	source := assets.CloakEmblemSource(pattern, c.cloakSource)
-	overlay := characterEmblem{source: source, mesh: c.emblem.mesh}
+	overlay := characterEmblem{pattern: pattern, source: source, mesh: c.emblem.mesh}
 	if source == nil {
 		c.emblem = overlay
 		return nil

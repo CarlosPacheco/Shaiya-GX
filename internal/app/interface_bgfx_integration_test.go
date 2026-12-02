@@ -18,6 +18,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/renderapi"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
 func TestAppInterfaceWithBGFX(t *testing.T) {
@@ -656,6 +657,61 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	drawClient()
 	if sw, sh := renderer.worldTarget.Size(); sw != w/2 || sh != h/2 || renderer.sceneSamples != sceneSampleCount(device.SceneMSAASamples()) {
 		t.Fatalf("low-detail scene with AA = %dx%d, samples %d", sw, sh, renderer.sceneSamples)
+	}
+
+	var cape proto.InventoryItem
+	for id := uint8(1); id < 80; id++ {
+		if item := client.itemsItem(24, id); item != nil && item.Model == 21 {
+			cape = proto.InventoryItem{Bag: 1, Slot: 0, Type: 24, TypeID: id, Count: 1}
+			break
+		}
+	}
+	if cape.Type == 0 {
+		t.Fatal("emblem test cape is missing")
+	}
+	client.state = game.New()
+	client.state.SelfID = 7
+	client.state.Slots[0] = proto.CharacterSlot{ID: 7, Level: 40, Class: 5, Height: 2, Face: 1, Hair: 1}
+	key := [2]uint8{1, 0}
+	client.state.Inventory[key] = cape
+	client.emblemPlace(key, cape)
+	wx, wy := client.emblemUI.Origin(w, h)
+	px, py, pw, ph := ui.EmblemPreviewArea()
+	drawCape := func() []byte {
+		t.Helper()
+		begin()
+		client.sprites.Begin(w, h)
+		client.drawEmblem(w, h)
+		client.sprites.End()
+		frame := read().Image()
+		pixels := make([]byte, 0, pw*ph*4)
+		for y := wy + py; y < wy+py+ph; y++ {
+			begin := frame.PixOffset(wx+px, y)
+			pixels = append(pixels, frame.Pix[begin:begin+pw*4]...)
+		}
+		return pixels
+	}
+	plain := drawCape()
+	preview := client.emblem.preview
+	if preview == nil || renderer.previews[deviceEmblem] == nil || renderer.actors[preview] == nil {
+		t.Fatal("the emblem window did not draw the cape through BGFX")
+	}
+	client.emblem.selection = [3]int{4, 2, 9}
+	client.emblem.colors = [3]uint8{0, 6, 11}
+	if bytes.Equal(plain, drawCape()) || client.emblem.preview != preview {
+		t.Fatal("the emblem edit did not update the preview pixels while keeping its pose")
+	}
+
+	client.blacksmithUI.Mode = ui.ForgeLapis
+	client.blacksmith.shineUntil = client.clock + .25
+	begin()
+	client.sprites.Begin(w, h)
+	client.drawForgeShine(0, 0)
+	client.sprites.End()
+	forge := read().Image()
+	sx, sy := client.blacksmithUI.Slot(0)
+	if pixel := forge.NRGBAAt(sx+18, sy+18); pixel.R <= clear.R || pixel.G <= clear.G {
+		t.Fatalf("forge success flare did not add light at the target slot: %v", pixel)
 	}
 
 }

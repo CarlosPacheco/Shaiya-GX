@@ -294,6 +294,11 @@ func (r *BGFXClient) drawActorPreview(p deviceActorPreview, dt float32) error {
 		err = r.models.DrawMall(target, actor, p.appearance.HeightScale(), dt, p.yaw, p.vehicle != nil)
 	case deviceAppearance:
 		err = r.models.DrawAppearance(target, actor, p.scale, p.offsetX, p.offsetY, dt)
+	case deviceEmblem:
+		if err := r.device.SetCloakEmblem(actor, r.app.assets, p.emblem); err != nil {
+			return err
+		}
+		err = r.models.DrawEmblem(target, actor, p.appearance.HeightScale(), dt, p.yaw)
 	}
 	if err != nil {
 		return err
