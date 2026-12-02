@@ -453,6 +453,14 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		}
 		return actor.DrawWorldPose(r.models, ambient)
 	}
+	drawWorldEffects := func(view render.M4) error {
+		if err := a.submitPhysicalProjectiles(); err != nil {
+			return err
+		}
+		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+			return a.submitWorldEffects(view, submit)
+		})
+	}
 	err := a.drawDeviceWorld(sw, sh, func(frame render.WorldFrame, drawActors func() error) error {
 		view = frame
 		var halo *bgfxgpu.Texture
@@ -502,12 +510,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 					}
 				}
 			}
-			if err := a.submitPhysicalProjectiles(); err != nil {
-				return err
-			}
-			return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
-				return a.submitWorldEffects(frame.View, submit)
-			})
+			return drawWorldEffects(frame.View)
 		}, func(surface *bgfxgpu.StaticModels) error {
 			surfacePass = surface
 			return r.effects.Submit(surface, r.particles, func(submit func(scene.EffectPacket) error) error {
@@ -518,7 +521,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 				}
 				return nil
 			})
-		})
+		}, drawWorldEffects)
 		if err != nil {
 			return err
 		}

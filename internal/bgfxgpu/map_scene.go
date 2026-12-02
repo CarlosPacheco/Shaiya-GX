@@ -134,7 +134,7 @@ func (s *MapScene) DrawPreview(device *Device, meshes *StaticModels, particles *
 		frame.Fog = render.V3(s.layout.FogColor).Scale(1.0 / 255)
 		frame.FogStart, frame.FogEnd = s.layout.FogStart, s.layout.FogEnd
 	}
-	return s.DrawWorld(device, meshes, particles, frame, drawActor, nil)
+	return s.DrawWorld(device, meshes, particles, frame, drawActor, nil, nil)
 }
 
 // SetTerrainHalo supplies the original personal-light texture for the terrain pass.
@@ -149,7 +149,7 @@ func (s *MapScene) SetTerrainHalo(texture *Texture, feet render.V3) {
 }
 
 // DrawWorld submits the map and actor batches with the shared App camera.
-func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *ParticleBatches, frame render.WorldFrame, drawActors func() error, drawSurfaceEffects func(*StaticModels) error) error {
+func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *ParticleBatches, frame render.WorldFrame, drawActors func() error, drawSurfaceEffects func(*StaticModels) error, drawCaptureEffects func(render.M4) error) error {
 	device.SetWorldFog(frame.Fog, frame.FogStart, frame.FogEnd)
 	s.sky.Advance(float32(frame.DT))
 	clear := uint32(0x000000ff)
@@ -205,6 +205,11 @@ func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *Pa
 	if err := device.FinishWaterCapture(func() error {
 		device.SetWorldFog(frame.SurfaceFog, frame.SurfaceFogStart, frame.SurfaceFogEnd)
 		defer device.SetWorldFog(frame.Fog, frame.FogStart, frame.FogEnd)
+		if drawCaptureEffects != nil {
+			if err := drawCaptureEffects(captureCamera.View); err != nil {
+				return err
+			}
+		}
 		if err := s.animated.DrawBlended(meshes, captureCamera.View, captureCull, frame.Elapsed); err != nil {
 			return err
 		}

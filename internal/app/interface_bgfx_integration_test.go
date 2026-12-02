@@ -387,7 +387,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 					return submit(packet)
 				})
 			})
-		}, nil)
+		}, nil, nil)
 	}, func(pose *scene.Character, ap scene.Appearance, ambient float32) error {
 		dst := &character
 		if pose != a.wv.self {
@@ -524,7 +524,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 				return shadow.DrawOtherActor(models, character, scene.CharacterAmbient, physics, slot)
 			}
 			return character.DrawWorldPose(models, scene.CharacterAmbient)
-		}, nil)
+		}, nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -621,7 +621,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if !submerged {
 		t.Fatal("map has no deep water sample for the BGFX capture")
 	}
-	drawWater := func(eye, target render.V3, enabled, avatar bool) []byte {
+	drawWater := func(eye, target render.V3, enabled, avatar bool, captureEffects func(render.M4) error) []byte {
 		t.Helper()
 		frame := worldFrame
 		frame.Eye, frame.View = eye, render.LookAtLH(eye, target, render.V3{0, 1, 0})
@@ -639,7 +639,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 				return character.DrawReflection(models, scene.CharacterAmbient)
 			}
 			return nil
-		}, nil); err != nil {
+		}, nil, captureEffects); err != nil {
 			t.Fatal(err)
 		}
 		reflected := device.WaterReflectionTarget() != nil
@@ -655,15 +655,33 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	originalWorld := character.Pose.World
 	character.Pose.World = render.Identity()
 	character.Pose.World[12], character.Pose.World[13], character.Pose.World[14] = pool[0], .1, pool[2]+4
-	if bytes.Equal(drawWater(eye, surface, true, false), drawWater(eye, surface, true, true)) {
+	if bytes.Equal(drawWater(eye, surface, true, false, nil), drawWater(eye, surface, true, true, nil)) {
 		t.Fatal("the first-person avatar did not affect the reflected water image")
 	}
-	if !bytes.Equal(drawWater(eye, surface, false, false), drawWater(eye, surface, false, true)) {
+	if !bytes.Equal(drawWater(eye, surface, false, false, nil), drawWater(eye, surface, false, true, nil)) {
 		t.Fatal("the first-person avatar leaked into the main view with water effects disabled")
 	}
+	a.wv.destination = pool.Add(render.V3{0, 2.1, 4})
+	a.startTravelEffect()
+	a.wv.travelEffect.Update(.2)
+	var reflectedPackets int
+	captureMarker := func(view render.M4) error {
+		return effects.Submit(models, particles, func(submit func(scene.EffectPacket) error) error {
+			return a.submitWorldEffects(view, func(packet scene.EffectPacket) error {
+				reflectedPackets++
+				return submit(packet)
+			})
+		})
+	}
+	withoutMarker := drawWater(eye, surface, true, false, nil)
+	withMarker := drawWater(eye, surface, true, false, captureMarker)
+	if reflectedPackets == 0 || bytes.Equal(withoutMarker, withMarker) {
+		t.Fatal("the click-to-move effect did not reach the water reflection")
+	}
+
 	character.Pose.World = originalWorld
 	target := pool.Add(render.V3{0, 3, 6})
-	if bytes.Equal(drawWater(pool, target, true, false), drawWater(pool, target, false, false)) {
+	if bytes.Equal(drawWater(pool, target, true, false, nil), drawWater(pool, target, false, false, nil)) {
 		t.Fatal("enabling the BGFX water pass did not change the submerged view")
 	}
 
