@@ -8,7 +8,7 @@ import (
 )
 
 // EncodeLike preserves the input's plaintext or regular EP5 SEED envelope.
-// The checksum and round order follow Parsec (credited in NOTICE).
+// The checksum and round order follow Parsec (credited in THIRD_PARTY_LICENSES.md).
 func EncodeLike(original, plain []byte) ([]byte, error) {
 	if !bytes.HasPrefix(original, []byte(seedSignature)) {
 		return plain, nil

@@ -218,7 +218,7 @@ def build_package(platform, output, go):
             shutil.copytree(ROOT / "ai" / asset_name, ai / asset_name,
                             ignore=lambda directory, names: [n for n in names if not n.endswith(".lua")])
         shutil.copy2(ROOT / "LICENSE", root / "LICENSE")
-        shutil.copytree(ROOT / "licenses", root / "licenses")
+        shutil.copy2(ROOT.parent / "THIRD_PARTY_LICENSES.md", root / "THIRD_PARTY_LICENSES.md")
         (root / "tools").mkdir()
         for tool in ("sqlite.py", "runtime_lock.py", "snapshot_sqlite.py", "enable_test_gms.sql"):
             shutil.copy2(ROOT / "tools" / tool, root / "tools" / tool)

@@ -55,10 +55,8 @@ def package_client(platform, output):
         vehicle = stage/'data/Vehicle'
         vehicle.mkdir()
         shutil.copy2(ROOT/'internal/vehicle/bones.ini', vehicle)
-        for file in ['LICENSE', 'NOTICE']:
+        for file in ('LICENSE', 'THIRD_PARTY_LICENSES.md'):
             shutil.copy2(ROOT/file, stage/file)
-        licenses = stage/'licenses'
-        shutil.copytree(ROOT/'licenses', licenses)
         archive = stage.parent/(name+'.tar.gz')
         with tarfile.open(archive, 'w:gz') as package:
             package.add(stage, arcname=name)

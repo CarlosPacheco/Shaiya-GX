@@ -55,7 +55,8 @@ choose to use it.
 
 ## License
 
-The project is released under the permissive [BSD 3-Clause License](LICENSE).
+Shaiya GX is distributed under the [BSD 3-Clause License](LICENSE). See the
+[third-party licenses and notices](THIRD_PARTY_LICENSES.md) for bundled dependencies.
 Keep the copyright and license notices when redistributing GX. Using the
 copyright holder's or contributors' names to endorse or promote a derived
 project requires prior written permission.

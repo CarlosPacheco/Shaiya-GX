@@ -1,6 +1,6 @@
 // Package sdata reads the client's .SData tables. EP5 files are encrypted
 // with KISA SEED (port of Parsec Cryptography/SEED.cs and SData.Decrypt,
-// MIT licensed; see NOTICE).
+// MIT licensed; see THIRD_PARTY_LICENSES.md).
 package sdata
 
 import (
