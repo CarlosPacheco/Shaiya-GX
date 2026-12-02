@@ -248,6 +248,9 @@ func (a *App) confirmedPosition(p []byte) {
 		}
 		return
 	}
+	if a.reconcileTeleportEcho(p) {
+		return
+	}
 	v := a.wv
 	if v == nil || v.mapID != a.state.MapID {
 		return
@@ -295,7 +298,7 @@ func (a *App) confirmedPosition(p []byte) {
 		}
 		if proto.Op(p) != proto.CharacterMove {
 			v.sitPending, v.sitAttack = false, 0
-			if v.self != nil && (v.self.PlayingAction(10) || v.self.PlayingAction(11)) {
+			if v.self != nil && (v.self.PlayingAction(10) || v.self.PlayingAction(11) || v.self.PlayingAction(teleportAction)) {
 				v.self.ReleaseAction()
 			}
 			delete(v.dashes, a.state.SelfID)
@@ -337,10 +340,14 @@ func (a *App) confirmedPosition(p []byte) {
 		if proto.Op(p) == proto.CharacterMove {
 			v.motion = a.state.Self.Motion
 			v.moving = v.motion&0x3f != 0
-			angle := float64(a.state.Self.Dir) / 65536 * 2 * math.Pi
-			v.facing = render.V3{float32(math.Sin(angle)), 0, float32(math.Cos(angle))}
+			v.applyConfirmedFacing(a.state.Self.Dir)
 		}
 	}
+}
+
+func (v *worldView) applyConfirmedFacing(dir uint16) {
+	angle := float64(dir) / 65536 * 2 * math.Pi
+	v.facing = render.V3{float32(math.Sin(angle)), 0, float32(math.Cos(angle))}
 }
 
 func (v *worldView) turnFacing(yaw float64) {

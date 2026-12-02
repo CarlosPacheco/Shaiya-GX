@@ -92,6 +92,10 @@ uploads. This applies to players and bots entering visibility while the client
 is already in the world. An existing character keeps its old appearance while
 new equipment is being prepared.
 
+A confirmed local teleport plays the EP5.4 departure pose before applying
+the destination. The client resolves the destination height on its own floor
+geometry and retains that height when the server echoes the relocation.
+
 After a map change, the loading screen stays up until the destination terrain
 and the remote players in the server’s initial view have been prepared and
 drawn. A player who leaves that view stops counting toward readiness. Players

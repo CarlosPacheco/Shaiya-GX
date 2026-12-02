@@ -18,6 +18,21 @@ const worldPacketTimeBudget = 2 * time.Millisecond
 // Preserve wire order and leave capacity for input and rendering during bursts.
 func (a *App) pumpWorld() {
 	world := a.world
+	if a.teleportDeparture.packet != nil {
+		departure := a.teleportDeparture
+		if departure.world == world && departure.view == a.wv {
+			if !departure.ready {
+				return
+			}
+			a.teleportDeparture = teleportDeparture{}
+			if departure.effect != nil {
+				departure.effect.Stop()
+			}
+			a.applyWorldPacket(departure.packet)
+		} else {
+			a.teleportDeparture = teleportDeparture{}
+		}
+	}
 	if world == nil {
 		return
 	}
@@ -28,6 +43,9 @@ func (a *App) pumpWorld() {
 			if !ok {
 				clientlog.Warnf("World connection closed: %v", world.Err())
 				a.backToLoginID(12223)
+				return
+			}
+			if a.beginTeleportDeparture(p) {
 				return
 			}
 			a.applyWorldPacket(p)
@@ -143,6 +161,7 @@ func (a *App) applyWorldPacket(p []byte) {
 	a.syncUnionState(wasRaid)
 	a.drainPartyNotices()
 	if ev.Op == proto.Logout && a.state.Phase == game.PhaseCharSelect {
+		a.teleportArrivalEcho = proto.MapPosition{}
 		a.playerFeedback = a.playerFeedback[:0]
 		if a.menuPending && a.menuIntent == ui.MenuExit || a.relog.active && a.relog.intent == ui.MenuExit {
 			a.Quit = true

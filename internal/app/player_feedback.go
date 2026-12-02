@@ -18,13 +18,12 @@ func (a *App) queuePlayerFeedback(id uint32, kind uint8) {
 		return
 	}
 	var pos render.V3
-	if id == a.state.SelfID {
-		self := a.state.Self
-		pos = render.V3{self.X, self.Y, self.Z}
-	} else if e := a.state.Entities[id]; e != nil && e.Kind == game.KindUser {
+	if id != a.state.SelfID {
+		e := a.state.Entities[id]
+		if e == nil || e.Kind != game.KindUser {
+			return
+		}
 		pos = render.V3{e.X, e.Y, e.Z}
-	} else {
-		return
 	}
 	if len(a.playerFeedback) >= 32 {
 		return
@@ -86,8 +85,11 @@ func (a *App) updatePlayerFeedback() {
 		if effect := a.loadSkillEffect(file, sequence); effect != nil {
 			impact := skillImpact{source: cue.id, target: cue.id, instance: effect, authoredLifetime: true}
 			if cue.kind == proto.PlayerSpawnFeedback {
+				if cue.id != a.state.SelfID {
+					pos = cue.pos
+				}
 				matrix := render.Identity()
-				matrix[12], matrix[13], matrix[14] = cue.pos[0], cue.pos[1], cue.pos[2]
+				matrix[12], matrix[13], matrix[14] = pos[0], pos[1], pos[2]
 				impact.fixedWorld = &matrix
 			}
 			a.wv.impacts = append(a.wv.impacts, impact)

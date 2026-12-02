@@ -56,6 +56,8 @@ const (
 )
 
 type App struct {
+	teleportDeparture                   teleportDeparture
+	teleportArrivalEcho                 proto.MapPosition
 	editorPreview                       bool
 	editorBrushPoint                    render.V3
 	editorBrushRadius                   float32
@@ -713,6 +715,12 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 	a.skills.heldActions = 0
 	a.pollConnection()
 	a.pumpWorld()
+	if a.teleportDeparture.packet != nil {
+		a.updateTeleportDeparture(dt)
+		a.clock += dt
+		a.updateAudio()
+		return
+	}
 	if a.state != nil {
 		a.state.Blessing.Advance(dt)
 	}
@@ -1051,6 +1059,8 @@ func (a *App) backToLoginID(id int) { a.backToLogin(a.tr(id)) }
 func (a *App) tr(id int) string { return a.msg.Lookup(id) }
 
 func (a *App) backToLogin(msg string) {
+	a.teleportDeparture = teleportDeparture{}
+	a.teleportArrivalEcho = proto.MapPosition{}
 	a.cancelConnection()
 	a.clearMapLoading()
 	a.menuOpen, a.menuPending = false, false
