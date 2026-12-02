@@ -5,7 +5,7 @@ It provides a complete environment with a game client, **GX Server**, an
 embedded **SQLite** database, and **GX Studio**, a dedicated visual editor for
 game data and maps.
 
-The Shaiya GX client uses **BGFX**, with **Vulkan on Linux**, **Direct3D 11 on Windows**
+The Shaiya GX client uses **BGFX**, with **Vulkan on Linux**, **Vulkan on Windows**
 and **Metal on macOS** by default. Linux is the primary development platform.
 Run `tools/build.sh --client`
 to build the Linux BGFX client in `build/client` with its native library and

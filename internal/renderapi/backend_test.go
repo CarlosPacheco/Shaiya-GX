@@ -15,7 +15,7 @@ func TestConfigINISelection(t *testing.T) {
 		{name: "named DX12", os: "windows", ini: "[GX]\r\nGRAPHICS_API=DX12\r\n", want: Direct3D12},
 		{name: "named Vulkan on Windows", os: "windows", ini: "[GX]\nGRAPHICS_API=vulkan", want: Vulkan},
 		{name: "OpenGL on Linux", os: "linux", ini: "[GX]\nGRAPHICS_API=OPENGL ; test", want: OpenGL},
-		{name: "AUTO keeps default", os: "windows", ini: "[GX]\nGRAPHICS_API=AUTO", want: Direct3D11},
+		{name: "AUTO keeps default", os: "windows", ini: "[GX]\nGRAPHICS_API=AUTO", want: Vulkan},
 		{name: "missing key keeps default", os: "linux", ini: "[GX]\nVSYNC=TRUE", want: Vulkan},
 		{name: "Renderer.INI wins", os: "windows", ini: "[GX]\nGRAPHICS_API=VULKAN", renderer: "[Graphics]\nBackend=3", want: Direct3D12},
 		{name: "unsupported here", os: "linux", ini: "[GX]\nGRAPHICS_API=D3D12", fail: true},
@@ -47,10 +47,10 @@ func TestBackendSelection(t *testing.T) {
 		fail, bundle     bool
 	}{
 		{name: "Linux default", os: "linux", want: Vulkan},
-		{name: "Windows default", os: "windows", want: Direct3D11},
+		{name: "Windows default", os: "windows", want: Vulkan},
 		{name: "Mac default", os: "darwin", want: Metal},
 		{name: "Mac bundle reads external configuration", os: "darwin", config: "[Graphics]\nBackend=1", fail: true, bundle: true},
-		{name: "zero selects default", os: "windows", config: "[Graphics]\nBackend=0", want: Direct3D11},
+		{name: "zero selects default", os: "windows", config: "[Graphics]\nBackend=0", want: Vulkan},
 		{name: "explicit OpenGL", os: "linux", config: "[graphics]\nbackend=2 ; alternative", want: OpenGL},
 		{name: "explicit DX12", os: "windows", config: "[Graphics]\nBackend=3", want: Direct3D12},
 		{name: "unsupported backend", os: "linux", config: "[Graphics]\nBackend=1", fail: true},

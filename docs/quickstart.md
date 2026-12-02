@@ -115,6 +115,6 @@ Inventory: left-click uses an item, right-click equips/replaces it, drag moves i
 
 - No login/world ON: read the end of the server logs. Check that `build/` and `data/` are still together and the folder is writable.
 - Address already in use: another instance is using 31000 or 31010. Reuse it or stop it through its own control app; do not kill unrelated game sessions.
-- Client cannot create a graphics context: check the client log and install a driver for the selected graphics API. Current BGFX builds default to Vulkan on Linux, Direct3D 11 on Windows and Metal on macOS. The gx-v0.1.26 portable uses OpenGL 3.3 Core.
+- Client cannot create a graphics context: check the client log and install a driver for the selected graphics API. Current BGFX builds default to Vulkan on Linux, Vulkan on Windows and Metal on macOS. The gx-v0.1.26 portable uses OpenGL 3.3 Core.
 - Login succeeds but world fails: check the advertised world address, world port and firewall. See [LAN configuration](server.md#lan-connections).
 - Changes appear missing: confirm which `runtime/rapture.sqlite` is being used. Extracting a new folder creates a different independent runtime. Preserve your old runtime when updating.

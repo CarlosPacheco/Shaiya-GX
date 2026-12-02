@@ -51,7 +51,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1
 
 Set `GX_MSYS2_ROOT` if MSYS2 was installed outside `C:\msys64`. The script
 builds the BGFX client in `build/client`, utility executables in `build`, and
-GX Server in `server/build`. The client defaults to Direct3D 11.
+GX Server in `server/build`. The client defaults to Vulkan.
 
 ## macOS client bundle
 
@@ -69,7 +69,7 @@ using the ordinary client settings.
 | Platform | Default BGFX API | Optional BGFX APIs |
 |---|---|---|
 | Linux | Vulkan | OpenGL |
-| Windows | Direct3D 11 | Direct3D 12, Vulkan, OpenGL |
+| Windows | Vulkan | Direct3D 11, Direct3D 12, OpenGL |
 | macOS | Metal | |
 
 To choose another supported API, set `GRAPHICS_API` in the `[GX]` section of

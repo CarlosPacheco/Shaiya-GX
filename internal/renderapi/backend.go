@@ -141,9 +141,7 @@ func LoadWithConfig(executable, goos, configINI string) (Backend, error) {
 	}
 	if selection == Auto {
 		switch goos {
-		case "windows":
-			selection = Direct3D11
-		case "linux":
+		case "windows", "linux":
 			selection = Vulkan
 		case "darwin":
 			selection = Metal
