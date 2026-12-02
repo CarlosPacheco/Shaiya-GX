@@ -10,6 +10,7 @@ import (
 	"unsafe"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	vk "github.com/bbredesen/go-vk"
 )
 
 func TestPackedMapDrawsKeepGeometryAndTextures(t *testing.T) {
@@ -148,4 +149,102 @@ func TestPackedMapDrawsKeepGeometryAndTextures(t *testing.T) {
 			t.Fatal("shared sampler slots changed draw order, lighting or alpha tests")
 		}
 	})
+}
+
+func TestMapBufferGrowthDefersReleaseUntilFence(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	d, err := Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	var geometry MapGeometry
+	defer geometry.Close()
+	newMesh := func(vertices int) *Mesh {
+		t.Helper()
+		mesh, err := d.NewMesh(make([]byte, vertices*meshStride), []uint32{0, 1, 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mesh
+	}
+	first, second := newMesh(3), newMesh(3000)
+	defer first.Close()
+	defer second.Close()
+	const limit = 1 << 20
+	if _, ok := geometry.Include(first, limit, limit); !ok {
+		t.Fatal("could not pack first mesh")
+	}
+	old := geometry.packed.vertex.buffer
+	if err := d.submit(&d.commands, vk.SubmitInfo2{}, func(cmd vk.CommandBuffer) {
+		vk.CmdBindVertexBuffers(cmd, 0, []vk.Buffer{old}, []vk.DeviceSize{0})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	defer d.waitCommands(&d.commands)
+	d.lastPresent = &d.commands
+	if _, ok := geometry.Include(second, limit, limit); !ok {
+		t.Fatal("could not grow packed geometry")
+	}
+	if !d.commands.active || len(d.commands.retired) != 1 || d.commands.retired[0].buffer != old ||
+		geometry.packed.vertex.buffer == old {
+		t.Fatal("growth drained the queue or released a buffer still bound by the submission")
+	}
+	if err := d.waitCommands(&d.commands); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.commands.retired) != 0 {
+		t.Fatal("retired Vulkan allocation survived its fence")
+	}
+}
+
+func TestFieldMeshPoolRetiresAndReusesBuffers(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	d, err := Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(d.Close)
+	pool := d.NewMeshBufferPool()
+	defer pool.Close()
+	frame, err := d.NewFrame(16, 16, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	newMesh := func() *Mesh {
+		t.Helper()
+		mesh, err := pool.NewMesh(make([]byte, 3*meshStride), []uint32{0, 1, 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(mesh.Close)
+		return mesh
+	}
+	first := newMesh()
+	vertex, index := first.vertex.buffer, first.index.buffer
+	frame.AddMesh(first, SceneUniforms{}, MeshMaterial{}, MeshRaster{})
+	first.Close()
+	if pool.count != 0 {
+		t.Fatal("pool accepted a buffer referenced by a queued draw")
+	}
+	frame.Reset()
+	if pool.count != 2 {
+		t.Fatal("retiring the draw did not return the buffers")
+	}
+	second := newMesh()
+	if second.vertex.buffer != vertex || second.index.buffer != index || pool.count != 0 {
+		t.Fatal("same-sized stream mesh failed to reuse the idle buffers")
+	}
+	frame.AddMesh(second, SceneUniforms{}, MeshMaterial{}, MeshRaster{})
+	second.Close()
+	pool.Close()
+	frame.Reset()
+	if pool.count != 0 || second.device != nil {
+		t.Fatal("retired draw refilled a closed field pool")
+	}
 }

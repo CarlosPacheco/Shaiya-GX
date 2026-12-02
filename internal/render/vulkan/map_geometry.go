@@ -79,15 +79,9 @@ func (g *MapGeometry) reserve(dst *allocation, capacity *int, used, size, limit 
 			return false
 		}
 	}
-	// Already recorded commands bind the old allocation by handle. Drain
-	// those submissions before replacing it. Queued draws keep their offsets.
-	if dst.buffer != 0 && d.drainGraphics != nil {
-		if d.drainGraphics() != nil {
-			buffer.close(d)
-			return false
-		}
-	}
-	dst.close(d)
+	// Queued draws use the replacement at the same offsets. Submitted
+	// commands keep the old allocation until their presentation fence retires.
+	d.retireBuffer(*dst)
 	*dst, *capacity = buffer, next
 	return true
 }

@@ -101,8 +101,13 @@ func TestReducedClothPreservesPinsAndResumesFullGrid(t *testing.T) {
 		}
 		scene.ClipPlane = [4]float32{0, 1, 0, 0}
 		actor.prepareCrowdCloak(scene)
+		if !moving.usingGrid {
+			t.Fatal("reflected crowd did not retain its reduced grid")
+		}
+		scene.Shadow = true
+		actor.prepareCrowdCloak(scene)
 		if moving.usingGrid {
-			t.Fatal("clipped capture did not use the full grid")
+			t.Fatal("shadow capture did not restore the full grid")
 		}
 		if moving.native != fullNative || moving.coarseNative != reducedNative {
 			t.Fatal("camera passes rebuilt the cloth solvers")

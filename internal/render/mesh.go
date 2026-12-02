@@ -34,6 +34,14 @@ type Mesh struct {
 
 // NewVulkanMesh uploads canonical indexed geometry through the Vulkan device.
 func NewVulkanMesh(d *vulkan.Device, vertices []Vertex, indices []uint32) (*Mesh, error) {
+	return newVulkanMesh(d.NewMesh, vertices, indices)
+}
+
+func NewPooledVulkanMesh(pool *vulkan.MeshBufferPool, vertices []Vertex, indices []uint32) (*Mesh, error) {
+	return newVulkanMesh(pool.NewMesh, vertices, indices)
+}
+
+func newVulkanMesh(upload func([]byte, []uint32) (*vulkan.Mesh, error), vertices []Vertex, indices []uint32) (*Mesh, error) {
 	m := &Mesh{Count: int32(len(indices)), immutable: true}
 	m.updateBounds(vertices)
 	if len(vertices) == 0 || len(indices) == 0 {
@@ -41,7 +49,7 @@ func NewVulkanMesh(d *vulkan.Device, vertices []Vertex, indices []uint32) (*Mesh
 		return m, nil
 	}
 	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*vertexSize)
-	native, err := d.NewMesh(data, indices)
+	native, err := upload(data, indices)
 	if err != nil {
 		return nil, err
 	}

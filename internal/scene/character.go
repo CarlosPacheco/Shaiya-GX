@@ -1186,8 +1186,12 @@ func (c *Character) prepareDraw(s *render.Scene3D) ([]render.M4, bool) {
 	if !visible {
 		return nil, false
 	}
-	if lo, hi, valid := c.drawOcclusionBounds(); valid && s.OccludedBox(lo, hi) {
-		return nil, false
+	if occlusion := s.ActiveOcclusion(); occlusion != nil {
+		if point, valid := c.occlusionWitness(); !valid || occlusion.PointMayBeHidden(point) {
+			if lo, hi, valid := c.drawOcclusionBounds(); valid && occlusion.Box(lo, hi) {
+				return nil, false
+			}
+		}
 	}
 	return finals, true
 }

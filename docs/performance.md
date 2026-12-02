@@ -1382,3 +1382,57 @@ Driver allocations, retained Go heap spans and shared caches affect process
 RSS. The samples compare repeated states after warm-up. Device-local bytes
 are the allocations tracked by GX and exclude driver-managed swapchain
 memory.
+
+### Crowd reflections, field streaming and combat distribution
+
+The crowded reflection pass uses the same remote cape detail budget as the
+main camera. Detailed shadow captures retain their own path. Single-character
+draws compute posed occlusion bounds only when the active camera has an
+occlusion mask and the available witness cannot establish visibility.
+
+Streamed fields keep reusable vertex and index allocations. Each field owns
+its pool, with a hard idle limit of 32 MiB and 1,024 buffers. Once streaming
+settles, excess idle buffers retire one per frame toward 12 MiB and 384 buffers.
+Closing the field closes the pool, including buffers returned later by pending
+draws. Growing packed geometry keeps the old allocation until its last possible
+presentation fence and avoids waiting for the whole queue during the draw.
+
+Client samples are medians of three runs on Linux with an RTX 3050. The
+300-actor test used 150 warmed frames per run, with capes, water reflections
+and recurring attacks. The separate 240-frame route used native presentation
+on map 1 with asynchronous streaming and advanced 3.5 world units per frame
+to stress cell transitions.
+
+| Client time | Before | After |
+| --- | ---: | ---: |
+| 300 actors, update and draw preparation p99 | 8.74 ms | 5.91 ms |
+| 300 actors, full offscreen frame p99 | 20.41 ms | 18.52 ms |
+| 300 actors, GPU p95 | 4.18 ms | 4.19 ms |
+| Map 1 route, presented frame p95 | 19.57 ms | 13.69 ms |
+| Map 1 route, presented frame p99 | 67.81 ms | 24.03 ms |
+
+GX Server reuses the encoded frame for viewers that can receive the same
+bytes. Each viewer still gets its own visibility and redaction checks and
+outbound budget. The writer queues shared frames by reference, copies mutable input, and
+uses vectored TCP writes to drain up to 16 queued buffers. The byte budget
+still includes the buffers being written.
+
+| Server benchmark | Before | After |
+| --- | ---: | ---: |
+| Movement to 299 viewers, time and allocations per event | 56.6 µs, 300 | 36.3 µs, 2 |
+| Attack result to 300 players, time per event | 53.7 µs | 46.6 µs |
+| Enqueue one 24-byte packet, time and allocations | 55.2 ns, 1 | 33.7 ns, 0 |
+
+The fan-out benchmark uses registered players and a discard socket to isolate
+server work. The queue benchmark isolates packet ownership and enqueue cost.
+
+A loopback test also connected 300 authenticated clients to one area on a
+disposable server. An incoming client receives neighboring character snapshots
+in groups of up to 32 protocol frames. The writer queues each group as one
+ordered write with the same byte budget. With the default output queue limits,
+all 300 clients received their first attack result. Across the five-second
+sample they received about 270,000 attack packets and 13.2 MB of framed
+traffic in total, with zero outbound queue overflows. First attack result
+latency was 115–116 ms at p99 across two runs, including simulation cadence
+and transport. The instrumented run sampled 26,841 player ticks during
+entry and combat, with 99.8% of the calls completing within 10 ms.

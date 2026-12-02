@@ -509,6 +509,7 @@ func (w *World) Close() {
 		return
 	}
 	s := w.stream
+	s.assets.meshPool.Close()
 	if s.loader != nil {
 		s.loader.close()
 	}

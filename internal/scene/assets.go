@@ -76,6 +76,7 @@ type Assets struct {
 	liveActors           []weak.Pointer[Character]
 	openWorlds           map[*World]bool
 	vulkan               *assetDevice
+	meshPool             *vulkan.MeshBufferPool
 	effectSeed           *rand.PCG
 }
 
@@ -118,7 +119,13 @@ func (s *Assets) newMesh(vertices []render.Vertex, indices []uint32) *render.Mes
 	if s.vulkan == nil {
 		return render.NewMesh(vertices, indices)
 	}
-	mesh, err := render.NewVulkanMesh(s.vulkan.device, vertices, indices)
+	var mesh *render.Mesh
+	var err error
+	if s.meshPool != nil {
+		mesh, err = render.NewPooledVulkanMesh(s.meshPool, vertices, indices)
+	} else {
+		mesh, err = render.NewVulkanMesh(s.vulkan.device, vertices, indices)
+	}
 	if err == nil {
 		return mesh
 	}

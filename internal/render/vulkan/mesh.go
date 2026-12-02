@@ -15,6 +15,7 @@ const skinStride = 48 // position, normal, UV, three weights and three byte bone
 type Mesh struct {
 	skinned        bool
 	device         *Device
+	pool           *MeshBufferPool
 	vertex         allocation
 	index          allocation
 	indexType      vk.IndexType
@@ -29,14 +30,14 @@ type Mesh struct {
 }
 
 func (d *Device) NewMesh(vertices []byte, indices []uint32) (*Mesh, error) {
-	return d.newMesh(vertices, indices, meshStride, false)
+	return d.newMesh(vertices, indices, meshStride, false, nil)
 }
 
 func (d *Device) NewSkinMesh(vertices []byte, indices []uint32) (*Mesh, error) {
-	return d.newMesh(vertices, indices, skinStride, true)
+	return d.newMesh(vertices, indices, skinStride, true, nil)
 }
 
-func (d *Device) newMesh(vertices []byte, indices []uint32, stride int, skinned bool) (*Mesh, error) {
+func (d *Device) newMesh(vertices []byte, indices []uint32, stride int, skinned bool, pool *MeshBufferPool) (*Mesh, error) {
 	if len(vertices) == 0 || len(vertices)%stride != 0 || len(indices) == 0 || uint64(len(indices)) > math.MaxUint32 {
 		return nil, fmt.Errorf("invalid Vulkan mesh (%d vertex bytes, %d indices)", len(vertices), len(indices))
 	}
@@ -47,7 +48,7 @@ func (d *Device) newMesh(vertices []byte, indices []uint32, stride int, skinned 
 	if uint64(maxIndex) >= uint64(len(vertices)/stride) {
 		return nil, fmt.Errorf("Vulkan mesh index %d is outside its vertex buffer", maxIndex)
 	}
-	mesh := &Mesh{device: d, indexCount: uint32(len(indices)), indexType: vk.INDEX_TYPE_UINT32, skinned: skinned, vertexSize: len(vertices)}
+	mesh := &Mesh{device: d, pool: pool, indexCount: uint32(len(indices)), indexType: vk.INDEX_TYPE_UINT32, skinned: skinned, vertexSize: len(vertices)}
 	var indexBytes []byte
 	if maxIndex <= math.MaxUint16 {
 		narrow := make([]uint16, len(indices))
@@ -60,9 +61,9 @@ func (d *Device) newMesh(vertices []byte, indices []uint32, stride int, skinned 
 		indexBytes = unsafe.Slice((*byte)(unsafe.Pointer(&indices[0])), 4*len(indices))
 	}
 	var err error
-	mesh.vertex, err = d.initHostBuffer(vertices, vk.BUFFER_USAGE_VERTEX_BUFFER_BIT)
+	mesh.vertex, err = d.initMeshBuffer(vertices, vk.BUFFER_USAGE_VERTEX_BUFFER_BIT, pool)
 	if err == nil {
-		mesh.index, err = d.initHostBuffer(indexBytes, vk.BUFFER_USAGE_INDEX_BUFFER_BIT)
+		mesh.index, err = d.initMeshBuffer(indexBytes, vk.BUFFER_USAGE_INDEX_BUFFER_BIT, pool)
 	}
 	if err != nil {
 		mesh.Close()
@@ -76,7 +77,7 @@ func (m *Mesh) WithVertices(vertices []byte, indices []uint32) (*Mesh, error) {
 		return nil, fmt.Errorf("cannot update Vulkan mesh vertex storage")
 	}
 	if m.references != 0 {
-		next, err := m.device.NewMesh(vertices, indices)
+		next, err := m.device.newMesh(vertices, indices, meshStride, false, m.pool)
 		if err == nil {
 			m.Close()
 		}
@@ -92,7 +93,17 @@ func (m *Mesh) WithVertices(vertices []byte, indices []uint32) (*Mesh, error) {
 }
 
 func (d *Device) initHostBuffer(data []byte, usage vk.BufferUsageFlags) (allocation, error) {
-	a, err := d.newBuffer(vk.DeviceSize(len(data)), usage, vk.MEMORY_PROPERTY_HOST_VISIBLE_BIT|vk.MEMORY_PROPERTY_HOST_COHERENT_BIT)
+	return d.initMeshBuffer(data, usage, nil)
+}
+
+func (d *Device) initMeshBuffer(data []byte, usage vk.BufferUsageFlags, pool *MeshBufferPool) (allocation, error) {
+	var a allocation
+	var err error
+	if pool != nil {
+		a, err = pool.take(len(data))
+	} else {
+		a, err = d.newBuffer(vk.DeviceSize(len(data)), usage, vk.MEMORY_PROPERTY_HOST_VISIBLE_BIT|vk.MEMORY_PROPERTY_HOST_COHERENT_BIT)
+	}
 	if err != nil {
 		return allocation{}, err
 	}
@@ -120,8 +131,13 @@ func (m *Mesh) destroyIfUnused() {
 			_ = vk.FreeDescriptorSets(m.device.logical, m.device.effectKeyPool, []vk.DescriptorSet{m.effectSet})
 		}
 		m.effectKeys.close(m.device)
-		m.index.close(m.device)
-		m.vertex.close(m.device)
+		if m.pool != nil {
+			m.pool.put(&m.index)
+			m.pool.put(&m.vertex)
+		} else {
+			m.index.close(m.device)
+			m.vertex.close(m.device)
+		}
 		m.device = nil
 	}
 }

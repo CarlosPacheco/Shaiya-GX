@@ -33,6 +33,16 @@ func NewWriter(conn net.Conn, packets, maxBytes int) *Writer {
 	return w
 }
 func (w *Writer) Write(packet []byte) error {
+	return w.write(packet, false)
+}
+
+// WriteImmutable queues a packet without copying it. The caller must never
+// modify the slice after handing it to a writer. Several writers may share it.
+func (w *Writer) WriteImmutable(packet []byte) error {
+	return w.write(packet, true)
+}
+
+func (w *Writer) write(packet []byte, immutable bool) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.err != nil {
@@ -45,8 +55,11 @@ func (w *Writer) Write(packet []byte) error {
 		w.failLocked(ErrBackpressure)
 		return w.err
 	}
+	if !immutable {
+		packet = append([]byte(nil), packet...)
+	}
 	select {
-	case w.queue <- append([]byte(nil), packet...):
+	case w.queue <- packet:
 		w.bytes += len(packet)
 		writerBytes.Add(int64(len(packet)))
 		return nil
@@ -71,18 +84,38 @@ func (w *Writer) failLocked(err error) {
 func (w *Writer) run() {
 	defer close(w.done)
 	defer func() { w.mu.Lock(); writerBytes.Add(-int64(w.bytes)); w.bytes = 0; w.mu.Unlock() }()
+	// TCP writes can consume several queued frames in one syscall. Keep the
+	// byte budget charged until the entire batch leaves the socket writer.
+	var storage [16][]byte
 	for packet := range w.queue {
+		batch := append(storage[:0], packet)
+		bytes := len(packet)
+	gather:
+		for len(batch) < len(storage) {
+			select {
+			case next, ok := <-w.queue:
+				if !ok {
+					break gather
+				}
+				batch = append(batch, next)
+				bytes += len(next)
+			default:
+				break gather
+			}
+		}
 		err := w.conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 		if err == nil {
-			var n int
-			n, err = w.conn.Write(packet)
-			if err == nil && n != len(packet) {
+			vectors := net.Buffers(batch)
+			var n int64
+			n, err = vectors.WriteTo(w.conn)
+			if err == nil && n != int64(bytes) {
 				err = io.ErrShortWrite
 			}
 		}
+		clear(batch)
 		w.mu.Lock()
-		w.bytes -= len(packet)
-		writerBytes.Add(-int64(len(packet)))
+		w.bytes -= bytes
+		writerBytes.Add(-int64(bytes))
 		if err != nil {
 			w.failLocked(err)
 			w.mu.Unlock()

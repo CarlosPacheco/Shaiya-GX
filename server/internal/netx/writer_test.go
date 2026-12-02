@@ -12,6 +12,14 @@ func TestWriterOrderAndDrain(t *testing.T) {
 	defer a.Close()
 	defer b.Close()
 	w := NewWriter(a, 8, 1024)
+	packet := []byte{1}
+	if err := w.Write(packet); err != nil {
+		t.Fatal(err)
+	}
+	packet[0] = 99
+	if err := w.WriteImmutable([]byte{2, 3}); err != nil {
+		t.Fatal(err)
+	}
 	got := make(chan []byte, 1)
 	go func() {
 		b.SetReadDeadline(time.Now().Add(time.Second))
@@ -23,11 +31,6 @@ func TestWriterOrderAndDrain(t *testing.T) {
 			got <- buf
 		}
 	}()
-	for _, v := range []byte{1, 2, 3} {
-		if err := w.Write([]byte{v}); err != nil {
-			t.Fatal(err)
-		}
-	}
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -48,5 +51,27 @@ func TestWriterOverflowClosesSlowPeer(t *testing.T) {
 	}
 	if err := w.Close(); err != ErrBackpressure {
 		t.Fatal(err)
+	}
+}
+
+func BenchmarkQueuedBroadcastPacket(b *testing.B) {
+	packet := make([]byte, 24)
+	for _, immutable := range []bool{false, true} {
+		name := "copied"
+		if immutable {
+			name = "shared"
+		}
+		b.Run(name, func(b *testing.B) {
+			w := &Writer{queue: make(chan []byte, 1), maxBytes: 1024}
+			b.ReportAllocs()
+			for b.Loop() {
+				if err := w.write(packet, immutable); err != nil {
+					b.Fatal(err)
+				}
+				<-w.queue
+				w.bytes -= len(packet)
+				writerBytes.Add(-int64(len(packet)))
+			}
+		})
 	}
 }

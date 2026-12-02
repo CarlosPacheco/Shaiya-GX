@@ -78,7 +78,6 @@ func OpenWindow(window *glfw.Window, validation bool) (*Window, error) {
 			return nil, fmt.Errorf("create Vulkan acquisition semaphore: %w", err)
 		}
 	}
-	d.drainGraphics = w.Drain
 	return w, nil
 }
 
@@ -107,7 +106,7 @@ func (w *Window) Close() {
 	d := w.device
 	_ = w.Drain()
 	_ = vk.DeviceWaitIdle(d.logical)
-	d.drainGraphics = nil
+	d.lastPresent = nil
 	for i := range w.slots {
 		slot := &w.slots[i]
 		slot.presentation.close(d)
@@ -414,6 +413,7 @@ func (w *Window) present(width, height, indexSlot int, frame *Frame, async bool,
 	if err != nil {
 		return false, err
 	}
+	d.lastPresent = &slot.submission.commands
 	if frame != nil {
 		slot.submission.frame = frame
 		frame.markSubmitted(&slot.submission)

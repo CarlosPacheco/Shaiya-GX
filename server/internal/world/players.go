@@ -34,6 +34,14 @@ func (w *connWriter) write(b []byte) error {
 	return err
 }
 
+// writeEncoded takes an immutable wire frame, which may be shared by viewers.
+func (w *connWriter) writeEncoded(b []byte) error {
+	if w.queued != nil {
+		return w.queued.WriteImmutable(b)
+	}
+	return w.write(b)
+}
+
 type pendingTeleport struct {
 	MapID   uint16
 	X, Y, Z float32
@@ -547,7 +555,42 @@ func (p *ConnectedPlayer) Send(frame []byte, label string) error {
 		return nil
 	}
 	frame = p.redactPartyPositions(frame)
-	return p.out.write(appendWorldFrame(nil, frame))
+	return p.out.writeEncoded(appendWorldFrame(nil, frame))
+}
+
+type viewSnapshot struct {
+	subject *ConnectedPlayer
+	frames  [][]byte
+}
+
+func (p *ConnectedPlayer) sendViewSnapshots(snapshots []viewSnapshot) error {
+	var frames [][]byte
+	for _, entry := range snapshots {
+		id := entry.subject.CharacterID
+		if p.knows(viewUser, id) && p.canSee(entry.subject) {
+			frames = append(frames, entry.frames...)
+		}
+	}
+	return p.sendViewFrames(frames)
+}
+
+// sendViewFrames queues a group of view frames as one write. Each frame
+// keeps its wire prefix and visibility filter, and the group stays in order.
+func (p *ConnectedPlayer) sendViewFrames(frames [][]byte) error {
+	size := 0
+	for _, frame := range frames {
+		size += len(frame)
+	}
+	wire := make([]byte, 0, size)
+	for _, frame := range frames {
+		if p.canReceiveWorldPacket(frame) {
+			wire = appendWorldFrame(wire, p.redactPartyPositions(frame))
+		}
+	}
+	if len(wire) == 0 {
+		return nil
+	}
+	return p.out.writeEncoded(wire)
 }
 
 // sendSharedFrame reuses one encoded broadcast across recipients. Visibility
@@ -559,12 +602,12 @@ func (p *ConnectedPlayer) sendSharedFrame(frame []byte, encoded *[]byte) error {
 	}
 	visible := p.redactPartyPositions(frame)
 	if len(frame) != 0 && &visible[0] != &frame[0] {
-		return p.out.write(appendWorldFrame(nil, visible))
+		return p.out.writeEncoded(appendWorldFrame(nil, visible))
 	}
 	if *encoded == nil {
 		*encoded = appendWorldFrame(nil, frame)
 	}
-	return p.out.write(*encoded)
+	return p.out.writeEncoded(*encoded)
 }
 
 func appendWorldFrame(dst, frame []byte) []byte {

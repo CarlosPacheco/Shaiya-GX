@@ -109,9 +109,15 @@ func TestCrowdClothQualityUsesProjectedSize(t *testing.T) {
 	c.Update(1.0 / 60)
 	s.ClipPlane = [4]float32{0, 1, 0, 0}
 	c.prepareCrowdCloak(s)
-	if c.cloak.reused || c.cloak.elapsed != 0 {
-		t.Fatal("clipped pass did not use ordinary cloth updates")
+	if !c.cloak.reused || c.cloak.elapsed == 0 {
+		t.Fatal("reflected crowd bypassed the small cape cadence")
 	}
+	s.Shadow = true
+	c.prepareCrowdCloak(s)
+	if c.cloak.reused || c.cloak.elapsed != 0 {
+		t.Fatal("shadow capture did not use ordinary cloth updates")
+	}
+	s.Shadow = false
 	s.ClipPlane = [4]float32{}
 	c.World[14] = 5
 	c.prepareCrowdCloak(s)

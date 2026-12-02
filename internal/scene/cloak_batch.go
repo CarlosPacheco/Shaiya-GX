@@ -18,8 +18,8 @@ func PrepareCharacterCloth(characters []*Character) {
 	prepareCharacterCloth(characters, nil)
 }
 
-// PrepareCrowdCloth reduces simulation cadence for small projected capes.
-// Clipped and shadow captures retain the ordinary cloth path.
+// PrepareCrowdCloth applies the crowd cape budget in the main and reflected
+// views. Shadow captures retain the ordinary cloth path.
 func PrepareCrowdCloth(characters []*Character, s *render.Scene3D) {
 	prepareCharacterCloth(characters, s)
 }
@@ -63,7 +63,7 @@ func prepareCharacterCloth(characters []*Character, s *render.Scene3D) {
 	if len(characters) < MinCrowdActors {
 		return
 	}
-	if s != nil && !s.Shadow && s.ClipPlane == [4]float32{} {
+	if s != nil && !s.Shadow {
 		rankCrowdCloth(characters, s)
 	}
 	forEachCrowdCharacter(characters, func(_ int, c *Character) {
@@ -114,7 +114,7 @@ func forEachCrowdCharacter(characters []*Character, visit func(int, *Character))
 
 func (c *Character) prepareCrowdCloak(s *render.Scene3D) {
 	cloak := c.cloak
-	if s == nil || s.Shadow || s.ClipPlane != [4]float32{} || s.ViewportH <= 0 {
+	if s == nil || s.Shadow || s.ViewportH <= 0 {
 		cloak.update(c.World, c.finals())
 		return
 	}

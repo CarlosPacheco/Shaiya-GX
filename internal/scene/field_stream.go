@@ -142,6 +142,9 @@ func buildStreamedField(parent *Assets, stem string, data *world.WLD) (*World, e
 	}
 	w.loadTerrainLayerBlocks(parent)
 	s := &fieldStream{world: w, assets: parent.fork(), stem: stem, index: map[cellKey][]int{}, cells: map[cellKey]*fieldCell{}, materials: map[int]Section{}, vanis: map[string]*vaniAsset{}, terrainBatches: map[terrainBatchKey]*terrainBatch{}}
+	if s.assets.vulkan != nil {
+		s.assets.meshPool = s.assets.vulkan.device.NewMeshBufferPool()
+	}
 	w.stream = s
 	w.loadPlacedDungeons(s.assets)
 	s.indexObjects()
@@ -285,6 +288,9 @@ func (w *World) updateVisible(eye render.V3, radius, leeway float32) {
 		t = time.Now()
 		s.trim()
 		s.lastTrim = time.Since(t)
+	}
+	if len(s.pending) == 0 {
+		s.assets.meshPool.Trim()
 	}
 	for file := range s.assets.Missing {
 		clientlog.Warnf("field %s: missing %s", s.stem, file)

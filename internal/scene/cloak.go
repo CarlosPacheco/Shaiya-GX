@@ -422,8 +422,8 @@ var clothLegacy = os.Getenv("GX_CLOTH") == "legacy"
 
 // updateNative advances the selected grid and returns the original draw snapshot.
 func (c *cloakInstance) updateNative(p *clothPhysics, modelPins []model.CloakPin, world render.M4, finals []render.M4, reset bool, budget int) []render.V3 {
-	// Reflections can draw the full grid just before the main view draws the
-	// reduced grid. Keep their solver state and scratch buffers separate.
+	// A view can switch between grids as the projected size or crowd budget
+	// changes. Keep the solver state and scratch buffers separate.
 	native, cachedPins := &c.native, &c.nativePins
 	if p != c.physics {
 		native, cachedPins = &c.coarseNative, &c.coarseNativePins

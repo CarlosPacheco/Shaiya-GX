@@ -309,6 +309,16 @@ func (s *Session) refreshViewFor(usersOnly bool) {
 
 func (s *Session) refreshUsers(p *ConnectedPlayer, ch *db.Character, c cell) {
 	mine := s.userEnterFrames()
+	const maxViewFrames = 32
+	var pending [maxViewFrames]viewSnapshot
+	own, frameCount := pending[:0], 0
+	flushOwn := func() {
+		if len(own) != 0 {
+			p.sendViewSnapshots(own)
+			clear(own)
+			own, frameCount = own[:0], 0
+		}
+	}
 	for _, o := range PlayersOnMap(ch.MapID) {
 		if o == p {
 			continue
@@ -316,30 +326,34 @@ func (s *Session) refreshUsers(p *ConnectedPlayer, ch *db.Character, c cell) {
 		oc, ok := o.viewCell()
 		if ok && isNeighborCell(c, oc) {
 			if !p.canSee(o) {
+				flushOwn()
 				viewLeave(p, viewUser, o.CharacterID, buildUserLeave(o.CharacterID), "hidden user")
 			}
 			if !o.canSee(p) {
 				viewLeave(o, viewUser, ch.ID, buildUserLeave(ch.ID), "hidden user")
 			}
 			if p.canSee(o) && p.know(viewUser, o.CharacterID) {
-				for _, f := range o.enterFrames() {
-					p.Send(f, "other character enter")
+				frames := o.enterFrames()
+				if frameCount+len(frames) > maxViewFrames {
+					flushOwn()
 				}
+				own = append(own, viewSnapshot{o, frames})
+				frameCount += len(frames)
 			}
 			if o.canSee(p) && o.know(viewUser, ch.ID) {
-				for _, f := range mine {
-					o.Send(f, "character enter (other's view)")
-				}
+				o.sendViewSnapshots([]viewSnapshot{{p, mine}})
 			}
 			continue
 		}
 		if p.forget(viewUser, o.CharacterID) {
+			flushOwn()
 			p.Send(buildUserLeave(o.CharacterID), "0x0202 other character leave")
 		}
 		if o.forget(viewUser, ch.ID) {
 			o.Send(buildUserLeave(ch.ID), "0x0202 character leave (other's view)")
 		}
 	}
+	flushOwn()
 }
 
 // enterFrames is what CCell::SendCellInfoEnter shows of a user.
@@ -427,9 +441,10 @@ func (s *Session) sendToViewers(frame []byte, label string) {
 	if p == nil {
 		return
 	}
+	var encoded []byte
 	for _, o := range PlayersOnMap(p.MapID()) {
 		if o != p && o.canSee(p) && o.knows(viewUser, p.CharacterID) {
-			o.Send(frame, label)
+			o.sendSharedFrame(frame, &encoded)
 		}
 	}
 }

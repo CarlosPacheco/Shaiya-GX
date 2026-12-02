@@ -23,7 +23,7 @@ type Device struct {
 	queue           vk.Queue
 	family          uint32
 	commands        commandStream
-	drainGraphics   func() error
+	lastPresent     *commandStream
 	name            string
 	bc              bool
 	clip            bool
@@ -224,6 +224,7 @@ type commandStream struct {
 	fence   vk.Fence
 	active  bool
 	uploads textureUploadBatch
+	retired []allocation
 }
 
 func (d *Device) openCommands() error { return d.initCommands(&d.commands) }
@@ -252,6 +253,7 @@ func (d *Device) initCommands(stream *commandStream) error {
 
 func (d *Device) closeCommands(stream *commandStream) {
 	stream.uploads.complete(d)
+	stream.releaseRetired(d)
 	if stream.fence != 0 {
 		vk.DestroyFence(d.logical, stream.fence, nil)
 	}
@@ -259,6 +261,23 @@ func (d *Device) closeCommands(stream *commandStream) {
 		vk.DestroyCommandPool(d.logical, stream.pool, nil)
 	}
 	*stream = commandStream{}
+}
+
+func (s *commandStream) releaseRetired(d *Device) {
+	for i := range s.retired {
+		s.retired[i].close(d)
+	}
+	s.retired = s.retired[:0]
+}
+
+func (d *Device) retireBuffer(buffer allocation) {
+	// All graphics submit to one queue. Its most recent presentation fence
+	// covers older commands that may still bind the replaced buffer.
+	if stream := d.lastPresent; buffer.buffer != 0 && stream != nil && stream.active {
+		stream.retired = append(stream.retired, buffer)
+		return
+	}
+	buffer.close(d)
 }
 
 // Name reports the selected adapter name.
@@ -369,6 +388,7 @@ func (d *Device) waitCommands(stream *commandStream) error {
 	}
 	stream.active = false
 	stream.uploads.complete(d)
+	stream.releaseRetired(d)
 	return nil
 }
 

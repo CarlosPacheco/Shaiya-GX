@@ -30,12 +30,13 @@ func (d *Device) free(memory vk.DeviceMemory) {
 }
 
 type allocation struct {
+	size   vk.DeviceSize
 	buffer vk.Buffer
 	memory vk.DeviceMemory
 }
 
 func (d *Device) newBuffer(size vk.DeviceSize, usage vk.BufferUsageFlags, flags vk.MemoryPropertyFlags) (allocation, error) {
-	var a allocation
+	a := allocation{size: size}
 	var err error
 	a.buffer, err = vk.CreateBuffer(d.logical, &vk.BufferCreateInfo{
 		Size: size, Usage: usage, SharingMode: vk.SHARING_MODE_EXCLUSIVE,

@@ -18,7 +18,7 @@ func (p *ConnectedPlayer) canSee(subject *ConnectedPlayer) bool {
 	if p == subject || p.IsAdmin {
 		return true
 	}
-	if !canSeeCharacter(p.IsAdmin, subject.IsAdmin, subject.GMVisible()) {
+	if subject.IsAdmin && !subject.GMVisible() {
 		return false
 	}
 	return !subject.hidden.Load() || p.Faction() == subject.Faction()

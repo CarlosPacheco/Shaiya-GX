@@ -1,7 +1,9 @@
 package world
 
 import (
+	"bytes"
 	"encoding/binary"
+	"net"
 	"testing"
 	"time"
 
@@ -238,6 +240,37 @@ func TestHiddenBroadcastsAndPartyCoordinates(t *testing.T) {
 	}
 }
 
+func TestViewFrameBatchKeepsVisibilityAndOrder(t *testing.T) {
+	const mapID = 60084
+	s, packets := gmWireSession(t, db.Character{ID: 990043, MapID: mapID}, false)
+	viewer := RegisterPlayer(*s.char, nil, false, FactionLight, s.out, nil)
+	t.Cleanup(viewer.Unregister)
+	hidden := RegisterPlayer(db.Character{ID: 990044, MapID: mapID}, nil, true, FactionLight, nil, nil)
+	t.Cleanup(hidden.Unregister)
+	hidden.gmVisible = false
+
+	first := viewer.MovePacket()
+	second := viewer.ShapePacket()
+	if err := viewer.sendViewFrames([][]byte{first, hidden.MovePacket(), second}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range [][]byte{first[2:], second[2:]} {
+		select {
+		case got := <-packets:
+			if !bytes.Equal(got, want) {
+				t.Fatalf("unexpected view frame %x, want %x", got, want)
+			}
+		case <-time.After(time.Second):
+			t.Fatal("missing view frame")
+		}
+	}
+	select {
+	case got := <-packets:
+		t.Fatalf("unexpected trailing view frame %x", got)
+	default:
+	}
+}
+
 func TestProtectedGMSelfBuffKeepsConfirmationAndExternalImmunity(t *testing.T) {
 	old := db.MustDefs()
 	t.Cleanup(func() { db.SetDefsForTest(old) })
@@ -325,4 +358,38 @@ func BenchmarkWorldVisibilityLookup300(b *testing.B) {
 			}
 		})
 	}
+}
+
+type fanoutDiscardConn struct{ net.Conn }
+
+func (fanoutDiscardConn) SetWriteDeadline(time.Time) error { return nil }
+func (fanoutDiscardConn) Write(p []byte) (int, error)      { return len(p), nil }
+
+func BenchmarkPvPFanout300(b *testing.B) {
+	const mapID, first = 60083, 991000
+	var players []*ConnectedPlayer
+	for i := range 300 {
+		p := RegisterPlayer(db.Character{ID: uint32(first + i), MapID: mapID}, nil, false, 0,
+			&connWriter{conn: fanoutDiscardConn{}}, nil)
+		players = append(players, p)
+		b.Cleanup(p.Unregister)
+	}
+	for _, p := range players[1:] {
+		p.know(viewUser, first)
+	}
+	s := &Session{player: players[0]}
+	move := buildCharacterMove(&db.Character{ID: first}, 1, 100)
+	hit := buildCharacterUserAttack(first, first+1, 0, 125)
+	b.Run("movement", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			s.sendToViewers(move, "movement")
+		}
+	})
+	b.Run("attack", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			broadcast(PlayersNear(mapID, 0, 0, 100), hit, "attack", nil)
+		}
+	})
 }
