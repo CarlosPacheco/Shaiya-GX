@@ -1234,3 +1234,47 @@ Camera A stayed near 3.01 ms. Both views reduced API calls substantially
 with little change in total frame time.
 The isolated NPC render in Camera B matched the original path pixel for
 pixel at the same camera and animation state.
+
+#### GPU cost by combat effect category
+
+At 1920×1006, the map 1 fight with 300 bots alternated 100 frames per
+mode. Effects were still prepared in every mode. The audit split
+resolved effect submissions by category, so its counts can differ
+from the normal combined pass. Physical projectile models were left on.
+
+| Resolved EFT GPU experiment | Median frame | p95 frame |
+| --- | ---: | ---: |
+| All visual effects | 8.011 ms | 9.102 ms |
+| Area and release effects omitted | 7.897 ms | 8.883 ms |
+| Visual projectiles omitted | 7.985 ms | 9.061 ms |
+| Impacts omitted | 7.844 ms | 8.516 ms |
+| All resolved EFT draws omitted | 7.728 ms | 8.321 ms |
+
+The omissions do not change the simulated fight and the deltas are
+not additive. Impacts were the largest measured category in this run,
+at approximately 40 recorded calls per frame. The available GPU saving
+varied substantially from the earlier headroom audit.
+
+The production effect preparation skips particles whose quantized alpha
+is zero only when the authored blend equation makes them invisible.
+The diagnostic reported about 224 such particles per frame. Keeping
+them increased the audit's mean resolved calls from 70.5 to 74.6 and
+changed median GPU time from 8.011 to 8.035 ms.
+
+#### GPU cost of detailed remote shadows
+
+A separate 300-bot fight used 100 interleaved frames per mode in the
+same camera. This timestamp starts before child captures, so the shadow
+table measures more of the GPU frame than the effect-category table.
+The test still prepared all 15 silhouettes, queued their projections
+and rendered the shared blob draw.
+
+| Detailed remote shadow GPU experiment | Median frame | p95 frame |
+| --- | ---: | ---: |
+| Captures and projections | 17.987 ms | 18.613 ms |
+| Captures only | 17.856 ms | 18.735 ms |
+| Neither capture nor projection submitted | 16.076 ms | 16.496 ms |
+
+The full detailed shadow pass accounted for a median GPU difference of
+1.91 ms in this run. Suppressing captures on top of already suppressed
+projections accounted for 1.78 ms.

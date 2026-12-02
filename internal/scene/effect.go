@@ -494,6 +494,7 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion,
 			continue
 		}
 		p := e.definition.Parameters()
+		skipZeroAlpha := render.EffectZeroAlphaIsInvisible(p.SourceBlend, p.DestinationBlend)
 		draw := effectDraw{mesh: x.quad, geometry: e.geometry, texture: e.textures[e.textureFrame], start: len(x.batchWorld), poses: len(x.batchPoses), source: p.SourceBlend, destination: p.DestinationBlend, clamp: e.definition.Unk29 != 0}
 		if draw.clamp {
 			draw.mesh = x.mirrorQuad
@@ -507,14 +508,20 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion,
 		}
 		basis := effectBaseBasis(e.definition.BaseAxis, view, placement)
 		for _, v := range e.particles {
-			var size float32
 			var color [4]float32
 			if v.life == 0 {
-				size = staticParticleSize(e.definition, v.staticTime, v.sizeSeed, v.staticSizeSeed)
 				color = staticParticleColor(e.definition, v.staticTime)
 			} else {
-				size = particleSize(e.definition, v.age, v.sizeSeed)
 				color = particleColor(e.definition, v.age, v.life)
+			}
+			if skipZeroAlpha && int(min(max(color[3], 0), 1)*255) == 0 {
+				continue
+			}
+			var size float32
+			if v.life == 0 {
+				size = staticParticleSize(e.definition, v.staticTime, v.sizeSeed, v.staticSizeSeed)
+			} else {
+				size = particleSize(e.definition, v.age, v.sizeSeed)
 			}
 			m := basis
 			for row := range 3 {

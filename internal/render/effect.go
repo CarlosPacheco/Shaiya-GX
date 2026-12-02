@@ -244,6 +244,13 @@ func EFTBlend(source, destination int32) (uint32, uint32, bool) {
 	return s, d, true
 }
 
+// EffectZeroAlphaIsInvisible reports whether a zero-alpha fragment contributes
+// nothing and preserves the destination under the authored blend mode.
+func EffectZeroAlphaIsInvisible(source, destination int32) bool {
+	src, dst, ok := EFTBlend(source, destination)
+	return ok && src == gl.SRC_ALPHA && (dst == gl.ONE || dst == gl.ONE_MINUS_SRC_ALPHA)
+}
+
 // DrawEffect renders texture * vertex-equivalent tint, depth tested without
 // depth writes (0x55cb10, native_effect_ports.cpp and native_controller_state.cpp).
 func (s *Scene3D) DrawEffect(m *Mesh, t *Texture, world M4, color [4]float32, source, destination int32, clampTexture ...bool) {

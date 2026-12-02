@@ -22,3 +22,17 @@ func TestAuthoredEFTBlendCatalog(t *testing.T) {
 		t.Fatal("accepted invalid authored factor")
 	}
 }
+
+func TestEffectZeroAlphaIdentityUsesBothBlendFactors(t *testing.T) {
+	for _, tc := range []struct {
+		source, destination int32
+		want                bool
+	}{
+		{4, 1, true}, {4, 5, true}, {11, 8, true},
+		{1, 1, false}, {12, 8, false}, {4, 0, false}, {4, 4, false}, {13, 0, false},
+	} {
+		if got := EffectZeroAlphaIsInvisible(tc.source, tc.destination); got != tc.want {
+			t.Fatalf("blend %d/%d zero-alpha identity = %v, want %v", tc.source, tc.destination, got, tc.want)
+		}
+	}
+}
