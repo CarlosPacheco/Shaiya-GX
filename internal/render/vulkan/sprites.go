@@ -15,6 +15,7 @@ type SpriteVertex struct {
 	Position, UV [2]float32
 	Color        [4]float32
 	Label        [2]float32
+	TextureSlot  uint32
 }
 
 type spriteState struct {
@@ -39,15 +40,19 @@ const (
 	spriteBlendCount
 )
 
+const spriteColorSlots = 8
+const spriteSampleCount = spriteColorSlots + 2
+
 type spriteBatch struct {
 	vertices []SpriteVertex
 	first    uint32
 	state    spriteState
 	samples  spriteSamples
 	blend    SpriteBlend
+	colors   int
 }
 
-type spriteSamples = [3]vk.DescriptorImageInfo
+type spriteSamples = [spriteSampleCount]vk.DescriptorImageInfo
 
 type spritePass struct {
 	device        *Device
@@ -77,6 +82,7 @@ func (d *Device) newSpritePass(color, depth vk.Format, writeAlpha bool) (*sprite
 			DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT,
 		}
 	}
+	bindings[0].DescriptorCount = spriteColorSlots
 	var err error
 	p.setLayout, err = vk.CreateDescriptorSetLayout(d.logical, &vk.DescriptorSetLayoutCreateInfo{PBindings: bindings}, nil)
 	if err != nil {
@@ -115,6 +121,7 @@ func (p *spritePass) newPipeline(blend SpriteBlend) (vk.Pipeline, error) {
 				{Location: 1, Format: vk.FORMAT_R32G32_SFLOAT, Offset: uint32(unsafe.Offsetof(vertex.UV))},
 				{Location: 2, Format: vk.FORMAT_R32G32B32A32_SFLOAT, Offset: uint32(unsafe.Offsetof(vertex.Color))},
 				{Location: 3, Format: vk.FORMAT_R32G32_SFLOAT, Offset: uint32(unsafe.Offsetof(vertex.Label))},
+				{Location: 4, Format: vk.FORMAT_R32_UINT, Offset: uint32(unsafe.Offsetof(vertex.TextureSlot))},
 			},
 		},
 		assembly: vk.PipelineInputAssemblyStateCreateInfo{Topology: vk.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST},
@@ -156,7 +163,7 @@ func (p *spritePass) prepare(batches []spriteBatch) error {
 	if len(batches) == 0 {
 		return nil
 	}
-	if len(batches) > math.MaxUint32/3 {
+	if len(batches) > math.MaxUint32/spriteSampleCount {
 		return fmt.Errorf("too many sprite batches")
 	}
 	vertices := 0
@@ -224,9 +231,9 @@ func (p *spritePass) bindSamples(batches []spriteBatch) error {
 	}
 	count := len(p.uniqueSamples)
 	if count > p.setCapacity {
-		capacity := max(count, 32, min(math.MaxUint32/3, p.setCapacity*2))
+		capacity := max(count, 32, min(math.MaxUint32/spriteSampleCount, p.setCapacity*2))
 		pool, err := vk.CreateDescriptorPool(d.logical, &vk.DescriptorPoolCreateInfo{
-			MaxSets: uint32(capacity), PPoolSizes: []vk.DescriptorPoolSize{{Typ: kind, DescriptorCount: uint32(capacity * 3)}},
+			MaxSets: uint32(capacity), PPoolSizes: []vk.DescriptorPoolSize{{Typ: kind, DescriptorCount: uint32(capacity * spriteSampleCount)}},
 		}, nil)
 		if err != nil {
 			return fmt.Errorf("create Vulkan sprite descriptor pool: %w", err)
@@ -250,12 +257,12 @@ func (p *spritePass) bindSamples(batches []spriteBatch) error {
 	}
 	writes := slices.Grow(p.writes[:0], count*3)
 	for i := range p.uniqueSamples {
-		for j := range p.uniqueSamples[i] {
-			writes = append(writes, vk.WriteDescriptorSet{
-				DstSet: sets[i], DstBinding: uint32(j), DescriptorType: kind,
-				PImageInfo: p.uniqueSamples[i][j : j+1],
-			})
-		}
+		samples := p.uniqueSamples[i][:]
+		writes = append(writes,
+			vk.WriteDescriptorSet{DstSet: sets[i], DstBinding: 0, DescriptorType: kind, PImageInfo: samples[:spriteColorSlots]},
+			vk.WriteDescriptorSet{DstSet: sets[i], DstBinding: 1, DescriptorType: kind, PImageInfo: samples[spriteColorSlots : spriteColorSlots+1]},
+			vk.WriteDescriptorSet{DstSet: sets[i], DstBinding: 2, DescriptorType: kind, PImageInfo: samples[spriteColorSlots+1:]},
+		)
 	}
 	vk.UpdateDescriptorSets(d.logical, writes, nil)
 	clear(writes)

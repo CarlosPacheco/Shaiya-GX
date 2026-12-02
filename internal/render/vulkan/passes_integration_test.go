@@ -474,3 +474,73 @@ func TestHoverDepthNeighborhood(t *testing.T) {
 		}
 	}
 }
+
+func TestSpriteTextureBatchPreservesOrderAndViewportBoundaries(t *testing.T) {
+	d := testPassDevice(t)
+	frame := testPassFrame(t, d)
+	var textures [spriteColorSlots + 1]*SpriteTexture
+	for i := range textures {
+		image, err := d.uploadRGBA(1, 1, []byte{byte(31 * i), byte(255 - 24*i), 140, 128})
+		if err != nil {
+			t.Fatal(err)
+		}
+		textures[i] = &SpriteTexture{device: d, image: image}
+		defer textures[i].Close()
+	}
+	options := SpriteOptions{Size: [2]float32{32, 32}, PixelScale: 1}
+	quad := []SpriteVertex{
+		{Position: [2]float32{0, 0}, Color: [4]float32{1, 1, 1, 1}, Label: [2]float32{-1, 0}},
+		{Position: [2]float32{32, 0}, Color: [4]float32{1, 1, 1, 1}, Label: [2]float32{-1, 0}},
+		{Position: [2]float32{32, 32}, Color: [4]float32{1, 1, 1, 1}, Label: [2]float32{-1, 0}},
+		{Position: [2]float32{0, 0}, Color: [4]float32{1, 1, 1, 1}, Label: [2]float32{-1, 0}},
+		{Position: [2]float32{32, 32}, Color: [4]float32{1, 1, 1, 1}, Label: [2]float32{-1, 0}},
+		{Position: [2]float32{0, 32}, Color: [4]float32{1, 1, 1, 1}, Label: [2]float32{-1, 0}},
+	}
+	var reference []byte
+	for _, batch := range []bool{false, true} {
+		frame.Reset()
+		calls := 0
+		add := func(texture *SpriteTexture, options SpriteOptions) {
+			if !batch {
+				frame.spriteFence = len(frame.batches)
+			}
+			if frame.Add(quad, texture, nil, options) {
+				calls++
+			}
+		}
+		for i, texture := range textures {
+			add(texture, options)
+			if i == 4 {
+				add(textures[0], options)
+			}
+		}
+		frame.InViewport(2, 2, 18, 18, func() {})
+		add(textures[8], options)
+		add(textures[1], options)
+		options.Blend = SpriteAddAlpha
+		add(textures[2], options)
+		options.Blend = SpriteAlpha
+		want := 13
+		if batch {
+			want = 4
+		}
+		if calls != want || len(frame.batches) != want {
+			t.Fatalf("batched=%v: got %d calls and %d batches, want %d", batch, calls, len(frame.batches), want)
+		}
+		if overlay := frame.overlays[0]; overlay.sprites != want-2 && batch {
+			t.Fatalf("viewport split sprites at %d, want %d", overlay.sprites, want-2)
+		}
+		pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !batch {
+			reference = pixels.Pix
+			if p := pixels.NRGBAAt(15, 15); p.R == 0 || p.G == 0 {
+				t.Fatalf("reference drew no sprites at sample: %v", p)
+			}
+		} else if !bytes.Equal(reference, pixels.Pix) {
+			t.Fatal("texture batching changed the blended sprite image")
+		}
+	}
+}

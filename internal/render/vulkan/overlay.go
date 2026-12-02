@@ -12,6 +12,7 @@ type sceneOverlay struct {
 // InViewport records geometry between previously queued and subsequent UI
 // sprites. The geometry uses ordinary depth within its own rectangle.
 func (f *Frame) InViewport(x, y, width, height int, draw func()) {
+	f.spriteFence = len(f.batches)
 	left, bottom := max(0, x), max(0, y)
 	right := min(int(f.target.width), x+width)
 	top := min(int(f.target.height), y+height)

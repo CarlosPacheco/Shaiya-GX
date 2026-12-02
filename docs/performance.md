@@ -1189,3 +1189,26 @@ With the detailed shadow optimization active, modes alternated for
 
 The 16-slot fixture matches direct submissions pixel for pixel and
 exercises lit and unlit parts, distinct textures and per-part cutoffs.
+
+#### UI texture batching
+
+The Vulkan sprite stream can use up to eight color textures in an
+ordered draw while keeping the original blending, clipping and depth
+state. Portrait masks and inserted 3D viewports retain their required
+batch boundaries. The shader selects from constant sampler indices,
+so it needs no nonuniform texture-indexing feature.
+
+On map 1 at 1920×1006, the same renderer alternated between individual
+texture submissions and batching. Each mode recorded 120 frames per
+scenario. Both modes used the same sprite shader.
+
+| Mean calls per frame | Individual textures | Batched textures |
+| --- | ---: | ---: |
+| UI without bots | 38 | 6 |
+| UI with 300 bots | 40 | 7 |
+| Total without bots | 184 | 152 |
+| Total with 300 bots | 461.08 | 428.08 |
+
+In combat, median offscreen frame time was 30.92 ms and 31.09 ms,
+respectively. The p95 was 37.81 ms and 39.31 ms. This capture shows fewer
+API calls without a clear improvement in total frame time.

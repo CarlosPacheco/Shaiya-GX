@@ -208,13 +208,15 @@ func (s *Sprites) Flush() {
 	if s.vulkanFrame != nil {
 		options := s.vulkanOptions
 		options.Repeat = s.tex.repeat
-		s.vulkanFrame.Add(s.verts, s.tex.vulkan, s.vulkanMask.vulkanSprite(), options)
+		if s.vulkanFrame.Add(s.verts, s.tex.vulkan, s.vulkanMask.vulkanSprite(), options) {
+			drawCalls++
+		}
 	} else {
 		gl.NamedBufferSubData(s.vbo, 0, len(s.verts)*spriteVertexBytes, unsafe.Pointer(&s.verts[0]))
 		gl.BindTextureUnit(0, s.tex.ID)
 		gl.DrawArrays(gl.TRIANGLES, 0, int32(len(s.verts)))
+		drawCalls++
 	}
-	drawCalls++
 	s.verts = s.verts[:0]
 }
 

@@ -87,6 +87,7 @@ type Frame struct {
 	sampler, repeatSampler     vk.Sampler
 	vertices                   []SpriteVertex
 	batches                    []spriteBatch
+	spriteFence                int
 	retained                   []*SpriteTexture
 	meshes                     []sceneDraw
 	indirect                   []vk.DrawIndexedIndirectCommand
@@ -224,6 +225,7 @@ func (f *Frame) Reset() {
 	clear(f.batches)
 	f.vertices = f.vertices[:0]
 	f.batches = f.batches[:0]
+	f.spriteFence = 0
 	for i := range f.meshes {
 		mesh := f.meshes[i].mesh
 		if mesh != nil {
@@ -854,53 +856,90 @@ func (f *Frame) retainMeshMaterial(material MeshMaterial) bool {
 	return true
 }
 
-// Add copies the vertices for one draw in bottom-to-top submission order.
-func (f *Frame) Add(vertices []SpriteVertex, texture, mask *SpriteTexture, options SpriteOptions) {
+// Add preserves the submitted sprite order and reports whether it opened a
+// new draw. Compatible unmasked sprites can share up to eight color samplers.
+func (f *Frame) Add(vertices []SpriteVertex, texture, mask *SpriteTexture, options SpriteOptions) bool {
 	if len(vertices) == 0 || f.err != nil {
-		return
+		return false
 	}
 	if texture == nil || (options.MaskMode == 1 && mask == nil) {
 		f.err = fmt.Errorf("sprite batch is missing a Vulkan texture")
-		return
+		return false
 	}
-	samples := [3]*SpriteTexture{texture, mask, f.fallback}
-	batch := spriteBatch{state: spriteState{
-		screen: options.Size, scale: options.PixelScale, maskMode: options.MaskMode,
-		clip: [4]float32{options.Circle[0], options.Circle[1], options.Circle[2], 0},
-	}, blend: options.Blend}
-	if options.Grayscale {
-		batch.state.grayscale = 1
-	}
-	if options.ReverseDepth {
-		batch.state.reverseZ = 1
-	}
-	for i := range samples {
-		if samples[i] == nil {
-			samples[i] = f.fallback
+	textures := [3]*SpriteTexture{texture, mask, f.fallback}
+	var samples [3]vk.DescriptorImageInfo
+	for i, sample := range textures {
+		if sample == nil {
+			sample = f.fallback
 		}
-		if samples[i].closed || samples[i].device != f.device {
+		if sample.closed || sample.device != f.device {
 			f.err = fmt.Errorf("sprite texture is closed or belongs to another Vulkan device")
-			return
+			return false
 		}
-	}
-	for i, sample := range samples {
-		sample.users++
-		f.retained = append(f.retained, sample)
-		batch.samples[i] = vk.DescriptorImageInfo{
+		textures[i] = sample
+		samples[i] = vk.DescriptorImageInfo{
 			Sampler: f.sampler, ImageView: sample.image.view, ImageLayout: vk.IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 		}
 	}
 	if options.Repeat {
-		batch.samples[0].Sampler = f.repeatSampler
+		samples[0].Sampler = f.repeatSampler
 	}
 	if options.NameDepth && f.depthRequested {
-		batch.samples[2] = f.annotation.descriptor()
+		samples[2] = f.annotation.descriptor()
 	}
+	state := spriteState{
+		screen: options.Size, scale: options.PixelScale, maskMode: options.MaskMode,
+		clip: [4]float32{options.Circle[0], options.Circle[1], options.Circle[2], 0},
+	}
+	if options.Grayscale {
+		state.grayscale = 1
+	}
+	if options.ReverseDepth {
+		state.reverseZ = 1
+	}
+
+	if len(f.batches) > f.spriteFence {
+		batch := &f.batches[len(f.batches)-1]
+		if batch.state == state && batch.blend == options.Blend &&
+			batch.samples[spriteColorSlots] == samples[1] && batch.samples[spriteColorSlots+1] == samples[2] {
+			for slot, color := range batch.samples[:batch.colors] {
+				if color == samples[0] {
+					f.appendSpriteVertices(batch, vertices, uint32(slot))
+					return false
+				}
+			}
+			if state.maskMode == 0 && batch.colors < spriteColorSlots {
+				slot := batch.colors
+				batch.colors++
+				batch.samples[slot] = samples[0]
+				texture.users++
+				f.retained = append(f.retained, texture)
+				f.appendSpriteVertices(batch, vertices, uint32(slot))
+				return false
+			}
+		}
+	}
+	for _, sample := range textures {
+		sample.users++
+		f.retained = append(f.retained, sample)
+	}
+	batch := spriteBatch{first: uint32(len(f.vertices)), state: state, blend: options.Blend, colors: 1}
+	for i := range spriteColorSlots {
+		batch.samples[i] = samples[0]
+	}
+	batch.samples[spriteColorSlots], batch.samples[spriteColorSlots+1] = samples[1], samples[2]
+	f.appendSpriteVertices(&batch, vertices, 0)
+	f.batches = append(f.batches, batch)
+	return true
+}
+
+func (f *Frame) appendSpriteVertices(batch *spriteBatch, vertices []SpriteVertex, slot uint32) {
 	start := len(f.vertices)
 	f.vertices = append(f.vertices, vertices...)
-	batch.vertices = f.vertices[start:]
-	batch.first = uint32(start)
-	f.batches = append(f.batches, batch)
+	for i := start; i < len(f.vertices); i++ {
+		f.vertices[i].TextureSlot = slot
+	}
+	batch.vertices = f.vertices[batch.first:]
 }
 
 func (f *Frame) Capture(clear [4]float32) (*image.NRGBA, error) {
