@@ -66,11 +66,26 @@ func (a *worldBotArena) updateObservers(players []*ConnectedPlayer) {
 			observer = &botObserver{visible: make([]bool, len(a.bots))}
 			a.visible[viewer] = observer
 		}
-		a.updateObserver(observer, viewer)
+		a.updateObserver(observer, viewer, botEntrancesPerTick)
 	}
 }
 
-func (a *worldBotArena) updateObserver(observer *botObserver, viewer *ConnectedPlayer) {
+// sendInitialBots includes bots in the ordered destination snapshot. Walking
+// into their view still uses the ordinary per-tick entrance budget.
+func sendInitialBots(viewer *ConnectedPlayer) {
+	worldBots.Lock()
+	defer worldBots.Unlock()
+	a := worldBots.arena
+	if a == nil || viewer.MapID() != a.bots[0].char.MapID {
+		return
+	}
+	observer := &botObserver{visible: make([]bool, len(a.bots))}
+	a.visible[viewer] = observer
+	a.updateObserver(observer, viewer, len(a.bots))
+	a.flushObserver(viewer, observer)
+}
+
+func (a *worldBotArena) updateObserver(observer *botObserver, viewer *ConnectedPlayer, entranceLimit int) {
 	x, z := viewer.PositionXZ()
 	added := 0
 	for i := range a.bots {
@@ -78,7 +93,7 @@ func (a *worldBotArena) updateObserver(observer *botObserver, viewer *ConnectedP
 		dx, dz := x-b.char.PosX, z-b.char.PosZ
 		show := dx*dx+dz*dz <= BroadcastRadius*BroadcastRadius
 		switch {
-		case show && !observer.visible[i] && added < botEntrancesPerTick:
+		case show && !observer.visible[i] && added < entranceLimit:
 			observer.add(buildCharacterEnteredMapGuild(&b.char, false, false, 0))
 			observer.add(buildCharacterShapeGuild(&b.char, b.faction, b.items, 0, ""))
 			if b.char.CurrentHP == 0 {
@@ -111,13 +126,17 @@ func (a *worldBotArena) emit(frame []byte, subject, target int) {
 
 func (a *worldBotArena) flush() {
 	for viewer, observer := range a.visible {
-		if len(observer.pending) != 0 && viewer.MapID() == a.bots[0].char.MapID {
-			// Each frame retains its own prefix and XOR. The batch occupies one
-			// writer slot and cannot be interleaved with other network traffic.
-			if err := viewer.out.write(observer.pending); err != nil {
-				delete(a.visible, viewer)
-			}
-		}
-		observer.pending = observer.pending[:0]
+		a.flushObserver(viewer, observer)
 	}
+}
+
+func (a *worldBotArena) flushObserver(viewer *ConnectedPlayer, observer *botObserver) {
+	if len(observer.pending) != 0 && viewer.MapID() == a.bots[0].char.MapID {
+		// Each frame retains its own prefix and XOR. The batch occupies one
+		// writer slot and cannot be interleaved with other network traffic.
+		if err := viewer.out.write(observer.pending); err != nil {
+			delete(a.visible, viewer)
+		}
+	}
+	observer.pending = observer.pending[:0]
 }

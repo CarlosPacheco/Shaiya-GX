@@ -43,11 +43,16 @@ func itemBaseType(typ uint8) uint8 {
 	return typ
 }
 
-func (s *Assets) itemRecord(typ, index uint8) (string, string, *model.ITM, *model.ItemModel, error) {
+func (s *Assets) itemTablePath(typ uint8) string {
 	file := fmt.Sprintf("Item/%02d.ITM", typ)
 	if _, ok := s.Arc.Lookup(file); !ok {
 		file = fmt.Sprintf("Item/%02d.ITM", itemBaseType(typ))
 	}
+	return file
+}
+
+func (s *Assets) itemRecord(typ, index uint8) (string, string, *model.ITM, *model.ItemModel, error) {
+	file := s.itemTablePath(typ)
 	if s.itemTables == nil {
 		s.itemTables = map[string]*model.ITM{}
 		s.itemParts = map[string]*Part{}
@@ -77,6 +82,12 @@ func (s *Assets) itemRecord(typ, index uint8) (string, string, *model.ITM, *mode
 }
 
 func (s *Assets) readItemGeometry(file string) ([]render.Vertex, []uint32, error) {
+	if p := s.preparedRemote; p != nil {
+		if item, ok := p.items[file]; ok {
+			return item.vertices, item.indices, item.err
+		}
+	}
+
 	b, err := s.Arc.ReadFile(file)
 	if err != nil {
 		return nil, nil, err

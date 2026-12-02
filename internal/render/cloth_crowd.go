@@ -46,7 +46,7 @@ type clothSpan struct{ start, end int }
 // positions into the active frame, while OpenGL retains each pose until the
 // actor's mesh version changes.
 type ClothCrowd struct {
-	vulkanGeometry     vulkan.MapGeometry
+	vulkanGeometry     vulkan.StreamedMapGeometry
 	vulkanDraws        []vulkan.MapBatchDraw
 	vulkanInstances    []vulkan.MeshInstance
 	slots              map[uint64]clothSlot
@@ -157,11 +157,13 @@ func (b *ClothCrowd) drawVulkan(s *Scene3D) {
 	frame := s.vulkanFrame
 	limit := frame.Device().MapBatchLimit()
 	raster.ClothInstanced = true
+	b.vulkanGeometry.Crowd = true
+	var page *vulkan.MapGeometry
 	flush := func() {
 		if len(b.vulkanDraws) == 0 {
 			return
 		}
-		frame.AddMapBatch(&b.vulkanGeometry, b.vulkanDraws, b.vulkanInstances, uniforms, raster)
+		frame.AddMapBatch(page, b.vulkanDraws, b.vulkanInstances, uniforms, raster)
 		drawCalls++
 		clear(b.vulkanDraws)
 		b.vulkanDraws, b.vulkanInstances = b.vulkanDraws[:0], b.vulkanInstances[:0]
@@ -172,7 +174,11 @@ func (b *ClothCrowd) drawVulkan(s *Scene3D) {
 		if ok {
 			mesh := group.material.mesh.vulkan
 			if limit >= 2 && len(b.materials) > 1 {
-				if geometry, placed := b.vulkanGeometry.Include(mesh, 8<<20, 4<<20); placed {
+				if nextPage, geometry, placed := s.vulkanMapPackingFrame.IncludeStreamedCrowdMesh(&b.vulkanGeometry, mesh, 8<<20, 4<<20, s.LimitCrowdUploads); placed {
+					if page != nextPage {
+						flush()
+						page = nextPage
+					}
 					b.vulkanDraws = append(b.vulkanDraws, vulkan.MapBatchDraw{
 						Range: geometry, First: len(b.vulkanInstances), Count: len(group.vulkanPlacements),
 						Texture: vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
@@ -313,3 +319,5 @@ func (b *ClothCrowd) Delete() {
 	}
 	*b = ClothCrowd{}
 }
+
+func (b *ClothCrowd) TrimVulkanGeometry() { b.vulkanGeometry.Trim() }

@@ -42,6 +42,12 @@ func TestQuestNPCCatalogAllMapAndSharedCache(t *testing.T) {
 	s, packets := gmWireSession(t, db.Character{ID: 991000, MapID: mapID}, false)
 	s.player = RegisterPlayer(*s.char, nil, false, 0, s.out, nil)
 	t.Cleanup(s.player.Unregister)
+	s.awaitingMapLoad = true
+	s.syncQuestNPCCatalog(false)
+	if s.questNPCCatalog.sent {
+		t.Fatal("periodic catalog preceded the initial map view")
+	}
+	s.awaitingMapLoad = false
 	s.syncQuestNPCCatalog(true)
 	state := game.New()
 	state.MapID = mapID

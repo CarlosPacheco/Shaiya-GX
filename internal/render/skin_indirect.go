@@ -70,7 +70,7 @@ func (b *packedMeshBuffer) delete() {
 // SkinCrowd retains packed geometry for one scene. Meshes are immutable and
 // their assets must outlive the cache. The ordinary VAOs remain available.
 type SkinCrowd struct {
-	native                                  vulkan.MapGeometry
+	native                                  vulkan.StreamedMapGeometry
 	vao, indirect                           uint32
 	boundVertexCapacity, boundIndexCapacity int
 	commandBytes                            uint64
@@ -220,3 +220,5 @@ func (b *SkinCrowd) Delete() {
 	removeGPUBytes(b.commandBytes)
 	*b = SkinCrowd{}
 }
+
+func (b *SkinCrowd) TrimVulkanGeometry() { b.native.Trim() }

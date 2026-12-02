@@ -24,6 +24,7 @@ import (
 
 // Assets caches GPU textures and models loaded from the archive.
 type Assets struct {
+	preparedRemote     *PreparedRemoteAppearance
 	actionTables       map[actionTableKey][]model.Action
 	UploadInterface    func(img.Texture) (*render.Texture, error)
 	GroundGeometryOnly bool
@@ -75,6 +76,7 @@ type Assets struct {
 	itemGlowLibraries    [4]*effect.Library
 	itemGlowTried        [4]bool
 	liveActors           []weak.Pointer[Character]
+	actorRetirement      []actorResource
 	openWorlds           map[*World]bool
 	vulkan               *assetDevice
 	meshPool             *vulkan.MeshBufferPool
@@ -212,16 +214,33 @@ func (s *Assets) texture(file string, world bool) *render.Texture {
 		return t
 	}
 	var tex *render.Texture
-	if b, err := s.Arc.ReadFile(file); err == nil {
-		if t, err := img.DecodeResource(file, b); err == nil {
-			tex = s.uploadTexture(t, world)
-		}
+	if decoded := s.readTexture(file); decoded.err == nil {
+		tex = s.uploadTexture(decoded.texture, world)
 	}
 	if tex == nil {
 		s.Missing[file] = true
 	}
 	s.textures[key] = tex
 	return tex
+}
+
+type decodedTexture struct {
+	texture img.Texture
+	err     error
+}
+
+func (s *Assets) readTexture(file string) decodedTexture {
+	if p := s.preparedRemote; p != nil {
+		if decoded, ok := p.textures[file]; ok {
+			return decoded
+		}
+	}
+	b, err := s.Arc.ReadFile(file)
+	if err != nil {
+		return decodedTexture{err: err}
+	}
+	texture, err := img.DecodeResource(file, b)
+	return decodedTexture{texture, err}
 }
 
 // Model albedo uses WRAP, as Phoenix account_ep5.gdshader and its native

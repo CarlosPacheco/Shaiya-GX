@@ -5,7 +5,8 @@ import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 // EquipmentCrowd packs opaque weapons and shields while retaining their
 // existing depth, lighting, face culling and alpha-test state.
 type EquipmentCrowd struct {
-	geometry  vulkan.MapGeometry
+	geometry  vulkan.StreamedMapGeometry
+	page      *vulkan.MapGeometry
 	draws     []vulkan.MapBatchDraw
 	instances []vulkan.MeshInstance
 }
@@ -19,13 +20,15 @@ func (b *EquipmentCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, worlds 
 	if !ok {
 		return false
 	}
-	packed, ok := b.geometry.Include(mesh.vulkan, 24<<20, 12<<20)
+	b.geometry.Crowd = true
+	page, packed, ok := s.vulkanMapPackingFrame.IncludeStreamedCrowdMesh(&b.geometry, mesh.vulkan, 24<<20, 12<<20, s.LimitCrowdUploads)
 	if !ok {
 		return false
 	}
-	if len(b.draws) == s.vulkanFrame.Device().MapBatchLimit() {
+	if page != b.page || len(b.draws) == s.vulkanFrame.Device().MapBatchLimit() {
 		b.Draw(s)
 	}
+	b.page = page
 	b.draws = append(b.draws, vulkan.MapBatchDraw{
 		Range: packed, First: len(b.instances), Count: len(worlds), EquipmentCut: alphaRef == .5,
 		Texture: vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
@@ -47,7 +50,7 @@ func (b *EquipmentCrowd) Draw(s *Scene3D) {
 	raster := s.vulkanDrawRaster(style)
 	raster.EquipmentBatch = true
 	uniforms := s.vulkanUniforms(Identity(), Identity(), Identity(), style, raster.DepthTest)
-	s.vulkanFrame.AddMapBatch(&b.geometry, b.draws, b.instances, uniforms, raster)
+	s.vulkanFrame.AddMapBatch(b.page, b.draws, b.instances, uniforms, raster)
 	drawCalls++
 	clear(b.draws)
 	b.draws, b.instances = b.draws[:0], b.instances[:0]
@@ -57,3 +60,5 @@ func (b *EquipmentCrowd) Delete() {
 	b.geometry.Close()
 	*b = EquipmentCrowd{}
 }
+
+func (b *EquipmentCrowd) TrimVulkanGeometry() { b.geometry.Trim() }

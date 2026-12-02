@@ -80,7 +80,7 @@ func questNPCFrames(mapID uint16, rows []proto.QuestNPC) [][]byte {
 }
 
 func (s *Session) syncQuestNPCCatalog(force bool) {
-	if s.char == nil || s.player == nil {
+	if s.char == nil || s.player == nil || s.awaitingMapLoad && !force {
 		return
 	}
 	sh := shard(s.char.MapID)

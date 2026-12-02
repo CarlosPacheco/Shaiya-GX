@@ -63,6 +63,42 @@ func (a *App) randomLoadingTip() string {
 	return tips[rand.IntN(len(tips))]
 }
 
+// The initial quest NPC catalog is sent after the destination view. Freeze
+// that cohort so players entering afterwards use the ordinary reveal budget.
+func (a *App) captureEntryPlayers() {
+	a.entryPlayers = make(map[uint32]*game.Entity)
+	for id, entity := range a.state.Entities {
+		if entity.Kind == game.KindUser && entity.Shape != nil {
+			a.entryPlayers[id] = entity
+		}
+	}
+}
+
+func (a *App) entryPlayerProgress() (ready bool, progress float32) {
+	if a.world == nil || a.world.Packets == nil {
+		return true, 1
+	}
+	if a.entryPlayers == nil {
+		return false, 0
+	}
+	pending, total := 0, 0
+	for id, initial := range a.entryPlayers {
+		e := a.state.Entities[id]
+		if e != initial || e.Shape == nil {
+			continue
+		}
+		total++
+		actor := a.wv.actors[id]
+		if actor == nil || actor.entity != e || actor.shape != a.remoteAppearanceShape(id, e) {
+			pending++
+		}
+	}
+	if total == 0 {
+		return true, 1
+	}
+	return pending == 0, float32(total-pending) / float32(total)
+}
+
 // Present the overlay before synchronous map setup, then keep it up until
 // the initial visible cells/resources are ready. Network packets still pump.
 func (a *App) updateMapLoading() bool {
@@ -98,6 +134,9 @@ func (a *App) updateMapLoading() bool {
 	needsWorld := phase == game.PhaseInWorld && (a.screen != screenWorld || a.wv == nil || a.wv.mapID != a.state.MapID)
 	if !a.loading.active && (phase == game.PhaseLoading || needsWorld) {
 		a.beginMapLoading(a.state.MapID, false)
+		if a.entryPlayers == nil && a.state.MapQuestNPCsReady {
+			a.captureEntryPlayers()
+		}
 		a.menuOpen = false
 	}
 	// A transfer received during initial streaming supersedes the old plan.
@@ -126,16 +165,20 @@ func (a *App) updateMapLoading() bool {
 		l.progress = .1
 	}
 	if l.drawn && a.wv != nil && a.wv.world != nil && a.wv.world.Ready() {
-		a.clearMapLoading()
-		return false
+		if ready, _ := a.entryPlayerProgress(); ready {
+			a.clearMapLoading()
+			a.entryPlayers = nil
+			return false
+		}
 	}
 	return true
 }
 func (a *App) drawMapLoading(w, h int) {
 	l := &a.loading
 	if l.started && a.wv != nil && a.wv.world != nil {
-		l.progress = max(l.progress, .1+.9*a.wv.world.LoadProgress())
-		l.drawn = true
+		ready, progress := a.entryPlayerProgress()
+		l.progress = max(l.progress, .1+.65*a.wv.world.LoadProgress()+.25*progress)
+		l.drawn = ready
 	}
 	a.sprites.Begin(w, h)
 	if !l.artSet {

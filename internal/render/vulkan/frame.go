@@ -100,6 +100,7 @@ type Frame struct {
 	streamedMapRanges          []*streamedMapRange
 	mapPackBytes               int
 	mapPackTime                time.Duration
+	effectUploads              uint8
 	instances                  []MeshInstance
 	clothPositions             [][4]float32
 	skinInstances              []SkinInstance
@@ -251,7 +252,7 @@ func (f *Frame) Reset() {
 	}
 	clear(f.streamedMapRanges)
 	f.streamedMapRanges = f.streamedMapRanges[:0]
-	f.mapPackBytes, f.mapPackTime = 0, 0
+	f.mapPackBytes, f.mapPackTime, f.effectUploads = 0, 0, 0
 	f.instances = f.instances[:0]
 	f.clothPositions = f.clothPositions[:0]
 	f.skinInstances = f.skinInstances[:0]
@@ -277,6 +278,16 @@ func (f *Frame) Reset() {
 
 func (f *Frame) SetDepthClear(depth float32) {
 	f.depth = depth
+}
+
+// AdmitEffectUpload limits first-use geometry allocations during a bot burst.
+// Existing geometry is drawn as usual, and new effects can use streamed vertices.
+func (f *Frame) AdmitEffectUpload() bool {
+	if f.effectUploads >= 2 {
+		return false
+	}
+	f.effectUploads++
+	return true
 }
 
 func (f *Frame) SetBackground(color [4]float32) {
@@ -616,13 +627,8 @@ func (f *Frame) addMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 			f.err = fmt.Errorf("invalid Vulkan map mesh or placement range")
 			return
 		}
-		if r.streamed != nil {
-			if &r.streamed.page.geometry != geometry || r.streamed.dead {
-				f.RecordError(fmt.Errorf("invalid streamed Vulkan map range"))
-				return
-			}
-			r.streamed.references++
-			f.streamedMapRanges = append(f.streamedMapRanges, r.streamed)
+		if !f.retainStreamedRange(geometry, r) {
+			return
 		}
 		slot := draw.mapTextureCount
 		if mapAssets {
@@ -691,6 +697,18 @@ func (f *Frame) addMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 			VertexOffset: r.baseVertex, FirstInstance: uint32(start),
 		})
 	}
+}
+
+func (f *Frame) retainStreamedRange(geometry *MapGeometry, at MapMeshRange) bool {
+	if r := at.streamed; r != nil {
+		if &r.page.geometry != geometry || r.dead {
+			f.RecordError(fmt.Errorf("invalid streamed Vulkan mesh range"))
+			return false
+		}
+		r.references++
+		f.streamedMapRanges = append(f.streamedMapRanges, r)
+	}
+	return true
 }
 
 func (f *Frame) retainMapTexture(texture MapBatchTexture) bool {

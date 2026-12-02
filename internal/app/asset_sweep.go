@@ -20,7 +20,7 @@ func (a *App) sweepActorAssets(collect bool) {
 	if collect {
 		runtime.GC()
 	}
-	if a.assets.SweepActorResources() > 0 && a.wv != nil {
+	if a.assets.SweepActorResources() > 0 && a.wv != nil && a.cfg.VulkanFrame == nil {
 		// The packed crowd buffers index meshes by pointer; repack live ones.
 		a.wv.crowdBatch.Delete()
 		a.wv.crowdBatch = scene.CharacterBatch{}
@@ -29,9 +29,20 @@ func (a *App) sweepActorAssets(collect bool) {
 }
 
 func (a *App) updateActorSweep() {
-	if a.assets == nil || a.clock < a.nextActorSweep {
+	if a.assets == nil {
 		return
 	}
-	// Actors can leave after a sweep without any subsequent cache growth.
-	a.sweepActorAssets(false)
+	if a.wv == nil || a.cfg.VulkanFrame == nil {
+		if a.clock >= a.nextActorSweep {
+			a.sweepActorAssets(false)
+		}
+		return
+	}
+	if a.clock >= a.nextActorSweep {
+		a.assets.ScheduleActorSweep()
+		a.nextActorSweep = a.clock + actorSweepInterval
+	}
+	if a.assets.RetireActorResources() {
+		a.wv.crowdBatch.TrimVulkanGeometry()
+	}
 }

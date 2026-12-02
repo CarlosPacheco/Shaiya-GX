@@ -97,6 +97,7 @@ func (a *App) applyWorldPacket(p []byte) {
 	}
 	previousMoney := a.state.Details.Money
 	previousPhase := a.state.Phase
+	previousMap, hadEntryCatalog := a.state.MapID, a.state.MapQuestNPCsReady
 	var previousLevel uint16
 	if proto.Op(p) == proto.LevelUpSelf {
 		if ch, ok := a.selfSlot(); ok {
@@ -107,6 +108,12 @@ func (a *App) applyWorldPacket(p []byte) {
 	if err != nil {
 		clientlog.Warnf("World packet %#04x: %v", proto.Op(p), err)
 		return
+	}
+	if previousMap != a.state.MapID || a.state.Phase == game.PhaseCharSelect {
+		a.entryPlayers = nil
+	}
+	if !hadEntryCatalog && a.state.MapQuestNPCsReady {
+		a.captureEntryPlayers()
 	}
 	if equipmentSoundType != 0 {
 		a.playItemSound(equipmentSoundType)

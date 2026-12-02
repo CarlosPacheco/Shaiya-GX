@@ -301,11 +301,12 @@ func (s *Scene3D) drawVulkanSkinGroup(group SkinGroup, instances []SkinInstance,
 	}
 }
 
-func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.MapGeometry, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes, ambient float32) int {
+func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.StreamedMapGeometry, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes, ambient float32) int {
 	frame := s.vulkanFrame
 	matrices := skinPaletteMatrices(palettes.Matrices)
 	base := frame.AppendSkinPalettes(matrices)
-	geometry.Trim()
+	geometry.Crowd = true
+	var page *vulkan.MapGeometry
 	var scratch [vulkan.SkinBatchGroups]vulkan.SkinBatchDraw
 	run := scratch[:0]
 	limit := min(len(scratch), frame.Device().MapBatchLimit())
@@ -318,17 +319,17 @@ func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.MapGeometry, groups []S
 	uniforms.LightAmbient[3] = ambient
 	flush := func() {
 		if len(run) != 0 {
-			frame.AddSkinBatch(geometry, run, uniforms, s.skinGroupRaster(twoSided), base)
+			frame.AddSkinBatch(page, run, uniforms, s.skinGroupRaster(twoSided), base)
 			drawCalls++
 			run = run[:0]
 		}
 	}
 	appendGroup := func(group SkinGroup) {
-		if twoSided != group.TwoSided || len(run) == limit {
+		nextPage, placed, ok := s.vulkanMapPackingFrame.IncludeStreamedCrowdMesh(geometry, group.Mesh.vulkan, 48<<20, 16<<20, s.LimitCrowdUploads)
+		if nextPage != page || twoSided != group.TwoSided || len(run) == limit {
 			flush()
 		}
-		twoSided = group.TwoSided
-		placed, ok := geometry.Include(group.Mesh.vulkan, 48<<20, 16<<20)
+		twoSided, page = group.TwoSided, nextPage
 		if !ok {
 			flush()
 			s.drawVulkanSkinGroup(group, instances, base, ambient)

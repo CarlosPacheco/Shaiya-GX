@@ -20,6 +20,8 @@ import (
 // third-person camera (0x444b10 reset, 0x4397d0 orbit/zoom, 0x43bfa0
 // movement; Phoenix tools/reference/ep5_camera_controls.md).
 type worldView struct {
+	remoteCrowd                 bool
+	remoteAssets                *scene.RemoteAssetLoader
 	draws                       worldDrawBreakdown
 	dashes                      map[uint32]proto.SkillDash
 	requestedSkills             []*requestedSkillPresentation
@@ -825,6 +827,7 @@ func (a *App) drawWorldView(w, h int) {
 	drawStart := render.DrawCalls()
 	eye, target := v.renderCamera()
 	s := a.scene3d
+	defer func() { s.LimitCrowdUploads = false }()
 	s.StaticObjectLOD = true
 	s.ViewportW, s.ViewportH = w, h
 	settings := a.clientSettings()
@@ -871,6 +874,7 @@ func (a *App) drawWorldView(w, h int) {
 	}
 	if !a.editorPreview {
 		a.prepareRemotePlayers()
+		s.LimitCrowdUploads = v.remoteCrowd
 		a.attachVehiclePassengers()
 		// Player clocks advanced since Update. Resolve their contacts before
 		// sampling the monster pose and spawning the impact effects.
@@ -1302,6 +1306,7 @@ func (a *App) releaseWorld() {
 		}
 	}
 	if a.wv != nil {
+		a.wv.remoteAssets.Close()
 		a.wv.crowdBatch.Delete()
 		a.wv.shadow.Delete()
 		a.wv.blobs.mesh.Delete()

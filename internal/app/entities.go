@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -105,6 +106,13 @@ func remoteLocomotion(w *scene.World, e *game.Entity) string {
 	return "000_normal"
 }
 
+func (a *App) remoteAppearanceShape(id uint32, e *game.Entity) proto.UserShape {
+	if form := a.state.PlayerForms[id]; form.Kind == proto.FormDisguise {
+		return form.Shape
+	}
+	return *e.Shape
+}
+
 // prepareRemotePlayers advances animation and resolves mounts once per frame.
 // Drawing can then be repeated by camera-dependent passes without advancing time.
 func (a *App) prepareRemotePlayers() {
@@ -112,29 +120,46 @@ func (a *App) prepareRemotePlayers() {
 	if v.actors == nil {
 		v.actors = map[uint32]*remoteActor{}
 	}
-	for id := range v.actors {
-		if a.state.Entities[id] == nil {
+	for id, actor := range v.actors {
+		if a.state.Entities[id] != actor.entity {
 			delete(v.actors, id)
 		}
 	}
 	settings := a.clientSettings()
+	if v.remoteAssets != nil {
+		v.remoteAssets.Poll(func(id uint32) bool {
+			e := a.state.Entities[id]
+			return e != nil && e.Kind == game.KindUser && e.Shape != nil &&
+				(!a.loading.active || a.entryPlayers == nil || a.entryPlayers[id] == e)
+		})
+	}
+	remoteCount := 0
+	var remoteBuilds int
+	var remoteBuildTime time.Duration
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindUser || e.Shape == nil {
 			continue
 		}
-		sh := *e.Shape
-		if form := a.state.PlayerForms[id]; form.Kind == proto.FormDisguise {
-			sh = form.Shape
+		if a.loading.active && a.entryPlayers != nil && a.entryPlayers[id] != e {
+			continue
 		}
+		remoteCount++
+		sh := a.remoteAppearanceShape(id, e)
 		hideCloak := settings.HideOtherCloak && sh.Equipment[7][0] != 0
 		hideHelmet := settings.HideOtherHelmet && sh.Equipment[0][0] != 0
 		cached := v.actors[id]
 		newEntity := cached == nil || cached.entity != e
-		if newEntity {
-			cached = &remoteActor{entity: e, moveSerial: e.MoveSerial, moveMode: e.Motion & 0x3f, moveX: e.X, moveZ: e.Z}
-			v.actors[id] = cached
+		needsAppearance := newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet
+		deferredRemote := needsAppearance && a.world != nil && a.world.Packets != nil && a.cfg.VulkanFrame != nil
+		if deferredRemote {
+			if v.remoteAssets == nil {
+				v.remoteAssets = scene.NewRemoteAssetLoader(a.arc)
+			}
+			if newEntity && !v.remoteAssets.CanRequest(id) {
+				continue
+			}
 		}
-		if newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet {
+		if needsAppearance {
 			slot := proto.CharacterSlot{Race: sh.Race, Gender: sh.Gender, Class: sh.Class, Face: sh.Face, Hair: sh.Hair, Height: sh.Height}
 			for i, it := range sh.Equipment {
 				slot.EquipType[i], slot.EquipTypeID[i] = it[0], it[1]
@@ -142,14 +167,38 @@ func (a *App) prepareRemotePlayers() {
 			slot.Cloak = sh.Cloak
 			appearance := a.appearance(&slot)
 			appearance.WeaponEnchant, appearance.OffhandEnchant = sh.Equipment[5][2], sh.Equipment[6][2]
-			cached.shape = sh
-			cached.hideCloak, cached.hideHelmet = hideCloak, hideHelmet
-			if newEntity || appearance != cached.appearance {
+			var prepared *scene.PreparedRemoteAppearance
+			if deferredRemote && (newEntity || appearance != cached.appearance) {
+				prepared = v.remoteAssets.Request(id, appearance, remoteBuilds < 4 && remoteBuildTime < time.Millisecond)
+				if prepared == nil {
+					if newEntity {
+						continue
+					}
+				}
+			}
+			if newEntity {
+				cached = &remoteActor{entity: e, moveSerial: e.MoveSerial, moveMode: e.Motion & 0x3f, moveX: e.X, moveZ: e.Z}
+				v.actors[id] = cached
+			}
+			if !deferredRemote || prepared != nil || appearance == cached.appearance {
+				cached.shape = sh
+				cached.hideCloak, cached.hideHelmet = hideCloak, hideHelmet
+			}
+			if (newEntity || appearance != cached.appearance) && (!deferredRemote || prepared != nil) {
 				clip := "000_normal"
 				if e.Sitting && !e.Dead && !e.Mounted && remoteLocomotion(v.world, e) == "012_sit" {
 					clip = "012_sit"
 				}
-				actor, err := a.buildWorldCharacter(appearance, clip)
+				var actor *scene.Character
+				var err error
+				if prepared != nil {
+					start := time.Now()
+					actor, err = a.assets.BuildPreparedRemote(prepared, clip)
+					remoteBuilds++
+					remoteBuildTime += time.Since(start)
+				} else {
+					actor, err = a.buildWorldCharacter(appearance, clip)
+				}
 				if err != nil {
 					clientlog.Warnf("player %d model: %v", id, err)
 				}
@@ -299,6 +348,10 @@ func (a *App) prepareRemotePlayers() {
 		}
 		c.World = scale.Mul(render.Basis(pos, fwd.Scale(-1), render.V3{0, 1, 0}))
 		a.prepareSpirit(cached, e)
+	}
+	v.remoteCrowd = remoteCount >= 32
+	if v.remoteCrowd && v.remoteAssets != nil {
+		v.remoteAssets.WarmCrowdAnimations()
 	}
 }
 

@@ -408,9 +408,13 @@ func NewCharacterPoseForClip(assets *Assets, appearance Appearance, clip string)
 func (c *Character) BoneMatrices() []render.M4 { return c.finals() }
 
 func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
+	return buildCharacter(s, a, clip, s.CharacterPartFiles(a))
+}
+
+func buildCharacter(s *Assets, a Appearance, clip string, files []CharacterPartFile) (*Character, error) {
 	c := newCharacter(s, a)
 	s.trackActor(c)
-	for _, file := range s.CharacterPartFiles(a) {
+	for _, file := range files {
 		p, err := s.skinFile(file.Mesh)
 		if err != nil {
 			s.Missing[err.Error()] = true
@@ -442,20 +446,9 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 	if p, ok := s.parts[key]; ok {
 		return p, nil
 	}
-	b, err := s.Arc.ReadFile(file)
+	p, idx, err := s.readSkinFile(file)
 	if err != nil {
 		return nil, err
-	}
-	m, err := model.Parse3DC(b)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", file, err)
-	}
-	p := skinMetadata(m)
-	idx := make([]uint32, 0, len(m.Faces)*3)
-	for _, f := range m.Faces {
-		if int(f[0]) < len(p.vertices) && int(f[1]) < len(p.vertices) && int(f[2]) < len(p.vertices) {
-			idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
-		}
 	}
 	if s.vulkan != nil {
 		p.mesh, err = render.NewVulkanSkinMesh(s.vulkan.device, p.vertices, idx)
@@ -467,6 +460,30 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 	}
 	s.parts[key] = p
 	return p, nil
+}
+
+func (s *Assets) readSkinFile(file string) (*skinPart, []uint32, error) {
+	if p := s.preparedRemote; p != nil {
+		if skin, ok := p.skins[file]; ok {
+			return skin.part, skin.indices, skin.err
+		}
+	}
+	b, err := s.Arc.ReadFile(file)
+	if err != nil {
+		return nil, nil, err
+	}
+	m, err := model.Parse3DC(b)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", file, err)
+	}
+	p := skinMetadata(m)
+	idx := make([]uint32, 0, len(m.Faces)*3)
+	for _, f := range m.Faces {
+		if int(f[0]) < len(p.vertices) && int(f[1]) < len(p.vertices) && int(f[2]) < len(p.vertices) {
+			idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
+		}
+	}
+	return p, idx, nil
 }
 
 // PortableSkinPart identifies a skinned part already loaded by a device.

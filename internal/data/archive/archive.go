@@ -202,6 +202,18 @@ func (a *Archive) Read(f *File) ([]byte, error) {
 	return buf, nil
 }
 
+// WarmFile reads a loose file into the OS cache without keeping a second copy.
+func (a *Archive) WarmFile(f *File) {
+	if a.directory == "" {
+		return
+	}
+	handle, err := os.Open(f.diskPath)
+	if err == nil {
+		_, _ = io.Copy(io.Discard, handle)
+		_ = handle.Close()
+	}
+}
+
 // Walk visits every file with its full path.
 func (a *Archive) Walk(fn func(path string, f *File)) {
 	var walk func(prefix string, d *Dir)

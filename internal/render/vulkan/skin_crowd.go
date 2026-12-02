@@ -94,7 +94,7 @@ func (f *Frame) AddSkinBatch(geometry *MapGeometry, groups []SkinBatchDraw, unif
 			f.RecordError(fmt.Errorf("invalid Vulkan skin batch range"))
 			return
 		}
-		if !f.retainMapTexture(group.Texture) {
+		if !f.retainStreamedRange(geometry, r) || !f.retainMapTexture(group.Texture) {
 			return
 		}
 		f.skinInstances = append(f.skinInstances, group.Instances...)

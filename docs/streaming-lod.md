@@ -74,6 +74,19 @@ A stationary map-1 frame benchmark measured 0.718 → 0.495 ms at 640×360 with
 159 draw calls in both cases. These local RTX 3050 measurements are not universal
 FPS guarantees or isolated GPU timings.
 
+## Remote players in Vulkan
+
+Appearance data for remote players is decoded by CPU workers. The render thread
+admits up to four prepared characters per frame, with a soft time budget for
+uploads. This applies to players and bots entering visibility while the client
+is already in the world. An existing character keeps its old appearance while
+new equipment is being prepared.
+
+After a map change, the loading screen stays up until the destination terrain
+and the remote players in the server’s initial view have been prepared and
+drawn. A player who leaves that view stops counting toward readiness. Players
+who enter after the initial view use the ordinary per-frame budget.
+
 ## Conservative distant-object LOD
 
 Parsed SMOD meshes can produce two clustered variants (grids 32 and 16) on a CPU

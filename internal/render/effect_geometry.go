@@ -55,6 +55,9 @@ func (c *EffectGeometryCache) VulkanGeometry(s *Scene3D, id uint64, vertices []V
 	if !c.canStore(vertices, indices, keyVertices) || (keyVertices != 0 && !device.SupportsEffectKeyframes()) {
 		return nil
 	}
+	if s.LimitCrowdUploads && !s.vulkanMapPackingFrame.AdmitEffectUpload() {
+		return nil
+	}
 	mesh, err := NewVulkanMesh(device, vertices, indices)
 	if err != nil {
 		return nil

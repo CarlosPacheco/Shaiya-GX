@@ -1043,7 +1043,9 @@ func (s *Session) handleMapLoaded() {
 	s.updateWeather(time.Now(), true)
 	// CZone::EnterUser + SendCellInfoView: the 5x5 cells around the user.
 	s.placeView()
+	sendInitialBots(s.player)
 	s.sendPlayerFeedback(proto.PlayerSpawnFeedback)
+	// The client seals its initial player cohort at the end of this catalog.
 	s.syncQuestNPCCatalog(true)
 	s.syncQuestMobCatalog(true)
 	near := EntitiesInView(ch.MapID, cellFor(ch.PosX, ch.PosZ))

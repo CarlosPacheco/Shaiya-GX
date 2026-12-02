@@ -57,11 +57,20 @@ func TestVulkanActorSweepReleasesSharedCloakShoulders(t *testing.T) {
 	runtime.KeepAlive(actor)
 
 	assets.liveActors = nil
-	if freed := assets.SweepActorResources(); freed != 2 {
-		t.Fatalf("released %d entries after the last cape was removed", freed)
+	assets.ScheduleActorSweep()
+	if len(assets.actorRetirement) != 2 || len(assets.parts) != 0 || len(assets.cloaks) != 0 {
+		t.Fatal("retirement did not detach both unused entries")
+	}
+	if shoulderMesh.Count == 0 || liveCloak.mesh.Count == 0 {
+		t.Fatal("scheduling destroyed meshes before their retirement budget")
+	}
+	if !assets.RetireActorResources() {
+		t.Fatal("no scheduled retirement was processed")
+	}
+	for assets.RetireActorResources() {
 	}
 	if shoulderMesh.Count != 0 || liveCloak.mesh.Count != 0 {
-		t.Fatal("sweep left dead cloak resources resident")
+		t.Fatal("retirement left dead cloak resources resident")
 	}
 }
 

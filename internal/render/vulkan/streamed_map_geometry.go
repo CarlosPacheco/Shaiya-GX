@@ -18,6 +18,8 @@ const (
 // A page never moves, and each deleted mesh's spans remain occupied until
 // every frame that recorded them has reset.
 type StreamedMapGeometry struct {
+	// Crowd caches use larger pages to preserve long consecutive batches.
+	Crowd                   bool
 	pages                   []*mapGeometryPage
 	meshes                  map[*Mesh]*streamedMapRange
 	vertexBytes, indexBytes int
@@ -84,11 +86,15 @@ func (r *streamedMapRange) recycle() {
 }
 
 func (r *streamedMapRange) location() MapMeshRange {
+	stride := meshStride
+	if r.page.geometry.packed.skinned {
+		stride = skinStride
+	}
 	return MapMeshRange{
 		firstIndex:  uint32(r.indices.offset / 4),
 		indexCount:  uint32(r.indices.size / 4),
-		baseVertex:  int32(r.vertices.offset / meshStride),
-		vertexCount: r.vertices.size / meshStride,
+		baseVertex:  int32(r.vertices.offset / stride),
+		vertexCount: r.vertices.size / stride,
 		streamed:    r,
 	}
 }
@@ -96,7 +102,15 @@ func (r *streamedMapRange) location() MapMeshRange {
 // IncludeStreamedMapMesh returns the stable page of a packed field mesh.
 // Newly visible geometry beyond this frame's budget uses its original mesh.
 func (f *Frame) IncludeStreamedMapMesh(g *StreamedMapGeometry, mesh *Mesh, vertexLimit, indexLimit int) (*MapGeometry, MapMeshRange, bool) {
-	if f.err != nil || mesh == nil || mesh.closed || mesh.skinned || mesh.device != f.device {
+	return f.includeStreamedMesh(g, mesh, vertexLimit, indexLimit, true)
+}
+
+func (f *Frame) IncludeStreamedCrowdMesh(g *StreamedMapGeometry, mesh *Mesh, vertexLimit, indexLimit int, limitPacking bool) (*MapGeometry, MapMeshRange, bool) {
+	return f.includeStreamedMesh(g, mesh, vertexLimit, indexLimit, limitPacking)
+}
+
+func (f *Frame) includeStreamedMesh(g *StreamedMapGeometry, mesh *Mesh, vertexLimit, indexLimit int, limitPacking bool) (*MapGeometry, MapMeshRange, bool) {
+	if f.err != nil || mesh == nil || mesh.closed || mesh.device != f.device {
 		return nil, MapMeshRange{}, false
 	}
 	if r := g.meshes[mesh]; r != nil {
@@ -104,13 +118,15 @@ func (f *Frame) IncludeStreamedMapMesh(g *StreamedMapGeometry, mesh *Mesh, verte
 	}
 	vertices, indices := mesh.vertexSize, int(mesh.indexCount)*4
 	bytes := vertices + indices
-	if bytes > mapPackBytes-f.mapPackBytes || f.mapPackTime >= mapPackTime {
-		return nil, MapMeshRange{}, false
+	if limitPacking {
+		if bytes > mapPackBytes-f.mapPackBytes || f.mapPackTime >= mapPackTime {
+			return nil, MapMeshRange{}, false
+		}
+		begin := time.Now()
+		f.mapPackBytes += bytes
+		defer func() { f.mapPackTime += time.Since(begin) }()
 	}
-	begin := time.Now()
-	f.mapPackBytes += bytes
 	r := g.include(mesh, vertices, indices, vertexLimit, indexLimit)
-	f.mapPackTime += time.Since(begin)
 	if r == nil {
 		return nil, MapMeshRange{}, false
 	}
@@ -126,13 +142,17 @@ func (g *StreamedMapGeometry) include(mesh *Mesh, vertices, indices, vertexLimit
 			return r
 		}
 	}
-	vertexBytes := min(mapVertexPage, vertexLimit-g.vertexBytes)
-	indexBytes := min(mapIndexPage, indexLimit-g.indexBytes)
+	vertexPage, indexPage := mapVertexPage, mapIndexPage
+	if g.Crowd {
+		vertexPage, indexPage = 8<<20, 2<<20
+	}
+	vertexBytes := min(vertexPage, vertexLimit-g.vertexBytes)
+	indexBytes := min(indexPage, indexLimit-g.indexBytes)
 	if vertexBytes < vertices || indexBytes < indices {
 		return nil
 	}
 	d := mesh.device
-	packed := &Mesh{device: d, indexType: vk.INDEX_TYPE_UINT32}
+	packed := &Mesh{device: d, skinned: mesh.skinned, indexType: vk.INDEX_TYPE_UINT32}
 	flags := vk.MEMORY_PROPERTY_HOST_VISIBLE_BIT | vk.MEMORY_PROPERTY_HOST_COHERENT_BIT
 	var err error
 	packed.vertex, err = d.newBuffer(vk.DeviceSize(vertexBytes), vk.BUFFER_USAGE_VERTEX_BUFFER_BIT, flags)
@@ -165,6 +185,9 @@ func (g *StreamedMapGeometry) include(mesh *Mesh, vertices, indices, vertexLimit
 
 // A failed copy must leave both free spans available without trying more pages.
 func (p *mapGeometryPage) include(mesh *Mesh, vertices, indices int) (r *streamedMapRange, fits bool) {
+	if p.geometry.packed.skinned != mesh.skinned || p.geometry.packed.device != mesh.device {
+		return nil, false
+	}
 	v := availableMapSpan(p.vertices, vertices)
 	i := availableMapSpan(p.indices, indices)
 	if v < 0 || i < 0 {
@@ -215,5 +238,5 @@ func (g *StreamedMapGeometry) Close() {
 	for _, p := range g.pages {
 		p.geometry.Close()
 	}
-	*g = StreamedMapGeometry{}
+	*g = StreamedMapGeometry{Crowd: g.Crowd}
 }

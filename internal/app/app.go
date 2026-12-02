@@ -90,6 +90,7 @@ type App struct {
 	mapLabels                           mapLabelView
 	skillSoundEvents                    map[skillSoundKey]float64
 	loading                             mapLoading
+	entryPlayers                        map[uint32]*game.Entity
 	loadingScreen                       *ui.LoadingScreen
 	loadingRulesLoaded                  bool
 	mapScreens                          map[uint16]string

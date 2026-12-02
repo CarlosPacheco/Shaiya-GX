@@ -174,6 +174,12 @@ func (b *CharacterBatch) draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 	b.Stats.ClothBytes, b.Stats.ClothUploads = b.cloth.Uploaded, b.cloth.UploadOps
 }
 
+func (b *CharacterBatch) TrimVulkanGeometry() {
+	b.skin.TrimVulkanGeometry()
+	b.equipment.TrimVulkanGeometry()
+	b.cloth.TrimVulkanGeometry()
+}
+
 func (b *CharacterBatch) Delete() {
 	b.cloth.Delete()
 	b.equipment.Delete()

@@ -43,6 +43,9 @@ func (s *Assets) PrepareCharacterCloak(a Appearance) bool {
 // CloseCharacterResources releases the resources owned by this Assets cache.
 // Call on the render thread after closing its worlds, characters and effects.
 func (s *Assets) CloseCharacterResources() {
+	for _, resource := range s.actorRetirement {
+		resource.Delete()
+	}
 	s.ReleaseEffectGeometry()
 	for _, model := range s.models {
 		if model != nil {

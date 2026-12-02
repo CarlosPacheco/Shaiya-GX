@@ -2,6 +2,7 @@ package scene
 
 import (
 	"strings"
+	"time"
 	"weak"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -58,9 +59,49 @@ func (c *Character) markResources(r *actorResources) {
 
 // SweepActorResources frees cached actor meshes, equipment and textures that
 // no living character uses. Call it on the render thread; the result is the
-// number of GPU objects released. Packed crowd buffers that index meshes by
-// pointer must be rebuilt by the caller when anything was released.
+// number of cache entries released.
 func (s *Assets) SweepActorResources() int {
+	for _, resource := range s.actorRetirement {
+		resource.Delete()
+	}
+	s.actorRetirement = nil
+	return s.sweepActorResources(func(resource actorResource) { resource.Delete() })
+}
+
+type actorResource interface{ Delete() }
+
+// ScheduleActorSweep removes unused entries from the cache before retiring
+// their GPU objects. A later request cannot revive a queued object.
+func (s *Assets) ScheduleActorSweep() {
+	s.sweepActorResources(func(resource actorResource) {
+		s.actorRetirement = append(s.actorRetirement, resource)
+	})
+}
+
+// RetireActorResources gives destruction a per-frame budget. Vulkan objects
+// still referenced by submitted draws keep their existing reference counts.
+func (s *Assets) RetireActorResources() bool {
+	if len(s.actorRetirement) == 0 {
+		return false
+	}
+	deadline := time.Now().Add(time.Millisecond)
+	count := 0
+	for count < min(len(s.actorRetirement), 4) {
+		s.actorRetirement[count].Delete()
+		count++
+		if !time.Now().Before(deadline) {
+			break
+		}
+	}
+	clear(s.actorRetirement[:count])
+	s.actorRetirement = s.actorRetirement[count:]
+	if len(s.actorRetirement) == 0 {
+		s.actorRetirement = nil
+	}
+	return true
+}
+
+func (s *Assets) sweepActorResources(retire func(actorResource)) int {
 	r := &actorResources{meshes: map[*render.SkinMesh]bool{}, items: map[*Part]bool{}, cloaks: map[*cloakGeometry]bool{}, textures: map[*render.Texture]bool{}}
 	live := s.liveActors[:0]
 	for _, ref := range s.liveActors {
@@ -84,14 +125,14 @@ func (s *Assets) SweepActorResources() int {
 	freed := 0
 	for key, p := range s.parts {
 		if p != nil && !r.meshes[p.mesh] {
-			p.mesh.Delete()
+			retire(p.mesh)
 			delete(s.parts, key)
 			freed++
 		}
 	}
 	for key, p := range s.itemParts {
 		if p != nil && !r.items[p] {
-			p.Mesh.Delete()
+			retire(p.Mesh)
 			delete(s.itemParts, key)
 			freed++
 		}
@@ -99,7 +140,7 @@ func (s *Assets) SweepActorResources() int {
 	for key, g := range s.cloaks {
 		if g != nil && !r.cloaks[g] {
 			if g.mesh != nil {
-				g.mesh.Delete()
+				retire(g.mesh)
 			}
 			// The shared shoulder is owned by s.parts and swept there.
 			delete(s.cloaks, key)
@@ -110,7 +151,7 @@ func (s *Assets) SweepActorResources() int {
 		if t == nil || r.textures[t] || !sweptTexture(key) {
 			continue
 		}
-		t.Delete()
+		retire(t)
 		delete(s.textures, key)
 		freed++
 	}

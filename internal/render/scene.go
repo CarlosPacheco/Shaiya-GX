@@ -10,6 +10,8 @@ import (
 
 // Scene3D holds the shared 3D program and per-frame camera state.
 type Scene3D struct {
+	LimitCrowdUploads bool
+
 	HideMapEffects                                            bool
 	TemporalJitter                                            [2]float32
 	StaticObjectLOD                                           bool
