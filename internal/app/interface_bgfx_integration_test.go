@@ -5,6 +5,7 @@ package app
 import (
 	"bytes"
 	"fmt"
+	"image"
 	"image/color"
 	"os"
 	"runtime"
@@ -150,12 +151,12 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	begin()
 	a.drawInterface(w, h)
-	image := read().Image()
+	loginFrame := read().Image()
 	clear := color.NRGBA{R: 0x26, G: 0x3b, B: 0x56, A: 255}
 	var drawn int
 	for y := h / 3; y < h; y++ {
 		for x := w / 4; x < 3*w/4; x++ {
-			if image.NRGBAAt(x, y) != clear {
+			if loginFrame.NRGBAAt(x, y) != clear {
 				drawn++
 			}
 		}
@@ -177,7 +178,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	for y := h / 4; y < 2*h/3; y++ {
 		for x := 0; x < w/4; x++ {
 			pixel := sceneFrame.NRGBAAt(x, y)
-			if pixel != image.NRGBAAt(x, y) && pixel != (color.NRGBA{A: 255}) {
+			if pixel != loginFrame.NRGBAAt(x, y) && pixel != (color.NRGBA{A: 255}) {
 				scenePixels++
 			}
 		}
@@ -468,6 +469,38 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatalf("world scene missing terrain or models (%d pixels)", fieldPixels)
 	}
 
+	drawInventory := func() *image.NRGBA {
+		t.Helper()
+		begin()
+		a.sprites.Begin(w, h)
+		a.drawInventory(w, h)
+		a.sprites.End()
+		return read().Image()
+	}
+	beforeDrag := drawInventory()
+	oldX, oldY := a.inventoryUI.Origin(w, h)
+	const left, top = 220, 140
+	pressed := a.worldControls(&platform.Input{MouseX: oldX + 50, MouseY: oldY + 15, Pressed: true, MouseDown: true}, w, h)
+	moved := a.worldControls(&platform.Input{MouseX: left + 50, MouseY: top + 15, MouseDown: true}, w, h)
+	released := a.worldControls(&platform.Input{MouseX: left + 50, MouseY: top + 15, Clicked: true}, w, h)
+	newX, newY := a.inventoryUI.Origin(w, h)
+	if newX != left || newY != top || pressed.Pressed || moved.MouseDown || released.Clicked || a.windowDrag.position != nil {
+		t.Fatalf("BGFX inventory drag moved to (%d, %d) or leaked input", newX, newY)
+	}
+	afterDrag := drawInventory()
+	var titlePixels int
+	for y := 8; y < 25; y++ {
+		for x := 35; x < 140; x++ {
+			pixel := beforeDrag.NRGBAAt(oldX+x, oldY+y)
+			if pixel != clear && afterDrag.NRGBAAt(newX+x, newY+y) == pixel && afterDrag.NRGBAAt(oldX+x, oldY+y) == clear {
+				titlePixels++
+			}
+		}
+	}
+	if titlePixels < 500 {
+		t.Fatalf("the original inventory title did not follow the BGFX drag (%d pixels)", titlePixels)
+	}
+
 	shadowVS, shadowFS, err := bgfxgpu.LoadShaders(exe, backend, "shadow")
 	if err != nil {
 		t.Fatal(err)
@@ -596,6 +629,22 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	target := pool.Add(render.V3{0, 3, 6})
 	if bytes.Equal(drawWater(pool, target, true), drawWater(pool, target, false)) {
 		t.Fatal("enabling the BGFX water pass did not change the submerged view")
+	}
+
+	// Exercise the shared movement controller against the map's actual water.
+	a.wv.travel = false
+	a.wv.pos = render.V3{pool[0], scene.SwimSurfaceY, pool[2]}
+	a.wv.eye = a.wv.pos.Add(render.V3{0, .6, 0})
+	a.wv.facing = render.V3{0, 0, 1}
+	a.wv.firstPerson, a.wv.firstDirection = true, render.V3{0, -1, 1}.Norm()
+	a.stepWorld(&platform.Input{Down: "W"}, .1, true)
+	depthY := a.wv.pos[1]
+	if depthY >= scene.SwimSurfaceY-.01 {
+		t.Fatalf("forward with the camera pointed down did not dive: y=%v", depthY)
+	}
+	a.stepWorld(&platform.Input{Space: true}, .1, true)
+	if a.wv.pos[1] <= depthY || a.wv.pos[1] > scene.SwimSurfaceY {
+		t.Fatalf("manual ascent from y=%v reached y=%v", depthY, a.wv.pos[1])
 	}
 
 	// The original skinner keeps clockwise fronts on opaque creature armor.
