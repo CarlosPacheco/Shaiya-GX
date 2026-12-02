@@ -3,14 +3,15 @@ package scene
 import (
 	"context"
 	"fmt"
-	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
-	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
-	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"path"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
 type fieldAssetKind uint8
@@ -33,19 +34,30 @@ type fieldAssetJob struct {
 	terrain    terrainBatchKey
 }
 type fieldAssetResult struct {
-	textureIndex map[string]string
-	terrain      *terrainBatchCPU
-	lods         [][]staticLODCPU
-	cullBack     []bool
-	job          fieldAssetJob
-	texture      img.Texture
-	smod         *world.SMOD
-	vani         *world.VANI
-	err          error
+	textureIndex      map[string]string
+	terrain           *terrainBatchCPU
+	lods              [][]staticLODCPU
+	cullBack          []bool
+	job               fieldAssetJob
+	texture, mipChain img.Texture
+	smod              *world.SMOD
+	vani              *world.VANI
+	err               error
 }
 type fieldAssetState struct {
 	result     *fieldAssetResult
+	vaniUpload *vaniUpload
+	smodUpload *smodUpload
 	generation uint64
+}
+
+func (s *fieldAssetState) discardUpload(release func(*render.Mesh)) {
+	if s.vaniUpload != nil {
+		s.vaniUpload.asset.releaseMeshes(release)
+	}
+	if s.smodUpload != nil {
+		s.smodUpload.model.releaseMeshes(release)
+	}
 }
 
 // Workers own file reads and CPU decoding only. States, GPU uploads and caches
@@ -94,7 +106,7 @@ func newFieldLoader(arc *archive.Archive, geometry *World, prepareTexture func(i
 					case fieldTexture:
 						r.texture, err = img.DecodeResource(job.key.file, b)
 						if err == nil && prepareTexture != nil {
-							r.texture, err = prepareTexture(r.texture)
+							r.mipChain, err = prepareTexture(r.texture)
 						}
 					case fieldSMOD:
 						r.smod, err = world.ParseSMOD(b)
@@ -199,7 +211,15 @@ func (s *fieldStream) pollAssets(deadline time.Time) {
 				var tex *render.Texture
 				if result.err == nil {
 					t := time.Now()
-					tex = s.assets.uploadTexture(result.texture, true)
+					if graphics := s.assets.vulkan; graphics != nil {
+						var err error
+						tex, err = render.UploadVulkanWorld(graphics.device, result.texture, result.mipChain)
+						if err != nil && graphics.err == nil {
+							graphics.err = err
+						}
+					} else {
+						tex = s.assets.uploadTexture(result.texture, true)
+					}
 					if d := time.Since(t); d > l.slowestUpload {
 						l.slowestUpload = d
 						l.slowestFile = result.job.key.file
@@ -270,8 +290,26 @@ func (s *fieldStream) ensureModel(o cellObject, deadline time.Time) bool {
 		return false
 	}
 	started := time.Now()
-	if o.vani {
+	finished := true
+	if o.vani && s.assets.vulkan != nil {
+		if state.vaniUpload == nil {
+			state.vaniUpload = newVANIUpload(o.file, r.vani)
+		}
+		finished = state.vaniUpload.advance(s.assets, deadline)
+		if finished {
+			s.vanis[key.file] = state.vaniUpload.asset
+			state.vaniUpload = nil
+		}
+	} else if o.vani {
 		s.vanis[key.file], _ = uploadVani(s.assets, o.file, r.vani)
+	} else if s.assets.vulkan != nil {
+		if state.smodUpload == nil {
+			state.smodUpload = newSMODUpload(key.file, r.smod, r.lods, r.cullBack)
+		}
+		finished = state.smodUpload.advance(s.assets, deadline)
+		if finished {
+			state.smodUpload = nil
+		}
 	} else {
 		s.assets.models[key.file], _ = s.assets.uploadSMOD(key.file, r.smod, r.lods, r.cullBack)
 	}
@@ -279,9 +317,11 @@ func (s *fieldStream) ensureModel(o cellObject, deadline time.Time) bool {
 		s.loader.slowestUpload = d
 		s.loader.slowestFile = o.file
 	}
-	s.loader.decodedModels--
-	state.result = nil
-	return true
+	if finished {
+		s.loader.decodedModels--
+		state.result = nil
+	}
+	return finished
 }
 func (s *fieldStream) prepareCellAssets(key cellKey, deadline time.Time) bool {
 	ready := true

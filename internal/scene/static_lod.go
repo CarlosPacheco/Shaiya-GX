@@ -81,12 +81,14 @@ func buildStaticLODs(sm *world.SMOD) [][]staticLODCPU {
 	}
 	return result
 }
-func (m *Model) delete() {
+func (m *Model) delete() { m.releaseMeshes(func(mesh *render.Mesh) { mesh.Delete() }) }
+
+func (m *Model) releaseMeshes(release func(*render.Mesh)) {
 	for _, p := range m.Parts {
-		p.Mesh.Delete()
+		release(p.Mesh)
 		for _, lod := range p.lods {
 			if lod.mesh != nil {
-				lod.mesh.Delete()
+				release(lod.mesh)
 			}
 		}
 	}
@@ -110,6 +112,7 @@ func projectedLODError(error float32, center render.V3, radius float32, s *rende
 	fy := float32(math.Abs(float64(s.Proj[5]))) * float32(s.ViewportH) * .5 * (1 + (float32(math.Abs(float64(y)))+radius)/z)
 	return error / (z - error) * max(fx, fy)
 }
+
 // chooseLOD uses a static LOD only below one pixel of projected error.
 func (e *fieldDrawEntry) chooseLOD(s *render.Scene3D, center render.V3, radius float32) int {
 	if !s.StaticObjectLOD || s.Shadow || e.object.rotor != nil {

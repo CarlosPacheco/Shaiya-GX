@@ -9,6 +9,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"time"
 	"weak"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
@@ -313,27 +314,50 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 	if cullBack == nil {
 		sm, cullBack = PrepareStaticSurfaces(sm)
 	}
-	m := &Model{colliders: sm.Colliders}
-	key = strings.ToLower(key)
+	upload := newSMODUpload(key, sm, preparedLODs, cullBack)
+	upload.advance(s, time.Time{})
+	return upload.model, nil
+}
+
+type smodUpload struct {
+	key       string
+	parsed    *world.SMOD
+	lods      [][]staticLODCPU
+	cullBack  []bool
+	model     *Model
+	lo, hi    render.V3
+	hasBounds bool
+	next      int
+}
+
+func newSMODUpload(key string, sm *world.SMOD, lods [][]staticLODCPU, cullBack []bool) *smodUpload {
+	return &smodUpload{key: strings.ToLower(key), parsed: sm, lods: lods, cullBack: cullBack, model: &Model{colliders: sm.Colliders}}
+}
+
+// Publish a model only after its parts, bounds and occluders are complete.
+func (u *smodUpload) advance(s *Assets, deadline time.Time) bool {
+	m, key := u.model, u.key
 	foliage := strings.HasPrefix(key, "entity/grass/") || strings.HasPrefix(key, "entity/tree/")
-	var lo, hi render.V3
-	hasBounds := false
-	for meshIndex, mesh := range sm.Meshes {
+	for ; u.next < len(u.parsed.Meshes); u.next++ {
+		if !deadline.IsZero() && !time.Now().Before(deadline) {
+			return false
+		}
+		meshIndex, mesh := u.next, u.parsed.Meshes[u.next]
 		v, idx := StaticMeshGeometry(mesh)
 		for _, vertex := range v {
 			point := vertex.Pos
-			if !hasBounds {
-				lo, hi, hasBounds = point, point, true
+			if !u.hasBounds {
+				u.lo, u.hi, u.hasBounds = point, point, true
 			}
 			for axis := range 3 {
-				lo[axis] = min(lo[axis], point[axis])
-				hi[axis] = max(hi[axis], point[axis])
+				u.lo[axis] = min(u.lo[axis], point[axis])
+				u.hi[axis] = max(u.hi[axis], point[axis])
 			}
 		}
 		p := Part{Mesh: s.newMesh(v, idx)}
 		// WLD Objects is the native Ladder section: thin sheets must remain
 		// visible from either side, matching Phoenix. No solid collision is added.
-		p.Mesh.CullBack = cullBack[meshIndex] && !strings.HasPrefix(key, "entity/object/")
+		p.Mesh.CullBack = u.cullBack[meshIndex] && !strings.HasPrefix(key, "entity/object/")
 		if mesh.Texture != "" {
 			p.Tex = s.worldTexture("Entity/Texture/" + DDSName(path.Base(strings.ReplaceAll(mesh.Texture, `\`, "/"))))
 			p.Alpha = p.Tex != nil
@@ -344,9 +368,9 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 				}
 			}
 		}
-		if meshIndex < len(preparedLODs) {
+		if meshIndex < len(u.lods) {
 			p.lods = make([]staticMeshLOD, 2)
-			for level, lod := range preparedLODs[meshIndex] {
+			for level, lod := range u.lods[meshIndex] {
 				if len(lod.indices) == 0 {
 					continue
 				}
@@ -370,11 +394,11 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 	if len(m.occluders) > 32 {
 		m.occluders = append([][3]render.V3(nil), m.occluders[:32]...)
 	}
-	m.BoundMin, m.BoundMax = lo, hi
-	m.center = lo.Add(hi).Scale(.5)
-	m.radius = hi.Sub(lo).Len() * .5
+	m.BoundMin, m.BoundMax = u.lo, u.hi
+	m.center = u.lo.Add(u.hi).Scale(.5)
+	m.radius = u.hi.Sub(u.lo).Len() * .5
 	s.models[key] = m
-	return m, nil
+	return true
 }
 
 // optionalTexture loads a texture that may legitimately be absent (field

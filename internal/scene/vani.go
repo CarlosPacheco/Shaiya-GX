@@ -7,6 +7,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -32,34 +33,61 @@ func loadVani(a *Assets, file string) (*vaniAsset, error) {
 	return uploadVani(a, file, parsed)
 }
 func uploadVani(a *Assets, file string, parsed *world.VANI) (*vaniAsset, error) {
+	upload := newVANIUpload(file, parsed)
+	upload.advance(a, time.Time{})
+	return upload.asset, nil
+}
+
+type vaniUpload struct {
+	asset      *vaniAsset
+	parsed     *world.VANI
+	part, next int
+	indices    []uint32
+	vertices   []render.Vertex
+}
+
+func newVANIUpload(file string, parsed *world.VANI) *vaniUpload {
 	asset := &vaniAsset{frame: -1, count: parsed.FrameCount, frameMilliseconds: parsed.FrameMilliseconds, center: render.V3(parsed.Center), radius: parsed.Radius}
 	asset.unlit = strings.EqualFold(path.Base(file), "Login_effect_water01a.VANI")
-	for _, m := range parsed.Meshes {
-		part := vaniPart{texture: a.FindTexture(m.Texture)}
-		if part.texture != nil {
-			part.texture.SetWrap(true)
+	asset.parts = make([]vaniPart, len(parsed.Meshes))
+	return &vaniUpload{asset: asset, parsed: parsed}
+}
+
+// Upload a few complete animation meshes at a time. Publish the asset only
+// after every pose is ready, so elapsed-time sampling never sees a partial VANI.
+func (u *vaniUpload) advance(a *Assets, deadline time.Time) bool {
+	for uploaded := 0; u.part < len(u.parsed.Meshes); {
+		if !deadline.IsZero() && (uploaded >= 4 || !time.Now().Before(deadline)) {
+			return false
 		}
-		indices := make([]uint32, 0, len(m.Faces)*3)
-		for _, face := range m.Faces {
-			indices = append(indices, uint32(face[0]), uint32(face[1]), uint32(face[2]))
-		}
-		if len(m.Frames) > 0 {
-			vertices := make([]render.Vertex, len(m.Frames[0]))
-			part.frameMeshes = make([]*render.Mesh, len(m.Frames))
-			for f, frame := range m.Frames {
-				if len(vertices) != len(frame) {
-					vertices = make([]render.Vertex, len(frame))
-				}
-				for j, src := range frame {
-					vertices[j] = render.Vertex{Pos: render.V3(src.Pos), Normal: render.V3(src.Normal), UV: src.UV}
-				}
-				part.frameMeshes[f] = a.newMesh(vertices, indices)
+		src := u.parsed.Meshes[u.part]
+		part := &u.asset.parts[u.part]
+		if u.next == 0 {
+			part.texture = a.FindTexture(src.Texture)
+			if part.texture != nil {
+				part.texture.SetWrap(true)
 			}
-			part.mesh = part.frameMeshes[0]
+			part.frameMeshes = make([]*render.Mesh, len(src.Frames))
+			u.indices = u.indices[:0]
+			for _, face := range src.Faces {
+				u.indices = append(u.indices, uint32(face[0]), uint32(face[1]), uint32(face[2]))
+			}
 		}
-		asset.parts = append(asset.parts, part)
+		if u.next < len(src.Frames) {
+			frame := src.Frames[u.next]
+			u.vertices = slices.Grow(u.vertices[:0], len(frame))[:len(frame)]
+			FillVANIVertices(u.vertices, frame)
+			part.frameMeshes[u.next] = a.newMesh(u.vertices, u.indices)
+			part.mesh = part.frameMeshes[0]
+			u.next++
+			uploaded++
+		}
+		if u.next == len(src.Frames) {
+			u.part++
+			u.next = 0
+		}
 	}
-	return asset, nil
+	return true
 }
 
 type vaniAsset struct {
@@ -112,17 +140,23 @@ func (v *vaniAsset) updatePose(elapsed float64) {
 	}
 }
 
-func (v *vaniAsset) close() {
+func (v *vaniAsset) close() { v.releaseMeshes(func(mesh *render.Mesh) { mesh.Delete() }) }
+
+func (v *vaniAsset) releaseMeshes(release func(*render.Mesh)) {
 	for i := range v.parts {
 		p := &v.parts[i]
 		if len(p.frameMeshes) > 0 {
 			for _, m := range p.frameMeshes {
-				m.Delete()
+				if m != nil {
+					release(m)
+				}
 			}
 			p.frameMeshes = nil
 			p.mesh = nil
 		} else {
-			p.mesh.Delete()
+			if p.mesh != nil {
+				release(p.mesh)
+			}
 		}
 	}
 }

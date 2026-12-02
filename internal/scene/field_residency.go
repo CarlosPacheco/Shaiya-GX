@@ -95,6 +95,7 @@ func (s *fieldStream) replanAssets() {
 		case fieldTextureIndex:
 			continue
 		}
+		state.discardUpload(s.retireMesh)
 		delete(l.states, key)
 	}
 }

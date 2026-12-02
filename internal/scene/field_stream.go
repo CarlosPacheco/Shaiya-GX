@@ -98,6 +98,7 @@ type fieldStream struct {
 	objectTests                        int
 	disableSectors                     bool // reference path for image/performance comparisons
 	loader                             *fieldLoader
+	retirements                        []interface{ Delete() }
 	revision                           uint64
 	drawEntries                        []fieldDrawEntry
 	visibility                         []fieldVisibility
@@ -290,6 +291,14 @@ func (w *World) updateVisible(eye render.V3, radius, leeway float32) {
 		t = time.Now()
 		s.trim()
 		s.lastTrim = time.Since(t)
+	}
+	retiring := len(s.retirements) != 0
+	if retiring {
+		s.drainRetirements(time.Now().Add(time.Millisecond))
+	}
+	if changed || retiring {
+		w.mapBatch.Trim()
+		w.vaniBatch.Trim()
 	}
 	if len(s.pending) == 0 {
 		s.assets.meshPool.Trim()

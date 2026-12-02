@@ -48,6 +48,12 @@ a single OpenGL operation cannot be preempted. Generating missing mipmaps for
 some 1024×1024 DXT3 lightmaps still takes about 20 ms during initial loading.
 No authored mip levels are replaced or discarded to hide this cost.
 
+In Vulkan fields, static model parts and vertex-animation poses are uploaded
+over successive frames. A cell's model becomes eligible for drawing after
+its whole asset is ready. The renderer can also retire unused field resources
+over successive frames while queued draws keep their Vulkan references.
+Texture workers prepare the mip chain before handing it to the render thread.
+
 Camera-cell changes invalidate stale requests by generation. Map close cancels
 workers and waits for them before the archive/resources can be released.
 Resources needed by pending cells are pinned; missing-texture negative cache

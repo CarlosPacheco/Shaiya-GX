@@ -5,6 +5,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -73,6 +74,32 @@ func (w *World) fieldTexture(a *Assets, file string) *render.Texture {
 	return texture
 }
 
+// Detached GPU resources are safe to destroy after the current frame's
+// streaming work. Submitted frames retain their own Vulkan references.
+func (s *fieldStream) retire(resource interface{ Delete() }) {
+	if s.loader != nil && s.assets.vulkan != nil {
+		s.retirements = append(s.retirements, resource)
+	} else {
+		resource.Delete()
+	}
+}
+
+func (s *fieldStream) retireMesh(mesh *render.Mesh) { s.retire(mesh) }
+
+func (s *fieldStream) drainRetirements(deadline time.Time) {
+	for count := 0; len(s.retirements) > 0; count++ {
+		if !deadline.IsZero() && len(s.retirements) <= 2048 && (count >= 32 || !time.Now().Before(deadline)) {
+			break
+		}
+		s.retirements[0].Delete()
+		s.retirements[0] = nil
+		s.retirements = s.retirements[1:]
+	}
+	if len(s.retirements) == 0 {
+		s.retirements = nil
+	}
+}
+
 // trim keeps only resources reachable from resident cells (plus the sky).
 // It runs after a residency change, never while issuing draw calls.
 func (s *fieldStream) trim() {
@@ -111,7 +138,7 @@ func (s *fieldStream) trim() {
 			continue
 		}
 		if m != nil {
-			m.delete()
+			m.releaseMeshes(s.retireMesh)
 		}
 		delete(s.assets.models, file)
 		delete(s.batches, modelBatchKey{file: file})
@@ -120,7 +147,7 @@ func (s *fieldStream) trim() {
 	for file, v := range s.vanis {
 		if !s.resourceAlive(file) {
 			if v != nil {
-				v.close()
+				v.releaseMeshes(s.retireMesh)
 			}
 			delete(s.vanis, file)
 		}
@@ -183,12 +210,10 @@ func (s *fieldStream) trim() {
 			continue
 		}
 		if t != nil {
-			t.Delete()
+			s.retire(t)
 		}
 		delete(s.assets.textures, file)
 	}
-	s.world.mapBatch.Trim()
-	s.world.vaniBatch.Trim()
 	s.prepareDrawEntries()
 }
 
@@ -510,8 +535,12 @@ func (w *World) Close() {
 	}
 	s := w.stream
 	s.assets.meshPool.Close()
+	s.drainRetirements(time.Time{})
 	if s.loader != nil {
 		s.loader.close()
+		for _, state := range s.loader.states {
+			state.discardUpload(func(mesh *render.Mesh) { mesh.Delete() })
+		}
 	}
 	for _, v := range s.vanis {
 		if v != nil {

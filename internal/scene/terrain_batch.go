@@ -72,7 +72,7 @@ func (s *fieldStream) rebuildTerrainBatches(dirty map[terrainBatchKey]bool) {
 			}
 		}
 		if batch != nil && !resident {
-			batch.mesh.Delete()
+			s.retireMesh(batch.mesh)
 			delete(s.terrainBatches, group)
 			if s.loader != nil {
 				delete(s.loader.states, terrainAssetKey(group))
