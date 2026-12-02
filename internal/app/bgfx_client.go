@@ -399,12 +399,16 @@ func (r *BGFXClient) drawRoster(w, h int) error {
 	drawMap := func(eye, target render.V3, aspect float32, actor func() error) error {
 		return stage.DrawPreview(r.device, r.models.WithPlacementLight(light), r.particles, eye, target, aspect, r.rosterTime, a.frameDT, actor)
 	}
+	var receivers *scene.World
+	if !a.creating {
+		receivers = a.selectWorld(a.state.Faction.Faction == 1)
+	}
 	drawActor := func(pose *scene.Character, appearance scene.Appearance, matrix render.M4) error {
 		actor, err := r.actor(pose, appearance)
 		if err != nil {
 			return err
 		}
-		return actor.DrawPreview(r.models, matrix, light)
+		return r.selfShadow.DrawPreview(r.models, actor, matrix, light, receivers)
 	}
 	if a.creating {
 		return a.drawDeviceCreation(w, h, drawMap, func(pose *scene.Character, appearance scene.Appearance, aspect, fov float32) (float32, float32, error) {

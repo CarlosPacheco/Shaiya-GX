@@ -147,7 +147,11 @@ func (c *Character) PortableShadow(w *World, matrix render.M4, parts [][]render.
 	}
 	fit := bounds.finish()
 	if fit.valid {
-		vertices, indices = c.shadowReceiver(w, fit)
+		if w.HasShadowReceivers() {
+			vertices, indices = c.shadowReceiver(w, fit)
+		} else {
+			vertices, indices = shadowQuad(fit.origin)
+		}
 	}
 	return fit.view, fit.projection, vertices, indices
 }
@@ -182,16 +186,19 @@ func (c *Character) DrawShadowOnQuad(target *render.ShadowMap, k *render.Skinner
 	capture.FogStart, capture.FogEnd = 0, 0
 	target.Capture(func() { capture.Begin(); c.Draw(k, &capture) })
 	s.Begin()
-	o := fit.origin
+	quad, indices := shadowQuad(fit.origin)
+	target.Project(s, fit.view.Mul(fit.projection), quad, indices, .45)
+	s.Begin()
+}
+
+func shadowQuad(o render.V3) ([]render.Vertex, []uint32) {
 	up := render.V3{0, 1, 0}
-	quad := []render.Vertex{
+	return []render.Vertex{
 		{Pos: render.V3{o[0] - 3, o[1], o[2] - 3}, Normal: up},
 		{Pos: render.V3{o[0] + 3, o[1], o[2] - 3}, Normal: up},
 		{Pos: render.V3{o[0] + 3, o[1], o[2] + 3}, Normal: up},
 		{Pos: render.V3{o[0] - 3, o[1], o[2] + 3}, Normal: up},
-	}
-	target.Project(s, fit.view.Mul(fit.projection), quad, []uint32{0, 1, 2, 0, 2, 3}, .45)
-	s.Begin()
+	}, []uint32{0, 1, 2, 0, 2, 3}
 }
 
 // DrawActorShadows draws other actors' silhouettes. Each is fitted from its

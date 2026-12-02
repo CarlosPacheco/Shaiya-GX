@@ -93,10 +93,23 @@ func (s *SelfShadow) Close() {
 
 // DrawWorldPose submits the actor and captures its silhouette from the same posed meshes.
 func (s *SelfShadow) DrawWorldPose(pass *StaticModels, actor *Character, ambient float32, world *scene.World) error {
+	return s.draw(pass, actor, world, func(caster *StaticModels) error {
+		return actor.DrawWorldPose(caster, ambient)
+	})
+}
+
+// DrawPreview captures the roster actor with its original preview light.
+func (s *SelfShadow) DrawPreview(pass *StaticModels, actor *Character, matrix render.M4, light render.V3, world *scene.World) error {
+	return s.draw(pass, actor, world, func(caster *StaticModels) error {
+		return actor.DrawPreview(caster, matrix, light)
+	})
+}
+
+func (s *SelfShadow) draw(pass *StaticModels, actor *Character, world *scene.World, drawActor func(*StaticModels) error) error {
 	caster := *pass
 	caster.shadowCaster = true
 	s.mask.bind(C.GX_VIEW_SELF_SHADOW, 0, 1)
-	if err := actor.DrawWorldPose(&caster, ambient); err != nil {
+	if err := drawActor(&caster); err != nil {
 		return err
 	}
 
