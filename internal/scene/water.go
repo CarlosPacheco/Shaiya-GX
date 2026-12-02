@@ -303,7 +303,8 @@ func (w *World) waterCoverage(view, projection render.M4, region bool) (bool, re
 		return true, full
 	}
 	cellSize := stream.size()
-	if stream.center != (cellKey{int(math.Floor(float64(eye[0] / cellSize))), int(math.Floor(float64(eye[2] / cellSize)))}) {
+	if stream.center != (cellKey{int(math.Floor(float64(eye[0] / cellSize))), int(math.Floor(float64(eye[2] / cellSize)))}) &&
+		!stream.coversCameraShift(eye) {
 		return true, full
 	}
 	rect := render.ScreenRegion{X0: 1, Y0: 1}

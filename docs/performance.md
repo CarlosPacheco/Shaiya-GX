@@ -1323,3 +1323,27 @@ reflections disabled. Terrain is reported separately from map assets.
 The coastal median GPU time was 3.11 ms before and 3.12 ms afterward.
 Median frame time was 5.25 and 5.23 ms. The test shows reduced submission
 count with little change in total render time.
+
+#### Field residency during camera orbits
+
+The camera can cross a cell boundary while the field residency plan stays
+anchored. The plan covers up to 16 extra world units per axis so ordinary
+orbits can reuse loaded terrain and assets. Water visibility uses the same
+resident margin.
+
+An offscreen Vulkan test on map 1 at 1920×1006 measured 150 warmed frames
+per case. The two rotation speeds were 5° and 18° per frame. Each pair used
+the same camera path and settings.
+
+| Camera path | Residency changes before / after | Frame p95 before / after |
+| --- | ---: | ---: |
+| Fixed | 0 / 0 | 4.51 / 4.54 ms |
+| Moderate orbit at cell boundary | 8 / 0 | 33.05 / 10.81 ms |
+| Fast orbit at cell boundary | 28 / 0 | 78.77 / 10.49 ms |
+| Moderate orbit inside cell | 0 / 0 | 11.62 / 11.66 ms |
+
+At the boundary, residency cleanup previously reached 68 ms. During the
+moderate orbit inside the cell, GPU p95 ranged from 5.66 to 5.76 ms, and
+terrain occlusion preparation took up to 0.65 ms at p95. The offscreen
+test measures render work and residency changes independently of the
+window's input and presentation timing.

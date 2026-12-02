@@ -117,6 +117,7 @@ type fieldStream struct {
 	order, pending                     []cellKey
 	drawObjects                        []int
 	center                             cellKey
+	cameraLeeway                       float32
 	radius                             float32
 	available                          []cellKey
 	planned                            bool
@@ -196,20 +197,46 @@ func desiredCells(available []cellKey, eye render.V3, radius, size float32) []ce
 	return keys
 }
 
-// UpdateVisible runs only on the GL owner thread, after camera setup.
+// UpdateVisible updates the resident cells around a caller's current eye.
 func (w *World) UpdateVisible(eye render.V3, radius float32) {
+	w.updateVisible(eye, radius, 0)
+}
+
+// UpdateVisibleCamera keeps a small resident margin across cell boundaries so
+// ordinary camera orbits do not unload and rebuild the opposite side of a map.
+func (w *World) UpdateVisibleCamera(eye render.V3, radius float32) {
+	if w.stream != nil {
+		w.updateVisible(eye, radius, min(w.stream.size()*.25, 16))
+	}
+}
+
+func (s *fieldStream) coversCameraShift(eye render.V3) bool {
+	if !s.planned || s.cameraLeeway <= 0 {
+		return false
+	}
+	size := s.size()
+	x, z := float32(s.center.x)*size, float32(s.center.z)*size
+	pad := s.cameraLeeway
+	return eye[0] >= x-pad && eye[0] <= x+size+pad &&
+		eye[2] >= z-pad && eye[2] <= z+size+pad
+}
+
+func (w *World) updateVisible(eye render.V3, radius, leeway float32) {
 	s := w.stream
 	if s == nil {
 		return
 	}
 	center := cellKey{int(math.Floor(float64(eye[0] / s.size()))), int(math.Floor(float64(eye[2] / s.size())))}
-	changed := !s.planned || center != s.center || radius != s.radius
+	changed := !s.planned || radius != s.radius || leeway != s.cameraLeeway ||
+		(center != s.center && !s.coversCameraShift(eye))
 	dirtyTerrain := make(map[terrainBatchKey]bool)
 	if changed {
 		s.center, s.radius, s.planned = center, radius, true
+		s.cameraLeeway = leeway
 		s.order, s.pending = nil, nil
 		wanted := map[cellKey]bool{}
-		for _, key := range desiredCells(s.available, eye, radius, s.size()) {
+		// The frustum may shift along both axes while the anchor is held.
+		for _, key := range desiredCells(s.available, eye, radius+leeway*math.Sqrt2, s.size()) {
 			inside := key.x >= 0 && key.z >= 0 && key.x*terrainCellSamples < w.side-1 && key.z*terrainCellSamples < w.side-1
 			if !inside && len(s.index[key]) == 0 {
 				continue

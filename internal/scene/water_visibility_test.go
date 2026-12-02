@@ -23,6 +23,29 @@ func dryWaterFixture() (*World, render.M4, render.M4) {
 	proj := render.PerspectiveFovLH(math.Pi/4, 1, .1, 100)
 	return w, view, proj
 }
+func TestCameraStreamingKeepsResidentAnchorAcrossCellBoundary(t *testing.T) {
+	w, _, proj := dryWaterFixture()
+	s := w.stream
+	s.assets = &Assets{}
+	s.cameraLeeway = 16
+	revision := w.StreamRevision()
+
+	eye := render.V3{56, 12, 64}
+	w.UpdateVisibleCamera(eye, 1000)
+	if s.center != (cellKey{1, 1}) || w.StreamRevision() != revision {
+		t.Fatal("crossing a nearby cell boundary changed the residency plan")
+	}
+	view := render.LookAtLH(eye, render.V3{56, 0, 90}, render.V3{0, 1, 0})
+	if w.WaterVisible(view, proj) {
+		t.Fatal("dry terrain should still occlude water inside the resident margin")
+	}
+
+	w.UpdateVisibleCamera(render.V3{47, 12, 64}, 1000)
+	if s.center != (cellKey{0, 1}) || w.StreamRevision() != revision+1 {
+		t.Fatal("leaving the resident margin did not reanchor the plan")
+	}
+}
+
 func TestWaterVisibilityCullsOnlyConservatively(t *testing.T) {
 	w, view, proj := dryWaterFixture()
 	if !render.ViewFrustum(view, proj).BoxVisible(render.V3{}, render.V3{128, 0, 128}) {

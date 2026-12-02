@@ -839,7 +839,7 @@ func (a *App) drawWorldView(w, h int) {
 	if a.world != nil {
 		v.world.EnableAsyncStreaming()
 	}
-	v.world.UpdateVisible(eye, radius)
+	v.world.UpdateVisibleCamera(eye, radius)
 	s.Proj = render.PerspectiveFovLH(nativeWorldFOV, aspect, 0.1, far)
 	s.SkyProj = render.PerspectiveFovLH(nativeWorldFOV, aspect, 10, 100000)
 	v.world.PrepareTerrainOcclusion(s, eye)
