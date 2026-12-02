@@ -115,7 +115,8 @@ backups/
 pending-save.json
 gx-studio.ini
 
-# Private reverse-engineering tools and local integration probes.
+# Private developer tools. Keep older locations ignored for existing checkouts.
+/.local/tools/
 /tools/ghidra/
 /server/tools/ghidra/
 /tools/forge_smoke.py

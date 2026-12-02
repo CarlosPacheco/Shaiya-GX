@@ -26,7 +26,7 @@ For parity work, explain the original behavior, GX's current behavior and the ev
 
 1. Read [README](README.md), [build instructions](docs/building.md), [architecture](docs/architecture.md) and the component's status/parity notes.
 2. Install Go 1.27.3, an x64 C compiler and the documented platform dependencies.
-3. Develop primarily on Linux and build with `tools/build.sh`. Use `tools/build.ps1` for the supported Windows target.
+3. Develop primarily on Linux and build with `tools/build.sh`. Use `tools/build.ps1` for the supported Windows target. Keep workstation scripts and private probes in `.local/tools/`.
 4. Run `go vet ./...`, `go test ./...` and, for server changes, `go test -tags integration ./server/... -count=1`.
 5. Use compatible loose client `data/` locally; see [data formats](docs/data-formats.md) for importing archives. Server maps and the requested test DB are included; client game data is not.
 
