@@ -92,8 +92,14 @@ func (a *App) startPhysicalProjectile(r proto.AttackResult, weapon uint8, actor 
 	if r.HP > 0 && r.Result <= 1 {
 		mob = a.trackMob(a.state.Entities[r.Target])
 	}
+	release := physicalReleaseTime(kind, index)
+	if duration := actor.ActionSeconds(actor.ActionSlot()); duration > 0 {
+		// The authored release phase can be beyond the end of a shorter ALT
+		// clip. The controller exposes its final pose before returning to idle.
+		release = min(release, duration)
+	}
 	a.wv.physicalProjectiles = append(a.wv.physicalProjectiles, physicalProjectile{
-		numberHeight: a.combatNumberHeight(r.Target), cue: actionClock{actor, actor.ActionID(), physicalReleaseTime(kind, index)},
+		numberHeight: a.combatNumberHeight(r.Target), cue: actionClock{actor, actor.ActionID(), release},
 		result: r, part: part, drawDevice: draw, weapon: kind, destination: destination.Add(render.V3{0, .9, 0}), hitSound: hit,
 		mob: mob, showNumber: a.showsAttackResult(r),
 	})
