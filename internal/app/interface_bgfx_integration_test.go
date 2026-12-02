@@ -900,15 +900,31 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if records := armed.Pose.WeaponEnchantRecords(); len(records) != 1 || records[0] != 1 {
 		t.Fatalf("BGFX did not attach the shared sword enchant: %v", records)
 	}
-	var enchantParticles int
-	err = armed.Pose.SubmitWeaponEffectsPortable(render.Identity(), func(packet scene.EffectPacket) error {
-		if packet.Clamp && !packet.MirrorUV && packet.Source == 4 && packet.Destination == 1 {
-			enchantParticles++
+	enchantParticles := func(view render.M4) []render.M4 {
+		t.Helper()
+		var matrices []render.M4
+		err := armed.Pose.SubmitWeaponEffectsPortable(view, func(packet scene.EffectPacket) error {
+			if packet.Clamp && !packet.MirrorUV && packet.Source == 4 && packet.Destination == 1 {
+				matrices = append(matrices, packet.World)
+			}
+			return nil
+		})
+		if err != nil || len(matrices) == 0 {
+			t.Fatalf("BGFX sword enchant produced %d particles: %v", len(matrices), err)
 		}
-		return nil
-	})
-	if err != nil || enchantParticles == 0 {
-		t.Fatalf("BGFX sword enchant produced %d particles: %v", enchantParticles, err)
+		return matrices
+	}
+	direct := enchantParticles(render.Identity())
+	mirror := render.Identity()
+	mirror[5] = -1
+	reflection := enchantParticles(mirror)
+	if len(direct) != len(reflection) || direct[0] == reflection[0] {
+		t.Fatal("weapon effects did not reuse the same particles with a reflected billboard basis")
+	}
+	for i := range direct {
+		if direct[i][12] != reflection[i][12] || direct[i][13] != reflection[i][13] || direct[i][14] != reflection[i][14] {
+			t.Fatal("drawing the reflection advanced the shared weapon effect")
+		}
 	}
 
 	for _, weapon := range []uint8{13, 14, 11} {

@@ -17,6 +17,8 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
+type actorEffectSubmit func(render.M4, func(scene.EffectPacket) error) error
+
 type projectileModelKey struct {
 	prefix     string
 	typ, model uint8
@@ -453,6 +455,15 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		}
 		return actor.DrawWorldPose(r.models, ambient)
 	}
+	var capturedEffects []actorEffectSubmit
+	drawActorEffects := func(effect actorEffectSubmit) error {
+		if r.device.HasWaterCapture() {
+			capturedEffects = append(capturedEffects, effect)
+		}
+		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+			return effect(view.View, submit)
+		})
+	}
 	drawWorldEffects := func(view render.M4) error {
 		if err := a.submitPhysicalProjectiles(); err != nil {
 			return err
@@ -497,7 +508,9 @@ func (r *BGFXClient) drawLive(w, h int) error {
 				return err
 			}
 			if a.wv.firstPerson && r.device.HasWaterCapture() {
-				if err := r.drawFirstPersonReflection(); err != nil {
+				if err := r.drawFirstPersonReflection(func(effect actorEffectSubmit) {
+					capturedEffects = append(capturedEffects, effect)
+				}); err != nil {
 					return err
 				}
 			}
@@ -521,7 +534,20 @@ func (r *BGFXClient) drawLive(w, h int) error {
 				}
 				return nil
 			})
-		}, drawWorldEffects)
+		}, func(captureView render.M4) error {
+			err := r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+				for _, effect := range capturedEffects {
+					if err := effect(captureView, submit); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				return err
+			}
+			return drawWorldEffects(captureView)
+		})
 		if err != nil {
 			return err
 		}
@@ -544,9 +570,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if err != nil || !showEffects {
 			return err
 		}
-		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
-			return pose.SubmitWeaponEffectsPortable(view.View, submit)
-		})
+		return drawActorEffects(pose.SubmitWeaponEffectsPortable)
 	}, func(pose *scene.CreatureActor, marker *scene.Effect) error {
 		actor, err := r.creature(pose)
 		if err != nil || actor == nil {
@@ -555,12 +579,15 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if err := drawBody(actor, scene.CharacterAmbient); err != nil {
 			return err
 		}
-		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
-			if err := pose.SubmitEffectsPortable(view.View, submit); err != nil {
+		if marker == nil && !pose.HasDrawEffects() {
+			return nil
+		}
+		return drawActorEffects(func(camera render.M4, submit func(scene.EffectPacket) error) error {
+			if err := pose.SubmitEffectsPortable(camera, submit); err != nil {
 				return err
 			}
 			if marker != nil {
-				return marker.SubmitPortable(view.View, submit)
+				return marker.SubmitPortable(camera, submit)
 			}
 			return nil
 		})
@@ -576,12 +603,15 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	return r.ui.Err()
 }
 
-func (r *BGFXClient) drawFirstPersonReflection() error {
+func (r *BGFXClient) drawFirstPersonReflection(queueEffect func(actorEffectSubmit)) error {
 	a, v := r.app, r.app.wv
 	drawCreature := func(pose *scene.CreatureActor) error {
 		actor, err := r.creature(pose)
 		if err != nil || actor == nil {
 			return err
+		}
+		if pose.HasDrawEffects() {
+			queueEffect(pose.SubmitEffectsPortable)
 		}
 		return actor.DrawReflection(r.models, scene.CharacterAmbient)
 	}
@@ -609,6 +639,9 @@ func (r *BGFXClient) drawFirstPersonReflection() error {
 		}
 		if actor == nil {
 			continue
+		}
+		if a.clientSettings().EnchantEffects {
+			queueEffect(pose.SubmitWeaponEffectsPortable)
 		}
 		if err := actor.DrawReflection(r.models, ambient); err != nil {
 			return err
