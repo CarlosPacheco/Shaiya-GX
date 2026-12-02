@@ -37,6 +37,7 @@ type MapBatch struct {
 	runs             []mapDrawRun
 	fallback         []M4
 	vulkanGeometry   vulkan.MapGeometry
+	vulkanStream     *vulkan.StreamedMapGeometry
 	vulkanDraws      []vulkan.MapBatchDraw
 	vulkanPlacements []vulkan.MeshInstance
 	vulkanPoseReady  []bool
@@ -468,10 +469,21 @@ func (b *MapBatch) drawIndirect(s *Scene3D, p *mapPipeline, translucent bool) {
 	}
 }
 
+// EnableFieldStreaming keeps Vulkan map geometry resident in stable pages.
+func (b *MapBatch) EnableFieldStreaming() {
+	if b.vulkanStream == nil {
+		b.vulkanStream = &vulkan.StreamedMapGeometry{}
+	}
+}
+
 // Reclaim dead meshes on residency changes. Retain packed copies of surviving
 // resources until the discarded space is worth rebuilding.
 func (b *MapBatch) Trim() {
-	b.vulkanGeometry.Trim()
+	if b.vulkanStream != nil {
+		b.vulkanStream.Trim()
+	} else {
+		b.vulkanGeometry.Trim()
+	}
 	dead := 0
 	for m := range b.meshes {
 		if m.vbo == 0 {
@@ -495,6 +507,9 @@ func (b *MapBatch) releaseGeometry() {
 
 func (b *MapBatch) Delete() {
 	b.vulkanGeometry.Close()
+	if b.vulkanStream != nil {
+		b.vulkanStream.Close()
+	}
 	b.releaseGeometry()
 	for _, buf := range []*effectUpload{&b.placements, &b.references, &b.matrices, &b.commands, &b.materials} {
 		buf.delete()

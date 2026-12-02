@@ -20,6 +20,7 @@ type MapMeshRange struct {
 	baseVertex                    int32
 	vertexCount                   int
 	effectKeyBase, effectKeyCount int
+	streamed                      *streamedMapRange
 }
 
 func (g *MapGeometry) Include(mesh *Mesh, vertexLimit, indexLimit int) (MapMeshRange, bool) {

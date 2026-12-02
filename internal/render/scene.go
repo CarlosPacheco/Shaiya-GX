@@ -68,7 +68,7 @@ type Scene3D struct {
 	WaterBelow                                                bool
 	waterBackground                                           *Texture
 	waterBackgroundFBO, waterBackgroundFor                    uint32 // blit target when the scene is multisampled
-	vulkanFrame                                               *vulkan.Frame
+	vulkanFrame, vulkanMapPackingFrame                        *vulkan.Frame
 	vulkanSlot                                                int
 	vulkanRaster                                              vulkan.MeshRaster
 	vulkanInstances                                           []M4

@@ -15,6 +15,7 @@ func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 	b.vulkanPoseReady = slices.Grow(b.vulkanPoseReady[:0], len(b.visible))[:len(b.visible)]
 	clear(b.vulkanPoseReady)
 	var cull bool
+	var page *vulkan.MapGeometry
 	flush := func() {
 		if len(b.vulkanDraws) == 0 {
 			return
@@ -27,7 +28,7 @@ func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 		if translucent {
 			raster.Blend, raster.DepthWrite = vulkan.MeshAlpha, false
 		}
-		frame.AddMapAssetBatch(&b.vulkanGeometry, b.vulkanDraws, b.vulkanPlacements, uniforms, raster)
+		frame.AddMapAssetBatch(page, b.vulkanDraws, b.vulkanPlacements, uniforms, raster)
 		clear(b.vulkanDraws)
 		b.vulkanDraws = b.vulkanDraws[:0]
 		textures = textures[:0]
@@ -46,17 +47,25 @@ func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 			drawOne(i)
 			continue
 		}
-		geometry, ok := b.vulkanGeometry.Include(d.mesh.vulkan, b.vertexLimit(), b.indexLimit())
+		var geometry vulkan.MapMeshRange
+		var ok bool
+		nextPage := &b.vulkanGeometry
+		if b.vulkanStream != nil {
+			// Reflection targets share the presentation frame's packing budget.
+			nextPage, geometry, ok = s.vulkanMapPackingFrame.IncludeStreamedMapMesh(b.vulkanStream, d.mesh.vulkan, b.vertexLimit(), b.indexLimit())
+		} else {
+			geometry, ok = nextPage.Include(d.mesh.vulkan, b.vertexLimit(), b.indexLimit())
+		}
 		if !ok {
 			drawOne(i)
 			continue
 		}
 		nextCull := d.mesh.CullBack && !translucent
 		nextLit := !translucent || !d.unlit
-		if len(b.vulkanDraws) == limit || nextCull != cull {
+		if len(b.vulkanDraws) == limit || nextCull != cull || nextPage != page {
 			flush()
 		}
-		cull = nextCull
+		cull, page = nextCull, nextPage
 		material, ok := s.vulkanMaterial([8]*Texture{d.tex})
 		if !ok {
 			clear(b.vulkanDraws)

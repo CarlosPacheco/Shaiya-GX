@@ -3,6 +3,7 @@ package vulkan
 import (
 	"fmt"
 	"image"
+	"time"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	vk "github.com/bbredesen/go-vk"
@@ -96,6 +97,9 @@ type Frame struct {
 	retained                   []*SpriteTexture
 	meshes                     []sceneDraw
 	indirect                   []vk.DrawIndexedIndirectCommand
+	streamedMapRanges          []*streamedMapRange
+	mapPackBytes               int
+	mapPackTime                time.Duration
 	instances                  []MeshInstance
 	clothPositions             [][4]float32
 	skinInstances              []SkinInstance
@@ -241,6 +245,13 @@ func (f *Frame) Reset() {
 	clear(f.meshes)
 	f.meshes = f.meshes[:0]
 	f.indirect = f.indirect[:0]
+	for _, r := range f.streamedMapRanges {
+		r.references--
+		r.recycle()
+	}
+	clear(f.streamedMapRanges)
+	f.streamedMapRanges = f.streamedMapRanges[:0]
+	f.mapPackBytes, f.mapPackTime = 0, 0
 	f.instances = f.instances[:0]
 	f.clothPositions = f.clothPositions[:0]
 	f.skinInstances = f.skinInstances[:0]
@@ -604,6 +615,14 @@ func (f *Frame) addMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 			uint64(len(f.instances))+uint64(entry.Count) > uint64(^uint32(0)) {
 			f.err = fmt.Errorf("invalid Vulkan map mesh or placement range")
 			return
+		}
+		if r.streamed != nil {
+			if &r.streamed.page.geometry != geometry || r.streamed.dead {
+				f.RecordError(fmt.Errorf("invalid streamed Vulkan map range"))
+				return
+			}
+			r.streamed.references++
+			f.streamedMapRanges = append(f.streamedMapRanges, r.streamed)
 		}
 		slot := draw.mapTextureCount
 		if mapAssets {

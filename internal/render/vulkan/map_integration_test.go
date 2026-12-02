@@ -248,3 +248,112 @@ func TestFieldMeshPoolRetiresAndReusesBuffers(t *testing.T) {
 		t.Fatal("retired draw refilled a closed field pool")
 	}
 }
+
+func TestStreamedMapGeometryKeepsQueuedRangesAndReusesSlots(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	d, err := Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if d.MapAssetBatchLimit() == 0 {
+		t.Skip("adapter does not support Vulkan map batching")
+	}
+	var geometry StreamedMapGeometry
+	defer geometry.Close()
+	queued, err := d.NewFrame(16, 16, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer queued.Close()
+	next, err := d.NewFrame(16, 16, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer next.Close()
+
+	newQuad := func(z float32) *Mesh {
+		t.Helper()
+		vertices := [4][10]float32{
+			{-1, -1, z, 0, 1}, {1, -1, z, 0, 1},
+			{1, 1, z, 0, 1}, {-1, 1, z, 0, 1},
+		}
+		mesh, err := d.NewMesh(unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), 4*meshStride),
+			[]uint32{0, 1, 2, 0, 2, 3})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mesh
+	}
+	first, second, third := newQuad(.5), newQuad(-.5), newQuad(.5)
+	defer first.Close()
+	defer second.Close()
+	defer third.Close()
+	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	uniforms := SceneUniforms{
+		Model: identity, ModelView: identity, ModelViewProjection: identity,
+		LightAmbient: [4]float32{0, -1, 0, 1}, FogTileAlpha: [4]float32{0, 0, 0, -1},
+	}
+	raster := MeshRaster{MapMaterial: true}
+	texture, err := d.NewSpriteTexture(img.Texture{RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{255, 0, 0, 255}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer texture.Close()
+	clearColor := [4]float32{0, 0, 0, 1}
+	next.AddMesh(first, uniforms, MeshMaterial{Textures: [8]*SpriteTexture{texture}}, raster)
+	want, err := next.Capture(clearColor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const vertexLimit = 8 * meshStride
+	const indexLimit = 12 * 4
+	page, firstRange, ok := queued.IncludeStreamedMapMesh(&geometry, first, vertexLimit, indexLimit)
+	if !ok {
+		t.Fatal("could not pack first quad")
+	}
+	queued.AddMapAssetBatch(page, []MapBatchDraw{{
+		Range: firstRange, Count: 1, Texture: MapBatchTexture{Image: texture}, MapAlpha: -1,
+	}}, []MeshInstance{{Model: identity, ModelView: identity, ModelViewProjection: identity}}, uniforms, raster)
+	first.Close()
+	geometry.Trim()
+	next.Reset()
+	_, secondRange, ok := next.IncludeStreamedMapMesh(&geometry, second, vertexLimit, indexLimit)
+	if !ok || secondRange.firstIndex == firstRange.firstIndex || secondRange.baseVertex == firstRange.baseVertex {
+		t.Fatal("a queued draw's range was prematurely recycled")
+	}
+	got, err := queued.Capture(clearColor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want.NRGBAAt(8, 8).R != 255 || !bytes.Equal(want.Pix, got.Pix) {
+		t.Fatal("retired source or neighboring mesh changed the queued image")
+	}
+	if _, _, ok := next.IncludeStreamedMapMesh(&geometry, third, vertexLimit, indexLimit); ok {
+		t.Fatal("the page grew beyond its configured limits")
+	}
+	queued.Reset()
+	reusedPage, reused, ok := next.IncludeStreamedMapMesh(&geometry, third, vertexLimit, indexLimit)
+	if !ok || reusedPage != page || reused.firstIndex != firstRange.firstIndex || reused.baseVertex != firstRange.baseVertex {
+		t.Fatal("reset did not make the retired spans available")
+	}
+	next.mapPackBytes = mapPackBytes
+	if _, _, ok := next.IncludeStreamedMapMesh(&geometry, third, vertexLimit, indexLimit); !ok {
+		t.Fatal("exhausted budget hid an already resident mesh")
+	}
+	fourth := newQuad(.5)
+	defer fourth.Close()
+	if _, _, ok := next.IncludeStreamedMapMesh(&geometry, fourth, 2*vertexLimit, 2*indexLimit); ok {
+		t.Fatal("new mesh bypassed the frame budget")
+	}
+	next.Reset()
+	newPage, _, ok := next.IncludeStreamedMapMesh(&geometry, fourth, 2*vertexLimit, 2*indexLimit)
+	if !ok || newPage == page || len(geometry.pages) != 2 {
+		t.Fatal("geometry did not grow by adding a page")
+	}
+	if current, same, ok := next.IncludeStreamedMapMesh(&geometry, third, 2*vertexLimit, 2*indexLimit); !ok || current != page || same != reused {
+		t.Fatal("adding a page moved a surviving mesh")
+	}
+}

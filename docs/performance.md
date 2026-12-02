@@ -1414,6 +1414,34 @@ latency was 115–116 ms at p99 across two runs, including simulation cadence
 and transport. The instrumented run sampled 26,841 player ticks during
 entry and combat, with 99.8% of the calls completing within 10 ms.
 
+### Stable Vulkan geometry for streamed fields
+
+Streamed fields store packed vertices and indices in fixed pages. A cell
+transition keeps surviving meshes at the same offsets. A freed range becomes
+available after the frames that recorded it reset. A new page adds capacity
+without copying the previous pages. Packing admits at most 256 KiB per frame
+and stops admitting new meshes once packing reaches 1 ms. Meshes that still
+need packing use their original buffers and keep their draw order.
+
+On Linux with an RTX 3050, native Wayland presentation, VSync off and
+4× MSAA, each configuration ran four 240-frame laps per map. The camera
+advanced 3.5 world units per frame before turning back. The p99 is the median
+of the four laps. The worst frame is the maximum across them.
+
+| Map | Frame p99 before → after | Worst frame before → after |
+| --- | ---: | ---: |
+| 1 | 8.34 → 6.92 ms | 26.40 → 16.78 ms |
+| 2 | 7.08 → 6.74 ms | 23.18 → 9.30 ms |
+| 18 | 4.37 → 4.61 ms | 8.27 → 8.41 ms |
+| 19 | 6.87 → 6.06 ms | 11.55 → 10.99 ms |
+
+The worst CPU draw preparation fell from 17.81 to 2.19 ms on map 1 and
+from 19.77 to 3.62 ms on map 2. The remaining worst frame on map 1 spent
+most of its time preparing streamed assets. With VSync enabled, the worst
+frames on maps 1 and 2 fell from 27.94 to 16.40 ms and from 23.40 to
+10.73 ms, respectively. Across four maps, 32 before-and-after captures
+matched pixel for pixel on the first draw and after warming the cache.
+
 ### Temporary Go allocations in crowded Vulkan scenes
 
 Each frame slot reuses its scene descriptor sets and rewrites only bindings

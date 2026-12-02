@@ -11,11 +11,11 @@ import (
 
 // NewVulkanScene3D uses the canonical scene transforms with a Vulkan target.
 func NewVulkanScene3D(frame *vulkan.Frame) *Scene3D {
-	return &Scene3D{vulkanFrame: frame, LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}
+	return &Scene3D{vulkanFrame: frame, vulkanMapPackingFrame: frame, LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}
 }
 
 func (s *Scene3D) SetVulkanFrame(frame *vulkan.Frame, slot int) {
-	s.vulkanFrame, s.vulkanSlot = frame, slot
+	s.vulkanFrame, s.vulkanMapPackingFrame, s.vulkanSlot = frame, frame, slot
 }
 
 func (s *Scene3D) UsesVulkan() bool { return s.vulkanFrame != nil }
