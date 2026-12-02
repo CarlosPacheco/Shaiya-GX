@@ -482,10 +482,22 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if err != nil {
 			return err
 		}
-		if pose == a.wv.self && (!a.wv.personalLight || !a.wv.world.HasTerrain()) && pose == a.selfShadowActor() {
-			return r.selfShadow.DrawWorldPose(r.models, actor, ambient, a.wv.world)
+		settings := a.clientSettings()
+		showEffects := settings.OtherEnchantEffects
+		if pose == a.wv.self {
+			showEffects = settings.EnchantEffects
 		}
-		return actor.DrawWorldPose(r.models, ambient)
+		if pose == a.wv.self && (!a.wv.personalLight || !a.wv.world.HasTerrain()) && pose == a.selfShadowActor() {
+			err = r.selfShadow.DrawWorldPose(r.models, actor, ambient, a.wv.world)
+		} else {
+			err = actor.DrawWorldPose(r.models, ambient)
+		}
+		if err != nil || !showEffects {
+			return err
+		}
+		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+			return pose.SubmitWeaponEffectsPortable(view.View, submit)
+		})
 	}, func(pose *scene.CreatureActor, marker *scene.Effect) error {
 		actor, err := r.creature(pose)
 		if err != nil {

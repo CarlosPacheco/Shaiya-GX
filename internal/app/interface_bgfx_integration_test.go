@@ -753,4 +753,26 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		}
 	}
 
+	weaponAppearance := scene.Appearance{Height: 2, Helmet: -1, WeaponType: 1, WeaponModel: 1, WeaponEnchant: 5}
+	armed, err := device.LoadCharacter(client.assets, weaponAppearance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer armed.Close()
+	armed.Pose.World = render.Identity()
+	armed.Pose.Update(.5)
+	if records := armed.Pose.WeaponEnchantRecords(); len(records) != 1 || records[0] != 1 {
+		t.Fatalf("BGFX did not attach the shared sword enchant: %v", records)
+	}
+	var enchantParticles int
+	err = armed.Pose.SubmitWeaponEffectsPortable(render.Identity(), func(packet scene.EffectPacket) error {
+		if packet.Clamp && !packet.MirrorUV && packet.Source == 4 && packet.Destination == 1 {
+			enchantParticles++
+		}
+		return nil
+	})
+	if err != nil || enchantParticles == 0 {
+		t.Fatalf("BGFX sword enchant produced %d particles: %v", enchantParticles, err)
+	}
+
 }

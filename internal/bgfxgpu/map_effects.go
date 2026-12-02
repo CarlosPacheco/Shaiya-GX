@@ -116,7 +116,7 @@ func (f *Effects) Submit(pass *StaticModels, batches *ParticleBatches, draw func
 		material := StaticMaterial{Texture: texture, Unlit: true, AlphaRef: -1, Clamp: packet.Clamp}
 		var mesh *Mesh
 		switch {
-		case packet.GeometryID == 0 && packet.Clamp:
+		case packet.GeometryID == 0 && packet.MirrorUV:
 			mesh = f.quads[1]
 		case packet.GeometryID == 0:
 			mesh = f.quads[0]

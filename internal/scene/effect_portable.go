@@ -10,7 +10,7 @@ import (
 )
 
 // EffectPacket is valid for the duration of its submission callback. Geometry
-// with ID zero is the stock billboard selected by Clamp.
+// with ID zero is a stock billboard. MirrorUV selects its mirrored variant.
 type EffectPacket struct {
 	GeometryID          uint64
 	Vertices            []render.Vertex
@@ -19,7 +19,7 @@ type EffectPacket struct {
 	Color               [4]float32
 	Texture             *render.Texture
 	Source, Destination int32
-	Clamp               bool
+	Clamp, MirrorUV     bool
 	Animated            bool
 }
 
@@ -29,7 +29,7 @@ func (x *Effect) SubmitPortable(view render.M4, submit func(EffectPacket) error)
 	for _, draw := range x.draws {
 		for i := draw.start; i < draw.end; i++ {
 			packet := EffectPacket{World: x.batchWorld[i], Color: x.batchColor[i], Texture: draw.texture,
-				Source: draw.source, Destination: draw.destination, Clamp: draw.clamp}
+				Source: draw.source, Destination: draw.destination, Clamp: draw.clamp, MirrorUV: draw.clamp}
 			if g := draw.geometry; g != nil {
 				packet.GeometryID = g.id
 				packet.Animated = len(g.source.Frames) > 1

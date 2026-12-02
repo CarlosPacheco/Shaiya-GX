@@ -98,6 +98,9 @@ func (s *Assets) readItemGeometry(file string) ([]render.Vertex, []uint32, error
 }
 
 type HeldItemGeometry struct {
+	Type     uint8
+	Shield   bool
+	Glow     int32
 	Vertices []render.Vertex
 	Indices  []uint32
 	Texture  string
@@ -121,7 +124,7 @@ func (s *Assets) HeldItem(prefix string, typ, index uint8, shield bool) (HeldIte
 		return HeldItemGeometry{}, err
 	}
 	return HeldItemGeometry{Vertices: vertices, Indices: indices, Texture: texture,
-		Cutout: record.AlphaTest(), Bindings: itemBindings(prefix, typ, shield, table, record)}, nil
+		Cutout: record.AlphaTest(), Type: typ, Shield: shield, Glow: record.Glow, Bindings: itemBindings(prefix, typ, shield, table, record)}, nil
 }
 
 func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel, error) {

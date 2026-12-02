@@ -56,14 +56,20 @@ func (a *Assets) weaponEnchantRecipe(record int32) *weaponEnchantRecipe {
 			return nil
 		}
 		name := path.Base(strings.ReplaceAll(d.Texture, `\`, "/"))
-		texture := a.worldTexture("Effect/DDS/" + name)
+		var texture *render.Texture
+		file := "Effect/DDS/" + name
+		if a.effectTexture != nil {
+			texture = a.effectTexture(file)
+		} else {
+			texture = a.worldTexture(file)
+		}
 		if texture == nil {
 			clientlog.Warnf("Weapon.Seff record %d: missing texture %q", record, name)
 			return nil
 		}
 		r.layers = append(r.layers, weaponEnchantLayer{definition: d, texture: texture})
 	}
-	if a.weaponQuad == nil {
+	if a.effectTexture == nil && a.weaponQuad == nil {
 		a.weaponQuad = render.NewMesh([]render.Vertex{
 			{Pos: render.V3{-.5, -.5, 0}, UV: [2]float32{0, 1}},
 			{Pos: render.V3{.5, -.5, 0}, UV: [2]float32{1, 1}},
@@ -236,4 +242,41 @@ func (c *Character) WeaponEnchantRecords() []int32 {
 		}
 	}
 	return records
+}
+
+// SubmitWeaponEffectsPortable draws both types of held-item effect from the
+// shared attachment bones and animation clock.
+func (c *Character) SubmitWeaponEffectsPortable(view render.M4, submit func(EffectPacket) error) error {
+	if c.Hidden || c.Mounted || c.Concealed || c.CorpseFade >= 1 {
+		return nil
+	}
+	finals := c.finals()
+	for i := range c.attachments {
+		a := &c.attachments[i]
+		if a.bone < 0 || a.bone >= len(finals) || i == 0 && c.ThrownWeaponHidden() {
+			continue
+		}
+		matrix := a.extra.Mul(finals[a.bone]).Mul(c.World)
+		if enchant := a.enchant; enchant != nil {
+			c.prepareWeaponEnchant(view, enchant, matrix, nil)
+			start := 0
+			for layer, end := range enchant.ends {
+				for i := start; i < end; i++ {
+					err := submit(EffectPacket{World: enchant.worlds[i], Color: enchant.colors[i], Texture: enchant.recipe.layers[layer].texture,
+						Source: 4, Destination: 1, Clamp: true})
+					if err != nil {
+						return err
+					}
+				}
+				start = end
+			}
+		}
+		if a.glow != nil {
+			c.updateWeaponGlow(a, matrix)
+			if err := a.glow.SubmitPortable(view, submit); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

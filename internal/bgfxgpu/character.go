@@ -110,7 +110,7 @@ func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance
 		c.held = append(c.held, heldPart{shield: item.shield, mesh: mesh, texture: texture, bindings: spec.Bindings, cutout: spec.Cutout})
 		heldGeometry = append(heldGeometry, spec)
 	}
-	c.bindPoseGeometry(heldGeometry)
+	c.bindPoseGeometry(heldGeometry, appearance)
 	return c, nil
 }
 
@@ -120,16 +120,16 @@ func (d *Device) LoadCreature(assets *scene.Assets, pose *scene.CreatureActor) (
 		body.Close()
 		return nil, err
 	}
-	body.bindPoseGeometry(nil)
+	body.bindPoseGeometry(nil, scene.Appearance{})
 	return body, nil
 }
 
-func (c *Character) bindPoseGeometry(held []scene.HeldItemGeometry) {
+func (c *Character) bindPoseGeometry(held []scene.HeldItemGeometry, appearance scene.Appearance) {
 	parts := make([]scene.PortableSkinPart, len(c.parts))
 	for i, part := range c.parts {
 		parts[i] = part.source
 	}
-	c.Pose.BindPortableGeometry(parts, held)
+	c.Pose.BindPortableGeometry(parts, held, appearance)
 }
 
 func (d *Device) loadCharacterParts(c *Character, assets *scene.Assets, parts []scene.CharacterPartFile) error {

@@ -470,7 +470,7 @@ type PortableSkinPart struct {
 
 // BindPortableGeometry supplies the shared pose with the geometry used for
 // pointer hit tests, name anchors and culling, without allocating GL resources.
-func (c *Character) BindPortableGeometry(parts []PortableSkinPart, held []HeldItemGeometry) {
+func (c *Character) BindPortableGeometry(parts []PortableSkinPart, held []HeldItemGeometry, appearance Appearance) {
 	if c.assets.portableSkin == nil {
 		c.assets.portableSkin = make(map[string]*skinPart)
 	}
@@ -492,8 +492,15 @@ func (c *Character) BindPortableGeometry(parts []PortableSkinPart, held []HeldIt
 	c.attachments = c.attachments[:0]
 	for _, item := range held {
 		bounds := itemBounds(item.Vertices)
+		level := appearance.WeaponEnchant
+		if item.Shield {
+			level = appearance.OffhandEnchant
+		}
 		for _, binding := range item.Bindings {
-			c.attachments = append(c.attachments, attachment{part: bounds, bone: binding.Bone, extra: binding.Extra})
+			c.attachments = append(c.attachments, attachment{
+				part: bounds, bone: binding.Bone, extra: binding.Extra,
+				enchant: c.newWeaponEnchant(item.Type, level), glow: c.assets.itemGlow(item.Type, item.Glow),
+			})
 		}
 	}
 	c.invalidatePose()
