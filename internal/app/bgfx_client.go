@@ -57,6 +57,7 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		projectiles: make(map[projectileModelKey]*bgfxgpu.ProjectileModel),
 		roster:      make(map[string]*bgfxgpu.MapScene), actors: make(map[*scene.Character]*bgfxgpu.Character), drawn: make(map[*scene.Character]bool),
 	}
+	device.SetActorCulling(true)
 	defer func() {
 		if resultErr != nil {
 			r.Close()
@@ -73,6 +74,9 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		return nil, nil, err
 	}
 	if err := load("mesh", func(v, f []byte) (err error) { r.models, err = device.NewStaticModels(v, f); return }); err != nil {
+		return nil, nil, err
+	}
+	if err := load("skin", r.models.EnableGPUSkinning); err != nil {
 		return nil, nil, err
 	}
 	if err := load("placed", r.models.EnablePlacedInstancing); err != nil {

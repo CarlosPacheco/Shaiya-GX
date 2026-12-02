@@ -18,7 +18,10 @@ import (
 var ErrNoActorMeshes = errors.New("no character meshes available")
 
 type characterPart struct {
-	mesh          *Mesh
+	mesh          *Mesh // CPU-posed stream, created on first use by a shadow caster
+	skinMesh      *Mesh // bind pose with bone weights for GPU skinning, nil when unsupported
+	gpuBones      BonePalette
+	indices       []uint32
 	source        scene.PortableSkinPart
 	texture       *Texture
 	vertices      []render.Vertex
@@ -59,6 +62,7 @@ type Character struct {
 	world                              render.M4
 	inventoryCenter, inventoryDistance float32
 	bindMin, bindMax                   render.V3
+	device                             *Device
 }
 
 func (d *Device) LoadCharacter(assets *scene.Assets, appearance scene.Appearance) (*Character, error) {
@@ -74,7 +78,7 @@ func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance
 	if pose == nil {
 		return nil, fmt.Errorf("missing character pose")
 	}
-	c := &Character{Pose: pose, textures: make(map[string]*Texture), scale: appearance.ScaleMatrix()}
+	c := &Character{device: d, Pose: pose, textures: make(map[string]*Texture), scale: appearance.ScaleMatrix()}
 	defer func() {
 		if resultErr != nil {
 			c.Close()
@@ -119,7 +123,7 @@ func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance
 }
 
 func (d *Device) LoadCreature(assets *scene.Assets, pose *scene.CreatureActor) (*Character, error) {
-	body := &Character{Pose: pose.Character, textures: make(map[string]*Texture), scale: render.Identity()}
+	body := &Character{device: d, Pose: pose.Character, textures: make(map[string]*Texture), scale: render.Identity()}
 	if err := d.loadCharacterParts(body, assets, pose.PartFiles()); err != nil {
 		body.Close()
 		return nil, err
@@ -173,9 +177,20 @@ func (d *Device) appendCharacterPart(c *Character, assets *scene.Assets, spec sc
 	if err != nil {
 		return false, err
 	}
-	mesh, err := d.NewAnimatedMesh(len(src.Vertices), indices)
-	if err != nil {
-		return false, err
+	var skinMesh *Mesh
+	if bones := len(src.Bones); bones > 0 && bones <= MaxGPUBones {
+		bind := make([]render.Vertex, len(src.Vertices))
+		weights := make([]SkinVertex, len(src.Vertices))
+		for i, v := range src.Vertices {
+			bind[i] = render.Vertex{Pos: v.Pos, Normal: v.Normal, UV: v.UV}
+			for k, weight := range [3]float32{v.Weight, v.SecondWeight, v.ThirdWeight} {
+				weights[i].Index[k] = float32(min(int(v.Bones[k]), bones-1))
+				weights[i].Weight[k] = max(weight, 0)
+			}
+		}
+		if skinMesh, err = d.NewSkinnedMesh(bind, weights, indices); err != nil {
+			return false, err
+		}
 	}
 	for _, vertex := range src.Vertices {
 		for axis, value := range vertex.Pos {
@@ -190,7 +205,7 @@ func (d *Device) appendCharacterPart(c *Character, assets *scene.Assets, spec sc
 			alpha = .5
 		}
 	}
-	c.parts = append(c.parts, characterPart{mesh: mesh, source: scene.PortableSkinPart{File: spec.Mesh, Mesh: src, Face: spec.Kind == "face"}, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), alphaRef: alpha, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
+	c.parts = append(c.parts, characterPart{skinMesh: skinMesh, indices: indices, source: scene.PortableSkinPart{File: spec.Mesh, Mesh: src, Face: spec.Kind == "face"}, texture: texture, vertices: make([]render.Vertex, len(src.Vertices)), palette: make([]render.M4, len(src.Bones)), alphaRef: alpha, cloakShoulder: cloakShoulder, twoSided: cloakShoulder || spec.Kind == "helmet"})
 	return true, nil
 }
 
@@ -315,6 +330,18 @@ func (c *Character) drawCloak(pass *StaticModels, bones []render.M4) error {
 	return nil
 }
 
+// packBones stores each matrix as the three columns the skin shader dots with
+// (x, y, z, 1) positions and (x, y, z, 0) normals.
+func packBones(dst []float32, palette []render.M4) []float32 {
+	for _, m := range palette {
+		dst = append(dst,
+			m[0], m[4], m[8], m[12],
+			m[1], m[5], m[9], m[13],
+			m[2], m[6], m[10], m[14])
+	}
+	return dst
+}
+
 func transformSkinVector(v [3]float32, m render.M4, w float32) render.V3 {
 	return render.V3{
 		v[0]*m[0] + v[1]*m[4] + v[2]*m[8] + w*m[12],
@@ -362,7 +389,31 @@ func (c *Character) DrawWorldPose(pass *StaticModels, ambient float32) error {
 	if c.Pose.Hidden || c.Pose.CorpseFade >= 1 {
 		return nil
 	}
+	if pass.device.actorCulling && !pass.shadowCaster && !c.worldVisible(pass.device) {
+		return nil
+	}
 	return c.drawLit(pass, c.Pose.World, render.V3{-1, -1, -1}, ambient)
+}
+
+// SetActorCulling lets world actors outside every active camera skip skinning
+// and upload. Previews and tests leave it off.
+func (d *Device) SetActorCulling(enabled bool) { d.actorCulling = enabled }
+
+// worldVisible tests a generous bind-pose sphere against the main camera and,
+// when the water capture redraws actors, against the reflection camera.
+func (c *Character) worldVisible(d *Device) bool {
+	world := c.Pose.World
+	center := transformSkinVector(c.bindMin.Add(c.bindMax).Scale(.5), world, 1)
+	// Margin for animation, weapons and a cloak beyond the bind pose.
+	radius := c.bindMax.Sub(c.bindMin).Len() * 1.5 * max(
+		render.V3{world[0], world[1], world[2]}.Len(),
+		render.V3{world[4], world[5], world[6]}.Len(),
+		render.V3{world[8], world[9], world[10]}.Len(),
+	)
+	if d.worldFrustum.SphereVisible(center, radius) {
+		return true
+	}
+	return d.waterCaptureScheduled && d.reflectionFrustum.SphereVisible(center, radius)
 }
 
 // DrawReflection renders the first-person actor only in the active water capture.
@@ -405,6 +456,23 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 				final = finals[j]
 			}
 			p.palette[j] = render.M4(bind).MulAffine(final)
+		}
+		if p.skinMesh != nil && !pass.shadowCaster && pass.skinProgram.idx != invalidHandle {
+			// The shader reproduces the loop below from the same palette.
+			p.gpuBones.Data = packBones(p.gpuBones.Data[:0], p.palette)
+			material := StaticMaterial{Texture: p.texture, AlphaRef: p.alphaRef, CorpseFade: c.Pose.CorpseFade, Unlit: p.cloakShoulder, CullBack: !p.twoSided,
+				LightDir: light, Ambient: ambient, Bones: &p.gpuBones}
+			if err := pass.Draw(p.skinMesh, material, c.world); err != nil {
+				return err
+			}
+			continue
+		}
+		if p.mesh == nil {
+			mesh, err := c.device.NewAnimatedMesh(len(p.source.Mesh.Vertices), p.indices)
+			if err != nil {
+				return err
+			}
+			p.mesh = mesh
 		}
 		for j, v := range p.source.Mesh.Vertices {
 			pos, normal := render.V3(v.Pos), render.V3(v.Normal)
@@ -500,6 +568,7 @@ func (c *Character) Close() {
 	c.emblem.mesh.Close()
 	for _, part := range c.parts {
 		part.mesh.Close()
+		part.skinMesh.Close()
 	}
 	for _, item := range c.held {
 		item.mesh.Close()

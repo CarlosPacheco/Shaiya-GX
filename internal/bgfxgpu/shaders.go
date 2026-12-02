@@ -46,7 +46,7 @@ func LoadShaders(exe string, backend renderapi.Backend, program string) ([]byte,
 
 // CheckClientShaders checks every program required by the playable client.
 func (d *Device) CheckClientShaders(exe string, backend renderapi.Backend) error {
-	for _, name := range [...]string{"sprite", "mesh", "placed", "terrain", "terrain_layers", "water", "particles", "glow", "temporal", "pick", "shadow", "debug_lines"} {
+	for _, name := range [...]string{"sprite", "mesh", "skin", "placed", "terrain", "terrain_layers", "water", "particles", "glow", "temporal", "pick", "shadow", "debug_lines"} {
 		vs, fs, err := LoadShaders(exe, backend, name)
 		if err != nil {
 			return err

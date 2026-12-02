@@ -69,6 +69,8 @@ type Device struct {
 	waterReflection                  *RenderTarget
 	reflecting, reflectionReady      bool
 	waterCaptureScheduled            bool
+	actorCulling                     bool
+	worldFrustum, reflectionFrustum  render.Frustum
 	reflectionCache                  reflectionCache
 	waterTransmission                bool
 	fog                              [2]C.bgfx_uniform_handle_t

@@ -16,6 +16,17 @@ static void gx_mesh_layout(bgfx_vertex_layout_t *layout) {
 	bgfx_vertex_layout_end(layout);
 }
 
+static void gx_skin_layout(bgfx_vertex_layout_t *layout) {
+	bgfx_vertex_layout_begin(layout, bgfx_get_renderer_type());
+	bgfx_vertex_layout_add(layout, BGFX_ATTRIB_INDICES, 4, BGFX_ATTRIB_TYPE_FLOAT, false, false);
+	bgfx_vertex_layout_add(layout, BGFX_ATTRIB_WEIGHT, 4, BGFX_ATTRIB_TYPE_FLOAT, false, false);
+	bgfx_vertex_layout_end(layout);
+}
+
+static bgfx_uniform_handle_t gx_skin_bones(void) {
+	return bgfx_create_uniform("u_bones", BGFX_UNIFORM_TYPE_VEC4, 288);
+}
+
 static bgfx_uniform_handle_t gx_mesh_sampler(bool lightmap) {
 	return bgfx_create_uniform(lightmap ? "s_modelLightmap" : "s_mesh", BGFX_UNIFORM_TYPE_SAMPLER, 1);
 }
@@ -83,7 +94,8 @@ static void gx_mesh_submit(bgfx_view_id_t view, bgfx_program_handle_t program,
                            bgfx_uniform_handle_t tintUniform, const float *tint, uint64_t customBlend,
                            const bgfx_transient_vertex_buffer_t *tvb, const bgfx_transient_index_buffer_t *tib,
                            const bgfx_uniform_handle_t *fogUniforms, const float *fog, bool noFog,
-                           const bgfx_instance_data_buffer_t *instances, uint32_t instanceCount) {
+                           const bgfx_instance_data_buffer_t *instances, uint32_t instanceCount,
+                           bgfx_vertex_buffer_handle_t skin, bgfx_uniform_handle_t boneUniform, const float *bones, uint16_t boneRows) {
 	gx_set_fog(fogUniforms, fog, !noFog && (view == GX_VIEW_WORLD || view == GX_VIEW_TRANSLUCENT || view == GX_VIEW_REFLECTION), view == GX_VIEW_REFLECTION);
 	bgfx_set_transform(model, 1);
 	bgfx_set_uniform(light, lighting, 1);
@@ -100,6 +112,10 @@ static void gx_mesh_submit(bgfx_view_id_t view, bgfx_program_handle_t program,
 		bgfx_set_index_buffer(indices, first, count);
 	}
 	if (instances) bgfx_set_instance_data_buffer(instances, 0, instanceCount);
+	if (skin.idx != UINT16_MAX) {
+		bgfx_set_vertex_buffer(1, skin, 0, UINT32_MAX);
+		bgfx_set_uniform(boneUniform, bones, boneRows);
+	}
 	uint64_t state = BGFX_STATE_WRITE_RGB | BGFX_STATE_MSAA;
 	// Scene targets keep their clear alpha for EFT destination-alpha blends.
 	// Shadow masks and transparent equipment previews need fragment coverage.
@@ -138,6 +154,7 @@ type Mesh struct {
 	vertices    C.bgfx_vertex_buffer_handle_t
 	indices     C.bgfx_index_buffer_handle_t
 	pose        C.bgfx_dynamic_vertex_buffer_handle_t
+	skin        C.bgfx_vertex_buffer_handle_t // optional second stream: bone indices and weights
 	vertexCount int
 	count       uint32
 }
@@ -181,6 +198,7 @@ func (d *Device) newMesh(vertexCount int, vertices []render.Vertex, indices []ui
 	C.gx_mesh_layout(&layout)
 	mesh := &Mesh{indices: indexBuffer, count: uint32(len(indices)), vertexCount: vertexCount,
 		vertices: C.bgfx_vertex_buffer_handle_t{idx: invalidHandle},
+		skin:     C.bgfx_vertex_buffer_handle_t{idx: invalidHandle},
 		pose:     C.bgfx_dynamic_vertex_buffer_handle_t{idx: invalidHandle}}
 	if vertices == nil {
 		mesh.pose = C.bgfx_create_dynamic_vertex_buffer(C.uint32_t(vertexCount), &layout, 0)
@@ -194,6 +212,35 @@ func (d *Device) newMesh(vertexCount int, vertices []render.Vertex, indices []ui
 	return mesh, nil
 }
 
+// BonePalette holds three vec4 columns per bone. It is a pointer in StaticMaterial
+// so materials stay comparable for batching.
+type BonePalette struct{ Data []float32 }
+
+// SkinVertex is the second stream read by the GPU skinning shader.
+type SkinVertex struct{ Index, Weight [4]float32 }
+
+// MaxGPUBones is the palette size the skin shader accepts.
+const MaxGPUBones = 96
+
+// NewSkinnedMesh uploads a bind pose plus per-vertex bone indices and weights.
+func (d *Device) NewSkinnedMesh(vertices []render.Vertex, skin []SkinVertex, indices []uint32) (*Mesh, error) {
+	if len(skin) != len(vertices) {
+		return nil, fmt.Errorf("bgfx skin stream has %d entries for %d vertices", len(skin), len(vertices))
+	}
+	mesh, err := d.newMesh(len(vertices), vertices, indices)
+	if err != nil {
+		return nil, err
+	}
+	var layout C.bgfx_vertex_layout_t
+	C.gx_skin_layout(&layout)
+	mesh.skin = C.bgfx_create_vertex_buffer(copyElements(skin), &layout, 0)
+	if mesh.skin.idx == invalidHandle {
+		mesh.Close()
+		return nil, fmt.Errorf("bgfx could not allocate skin weights")
+	}
+	return mesh, nil
+}
+
 func (m *Mesh) UpdateVertices(vertices []render.Vertex) error {
 	if m == nil || m.count == 0 || m.pose.idx == invalidHandle || len(vertices) != m.vertexCount {
 		return fmt.Errorf("invalid bgfx vertex pose")
@@ -202,7 +249,7 @@ func (m *Mesh) UpdateVertices(vertices []render.Vertex) error {
 	return nil
 }
 
-func copyElements[T render.Vertex | uint16 | uint32](data []T) *C.bgfx_memory_t {
+func copyElements[T render.Vertex | SkinVertex | uint16 | uint32](data []T) *C.bgfx_memory_t {
 	size := uintptr(len(data)) * unsafe.Sizeof(data[0])
 	return C.bgfx_copy(unsafe.Pointer(unsafe.SliceData(data)), C.uint32_t(size))
 }
@@ -212,6 +259,9 @@ func (m *Mesh) Close() {
 		return
 	}
 	C.bgfx_destroy_index_buffer(m.indices)
+	if m.skin.idx != invalidHandle {
+		C.bgfx_destroy_vertex_buffer(m.skin)
+	}
 	if m.pose.idx == invalidHandle {
 		C.bgfx_destroy_vertex_buffer(m.vertices)
 	} else {
@@ -235,6 +285,8 @@ type StaticModels struct {
 	actorOpacity   float32
 	device         *Device
 	placed         C.bgfx_program_handle_t
+	skinProgram    C.bgfx_program_handle_t
+	bones          C.bgfx_uniform_handle_t
 	program        C.bgfx_program_handle_t
 	sampler        C.bgfx_uniform_handle_t
 	lmSampler      C.bgfx_uniform_handle_t
@@ -248,7 +300,7 @@ func (d *Device) NewStaticModels(vertex, fragment []byte) (*StaticModels, error)
 	if err != nil {
 		return nil, err
 	}
-	pass := &StaticModels{device: d, program: program, placed: C.bgfx_program_handle_t{idx: invalidHandle}, sampler: C.gx_mesh_sampler(false), lmSampler: C.gx_mesh_sampler(true),
+	pass := &StaticModels{device: d, program: program, placed: C.bgfx_program_handle_t{idx: invalidHandle}, skinProgram: C.bgfx_program_handle_t{idx: invalidHandle}, bones: C.bgfx_uniform_handle_t{idx: invalidHandle}, sampler: C.gx_mesh_sampler(false), lmSampler: C.gx_mesh_sampler(true),
 		light: C.gx_mesh_light(), material: C.gx_mesh_material(), tint: C.gx_mesh_tint()}
 	if pass.sampler.idx == invalidHandle || pass.lmSampler.idx == invalidHandle || pass.light.idx == invalidHandle || pass.material.idx == invalidHandle || pass.tint.idx == invalidHandle {
 		pass.Close()
@@ -269,6 +321,12 @@ func (p *StaticModels) Close() {
 	if p.placed.idx != invalidHandle {
 		C.bgfx_destroy_program(p.placed)
 	}
+	if p.skinProgram.idx != invalidHandle {
+		C.bgfx_destroy_program(p.skinProgram)
+	}
+	if p.bones.idx != invalidHandle {
+		C.bgfx_destroy_uniform(p.bones)
+	}
 	C.bgfx_destroy_program(p.program)
 	p.program.idx = invalidHandle
 }
@@ -280,6 +338,21 @@ func (p *StaticModels) EnablePlacedInstancing(vertex, fragment []byte) error {
 		return err
 	}
 	p.placed = program
+	return nil
+}
+
+// EnableGPUSkinning prepares the shader that skins character parts on the GPU.
+func (p *StaticModels) EnableGPUSkinning(vertex, fragment []byte) error {
+	program, err := createProgram(vertex, fragment)
+	if err != nil {
+		return err
+	}
+	bones := C.gx_skin_bones()
+	if bones.idx == invalidHandle {
+		C.bgfx_destroy_program(program)
+		return fmt.Errorf("bgfx could not create the bone palette uniform")
+	}
+	p.skinProgram, p.bones = program, bones
 	return nil
 }
 
@@ -319,7 +392,8 @@ func (p *StaticModels) drawPlaced(mesh *Mesh, material StaticMaterial, transform
 			p.sampler, material.Texture.handle, p.light, p.material, p.lmSampler, material.Texture.handle,
 			(*C.float)(&identity[0]), &light[0], &settings[0], C.bool(material.CullBack), C.bool(material.Blend), C.bool(p.device.reverseDepth), false, material.Texture.meshSampler(material.Clamp), false,
 			C.bool(view == C.GX_VIEW_REFLECTION && !p.device.waterTransmission), p.tint, &tint[0], 0, nil, nil,
-			&p.device.fog[0], p.device.fogForView(view), C.bool(material.NoFog), &buffer, count)
+			&p.device.fog[0], p.device.fogForView(view), C.bool(material.NoFog), &buffer, count,
+			C.bgfx_vertex_buffer_handle_t{idx: invalidHandle}, p.bones, nil, 0)
 		return nil
 	}
 	for _, model := range transforms {
@@ -434,6 +508,7 @@ func (p *StaticModels) drawEquipment(target *RenderTarget, actor *Character, hei
 // SetWorldCamera accepts GX's zero-to-one depth projection on any backend.
 func (d *Device) SetWorldCamera(view, projection render.M4) {
 	d.temporalView, d.temporalProjection = view, projection
+	d.worldFrustum = render.ViewFrustum(view, projection)
 	d.setCamera(C.GX_VIEW_WORLD, view, projection, d.reverseDepth)
 }
 
@@ -499,8 +574,10 @@ type StaticMaterial struct {
 	Clamp      bool
 	Unlit      bool
 	NoFog      bool
-	LightDir   render.V3
-	Ambient    float32
+	// Bones holds three vec4 columns per bone for a mesh with a skin stream.
+	Bones    *BonePalette
+	LightDir render.V3
+	Ambient  float32
 }
 
 func (p *StaticModels) Draw(mesh *Mesh, material StaticMaterial, model render.M4) error {
@@ -547,10 +624,19 @@ func (p *StaticModels) draw(mesh *Mesh, material StaticMaterial, model render.M4
 		tint[3] *= p.actorOpacity
 		blend = C.gx_actor_blend()
 	}
+	program := p.program
+	skin := C.bgfx_vertex_buffer_handle_t{idx: invalidHandle}
+	var bones *C.float
+	var boneRows C.uint16_t
+	if material.Bones != nil && len(material.Bones.Data) != 0 && mesh.skin.idx != invalidHandle && p.skinProgram.idx != invalidHandle {
+		program, skin = p.skinProgram, mesh.skin
+		bones, boneRows = (*C.float)(unsafe.Pointer(&material.Bones.Data[0])), C.uint16_t(len(material.Bones.Data)/4)
+	}
 	submit := func(view C.bgfx_view_id_t) {
-		C.gx_mesh_submit(view, p.program, mesh.vertices, mesh.pose, mesh.indices, 0, C.uint32_t(mesh.count),
+		C.gx_mesh_submit(view, program, mesh.vertices, mesh.pose, mesh.indices, 0, C.uint32_t(mesh.count),
 			p.sampler, material.Texture.handle, p.light, p.material, p.lmSampler, lightmap,
-			(*C.float)(unsafe.Pointer(&model[0])), &light[0], &settings[0], C.bool(material.CullBack), C.bool(material.Blend), C.bool(reversed), C.bool(material.Sky), material.Texture.meshSampler(material.Clamp), C.bool(material.Additive), C.bool(view == C.GX_VIEW_REFLECTION && !p.device.waterTransmission), p.tint, (*C.float)(unsafe.Pointer(&tint[0])), blend, tvb, tib, &p.device.fog[0], p.device.fogForView(view), C.bool(material.NoFog), nil, 0)
+			(*C.float)(unsafe.Pointer(&model[0])), &light[0], &settings[0], C.bool(material.CullBack), C.bool(material.Blend), C.bool(reversed), C.bool(material.Sky), material.Texture.meshSampler(material.Clamp), C.bool(material.Additive), C.bool(view == C.GX_VIEW_REFLECTION && !p.device.waterTransmission), p.tint, (*C.float)(unsafe.Pointer(&tint[0])), blend, tvb, tib, &p.device.fog[0], p.device.fogForView(view), C.bool(material.NoFog), nil, 0,
+			skin, p.bones, bones, boneRows)
 	}
 	if p.reflectionOnly {
 		submit(C.GX_VIEW_REFLECTION)

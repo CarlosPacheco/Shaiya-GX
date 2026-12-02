@@ -68,6 +68,7 @@ func (w *FieldWater) CaptureWaterSurface(d *Device, eye render.V3, view, project
 	if err := draw(eye, view, cullProjection, true); err != nil {
 		return err
 	}
+	d.reflectionFrustum = render.ViewFrustum(view, cullProjection)
 	d.reflectionReady, d.waterCaptureScheduled = true, true
 	if !submerged {
 		d.reflectionCache.input = input

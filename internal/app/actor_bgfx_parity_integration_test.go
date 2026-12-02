@@ -360,6 +360,15 @@ func compareBGFXActor(t *testing.T, arc *archive.Archive, exe, name string, fram
 		t.Fatal(err)
 	}
 	defer pass.Close()
+	if os.Getenv("GX_PARITY_CPU_SKIN") == "" {
+		svs, sfs, err := bgfxgpu.LoadShaders(exe, backend, "skin")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := pass.EnableGPUSkinning(svs, sfs); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for i, frame := range frames {
 		setPose(model.Pose, frame)
 		if !device.BeginFrame(0x1f3856ff, false) {
