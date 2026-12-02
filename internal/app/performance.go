@@ -13,17 +13,12 @@ type performanceHUD struct {
 	meter                      *render.FrameMeter
 	updateCPU, drawCPU         time.Duration
 	elapsed, cpuTotal          float64
-	updateTotal, drawTotal     float64
 	frames, callsTotal         int
 	fps, frameMS, cpuMS, gpuMS float64
 	gpuSamples                 int
 	ram, vram                  uint64
 	ramTotal, vramTotal        uint64
 	calls                      int
-	worstDT                    float64
-	updateMS, drawMS           float64
-	worstUpdate, worstDraw     float64
-	hitches                    int
 	system                     []systemInfoItem
 	systemIcons                [systemIconCount]*render.Texture
 }
@@ -37,15 +32,7 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	}
 	p.elapsed += dt
 	p.frames++
-	p.worstDT = max(p.worstDT, dt)
-	if dt > .1 {
-		p.hitches++
-	}
 	p.cpuTotal += float64(p.updateCPU+p.drawCPU) / float64(time.Millisecond)
-	p.updateTotal += float64(p.updateCPU) / float64(time.Millisecond)
-	p.drawTotal += float64(p.drawCPU) / float64(time.Millisecond)
-	p.worstUpdate = max(p.worstUpdate, float64(p.updateCPU)/float64(time.Millisecond))
-	p.worstDraw = max(p.worstDraw, float64(p.drawCPU)/float64(time.Millisecond))
 	p.callsTotal += calls
 	if p.elapsed < .25 {
 		return
@@ -53,7 +40,6 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.fps = float64(p.frames) / p.elapsed
 	p.frameMS = p.elapsed * 1000 / float64(p.frames)
 	p.cpuMS = p.cpuTotal / float64(p.frames)
-	p.updateMS, p.drawMS = p.updateTotal/float64(p.frames), p.drawTotal/float64(p.frames)
 	gpuTotal, gpuSamples := p.meter.TakeTimingSamples()
 	p.gpuMS, p.gpuSamples = 0, gpuSamples
 	if gpuSamples > 0 {
@@ -66,7 +52,7 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	}
 	p.vramTotal = render.GPUCapacity()
 	p.calls = (p.callsTotal + p.frames/2) / p.frames
-	p.elapsed, p.cpuTotal, p.updateTotal, p.drawTotal, p.frames, p.callsTotal = 0, 0, 0, 0, 0, 0
+	p.elapsed, p.cpuTotal, p.frames, p.callsTotal = 0, 0, 0, 0
 }
 func (a *App) drawPerformance(w int) {
 	p := &a.performance
