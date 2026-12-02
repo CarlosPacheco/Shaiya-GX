@@ -567,21 +567,22 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatalf("personal light failed to illuminate the terrain (%d pixels)", illuminated)
 	}
 
-	// Input samples are requested from the previous presented world frame.
-	a.sprites.NameHoverVisibleAt(w/2, h/2, w, h, 0)
+	// UI picking can report virtual coordinates while the depth pass uses
+	// the smaller physical framebuffer.
+	a.sprites.NameHoverVisibleAt(3*w/2, h, 2*w, 2*h, 0)
 	var sampled bool
 	for range 6 {
 		begin()
 		device.BindWorldTarget(worldTarget, 0x000000ff)
 		a.sprites.CaptureNameDepth(w, h)
 		device.EndFrame()
-		sampled = a.sprites.NameHoverVisibleAt(w/2, h/2, w, h, 0)
+		sampled = a.sprites.NameHoverVisibleAt(3*w/2, h, 2*w, 2*h, 0)
 		if sampled {
 			break
 		}
 	}
 	if !sampled {
-		t.Fatal("BGFX depth did not reach the shared pointer visibility check")
+		t.Fatal("BGFX did not sample the virtual pointer in framebuffer coordinates")
 	}
 
 	a.state.Transforms = map[uint32]uint16{8: 2009}

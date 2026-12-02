@@ -34,8 +34,8 @@ func (s *SpriteDepth) CaptureNameDepth(w, h int) {
 	if !s.valid || s.picker == nil {
 		return
 	}
-	if s.queued && s.x >= 0 && s.y >= 0 && s.x < w && s.y < h {
-		_, err := s.picker.Request(s.target, s.x*tw/w, s.y*th/h)
+	if s.queued {
+		_, err := s.picker.Request(s.target, s.x, s.y)
 		if err != nil {
 			s.ui.err = err
 		}
@@ -57,15 +57,18 @@ func (s *SpriteDepth) NameVisibleAt(x, y, w, h int, depth float32) bool {
 	if !s.valid || s.picker == nil || w <= 0 || h <= 0 || x < 0 || y < 0 || x >= w || y >= h {
 		return false
 	}
-	s.x, s.y, s.queued = x, y, true
+	// Queue target pixels using the viewport that reported the pointer.
+	// CaptureNameDepth may use a different viewport (physical framebuffer).
+	tw, th := s.target.Size()
+	tx, ty := x*tw/w, y*th/h
+	s.x, s.y, s.queued = tx, ty, true
 	if region, ok := s.picker.Poll(); ok && int32(region.Frame-s.start) >= 0 {
 		s.sample, s.sampled = region, true
 	}
-	tw, th := s.target.Size()
 	if !s.sampled || s.sample.Width != tw || s.sample.Height != th || s.picker.device.frame-s.sample.Frame > 3 {
 		return false
 	}
-	value, ok := s.sample.Depth(x*tw/w, y*th/h)
+	value, ok := s.sample.Depth(tx, ty)
 	return ok && value+.000001 >= depth
 }
 
