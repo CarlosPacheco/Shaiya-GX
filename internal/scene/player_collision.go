@@ -1,11 +1,15 @@
 package scene
 
 import (
+	"fmt"
 	"math"
+	"path"
+	"strings"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/collision"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
@@ -15,6 +19,42 @@ func collisionVec(v render.V3) collision.Vec {
 }
 func renderVec(v collision.Vec) render.V3 {
 	return render.V3{float32(v[0]), float32(v[1]), float32(v[2])}
+}
+
+// LoadWorldPhysics prepares the CPU map without creating graphics resources.
+func LoadWorldPhysics(assets *Assets, layout *world.WLD) (*World, error) {
+	w := &World{WLD: layout, cameraFromPhysics: true}
+	if !layout.Dungeon || layout.HasDungeonFog() {
+		w.FogColor = render.V3(layout.FogColor).Scale(1.0 / 255)
+		w.FogStart, w.FogEnd = layout.FogStart, layout.FogEnd
+	}
+	if !layout.Dungeon {
+		if !w.heightsOnly() {
+			return nil, fmt.Errorf("field %s: invalid height grid", layout.Layout)
+		}
+		if strings.EqualFold(path.Ext(layout.Layout), ".wtr") {
+			w.water = &waterSurface{}
+		}
+		for name, matrix := range PlacedDungeonTransforms(layout) {
+			dungeon, err := readDungeon(assets, name)
+			if err != nil {
+				clientlog.Warnf("placed dungeon receiver %s: %v", name, err)
+				continue
+			}
+			transformDG(dungeon.Root, matrix)
+			w.appendDGShadow(buildDungeonShadowIndex(dungeon.Root))
+		}
+	} else {
+		dungeon, err := readDungeon(assets, layout.Layout)
+		if err != nil {
+			return nil, err
+		}
+		w.dgShadow = buildDungeonShadowIndex(dungeon.Root)
+	}
+	if err := w.prepareCollisions(assets); err != nil {
+		return nil, err
+	}
+	return w, nil
 }
 
 // prepareCollisions retains CPU-only geometry for the whole map. Rendering may

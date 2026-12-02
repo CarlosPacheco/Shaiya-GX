@@ -179,7 +179,11 @@ func (a *App) enterWorld() {
 	a.sweepActorAssets(true) // the previous map's actors are released
 	st := a.state
 	v := &worldView{mapID: st.MapID, pos: render.V3{st.Self.X, st.Self.Y, st.Self.Z}}
-	w, err := scene.LoadMap(a.assets, st.MapID)
+	loadMap := a.loadMap
+	if loadMap == nil {
+		loadMap = func(id uint16) (*scene.World, error) { return scene.LoadMap(a.assets, id) }
+	}
+	w, err := loadMap(st.MapID)
 	if err != nil {
 		log.Printf("map %d: %v", st.MapID, err)
 	}

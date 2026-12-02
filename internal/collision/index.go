@@ -124,14 +124,19 @@ func cells(b Box) (int, int, int, int) {
 	return int(math.Floor(b.Min[0] / cellSize)), int(math.Floor(b.Max[0] / cellSize)), int(math.Floor(b.Min[2] / cellSize)), int(math.Floor(b.Max[2] / cellSize))
 }
 func (i *Index) Visit(b Box, visit func(Triangle)) {
-	if i == nil {
+	i.VisitPrefix(b, i.Len(), visit)
+}
+
+// VisitPrefix queries the authored triangles preceding the supplied index.
+func (i *Index) VisitPrefix(b Box, end int, visit func(Triangle)) {
+	if i == nil || end <= 0 {
 		return
 	}
 	// Global and cell references are disjoint. A cell triangle spanning
 	// several visited cells is emitted at the first of them in z/x order,
 	// which is where the former seen-set admitted it.
 	i.global.visit(b, func(id int32) {
-		if b.Overlaps(i.boxes[id]) {
+		if int(id) < end && b.Overlaps(i.boxes[id]) {
 			visit(i.triangles[id])
 		}
 	})
@@ -144,7 +149,7 @@ func (i *Index) Visit(b Box, visit func(Triangle)) {
 	if all {
 		global := map[int32]struct{}{}
 		i.global.visit(b, func(id int32) { global[id] = struct{}{} })
-		for id := range i.triangles {
+		for id := range min(end, len(i.triangles)) {
 			if _, ok := global[int32(id)]; !ok && b.Overlaps(i.boxes[id]) {
 				visit(i.triangles[id])
 			}
@@ -155,7 +160,7 @@ func (i *Index) Visit(b Box, visit func(Triangle)) {
 		for x := x0; x <= x1; x++ {
 			i.cells[[2]int{x, z}].visit(b, func(id int32) {
 				tb := i.boxes[id]
-				if !b.Overlaps(tb) {
+				if int(id) >= end || !b.Overlaps(tb) {
 					return
 				}
 				tx0, _, tz0, _ := cells(tb)

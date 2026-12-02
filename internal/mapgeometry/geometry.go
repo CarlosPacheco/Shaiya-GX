@@ -21,15 +21,16 @@ type Dynamic struct {
 	Speed  float32
 }
 type Geometry struct {
-	Ladders   []Ladder
-	clock     func() float64
-	Water     bool
-	Triangles []collision.Triangle
-	Dynamic   []Dynamic
-	MapSize   uint32
-	Heights   []uint16
-	Sources   map[string]string
-	Index     *collision.Index
+	Ladders             []Ladder
+	clock               func() float64
+	Water               bool
+	Triangles           []collision.Triangle
+	Dynamic             []Dynamic
+	MapSize             uint32
+	Heights             []uint16
+	Sources             map[string]string
+	Index               *collision.Index
+	CameraTriangleCount int // authored mesh triangles before movement-only blockers
 }
 
 func Identity() Matrix { return Matrix{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1} }
@@ -169,6 +170,7 @@ func Load(readFile func(string) ([]byte, error), layout *world.WLD) (*Geometry, 
 		Visit(m, Identity(), g.Add)
 	}
 
+	g.CameraTriangleCount = g.Index.Len()
 	for _, b := range layout.Blockers {
 		if !Point(b.Bounds.Min, Identity()).Finite() || !Point(b.Bounds.Max, Identity()).Finite() || math.IsNaN(float64(b.Yaw)) || math.IsInf(float64(b.Yaw), 0) {
 			return nil, fmt.Errorf("non-finite WLD blocker")

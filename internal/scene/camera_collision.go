@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/collision"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"math"
@@ -64,7 +65,15 @@ func (w *World) CameraIntersection(origin, eye render.V3) (render.V3, bool) {
 			best = colliderSegment(&m.colliders[i], start, end.Sub(start), best)
 		}
 	}
-	if s := w.stream; s != nil {
+	if w.cameraFromPhysics && w.physics != nil {
+		bounds := collision.SweptBox(collisionVec(origin), collisionVec(delta), collision.Vec{})
+		w.collision.VisitPrefix(bounds, w.physics.CameraTriangleCount, func(triangle collision.Triangle) {
+			t, hit := segmentTriangle(origin, delta, renderVec(triangle[0]), renderVec(triangle[1]), renderVec(triangle[2]))
+			if hit && t < best {
+				best = t
+			}
+		})
+	} else if s := w.stream; s != nil {
 		seen := w.cameraSeen
 		if seen == nil {
 			seen = map[int]bool{}

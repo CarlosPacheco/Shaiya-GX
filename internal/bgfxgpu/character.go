@@ -56,10 +56,18 @@ type Character struct {
 	bindMin, bindMax                   render.V3
 }
 
-func (d *Device) LoadCharacter(assets *scene.Assets, appearance scene.Appearance) (_ *Character, resultErr error) {
+func (d *Device) LoadCharacter(assets *scene.Assets, appearance scene.Appearance) (*Character, error) {
 	pose, err := scene.NewCharacterPose(assets, appearance)
 	if err != nil {
 		return nil, err
+	}
+	return d.BindCharacter(assets, appearance, pose)
+}
+
+// BindCharacter uses the animation controller owned by the shared client.
+func (d *Device) BindCharacter(assets *scene.Assets, appearance scene.Appearance, pose *scene.Character) (_ *Character, resultErr error) {
+	if pose == nil {
+		return nil, fmt.Errorf("missing character pose")
 	}
 	c := &Character{Pose: pose, textures: make(map[string]*Texture), scale: appearance.ScaleMatrix()}
 	defer func() {

@@ -213,6 +213,7 @@ type App struct {
 	cache                               map[string]*render.Texture
 	uploadUI                            func(img.Texture) (*render.Texture, error)
 	assets                              *scene.Assets
+	loadMap                             func(uint16) (*scene.World, error)
 	scene3d                             *render.Scene3D
 	frameTarget                         *render.WaterTarget
 	sceneGlow                           *render.SceneGlow

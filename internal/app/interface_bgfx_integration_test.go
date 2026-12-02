@@ -3,6 +3,7 @@
 package app
 
 import (
+	"fmt"
 	"image/color"
 	"os"
 	"runtime"
@@ -10,7 +11,9 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/bgfxgpu"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
+	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/renderapi"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
@@ -164,4 +167,114 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if scenePixels < 1000 {
 		t.Fatalf("BGFX did not present the login backdrop with the App UI (%d pixels)", scenePixels)
 	}
+	stage, err := device.LoadMapScene(arc, exe, backend, "select_a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stage.Close()
+	a.state = game.New()
+	a.state.Phase, a.screen = game.PhaseCharSelect, screenCharacters
+	a.chars.SetChars(map[uint8]proto.CharacterSlot{0: {ID: 7, Name: "Fixture", Level: 1}})
+	a.chars.Selected = 0
+	var character *bgfxgpu.Character
+	defer func() { character.Close() }()
+	begin()
+	err = a.drawDeviceSelection(w, h, stage.Height, func(eye, target render.V3, aspect float32, drawActor func() error) error {
+		light := render.V3{-.513, -1, .858}
+		return stage.DrawPreview(device, models.WithPlacementLight(light), particles, eye, target, aspect, a.frameDT, a.frameDT, drawActor)
+	}, func(pose *scene.Character, ap scene.Appearance, matrix render.M4) error {
+		var err error
+		character, err = device.BindCharacter(a.assets, ap, pose)
+		if err != nil {
+			return err
+		}
+		return character.DrawPreview(models, matrix, render.V3{-.513, -1, .858})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if character == nil || character.Pose != a.actor || a.actorID != 7 {
+		t.Fatal("selection did not draw the App's selected character pose")
+	}
+	lo, hi := character.DrawnBounds()
+	if hi[1]-lo[1] < .1 {
+		t.Fatalf("selection actor submitted no posed geometry: %v to %v", lo, hi)
+	}
+	selection := read().Image()
+	var changed int
+	for y := h / 3; y < 2*h/3; y++ {
+		for x := w / 3; x < 2*w/3; x++ {
+			if selection.NRGBAAt(x, y) != sceneFrame.NRGBAAt(x, y) {
+				changed++
+			}
+		}
+	}
+	if changed < 1000 {
+		t.Fatalf("selection did not replace the login frame (%d pixels)", changed)
+	}
+
+	creation, err := device.LoadMapScene(arc, exe, backend, "Login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer creation.Close()
+	a.creating = true
+	a.create.Draft = proto.NewCharacter{Height: 2}
+	begin()
+	err = a.drawDeviceCreation(w, h, func(eye, target render.V3, aspect float32, drawActor func() error) error {
+		return creation.DrawPreview(device, models.WithPlacementLight(render.V3{-.513, -1, .858}), particles, eye, target, aspect, a.frameDT, a.frameDT, drawActor)
+	}, func(pose *scene.Character, ap scene.Appearance, aspect, fov float32) (float32, float32, error) {
+		character.Close()
+		var err error
+		character, err = device.BindCharacter(a.assets, ap, pose)
+		if err != nil {
+			return 0, 0, err
+		}
+		center, distance := character.PortraitFrame(aspect, fov)
+		return center, distance, nil
+	}, func(pose *scene.Character, ap scene.Appearance, matrix render.M4) error {
+		if pose != a.createActor || character.Pose != pose || ap.Height != 2 {
+			t.Fatal("creation did not retain the original draft pose")
+		}
+		return character.DrawPreview(models, matrix, render.V3{-.513, -1, .858})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lo, hi = character.DrawnBounds()
+	if hi[1]-lo[1] < .1 {
+		t.Fatalf("creation actor submitted no posed geometry: %v to %v", lo, hi)
+	}
+	read()
+
+	field, err := device.LoadMapScene(arc, exe, backend, "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer field.Close()
+	a.state = game.New()
+	a.state.Phase, a.state.MapID = game.PhaseInWorld, 1
+	a.state.Self.X, a.state.Self.Y, a.state.Self.Z = 578, 78, 1762
+	var loaded bool
+	a.loadMap = func(id uint16) (*scene.World, error) {
+		if id != 1 {
+			return nil, fmt.Errorf("unexpected map %d", id)
+		}
+		loaded = true
+		return field.Physics(a.assets)
+	}
+	a.enterWorld()
+	if !loaded || a.wv == nil || a.wv.world == nil {
+		t.Fatal("App did not enter the map through the device map loader")
+	}
+	defer a.wv.world.Close()
+	physics := a.wv.world
+	if !physics.HasTerrain() || !physics.HasPlayerCollision() {
+		t.Fatal("device map is missing the shared terrain and collision state")
+	}
+	x, z := a.wv.pos[0], a.wv.pos[2]
+	if got, want := physics.Height(x, z), field.Height(x, z); got != want {
+		t.Fatalf("renderer and App terrain diverged at the spawn point: got %v, want %v", got, want)
+	}
+
 }

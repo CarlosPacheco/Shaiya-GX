@@ -46,15 +46,7 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 	s := a.scene3d
 	settings := a.clientSettings()
 	s.HideWeaponEffects = !settings.EnchantEffects
-	nav := &a.chars.Navigation
-	if !a.chars.Busy {
-		nav.Advance(a.frameDT, 1)
-	}
-	if nav.Face && a.chars.Selected >= 0 {
-		if ch := a.chars.Chars[a.chars.Selected]; ch != nil {
-			eye, target = selectionFaceCamera(ch.Race, ch.Height)
-		}
-	}
+	eye, target = a.advanceSelectionCamera(eye, target)
 	s.SetCameraView(eye, target, render.V3{0, 1, 0})
 	aspect := projectionAspect(width, height)
 	s.Proj = render.PerspectiveFovLH(math.Pi/4, aspect, 0.1, 400)
@@ -67,15 +59,7 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 	w.Sky.Draw(s, eye)
 	w.DrawOpaque(s)
 	if actor := a.selectActor(w); actor != nil {
-		// Selection rotates the actor while the scenery camera stays fixed.
-		pos := selectActorPos
-		pos[1] = w.Height(pos[0], pos[2])
-		m := a.actorAppearance.ScaleMatrix()
-		actor.World = m.Mul(render.Basis(pos, rotatePreview(selectActorFwd.Scale(-1), nav.Angle), render.V3{0, 1, 0}))
-		actor.Update(float32(a.frameDT))
-		if !actor.ActionActive() {
-			actor.SetClip("000_normal")
-		}
+		a.advanceSelectionActor(actor, w.Height)
 		actor.Draw(a.skinner, s)
 		a.drawMenuShadow(actor, w)
 	}
@@ -83,6 +67,31 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 	w.DrawTranslucentVANI(s)
 	w.DrawMapEffects(s, eye)
 	s.End()
+}
+
+func (a *App) advanceSelectionCamera(eye, target render.V3) (render.V3, render.V3) {
+	nav := &a.chars.Navigation
+	if !a.chars.Busy {
+		nav.Advance(a.frameDT, 1)
+	}
+	if nav.Face && a.chars.Selected >= 0 {
+		if ch := a.chars.Chars[a.chars.Selected]; ch != nil {
+			eye, target = selectionFaceCamera(ch.Race, ch.Height)
+		}
+	}
+	return eye, target
+}
+
+func (a *App) advanceSelectionActor(actor *scene.Character, height func(float32, float32) float32) render.M4 {
+	pos := selectActorPos
+	pos[1] = height(pos[0], pos[2])
+	matrix := render.Basis(pos, rotatePreview(selectActorFwd.Scale(-1), a.chars.Navigation.Angle), render.V3{0, 1, 0})
+	actor.World = a.actorAppearance.ScaleMatrix().Mul(matrix)
+	actor.Update(float32(a.frameDT))
+	if !actor.ActionActive() {
+		actor.SetClip("000_normal")
+	}
+	return matrix
 }
 
 // Face pose from 0x46a5a0; family and height adjust the native eye level.
@@ -214,8 +223,17 @@ func weaponEnchantFromCraft(craft string) uint8 {
 
 // selectActor returns the posed actor of the selected slot.
 func (a *App) selectActor(w *scene.World) *scene.Character {
+	if w == nil {
+		return nil
+	}
+	return a.selectActorWith(func(ap scene.Appearance) (*scene.Character, error) {
+		return scene.BuildCharacter(a.assets, ap, "000_normal")
+	})
+}
+
+func (a *App) selectActorWith(build func(scene.Appearance) (*scene.Character, error)) *scene.Character {
 	sel := a.chars.Selected
-	if sel < 0 || a.chars.Chars[sel] == nil || w == nil {
+	if sel < 0 || a.chars.Chars[sel] == nil {
 		return nil
 	}
 	ch := a.chars.Chars[sel]
@@ -223,9 +241,12 @@ func (a *App) selectActor(w *scene.World) *scene.Character {
 	if a.actor != nil && a.actorID == ch.ID && a.actorAppearance == ap {
 		return a.actor
 	}
-	c, err := scene.BuildCharacter(a.assets, ap, "000_normal")
+	c, err := build(ap)
 	if err != nil {
 		log.Printf("character %s: %v", ch.Name, err)
+	}
+	if c == nil {
+		return nil
 	}
 	c.PlayAction(19, false) // 0x46b020: selection entrance, followed by idle.
 	for f := range a.assets.Missing {
