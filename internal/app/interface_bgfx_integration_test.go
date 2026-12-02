@@ -993,6 +993,22 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		}
 	}
 
+	drawEquipmentEnchant := func(enabled bool) []byte {
+		t.Helper()
+		settings.EnchantEffects = enabled
+		begin()
+		client.sprites.Begin(w, h)
+		if err := renderer.drawInventory(armed.Pose, weaponAppearance, 0, 100, 100, 136, 217); err != nil {
+			t.Fatal(err)
+		}
+		client.sprites.End()
+		return read().Image().Pix
+	}
+	withoutEquipmentEnchant := drawEquipmentEnchant(false)
+	if bytes.Equal(withoutEquipmentEnchant, drawEquipmentEnchant(true)) {
+		t.Fatal("inventory preview did not composite the equipped enchant")
+	}
+
 	for _, weapon := range []uint8{13, 14, 11} {
 		combat := inputApp()
 		combat.assets, combat.deviceProjectile = client.assets, renderer.projectile

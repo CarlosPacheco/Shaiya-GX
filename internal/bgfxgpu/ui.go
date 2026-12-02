@@ -200,7 +200,7 @@ func (u *UI) DrawTarget(target *RenderTarget, x, y, w, h float32) {
 
 func (u *UI) DrawTransparentTarget(target *RenderTarget, x, y, w, h float32) {
 	if u.err == nil {
-		u.err = u.sprites.drawTarget(target, x, y, w, h, spriteAlpha)
+		u.err = u.sprites.drawTarget(target, x, y, w, h, spritePremultiplied)
 	}
 }
 

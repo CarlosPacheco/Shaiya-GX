@@ -273,7 +273,11 @@ func (r *BGFXClient) drawInventory(pose *scene.Character, appearance scene.Appea
 	if err != nil || actor == nil {
 		return err
 	}
-	if err := r.models.DrawEquipment(r.equipment, actor, appearance.HeightScale(), dt); err != nil {
+	pass := r.models
+	if r.app.clientSettings().EnchantEffects {
+		pass = pass.WithWeaponEffects(r.effects, r.particles)
+	}
+	if err := pass.DrawEquipment(r.equipment, actor, appearance.HeightScale(), dt); err != nil {
 		return err
 	}
 	r.ui.DrawTransparentTarget(r.equipment, float32(x), float32(y), float32(w), float32(h))
@@ -306,18 +310,23 @@ func (r *BGFXClient) drawActorPreview(p deviceActorPreview, dt float32) error {
 	if err != nil || actor == nil {
 		return err
 	}
+	pass := r.models
+	settings := r.app.clientSettings()
+	if p.kind == deviceInspect && settings.OtherEnchantEffects || p.kind != deviceInspect && settings.EnchantEffects {
+		pass = pass.WithWeaponEffects(r.effects, r.particles)
+	}
 	switch p.kind {
 	case deviceInspect:
-		err = r.models.DrawInspect(target, actor, p.appearance.HeightScale(), dt)
+		err = pass.DrawInspect(target, actor, p.appearance.HeightScale(), dt)
 	case deviceMall:
-		err = r.models.DrawMall(target, actor, p.appearance.HeightScale(), dt, p.yaw, p.vehicle != nil)
+		err = pass.DrawMall(target, actor, p.appearance.HeightScale(), dt, p.yaw, p.vehicle != nil)
 	case deviceAppearance:
 		err = r.models.DrawAppearance(target, actor, p.scale, p.offsetX, p.offsetY, dt)
 	case deviceEmblem:
 		if err := r.device.SetCloakEmblem(actor, r.app.assets, p.emblem); err != nil {
 			return err
 		}
-		err = r.models.DrawEmblem(target, actor, p.appearance.HeightScale(), dt, p.yaw)
+		err = pass.DrawEmblem(target, actor, p.appearance.HeightScale(), dt, p.yaw)
 	}
 	if err != nil {
 		return err

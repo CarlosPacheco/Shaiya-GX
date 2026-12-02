@@ -36,14 +36,21 @@ static uint64_t gx_actor_blend(void) {
 	return BGFX_STATE_WRITE_Z | BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA);
 }
 
-static uint64_t gx_eft_blend(int32_t source, int32_t dest) {
+static uint64_t gx_eft_blend(int32_t source, int32_t dest, bool preview) {
 	const uint64_t f[] = { BGFX_STATE_BLEND_ZERO, BGFX_STATE_BLEND_ONE,
 		BGFX_STATE_BLEND_SRC_COLOR, BGFX_STATE_BLEND_INV_SRC_COLOR, BGFX_STATE_BLEND_SRC_ALPHA,
 		BGFX_STATE_BLEND_INV_SRC_ALPHA, BGFX_STATE_BLEND_DST_ALPHA, BGFX_STATE_BLEND_INV_DST_ALPHA,
 		BGFX_STATE_BLEND_DST_COLOR, BGFX_STATE_BLEND_INV_DST_COLOR, BGFX_STATE_BLEND_SRC_ALPHA_SAT,
 		BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA };
 	if (source < 0 || source > 12 || dest < 0 || dest > 12) return 0;
-	return BGFX_STATE_BLEND_FUNC(f[source], source == 11 ? f[5] : (source == 12 ? f[4] : f[dest]));
+	uint64_t dst = source == 11 ? f[5] : (source == 12 ? f[4] : f[dest]);
+	if (preview) {
+		// Keep additive RGB even where the equipment target has no coverage.
+		return BGFX_STATE_BLEND_FUNC_SEPARATE(f[source], dst,
+			dst == f[5] ? BGFX_STATE_BLEND_ONE : BGFX_STATE_BLEND_ZERO,
+			dst == f[5] ? BGFX_STATE_BLEND_INV_SRC_ALPHA : BGFX_STATE_BLEND_ONE);
+	}
+	return BGFX_STATE_BLEND_FUNC(f[source], dst);
 }
 
 static void gx_particle_submit(bgfx_view_id_t view, bgfx_program_handle_t program, bgfx_vertex_buffer_handle_t vertices,
@@ -58,7 +65,8 @@ static void gx_particle_submit(bgfx_view_id_t view, bgfx_program_handle_t progra
 	bgfx_set_vertex_buffer(0, vertices, 0, UINT32_MAX);
 	bgfx_set_index_buffer(indices, 0, count);
 	bgfx_set_instance_data_buffer(instances, 0, num);
-	bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_MSAA | blend |
+	uint64_t coverage = view >= GX_VIEW_EQUIPMENT && view <= GX_VIEW_APPEARANCE ? BGFX_STATE_WRITE_A : 0;
+	bgfx_set_state(BGFX_STATE_WRITE_RGB | coverage | BGFX_STATE_MSAA | blend |
 		(reversed ? BGFX_STATE_DEPTH_TEST_GEQUAL : BGFX_STATE_DEPTH_TEST_LEQUAL), 0);
 	bgfx_submit(view, program, 0, BGFX_DISCARD_ALL);
 }
@@ -104,7 +112,8 @@ static void gx_mesh_submit(bgfx_view_id_t view, bgfx_program_handle_t program,
 	} else if (additive) {
 		state |= BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_ONE);
 	} else if (blend) {
-		state |= BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA);
+		state |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA,
+			BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_ALPHA);
 	} else if (!sky) {
 		state |= BGFX_STATE_WRITE_Z;
 	}
@@ -121,6 +130,7 @@ import (
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
 // Mesh keeps an immutable index buffer and either fixed vertices or a dynamic pose.
@@ -214,6 +224,8 @@ func (m *Mesh) Close() {
 type StaticModels struct {
 	portrait       bool
 	equipment      C.bgfx_view_id_t
+	weaponEffects  *Effects
+	particles      *ParticleBatches
 	translucent    bool
 	reflectActor   bool
 	reflectionOnly bool
@@ -328,6 +340,13 @@ func (p *StaticModels) DrawPortrait(target *RenderTarget, actor *Character, view
 	return actor.Draw(&pass, render.Identity())
 }
 
+// WithWeaponEffects enables attached emitters in equipment previews.
+func (p *StaticModels) WithWeaponEffects(effects *Effects, particles *ParticleBatches) *StaticModels {
+	pass := *p
+	pass.weaponEffects, pass.particles = effects, particles
+	return &pass
+}
+
 // DrawEquipment renders the inventory actor over a transparent background.
 func (p *StaticModels) DrawEquipment(target *RenderTarget, actor *Character, heightScale, dt float32) error {
 	return p.drawEquipment(target, actor, heightScale, dt, C.GX_VIEW_EQUIPMENT, 1, 1, 0)
@@ -403,7 +422,13 @@ func (p *StaticModels) drawEquipment(target *RenderTarget, actor *Character, hei
 	pass.equipment = id
 	actor.Pose.Update(dt)
 	forward := render.V3{float32(math.Sin(yaw)), 0, -float32(math.Cos(yaw))}
-	return actor.Draw(&pass, render.Basis(render.V3{}, forward, render.V3{0, 1, 0}))
+	if err := actor.Draw(&pass, render.Basis(render.V3{}, forward, render.V3{0, 1, 0})); err != nil || p.weaponEffects == nil {
+		return err
+	}
+	actor.Pose.World = actor.world
+	return p.weaponEffects.Submit(&pass, p.particles, func(submit func(scene.EffectPacket) error) error {
+		return actor.Pose.SubmitWeaponEffectsPortable(view, submit)
+	})
 }
 
 // SetWorldCamera accepts GX's zero-to-one depth projection on any backend.
@@ -513,7 +538,7 @@ func (p *StaticModels) draw(mesh *Mesh, material StaticMaterial, model render.M4
 		view, reversed = C.GX_VIEW_PORTRAIT, false
 	} else if p.equipment != 0 {
 		view, reversed = p.equipment, false
-		if !material.Blend {
+		if !material.Blend && blend == 0 {
 			settings[1] = -1 // composite surviving fragments as opaque coverage
 		}
 	}
@@ -562,7 +587,7 @@ func (p *StaticModels) DrawEffectMesh(vertices []render.Vertex, indices []uint32
 func (p *StaticModels) drawEffect(mesh *Mesh, vertices []render.Vertex, indices []uint32, material StaticMaterial,
 	matrix render.M4, tint [4]float32, source, destination int32) error {
 	material.NoFog = true
-	blend := C.gx_eft_blend(C.int32_t(source), C.int32_t(destination))
+	blend := C.gx_eft_blend(C.int32_t(source), C.int32_t(destination), C.bool(p.equipment != 0))
 	if blend == 0 {
 		return nil
 	}
@@ -612,7 +637,7 @@ func (b *ParticleBatches) Close() {
 func (b *ParticleBatches) draw(pass *StaticModels, mesh *Mesh, material StaticMaterial,
 	source, destination int32, instances []particleInstance) error {
 	material.NoFog = true
-	blend := C.gx_eft_blend(C.int32_t(source), C.int32_t(destination))
+	blend := C.gx_eft_blend(C.int32_t(source), C.int32_t(destination), C.bool(pass.equipment != 0))
 	if blend == 0 {
 		return nil
 	}
@@ -623,9 +648,12 @@ func (b *ParticleBatches) draw(pass *StaticModels, mesh *Mesh, material StaticMa
 			var buffer C.bgfx_instance_data_buffer_t
 			C.bgfx_alloc_instance_data_buffer(&buffer, count, stride)
 			copy(unsafe.Slice((*particleInstance)(unsafe.Pointer(buffer.data)), len(instances)), instances)
-			view := pass.worldView()
+			view, reversed := pass.worldView(), pass.device.reverseDepth
+			if pass.equipment != 0 {
+				view, reversed = pass.equipment, false
+			}
 			C.gx_particle_submit(view, b.program, mesh.vertices, mesh.indices, C.uint32_t(mesh.count),
-				pass.sampler, material.Texture.handle, &buffer, count, material.Texture.meshSampler(material.Clamp), C.bool(pass.device.reverseDepth), blend,
+				pass.sampler, material.Texture.handle, &buffer, count, material.Texture.meshSampler(material.Clamp), C.bool(reversed), blend,
 				&pass.device.fog[0], pass.device.fogForView(view))
 			return nil
 		}
