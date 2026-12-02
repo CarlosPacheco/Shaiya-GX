@@ -45,10 +45,18 @@ func (b Backend) String() string {
 	}
 }
 
-// Load reads the optional configuration beside the given executable. A
+// Load reads the optional configuration beside the executable or macOS app. A
 // selection unsupported on the current OS is reported before opening a window.
 func Load(executable, goos string) (Backend, error) {
-	path := filepath.Join(filepath.Dir(executable), ConfigName)
+	dir := filepath.Dir(executable)
+	if goos == "darwin" && filepath.Base(dir) == "MacOS" {
+		contents := filepath.Dir(dir)
+		bundle := filepath.Dir(contents)
+		if filepath.Base(contents) == "Contents" && filepath.Ext(bundle) == ".app" {
+			dir = filepath.Dir(bundle)
+		}
+	}
+	path := filepath.Join(dir, ConfigName)
 	raw, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		return Auto, err

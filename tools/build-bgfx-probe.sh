@@ -30,6 +30,11 @@ case "$host" in
   Darwin)
     library_name=libbgfx.dylib
     backends=(5)
+    if [[ -n "${GX_MAC_ARCH:-}" ]]; then
+      mac_arch="$GX_MAC_ARCH"
+      [[ "$mac_arch" != amd64 ]] || mac_arch=x86_64
+      platform_options+=("-DCMAKE_OSX_ARCHITECTURES=$mac_arch" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0)
+    fi
     platform_options=(-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON -DCMAKE_INSTALL_NAME_DIR=@rpath)
     ;;
   MINGW64*|UCRT64*)
@@ -95,7 +100,7 @@ elif [[ "$host" == Darwin ]]; then
 fi
 bx_include="$root/build/_deps/bx-src/include"
 if [[ "$executable_suffix" == .exe ]]; then
-  cp -L "$library" "$root/"
+  cp -L "$library" "$staging/"
   # Native Go passes CGO flags to MinGW without MSYS path translation.
   include="$(cygpath -m "$include")"
   bx_include="$(cygpath -m "$bx_include")"

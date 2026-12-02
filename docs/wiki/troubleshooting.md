@@ -6,8 +6,7 @@ The client writes `logs/client.log` beside its executable and retains the previo
 session in `client.previous.log`. If the installation is read-only, it tries
 `Shaiya GX/logs` under the user cache directory, then `shaiya-gx-logs` under the
 temporary directory. The header records the build, OS version, architecture,
-CPU model, logical CPU count and physical RAM. The OpenGL renderer and driver
-appear as soon as graphics initialization begins. The log records the selected
+CPU model, logical CPU count and physical RAM. The log names the active BGFX API after graphics initialization. The log records the selected
 data directory and diagnostic errors. It omits command arguments and account
 credentials. Runtime crash output also goes to the log.
 
@@ -27,31 +26,18 @@ blocking desktop dialog.
 
 ### Graphics startup
 
-GX requests an OpenGL 3.3 Core context through GLFW on Linux, Windows and
-macOS. The client uses GLSL 330 shaders and checks for optional capabilities
-such as native clip control and DDS compression. It handles the depth
-convention in GLSL when clip control is unavailable and uploads decoded RGBA8
-levels when native DDS compression is unavailable.
+The BGFX client defaults to Vulkan on Linux, Direct3D 11 on Windows and
+Metal on macOS. Use the full client package so the executable, native library
+and shaders come from the same build.
 
-Run `-gl-check` to verify context creation, startup shader compilation, sprite
-output and swap without loading game data. In PowerShell, run
-`& '.\Shaiya GX.exe' -gl-check`. Include `logs/client.log` when reporting a
-graphics issue.
+Run `-gl-check` to check graphics initialization and shaders without game
+artwork. In PowerShell, run `& '.\Shaiya GX.exe' -gl-check`.
 
-- A `create WGL context` error points to window or driver
-  initialization. Include the complete error and the graphics adapter and
-  driver from Windows.
-- `load OpenGL entry points` names the command the current driver could not
-  resolve. GX resolves its commands through the current GLFW context.
-- With `-verbose`, the last `OpenGL compiling` or `OpenGL linking` entry can
-  identify the shader involved in a native crash. Include the whole log so the driver version
-  and selected paths are available.
-- After `Client ready`, include the step and scene where the problem
-  occurs and a capture of the result. Pass `-gldebug` on a second run to record
-  graphics API messages from the driver.
-- An incomplete color/depth framebuffer logs the target size and status.
-  GX falls back to direct rendering or basic water and tries again when
-  the relevant target size changes.
+- If the selected API cannot initialize, include the full error from
+  `logs/client.log` and your GPU and driver versions.
+- If initialization reports a missing shader, extract the full matching client package, including its shader resources.
+- If the problem occurs after login, include the scene, the steps to reproduce
+  it and a screenshot. Use `-verbose` to capture detailed diagnostics.
 
 ## Linking example
 

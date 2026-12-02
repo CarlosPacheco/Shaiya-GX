@@ -4,17 +4,17 @@ Run commands from the repository root unless noted. Client and server share the 
 
 ## Linux
 
-Install Go, GCC, `pkg-config`, OpenGL development headers, X11, Wayland/xkbcommon headers and ALSA development libraries. For Debian/Ubuntu:
+Install Go, GCC, CMake, Ninja, `pkg-config`, OpenGL development headers, X11, Wayland/xkbcommon headers and ALSA development libraries. For Debian/Ubuntu:
 
 ```sh
-sudo apt-get install build-essential pkg-config libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev
+sudo apt-get install build-essential cmake ninja-build pkg-config libvulkan1 mesa-vulkan-drivers libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev
 ./tools/build.sh
 ```
 
-The script runs vet and unit tests. It builds `build/Shaiya GX`,
+The script runs vet and unit tests. It builds `build/client/Shaiya GX`,
 `build/shaiyacli`, `build/assets` and the three
 GX Server programs in `server/build/`. On other distributions install the
-equivalent packages. The client requires [OpenGL 3.3 Core](#graphics-api).
+equivalent packages. The client defaults to Vulkan. Use `./tools/build.sh --client` to build only the BGFX client, shaders and native library.
 To build the terminal-only server programs with Go and CGO disabled, use
 `./server/tools/build.sh`.
 
@@ -30,59 +30,65 @@ server programs require no desktop, OpenGL, C compiler or separate database
 library. Run `build/gx_console[.exe]`, then enter `start server` or
 `shutdown server`. Closing the console leaves the services running.
 
-The client needs system graphics/audio libraries and a driver supporting
-OpenGL 3.3 Core.
-Windows users should install their GPU vendor's driver. No Go toolchain or build
-headers are needed to run prebuilt programs. Older released packages may still
-contain the removed graphical controller; use their included terminal console.
+The client needs the platform graphics and audio libraries and a driver for its
+[graphics API](#graphics-api). Extract the full client package to keep its
+BGFX library and shaders beside the executable.
 
 ## Windows (native)
 
-Install the Go 1.27.4 amd64 toolchain and a 64-bit MinGW-w64 GCC (for example MSYS2 UCRT64's `mingw-w64-ucrt-x86_64-gcc`). Add Go and that GCC's `bin` directory to your PowerShell PATH, then confirm:
+Install Go 1.27.4 amd64 and MSYS2 UCRT64. In the UCRT64 shell, install the
+build tools:
+
+```sh
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+```
+
+Add Go and the UCRT64 `bin` directory to your PowerShell PATH, then run:
 
 ```powershell
-go version
-gcc --version
-$env:CGO_ENABLED = '1'
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1
 ```
 
-Use 64-bit MinGW-w64 GCC for CGO. The script builds `build/Shaiya GX.exe`,
-`build/shaiyacli.exe`, `build/assets.exe` and
-`server/build/gx_{login,world,console}.exe`. Server programs build with Go and
-CGO disabled. The client uses Windows audio. Run the client from a desktop
-session with your GPU vendor's driver.
+Set `GX_MSYS2_ROOT` if MSYS2 was installed outside `C:\msys64`. The script
+builds the BGFX client in `build/client`, utility executables in `build`, and
+GX Server in `server/build`. The client defaults to Direct3D 11.
 
 ## macOS client bundle
 
-On a Mac with Go 1.27.4 and the Xcode Command Line Tools, run
+On a Mac with Go 1.27.4, CMake, Ninja and the Xcode Command Line Tools, run
 `./tools/build-macos.sh`. It creates an ad hoc signed
 `build/macos-arm64/Shaiya GX.app` for Apple Silicon. The bundle targets
 macOS 13 Ventura or later. Set `GX_MAC_ARCH=amd64`
-to build the Intel bundle. Place your loose `data/` directory, including the
+to build the Intel bundle on an Intel Mac. The client defaults to Metal. Place your loose `data/` directory, including the
 external font pack, beside the app in a writable folder. `CONFIG.INI` and
 client logs are also stored beside the app. The bundle connects to a GX Server
 using the ordinary client settings.
 
 ## Graphics API
 
-The client renders with OpenGL 3.3 Core on Linux, Windows and macOS. Any
-legacy `[GX] API` entry in `CONFIG.INI` is ignored. Run the executable with
-`-gl-check` to verify your driver and startup shaders without game artwork.
-On drivers that expose `GL_ARB_clip_control`, GX uses it to set the depth
-range. The same renderer handles depth through GLSL 330 on other drivers.
+| Platform | Default BGFX API | Optional BGFX APIs |
+|---|---|---|
+| Linux | Vulkan | OpenGL |
+| Windows | Direct3D 11 | Direct3D 12, Vulkan, OpenGL |
+| macOS | Metal | |
 
-## Windows cross build from Linux
+For a different supported API, put `Renderer.INI` beside the executable
+(beside `Shaiya GX.app` on macOS). Omit the file or set
+`Backend=0` to use the platform default.
 
-With `x86_64-w64-mingw32-gcc` installed:
-
-```sh
-CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc \
-  go build -o "build/Shaiya GX.exe" ./cmd/shaiya
-python3 server/tools/package.py --platform windows-amd64 --output out/portable
+```ini
+[Graphics]
+Backend=0
 ```
 
-All server programs use CGO=0 and can be cross-built without MinGW. The client still requires its CGO toolchain. Cross-compilation proves build compatibility; native Windows execution is checked separately by CI.
+Values are `1` Direct3D 11, `2` OpenGL, `3` Direct3D 12, `4` Vulkan and
+`5` Metal. The client reports an error if the chosen API cannot initialize.
+The older `[GX] API` setting in `CONFIG.INI` is ignored.
+
+The OpenGL 3.3 Core reference build remains available for comparisons via
+`tools/build.sh --opengl` on Linux or `tools/build.ps1 -OpenGL` on Windows.
+Run `Shaiya GX -gl-check` to check graphics startup and shader loading
+without game artwork. The BGFX build prints the active API.
 
 ## Tests and continuous integration
 
@@ -96,30 +102,16 @@ python3 tools/check_publication.py --history
 
 The publication check inspects staged source and, with `--history`, reachable history. Stage intended files first. It permits the explicitly distributed `server/data/` fixtures, the synthetic audio test tone, while rejecting client assets, local runtime copies, credentials and generated binaries.
 
-`.github/workflows/ci.yml` builds and tests on native Linux and Windows runners, including server integration, portable startup from a relocated directory containing spaces, and console Start/Stop isolation from a second running installation. Portable packages are uploaded as workflow artifacts. Tagged GX releases publish the portable archives and checksums. A green run does not establish full visual parity: graphical tests need licensed local assets and a real OpenGL context.
-
-Windows CI checks executable startup and attempts the OpenGL 3.3 smoke test
-on the hosted desktop. The macOS job verifies the signed Intel and Apple Silicon
-bundles and attempts the smoke test on Apple Silicon. A runner that cannot
-create a graphics context reports a warning. Linux CI checks OpenGL startup
-and runs asset-free renderer integration tests with Mesa software rendering
-under Xvfb.
+`.github/workflows/ci.yml` builds the native client packages and checks
+BGFX startup with Vulkan, Direct3D 11 and Metal. Linux also checks the
+OpenGL reference renderer with Mesa under Xvfb. CI runs server integration
+and portable startup checks. Client visual parity requires local game assets.
 
 ## Local assets and graphics checks
 
-When reporting a client problem, include `logs/client.log` from beside the
-executable. The header records the build, OS, CPU and physical RAM. After
-graphics initialization begins, the log records the OpenGL renderer and driver.
-It also records the OpenGL renderer capabilities used by GX.
-The default log keeps failures and limits recurring warnings. Run with
-`-verbose` for detailed graphics initialization, shader names and all recurring
-warnings. Add `-gldebug` to capture OpenGL driver messages when the client can
-create a context. If the regular log cannot be written, the startup error shows
-the fallback path.
-
-Run the executable with `-gl-check` to open an OpenGL 3.3 Core context,
-compile the startup shaders, verify sprite pixels and present a frame without
-loading game data. In PowerShell, run `& '.\Shaiya GX.exe' -gl-check`.
+When reporting a client problem, include `logs/client.log`. The header records
+the build, OS, CPU and physical RAM. The log records the API after successful
+graphics initialization. Run with `-verbose` for detailed startup diagnostics.
 
 Place the converted loose `data/` directory beside the Shaiya GX executable, or set `SHAIYA_DATA` / `-data` to that directory. The game no longer reads SAH/SAF. See [data formats and conversion](data-formats.md). The client loads external fonts from `data/fonts/`. Release packaging installs the versioned `resources/fonts/` pack, including its coverage manifest and licenses; no OS font installation is used.
 
@@ -146,7 +138,7 @@ Rebuilding does not take a new snapshot from a personal runtime. Refresh deliber
 
 ## Prepare a private client folder (Linux)
 
-`python3 tools/package.py --source /path/to/converted/data --output /path/to/play-folder` writes only `Shaiya GX` and its adjacent `data/` directory. It installs the versioned external fonts into `data/fonts/`; no launcher or development tools are needed. `--update` replaces the Linux executable atomically and preserves the installed game data and refreshes the external font resources. Start GX Server separately, then run the client directly. Windows uses the same converted data directory and its own `Shaiya GX.exe`; the Linux binary does not run on Windows. Keep source documentation/licenses in the repository and game archives out of Git.
+`python3 tools/package.py --source /path/to/converted/data --output /path/to/play-folder` builds a private BGFX runtime with the executable, native library, shaders and adjacent `data/` directory. It installs the versioned external fonts into `data/fonts/`; no launcher or development tools are needed. `--update` updates the BGFX runtime and preserves the installed game data and refreshes the external font resources. Start GX Server separately, then run the client directly. Windows uses the same converted data directory and its own `Shaiya GX.exe`; the Linux binary does not run on Windows. Keep source documentation/licenses in the repository and game archives out of Git.
 
 ## External typography and UTF-8
 
@@ -170,7 +162,7 @@ These are byte budgets,
 not character counts. Truncation and backspace preserve whole grapheme clusters.
 SQLite stores the resulting text without an encoding migration.
 
-The current Drive bundle includes gx-v0.1.11 client/server binaries and complete
+The current Drive bundle includes gx-v0.1.26 client/server binaries and complete
 client data. For later binary-only updates, update both endpoints from the
 matching GitHub release. Tagged releases use the reviewed
 notes in `docs/releases/<tag>.md`. Local work does not trigger publication automatically.

@@ -3236,11 +3236,12 @@ func (a *App) Preview(name string) error {
 		if a.wv.world == nil {
 			return fmt.Errorf("recording map 19 missing")
 		}
-		actor, err := scene.BuildCharacter(a.assets, scene.Appearance{Race: 0, Job: 5, Gender: 0, Height: 2, Face: 1, Hair: 1, Helmet: -1, Upper: 20, Lower: 20, Hand: 20, Foot: 20}, "000_normal")
+		appearance := scene.Appearance{Race: 0, Job: 5, Gender: 0, Height: 2, Face: 1, Hair: 1, Helmet: -1, Upper: 20, Lower: 20, Hand: 20, Foot: 20}
+		actor, err := a.buildWorldCharacter(appearance, "000_normal")
 		if err != nil {
 			return err
 		}
-		a.wv.self = actor
+		a.wv.self, a.wv.selfAppearance = actor, appearance
 		a.wv.facing = render.V3{0, 0, -1}
 		a.wv.eye = a.wv.pos.Add(render.V3{0, 1.5, -4})
 		if name == "world-recording-next" {
@@ -3386,7 +3387,7 @@ func (a *App) Preview(name string) error {
 		}
 		a.screen = screenWorld
 		a.enterWorld()
-		if strings.HasPrefix(name, "world-eager") {
+		if strings.HasPrefix(name, "world-eager") && a.loadMap == nil {
 			a.wv.world.Close()
 			var err error
 			a.wv.world, err = scene.LoadField(a.assets, "1")
@@ -3403,7 +3404,9 @@ func (a *App) Preview(name string) error {
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
 	case "login-settled":
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
-		if ls := a.loginBackdrop(); ls != nil {
+		if a.skipLoginCamera != nil {
+			a.skipLoginCamera()
+		} else if ls := a.loginBackdrop(); ls != nil {
 			ls.Camera.Skip()
 		}
 	case "servers":
@@ -3478,11 +3481,11 @@ func (a *App) Preview(name string) error {
 			sh.Class = 5
 			sh.Name = "Casting Ice Arrow"
 			delete(a.state.Entities, 3)
-			actor, err := scene.BuildCharacter(a.assets, a.appearance(&proto.CharacterSlot{Race: sh.Race, Class: sh.Class, Height: sh.Height}), "000_normal")
-			if err != nil {
-				return err
+			a.prepareRemotePlayers()
+			actor := a.playerActor(2)
+			if actor == nil {
+				return fmt.Errorf("%s: missing preview actor", name)
 			}
-			a.wv.actors = map[uint32]*remoteActor{2: {shape: *sh, character: actor}}
 			a.state.LastCast = proto.SkillCast{Source: 2, Target: 2, ID: 37, Level: 1}
 			a.confirmedAnimation(proto.NewWriter(proto.SkillCastStarted).Bytes())
 			a.confirmedEffects(proto.NewWriter(proto.SkillCastStarted).Bytes())
@@ -3495,11 +3498,10 @@ func (a *App) Preview(name string) error {
 			sh.Class = 5
 			sh.Name = "Ice Arrow"
 			delete(a.state.Entities, 3)
-			actor, err := scene.BuildCharacter(a.assets, a.appearance(&proto.CharacterSlot{Race: sh.Race, Class: sh.Class, Height: sh.Height}), "000_normal")
-			if err != nil {
-				return err
+			a.prepareRemotePlayers()
+			if a.playerActor(2) == nil {
+				return fmt.Errorf("%s: missing preview actor", name)
 			}
-			a.wv.actors = map[uint32]*remoteActor{2: {shape: *sh, character: actor}}
 			a.state.Entities[11] = &game.Entity{Kind: game.KindMob, ID: 11, TypeID: 2009, X: selectActorPos[0] + 3, Y: selectActorPos[1], Z: selectActorPos[2]}
 			a.state.LastSkill = proto.SkillResult{Source: 2, Target: 11, ID: 37, Level: 1, HP: 57}
 			packet := proto.NewWriter(proto.SkillUse).Bytes()
@@ -3519,11 +3521,10 @@ func (a *App) Preview(name string) error {
 				sh.Name = "Bash"
 			}
 			delete(a.state.Entities, 3)
-			actor, err := scene.BuildCharacter(a.assets, a.appearance(&proto.CharacterSlot{Race: sh.Race, Class: sh.Class, Height: sh.Height}), "000_normal")
-			if err != nil {
-				return err
+			a.prepareRemotePlayers()
+			if a.playerActor(2) == nil {
+				return fmt.Errorf("%s: missing preview actor", name)
 			}
-			a.wv.actors = map[uint32]*remoteActor{2: {shape: *sh, character: actor}}
 			a.state.Entities[11] = &game.Entity{Kind: game.KindMob, ID: 11, TypeID: 2009, X: selectActorPos[0] + 3, Y: selectActorPos[1], Z: selectActorPos[2]}
 			r := proto.SkillResult{Source: 2, Target: 11, ID: 57, Level: 1, HP: 57}
 			if name == "world-self-effect" {
@@ -5281,11 +5282,12 @@ func (a *App) Preview(name string) error {
 		if a.wv.world == nil {
 			return fmt.Errorf("recording map 19 missing")
 		}
-		actor, err := scene.BuildCharacter(a.assets, scene.Appearance{Race: 0, Job: 5, Gender: 0, Height: 2, Face: 1, Hair: 1, Helmet: -1, Upper: 20, Lower: 20, Hand: 20, Foot: 20}, "000_normal")
+		appearance := scene.Appearance{Race: 0, Job: 5, Gender: 0, Height: 2, Face: 1, Hair: 1, Helmet: -1, Upper: 20, Lower: 20, Hand: 20, Foot: 20}
+		actor, err := a.buildWorldCharacter(appearance, "000_normal")
 		if err != nil {
 			return err
 		}
-		a.wv.self = actor
+		a.wv.self, a.wv.selfAppearance = actor, appearance
 		a.wv.facing = render.V3{0, 0, -1}
 		a.wv.eye = a.wv.pos.Add(render.V3{0, 1.5, -4})
 		if name == "world-recording-next" {
@@ -5431,7 +5433,7 @@ func (a *App) Preview(name string) error {
 		}
 		a.screen = screenWorld
 		a.enterWorld()
-		if strings.HasPrefix(name, "world-eager") {
+		if strings.HasPrefix(name, "world-eager") && a.loadMap == nil {
 			a.wv.world.Close()
 			var err error
 			a.wv.world, err = scene.LoadField(a.assets, "1")
@@ -5448,7 +5450,9 @@ func (a *App) Preview(name string) error {
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
 	case "login-settled":
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
-		if ls := a.loginBackdrop(); ls != nil {
+		if a.skipLoginCamera != nil {
+			a.skipLoginCamera()
+		} else if ls := a.loginBackdrop(); ls != nil {
 			ls.Camera.Skip()
 		}
 	case "servers":
@@ -5523,11 +5527,11 @@ func (a *App) Preview(name string) error {
 			sh.Class = 5
 			sh.Name = "Casting Ice Arrow"
 			delete(a.state.Entities, 3)
-			actor, err := scene.BuildCharacter(a.assets, a.appearance(&proto.CharacterSlot{Race: sh.Race, Class: sh.Class, Height: sh.Height}), "000_normal")
-			if err != nil {
-				return err
+			a.prepareRemotePlayers()
+			actor := a.playerActor(2)
+			if actor == nil {
+				return fmt.Errorf("%s: missing preview actor", name)
 			}
-			a.wv.actors = map[uint32]*remoteActor{2: {shape: *sh, character: actor}}
 			a.state.LastCast = proto.SkillCast{Source: 2, Target: 2, ID: 37, Level: 1}
 			a.confirmedAnimation(proto.NewWriter(proto.SkillCastStarted).Bytes())
 			a.confirmedEffects(proto.NewWriter(proto.SkillCastStarted).Bytes())
@@ -5540,11 +5544,10 @@ func (a *App) Preview(name string) error {
 			sh.Class = 5
 			sh.Name = "Ice Arrow"
 			delete(a.state.Entities, 3)
-			actor, err := scene.BuildCharacter(a.assets, a.appearance(&proto.CharacterSlot{Race: sh.Race, Class: sh.Class, Height: sh.Height}), "000_normal")
-			if err != nil {
-				return err
+			a.prepareRemotePlayers()
+			if a.playerActor(2) == nil {
+				return fmt.Errorf("%s: missing preview actor", name)
 			}
-			a.wv.actors = map[uint32]*remoteActor{2: {shape: *sh, character: actor}}
 			a.state.Entities[11] = &game.Entity{Kind: game.KindMob, ID: 11, TypeID: 2009, X: selectActorPos[0] + 3, Y: selectActorPos[1], Z: selectActorPos[2]}
 			a.state.LastSkill = proto.SkillResult{Source: 2, Target: 11, ID: 37, Level: 1, HP: 57}
 			packet := proto.NewWriter(proto.SkillUse).Bytes()
@@ -5564,11 +5567,10 @@ func (a *App) Preview(name string) error {
 				sh.Name = "Bash"
 			}
 			delete(a.state.Entities, 3)
-			actor, err := scene.BuildCharacter(a.assets, a.appearance(&proto.CharacterSlot{Race: sh.Race, Class: sh.Class, Height: sh.Height}), "000_normal")
-			if err != nil {
-				return err
+			a.prepareRemotePlayers()
+			if a.playerActor(2) == nil {
+				return fmt.Errorf("%s: missing preview actor", name)
 			}
-			a.wv.actors = map[uint32]*remoteActor{2: {shape: *sh, character: actor}}
 			a.state.Entities[11] = &game.Entity{Kind: game.KindMob, ID: 11, TypeID: 2009, X: selectActorPos[0] + 3, Y: selectActorPos[1], Z: selectActorPos[2]}
 			r := proto.SkillResult{Source: 2, Target: 11, ID: 57, Level: 1, HP: 57}
 			if name == "world-self-effect" {

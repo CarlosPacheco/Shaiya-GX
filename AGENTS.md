@@ -10,7 +10,7 @@ Preserve existing uncommitted work. Do not use subagents or delegate unless the 
 
 Build a functional foundation faithful to original Shaiya, not a collection of individual custom-server preferences. Welcome bugs, behavior-preserving refactors, missing original features, parity corrections, reverse-engineering evidence, measured optimizations and aligned suggestions. Do not add unrelated features, unusual graphical overhauls or personal gameplay rules.
 
-Keep Go and the single OpenGL 3.3 Core renderer. Linux is the primary development platform and must remain so; Windows is a supported build/runtime target whose compatibility must be preserved. See `CONTRIBUTING.md` for contributor requirements.
+Keep Go and the BGFX client renderer. Use Vulkan on Linux, Direct3D 11 on Windows and Metal on macOS by default. Keep the OpenGL 3.3 Core build available for parity checks. Linux is the primary development platform and must remain so; Windows is a supported build/runtime target whose compatibility must be preserved. See `CONTRIBUTING.md` for contributor requirements.
 
 ## Boundaries
 

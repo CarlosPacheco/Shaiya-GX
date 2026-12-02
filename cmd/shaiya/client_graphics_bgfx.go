@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"runtime"
@@ -16,6 +17,7 @@ import (
 
 func init() {
 	clientNoAPI = true
+	runGraphicsCheck = checkBGFXGraphics
 	openClientGraphics = openBGFXClientGraphics
 }
 
@@ -43,4 +45,32 @@ func openBGFXClientGraphics(win *platform.Window, cfg app.Config, arc *archive.A
 	}
 	return a, clientGraphics{draw: renderer.Draw, present: device.EndFrame, readback: device.CaptureReadback(),
 		close: func() { renderer.Close(); device.Close() }}, nil
+}
+
+func checkBGFXGraphics(_ bool) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	backend, err := renderapi.Load(exe, runtime.GOOS)
+	if err != nil {
+		return err
+	}
+	log.Printf("Checking BGFX / %s graphics startup", backend)
+	win, err := platform.Open(platform.Config{Title: "Shaiya GX graphics check", Width: 128, Height: 128, Hidden: true, NoClientAPI: true})
+	if err != nil {
+		return err
+	}
+	defer win.Close()
+	device, err := bgfxgpu.Open(win, backend, false)
+	if err != nil {
+		return fmt.Errorf("initialize BGFX / %s: %w", backend, err)
+	}
+	defer device.Close()
+	if err := device.CheckClientShaders(exe, backend); err != nil {
+		return err
+	}
+	device.EndFrame()
+	log.Printf("BGFX / %s startup check passed", device.Backend())
+	return nil
 }

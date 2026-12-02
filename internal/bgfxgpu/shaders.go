@@ -12,14 +12,19 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/renderapi"
 )
 
-// LoadShaders reads the shader pair installed beside the executable.
+// LoadShaders reads the installed shader pair.
 func LoadShaders(exe string, backend renderapi.Backend, program string) ([]byte, []byte, error) {
-	dir := filepath.Join(filepath.Dir(exe), "shaders", strconv.Itoa(int(backend)))
+	root := filepath.Dir(exe)
+	if runtime.GOOS == "darwin" && filepath.Base(root) == "MacOS" && filepath.Base(filepath.Dir(root)) == "Contents" {
+		root = filepath.Join(filepath.Dir(root), "Resources")
+	}
+	dir := filepath.Join(root, "shaders", strconv.Itoa(int(backend)))
 	vertex, err := os.ReadFile(filepath.Join(dir, "vs_"+program+".bin"))
 	if err != nil {
 		return nil, nil, err

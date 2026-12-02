@@ -35,7 +35,17 @@ jobs:
       - name: Frame parser fuzz smoke
         run: go test ./server/internal/netx -run '^$' -fuzz FuzzFrames -fuzztime 10s
   macos-client:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    env:
+      GX_MAC_ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -44,37 +54,19 @@ jobs:
       - name: Build and verify the macOS client bundle
         run: |
           ./tools/build-macos.sh
-          codesign --verify 'build/macos-arm64/Shaiya GX.app'
-          lipo 'build/macos-arm64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -verify_arch arm64
-          GX_MAC_ARCH=amd64 ./tools/build-macos.sh
-          codesign --verify 'build/macos-amd64/Shaiya GX.app'
-          lipo 'build/macos-amd64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -verify_arch x86_64
-      - name: Package the macOS clients with fonts, without game artwork
-        run: |
-          python3 tools/font_pack.py
-          python3 tools/package_client.py --platform macos-arm64 --output out/client
-          python3 tools/package_client.py --platform macos-amd64 --output out/client
+          codesign --verify --deep "build/macos-$GX_MAC_ARCH/Shaiya GX.app"
+      - name: Package the macOS client with fonts, without game artwork
+        run: python3 tools/package_client.py --platform "macos-$GX_MAC_ARCH" --output out/client
       - uses: actions/upload-artifact@v4
         with:
-          name: gx-client-macos-arm64
-          path: out/client/gx-client-macos-arm64.tar.gz
+          name: gx-client-macos-${{ matrix.arch }}
+          path: out/client/gx-client-macos-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gx-client-macos-amd64
-          path: out/client/gx-client-macos-amd64.tar.gz
-          if-no-files-found: error
-      - name: Validate startup on the macOS graphics session
+      - name: Check Metal startup
         run: |
           set -o pipefail
-          if 'build/macos-arm64/Shaiya GX.app/Contents/MacOS/Shaiya GX' -gl-check 2>&1 | tee macos-gl-check.log; then
-            exit 0
-          fi
-          if grep -q 'NSGL: Failed to find a suitable pixel format' macos-gl-check.log; then
-            echo '::warning::The hosted macOS VM has no suitable NSGL pixel format. GPU startup requires a Mac with an OpenGL Core context.'
-          else
-            exit 1
-          fi
+          "build/macos-$GX_MAC_ARCH/Shaiya GX.app/Contents/MacOS/Shaiya GX" -gl-check 2>&1 | tee macos-graphics-check.log
+          grep -F 'BGFX / Metal startup check passed' macos-graphics-check.log
   macos-server:
     strategy:
       fail-fast: false
@@ -132,7 +124,7 @@ jobs:
         run: python tools/generate_server_reference.py --check
       - name: Linux build dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgl1-mesa-dev libgl1-mesa-dri xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgl1-mesa-dev libgl1-mesa-dri xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth cmake ninja-build libvulkan1 mesa-vulkan-drivers
       - name: Build and unit test (Linux)
         if: runner.os == 'Linux'
         run: ./tools/build.sh --opengl
@@ -150,41 +142,45 @@ jobs:
           xvfb-run -a go test -tags integration ./internal/render -count=1
           xvfb-run -a go test -tags integration ./internal/scene \
             -run '^TestMeshEffectBatchPreservesFramesAndOrderGL$' -count=1
+      - name: Build and check Vulkan startup (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ./tools/build.sh --client
+          xvfb-run -a './build/client/Shaiya GX' -gl-check 2>&1 | tee linux-graphics-check.log
+          grep -F 'BGFX / Vulkan startup check passed' linux-graphics-check.log
+      - uses: msys2/setup-msys2@v2
+        id: windows-msys2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
       - name: Build and unit test (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./tools/build.ps1
-      - name: Start the Windows client process
+        env:
+          GX_MSYS2_ROOT: ${{ steps.windows-msys2.outputs.msys2-location }}
+        run: |
+          $env:PATH = "$env:GX_MSYS2_ROOT\ucrt64\bin;$env:PATH"
+          ./tools/build.ps1
+      - name: Check Direct3D 11 startup and diagnostics (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          & '.\build\Shaiya GX.exe' -help
+          & '.\build\client\Shaiya GX.exe' -gl-check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Select-String -Path '.\build\logs\client.log' -Pattern 'platform=windows/amd64' -Quiet)) {
-            throw 'The Windows client did not reach startup diagnostics.'
+          $log = Get-Content -Raw '.\build\client\logs\client.log'
+          if ($log -notmatch 'BGFX / Direct3D 11 startup check passed') {
+            throw 'Expected BGFX to start with Direct3D 11.'
           }
-          if (-not (Select-String -Path '.\build\logs\client.log' -Pattern 'System OS="Windows [^"]+" CPU="[^"]+" logical_cpus=[1-9][0-9]* physical_ram="[1-9][0-9]* MiB"' -Quiet)) {
-            throw 'The Windows client did not record system specifications and physical RAM.'
+          if ($log -notmatch 'platform=windows/amd64' -or $log -notmatch 'System OS="Windows [^"]+" CPU="[^"]+" logical_cpus=[1-9][0-9]* physical_ram="[1-9][0-9]* MiB"') {
+            throw 'The Windows client did not record platform and system diagnostics.'
           }
-      - name: Check OpenGL 3.3 startup on the Windows graphics session
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $output = & '.\build\Shaiya GX.exe' -gl-check 2>&1
-          $code = $LASTEXITCODE
-          $output | Write-Host
-          $log = $output -join "`n"
-          if ($log -notmatch 'Creating WGL context: OpenGL 3\.3 Core') {
-            throw 'The client did not request an OpenGL 3.3 Core context.'
-          }
-          if ($code -eq 0 -and $log -match 'OpenGL startup check passed') {
-            exit 0
-          }
-          if ($code -ne 0 -and $log -match 'WGL: (A forward compatible OpenGL context requested but WGL_ARB_create_context is unavailable|OpenGL profile requested but WGL_ARB_create_context_profile is unavailable|Driver does not support OpenGL version 3\.3|The driver does not appear to support OpenGL)') {
-            Write-Host '::warning::The hosted Windows graphics session cannot create an OpenGL 3.3 Core context.'
-            exit 0
-          }
-          throw "OpenGL 3.3 startup check failed (exit $code)."
       - name: Validate external fonts and Unicode coverage
         shell: bash
         env:

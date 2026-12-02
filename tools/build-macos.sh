@@ -21,8 +21,12 @@ app="$output/Shaiya GX.app"
 stage="$(mktemp -d "$output/.gx-app-XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 mkdir -p "$stage/Contents/MacOS"
-MACOSX_DEPLOYMENT_TARGET=13.0 SDKROOT="$sdk" CGO_ENABLED=1 GOOS=darwin GOARCH="$arch" CC="$(xcrun --find clang)" \
-  go build -o "$stage/Contents/MacOS/Shaiya GX" ./cmd/shaiya
+GX_MAC_ARCH="$arch" GX_BGFX_BUILD="$PWD/build/bgfx-macos-$arch" GX_BGFX_OUTPUT="$stage/Contents/MacOS" \
+  MACOSX_DEPLOYMENT_TARGET=13.0 SDKROOT="$sdk" GOARCH="$arch" CC="$(xcrun --find clang)" \
+  ./tools/build-bgfx-probe.sh --client
+mkdir -p "$stage/Contents/Resources"
+mv "$stage/Contents/MacOS/"{shaders,bgfx-licenses} "$stage/Contents/Resources/"
+codesign --force --sign - "$stage/Contents/MacOS/libbgfx.dylib"
 cat > "$stage/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

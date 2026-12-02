@@ -10,6 +10,8 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
+var runGraphicsCheck = checkGraphics
+
 func checkGraphics(debugGL bool) error {
 	win, err := platform.Open(platform.Config{Title: "Shaiya GX graphics check", Width: 128, Height: 128, Debug: debugGL, Hidden: true})
 	if err != nil {

@@ -5,7 +5,9 @@ It provides a complete environment with a game client, **GX Server**, an
 embedded **SQLite** database, and **GX Studio**, a dedicated visual editor for
 game data and maps.
 
-Linux is the primary development platform. Run `tools/build.sh --client`
+The Shaiya GX client uses **BGFX**, with **Vulkan on Linux**, **Direct3D 11 on Windows**
+and **Metal on macOS** by default. Linux is the primary development platform.
+Run `tools/build.sh --client`
 to build the Linux BGFX client in `build/client` with its native library and
 shaders. The OpenGL 3.3 Core reference build is available through
 `tools/build.sh --opengl`.
@@ -24,9 +26,7 @@ The [gx-v0.1.26 complete portable build](https://drive.google.com/file/d/13WCaeP
 bundles the Windows, Linux and macOS clients, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source
-or setting up a separate database. This archived build uses the graphics
-requirements of its release. The OpenGL 3.3 renderer is available in the
-current source.
+or setting up a separate database. This archived build uses OpenGL 3.3 Core.
 
 1. Extract the entire package to a writable folder. Keep `Client/` and
    `Server/` intact.

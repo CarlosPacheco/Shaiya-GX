@@ -76,7 +76,7 @@ func clientMain() (code int) {
 	}
 	if *glCheck {
 		interactive = false
-		if err := checkGraphics(*debug); err != nil {
+		if err := runGraphicsCheck(*debug); err != nil {
 			diagnostics.fail(err, false, nil)
 			return 1
 		}

@@ -5,7 +5,7 @@ The small colored line centered at the top of the client is a development diagno
 Typical layout:
 
 ```text
-FPS | frame ms | CPU ms / GPU ms | RAM / VRAM~ MiB | DC | OpenGL 3.3
+FPS | frame ms | CPU ms / GPU ms | RAM / VRAM~ MiB | DC | Vulkan
 ```
 
 | Field | Meaning | Scope |
@@ -13,13 +13,13 @@ FPS | frame ms | CPU ms / GPU ms | RAM / VRAM~ MiB | DC | OpenGL 3.3
 | FPS | Frames per second over the sampling interval | Scene and frame-limit dependent |
 | Frame ms | Average elapsed time per frame | Includes frame pacing/waits; not just CPU or GPU work |
 | CPU | Measured client update plus draw-submission time, in milliseconds | Not processor utilization, thread-wide profiling or a percentage |
-| GPU | OpenGL timestamp duration of the measured draw section, in milliseconds | Asynchronous results can lag; unavailable timing shows `--` |
+| GPU | GPU duration reported by the active renderer, in milliseconds | Asynchronous results can lag; unavailable timing shows `--` |
 | RAM | Resident memory of the client process, in MiB | Not total system usage or all virtual/reserved memory |
 | VRAM~ | Estimated GPU image/buffer storage tracked by GX, in MiB | Excludes driver overhead and the window-system framebuffer; not exact device-wide VRAM usage |
-| DC | Instrumented draw calls from the sampled frame | A rendering workload indicator, not a count of visible objects or triangles |
-| OpenGL | API used by the client renderer | The driver context version is recorded separately in the startup log |
+| DC | Average draw calls per frame during the sampling interval | A rendering workload indicator, not a count of visible objects or triangles |
+| Graphics API | Active graphics API, such as Vulkan, Direct3D 11 or Metal | Matches the API recorded at startup |
 
-Displayed values refresh approximately every 250 ms. FPS, frame time and CPU time use the frames in that interval. GPU time averages the timestamp results that became available during the interval and shows `--` if none arrived. Memory and draw-call counters are sampled when the display refreshes. GPU timestamps are read only when available, avoiding a forced GPU wait. CPU and GPU overlap, so adding their times does not give total frame time.
+Displayed values refresh approximately every 250 ms. FPS, frame time and CPU time use the frames in that interval. GPU time averages the timestamp results that became available during the interval and shows `--` if none arrived. Memory counters are sampled when the display refreshes. GPU timestamps are read only when available, avoiding a forced GPU wait. CPU and GPU overlap, so adding their times does not give total frame time.
 
 ## Colors
 

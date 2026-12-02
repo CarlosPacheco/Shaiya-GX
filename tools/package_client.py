@@ -49,7 +49,18 @@ def package_client(platform, output):
             shutil.copytree(ROOT/'build'/platform/app, stage/app, symlinks=True)
         else:
             exe = 'Shaiya GX.exe' if platform.startswith('windows') else 'Shaiya GX'
-            shutil.copy2(ROOT/'build'/exe, stage/exe)
+            build = ROOT/'build/client'
+            shutil.copy2(build/exe, stage/exe)
+            for folder in ('shaders', 'bgfx-licenses'):
+                shutil.copytree(build/folder, stage/folder)
+            if platform.startswith('windows'):
+                libraries = sorted(build.glob('*.dll'))
+                if not any(library.name.endswith('bgfx.dll') for library in libraries):
+                    raise FileNotFoundError(f'BGFX DLL missing from {build}')
+            else:
+                libraries = [build/'libbgfx.so']
+            for library in libraries:
+                shutil.copy2(library, stage/library.name)
         fonts = stage/'data/fonts'
         shutil.copytree(FONT_PACK, fonts)
         (stage/'data/Filter.INI').write_text(FILTER_TEMPLATE, encoding='utf-8', newline='\n')
