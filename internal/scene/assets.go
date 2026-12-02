@@ -21,7 +21,8 @@ import (
 
 // Assets caches GPU textures and models loaded from the archive.
 type Assets struct {
-	characterMLT map[string]*model.MLT
+	UploadInterface func(img.Texture) (*render.Texture, error)
+	characterMLT    map[string]*model.MLT
 	// ClothGround returns the terrain height under an actor for the EP5.4
 	// cape ground clamp (0x410580); nil or false falls back to the actor.
 	ClothGround func(x, z float32) (float32, bool)
@@ -103,6 +104,8 @@ func (s *Assets) texture(file string, world bool) *render.Texture {
 		if t, err := img.DecodeResource(file, b); err == nil {
 			if world {
 				tex = render.UploadWorld(t)
+			} else if s.UploadInterface != nil {
+				tex, _ = s.UploadInterface(t)
 			} else {
 				tex = render.Upload(t)
 			}

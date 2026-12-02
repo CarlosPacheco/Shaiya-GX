@@ -9,23 +9,45 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
+type deviceGPUFrame struct {
+	Milliseconds    float64
+	Frame           uint32
+	Draws           int
+	Bytes, Capacity uint64
+}
+
 type performanceHUD struct {
-	meter                      *render.FrameMeter
-	updateCPU, drawCPU         time.Duration
-	elapsed, cpuTotal          float64
-	frames, callsTotal         int
-	fps, frameMS, cpuMS, gpuMS float64
-	gpuSamples                 int
-	ram, vram                  uint64
-	ramTotal, vramTotal        uint64
-	calls                      int
-	system                     []systemInfoItem
-	systemIcons                [systemIconCount]*render.Texture
+	meter                         *render.FrameMeter
+	updateCPU, drawCPU            time.Duration
+	elapsed, cpuTotal             float64
+	frames, callsTotal            int
+	fps, frameMS, cpuMS, gpuMS    float64
+	gpuSamples                    int
+	ram, vram                     uint64
+	ramTotal, vramTotal           uint64
+	calls                         int
+	system                        []systemInfoItem
+	systemIcons                   [systemIconCount]*render.Texture
+	device                        deviceGPUFrame
+	hasDevice, hasDeviceGPUTiming bool
+	lastDeviceGPUFrame            uint32
+	deviceGPUTotal                float64
+	deviceGPUSamples              int
 }
 
 func (p *performanceHUD) sample(dt float64) {
 	p.sampleCalls(dt, render.DrawCalls())
 }
+func (p *performanceHUD) sampleDevice(dt float64, stats deviceGPUFrame) {
+	p.device, p.hasDevice = stats, true
+	if stats.Milliseconds > 0 && (!p.hasDeviceGPUTiming || p.lastDeviceGPUFrame != stats.Frame) {
+		p.lastDeviceGPUFrame, p.hasDeviceGPUTiming = stats.Frame, true
+		p.deviceGPUTotal += stats.Milliseconds
+		p.deviceGPUSamples++
+	}
+	p.sampleCalls(dt, stats.Draws)
+}
+
 func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	if dt <= 0 {
 		return
@@ -40,20 +62,37 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.fps = float64(p.frames) / p.elapsed
 	p.frameMS = p.elapsed * 1000 / float64(p.frames)
 	p.cpuMS = p.cpuTotal / float64(p.frames)
-	gpuTotal, gpuSamples := p.meter.TakeTimingSamples()
+	var gpuTotal float64
+	var gpuSamples int
+	if p.hasDevice {
+		gpuTotal, gpuSamples = p.deviceGPUTotal, p.deviceGPUSamples
+		p.deviceGPUTotal, p.deviceGPUSamples = 0, 0
+	} else {
+		gpuTotal, gpuSamples = p.meter.TakeTimingSamples()
+	}
 	p.gpuMS, p.gpuSamples = 0, gpuSamples
 	if gpuSamples > 0 {
 		p.gpuMS = gpuTotal / float64(gpuSamples)
 	}
 	p.ram, _ = platform.ResidentBytes()
-	p.vram = render.GPUBytes()
+	if p.hasDevice {
+		p.vram, p.vramTotal = p.device.Bytes, p.device.Capacity
+	} else {
+		p.vram, p.vramTotal = render.GPUBytes(), render.GPUCapacity()
+	}
 	if p.ramTotal == 0 {
 		p.ramTotal, _ = platform.TotalMemoryBytes()
 	}
-	p.vramTotal = render.GPUCapacity()
 	p.calls = (p.callsTotal + p.frames/2) / p.frames
 	p.elapsed, p.cpuTotal, p.frames, p.callsTotal = 0, 0, 0, 0
 }
+func (a *App) graphicsAPI() string {
+	if a.deviceAPI != "" {
+		return a.deviceAPI
+	}
+	return render.GraphicsAPILabel()
+}
+
 func (a *App) drawPerformance(w int) {
 	p := &a.performance
 	fps := "--"
@@ -76,7 +115,7 @@ func (a *App) drawPerformance(w int) {
 		{ram, performanceMemoryColor(p.ram, p.ramTotal)}, {" / VRAM~", performanceNeutral},
 		{fmt.Sprintf("%.0f", float64(p.vram)/1048576), performanceMemoryColor(p.vram, p.vramTotal)}, {" MiB | DC ", performanceNeutral},
 		{fmt.Sprint(p.calls), performanceCallsColor(p.calls)},
-		{" | " + render.GraphicsAPILabel(), performanceNeutral},
+		{" | " + a.graphicsAPI(), performanceNeutral},
 	}
 	width := 0
 	for _, span := range spans {

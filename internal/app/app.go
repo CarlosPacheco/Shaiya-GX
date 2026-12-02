@@ -133,6 +133,8 @@ type App struct {
 	duelMessage                         *ui.Message
 	duel                                duelView
 	performance                         performanceHUD
+	deviceGPUFrame                      func() deviceGPUFrame
+	deviceAPI                           string
 	nameOrder                           []nameOrderEntry
 	plateIcons                          []plateIcon
 	revolverArt                         [len(ui.RevolverArt)]*render.Texture
@@ -212,9 +214,12 @@ type App struct {
 	white                               *render.Texture
 	cache                               map[string]*render.Texture
 	uploadUI                            func(img.Texture) (*render.Texture, error)
+	uploadUIWrapped                     func(img.Texture) (*render.Texture, error)
 	assets                              *scene.Assets
 	loadMap                             func(uint16) (*scene.World, error)
 	worldCharacterFactory               func(scene.Appearance, string) (*scene.Character, error)
+	portraitCapture                     func(scene.Appearance, render.M4, render.M4) (*render.Texture, error)
+	inventoryCapture                    func(*scene.Character, scene.Appearance, float32, int, int, int, int) error
 	scene3d                             *render.Scene3D
 	frameTarget                         *render.WaterTarget
 	sceneGlow                           *render.SceneGlow
@@ -339,6 +344,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 }
 
 func (a *App) initialize(cfg Config, arc *archive.Archive) (*App, error) {
+	if a.uploadUI != nil {
+		a.assets.UploadInterface = a.uploadUI
+	}
 	fonts, err := ui.LoadFontSource(arc.ReadFile)
 	if err != nil {
 		return nil, err

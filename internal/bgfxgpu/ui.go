@@ -216,7 +216,7 @@ func (u *UI) DrawMasked(texture, mask *render.Texture, x, y float32) {
 	if u.err != nil {
 		return
 	}
-	image, imageOK := texture.Resource().(*Texture)
+	image, imageOK := snapshotTexture(texture)
 	clip, clipOK := mask.Resource().(*Texture)
 	if !imageOK || !clipOK {
 		u.err = fmt.Errorf("UI snapshot or mask belongs to a different renderer")
@@ -229,7 +229,7 @@ func (u *UI) DrawPortrait(texture *render.Texture, x, y, w, h float32) {
 	if u.err != nil {
 		return
 	}
-	resource, ok := texture.Resource().(*Texture)
+	resource, ok := snapshotTexture(texture)
 	if !ok {
 		u.err = fmt.Errorf("UI portrait belongs to a different renderer")
 		return

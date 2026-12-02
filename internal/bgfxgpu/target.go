@@ -14,7 +14,11 @@ static void gx_set_target(bgfx_view_id_t view, bgfx_frame_buffer_handle_t target
 */
 import "C"
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+)
 
 // RenderTarget owns the sampleable color and depth images of an offscreen pass.
 type RenderTarget struct {
@@ -128,4 +132,22 @@ func (s *Sprites) drawTarget(t *RenderTarget, x, y, width, height float32, blend
 		v0, v1 = 1, 0
 	}
 	return s.draw(&t.color, x, y, width, height, 0, v0, 1, v1, [4]float32{1, 1, 1, 1}, blend)
+}
+
+// SnapshotTexture transfers ownership of an offscreen target to an App texture.
+func (t *RenderTarget) SnapshotTexture() *render.Texture {
+	w, h := t.Size()
+	return render.NewExternalTexture(w, h, t)
+}
+
+func snapshotTexture(texture *render.Texture) (*Texture, bool) {
+	if texture != nil {
+		switch resource := texture.Resource().(type) {
+		case *Texture:
+			return resource, true
+		case *RenderTarget:
+			return &resource.color, true
+		}
+	}
+	return nil, false
 }

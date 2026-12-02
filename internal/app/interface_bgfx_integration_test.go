@@ -77,9 +77,24 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer backdrop.Close()
+	pickVS, pickFS, err := bgfxgpu.LoadShaders(exe, backend, "pick")
+	if err != nil {
+		t.Fatal(err)
+	}
+	picker, err := device.NewDepthPicker(pickVS, pickFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer picker.Close()
+	depth := bgfxgpu.NewSpriteDepth(painter, picker)
 	a := &App{
 		arc: arc, assets: scene.NewAssets(arc), cache: make(map[string]*render.Texture),
-		uploadUI: painter.Upload, sprites: render.NewDeviceSprites(painter, nil),
+		deviceAPI: "BGFX / " + device.Backend(),
+		deviceGPUFrame: func() deviceGPUFrame {
+			stats := device.FrameTiming()
+			return deviceGPUFrame{Milliseconds: stats.GPU, Frame: stats.GPUFrame, Draws: int(stats.Draws), Bytes: stats.VRAM, Capacity: stats.Capacity}
+		},
+		uploadUI: painter.Upload, uploadUIWrapped: painter.UploadWrapped, sprites: render.NewDeviceSprites(painter, depth),
 	}
 	defer a.sprites.Delete()
 	if _, err := a.initialize(a.cfg, arc); err != nil {
@@ -290,8 +305,56 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	var remote *bgfxgpu.Character
 	defer func() { remote.Close() }()
+	worldTarget, err := device.NewRenderTarget(w, h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer worldTarget.Close()
+	a.portraitCapture = func(ap scene.Appearance, view, projection render.M4) (*render.Texture, error) {
+		portrait, err := device.NewPortraitTarget()
+		if err != nil {
+			return nil, err
+		}
+		body, err := device.LoadCharacter(a.assets, ap)
+		if err == nil {
+			defer body.Close()
+			err = models.DrawPortrait(portrait, body, view, projection)
+		}
+		if err != nil {
+			portrait.Close()
+			return nil, err
+		}
+		return portrait.SnapshotTexture(), nil
+	}
+	defer func() { a.wv.portrait.Delete() }()
+	var equipment *bgfxgpu.RenderTarget
+	defer func() { equipment.Close() }()
+	a.inventoryCapture = func(pose *scene.Character, ap scene.Appearance, dt float32, x, y, width, height int) error {
+		var err error
+		equipment, err = device.NewRenderTarget(width, height)
+		if err != nil {
+			return err
+		}
+		actor, err := device.BindCharacter(a.assets, ap, pose)
+		if err != nil {
+			return err
+		}
+		defer actor.Close()
+		if err := models.DrawEquipment(equipment, actor, ap.HeightScale(), dt); err != nil {
+			return err
+		}
+		painter.DrawTransparentTarget(equipment, float32(x), float32(y), float32(width), float32(height))
+		return painter.Err()
+	}
+	a.inventory.open, a.inventory.bag = true, 1
+	a.screen = screenWorld
+	a.creating = false
 	begin()
+	device.BindWorldTarget(worldTarget, 0x000000ff)
+	depth.SetWorldTarget(worldTarget)
+	var worldFrame render.WorldFrame
 	err = a.drawDeviceWorld(w, h, func(frame render.WorldFrame, drawActors func() error) error {
+		worldFrame = frame
 		return field.DrawWorld(device, models, particles, frame, drawActors)
 	}, func(pose *scene.Character, ap scene.Appearance, ambient float32) error {
 		dst := &character
@@ -319,6 +382,17 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if hi[1]-lo[1] < .1 || lo[0] < x-5 || hi[0] > x+5 {
 		t.Fatalf("world actor submitted incorrect geometry at spawn: %v to %v", lo, hi)
 	}
+	painter.DrawTarget(worldTarget, 0, 0, float32(w), float32(h))
+	a.drawDeviceWorldInterface(w, h, worldFrame)
+	if !a.performance.hasDevice || a.graphicsAPI() != "BGFX / "+device.Backend() {
+		t.Fatal("shared HUD did not select the active BGFX statistics and API")
+	}
+	if portrait := a.wv.portrait; portrait == nil || portrait.W != 384 || portrait.H != 384 {
+		t.Fatal("world HUD did not produce the native BGFX portrait")
+	}
+	if equipment == nil || a.inventory.preview == nil {
+		t.Fatal("opening the original inventory did not display its BGFX equipment actor")
+	}
 	fieldFrame := read().Image()
 	var fieldPixels int
 	for y := h / 3; y < 2*h/3; y++ {
@@ -331,6 +405,23 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	if fieldPixels < 1000 {
 		t.Fatalf("world scene missing terrain or models (%d pixels)", fieldPixels)
+	}
+
+	// Input samples are requested from the previous presented world frame.
+	a.sprites.NameHoverVisibleAt(w/2, h/2, w, h, 0)
+	var sampled bool
+	for range 6 {
+		begin()
+		device.BindWorldTarget(worldTarget, 0x000000ff)
+		a.sprites.CaptureNameDepth(w, h)
+		device.EndFrame()
+		sampled = a.sprites.NameHoverVisibleAt(w/2, h/2, w, h, 0)
+		if sampled {
+			break
+		}
+	}
+	if !sampled {
+		t.Fatal("BGFX depth did not reach the shared pointer visibility check")
 	}
 
 }

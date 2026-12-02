@@ -23,7 +23,7 @@ func (a *App) drawInventoryPreview(w, h int) {
 	if !v.previewLoaded || ap != v.previewAppearance {
 		v.previewLoaded, v.previewAppearance = true, ap
 		var err error
-		v.preview, err = scene.BuildCharacter(a.assets, ap, "000_normal")
+		v.preview, err = a.buildWorldCharacter(ap, "000_normal")
 		if err != nil {
 			log.Printf("inventory preview: %v", err)
 		}
@@ -31,11 +31,18 @@ func (a *App) drawInventoryPreview(w, h int) {
 	if v.preview == nil {
 		return
 	}
+	x, y := a.inventoryUI.Origin(w, h)
+	if a.inventoryCapture != nil {
+		a.sprites.Flush()
+		if err := a.inventoryCapture(v.preview, ap, float32(a.frameDT), x+54, y+33, 136, 217); err != nil {
+			log.Printf("inventory preview: %v", err)
+		}
+		return
+	}
 	if v.previewFrameDistance <= 0 || ap != v.previewFrameAppearance {
 		v.previewFrameCenter, v.previewFrameDistance = v.preview.InventoryFrame(equipmentPreviewFOV, ap.HeightScale())
 		v.previewFrameAppearance = ap
 	}
-	x, y := a.inventoryUI.Origin(w, h)
 	a.drawFramedActor(v.preview, ap, x+54, y+33, 136, 217, w, h, 0, v.previewFrameCenter, v.previewFrameDistance)
 }
 

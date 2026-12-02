@@ -67,6 +67,18 @@ func (a *App) hudPortrait(w, h int) *render.Texture {
 		v.portrait.Delete()
 		v.portrait = nil
 	}
+	if a.portraitCapture != nil {
+		eye, target := portraitCamera(ap)
+		a.sprites.Flush()
+		texture, err := a.portraitCapture(ap,
+			render.LookAtLH(eye, target, render.V3{0, 1, 0}),
+			render.PerspectiveFovLH(math.Pi/4, 1, .1, 400))
+		if err != nil {
+			log.Printf("HUD portrait: %v", err)
+		}
+		v.portrait = texture
+		return v.portrait
+	}
 	actor, err := scene.BuildCharacter(a.assets, ap, "000_normal")
 	if err != nil {
 		log.Printf("HUD portrait: %v", err)

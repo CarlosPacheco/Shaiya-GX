@@ -194,10 +194,15 @@ func (a *App) loadMapImage(v *mapView) {
 		var decoded img.Texture
 		decoded, err = img.DecodeResource(file, b)
 		if err == nil {
-			v.image = render.Upload(decoded)
-			// Game.exe 0x4c7860 samples one quad whose UVs leave [0,1] at the map
-			// edge with WRAP addressing: the far side of the map shows there.
-			v.image.SetWrap(true)
+			// The native minimap repeats across the edges of the atlas.
+			if a.uploadUIWrapped != nil {
+				v.image, err = a.uploadUIWrapped(decoded)
+			} else {
+				v.image, err = a.uploadInterfaceTexture(decoded)
+				if err == nil && v.image != nil {
+					v.image.SetWrap(true)
+				}
+			}
 		}
 	}
 	if err != nil {

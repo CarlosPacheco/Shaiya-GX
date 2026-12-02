@@ -90,3 +90,16 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		return nil
 	})
 }
+
+// drawDeviceWorldInterface supplies the App's projection consumers with the
+// same matrices used by the device before drawing the original world panels.
+func (a *App) drawDeviceWorldInterface(w, h int, frame render.WorldFrame) {
+	if a.scene3d == nil {
+		a.scene3d = &render.Scene3D{}
+	}
+	a.scene3d.View, a.scene3d.Proj, a.scene3d.SkyProj = frame.View, frame.Projection, frame.SkyProjection
+	if a.deviceGPUFrame != nil {
+		a.performance.sampleDevice(a.frameDT, a.deviceGPUFrame())
+	}
+	a.drawInterface(w, h)
+}
