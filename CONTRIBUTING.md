@@ -44,7 +44,7 @@ Report what was actually tested. Call out skipped tests, Wine versus native Wind
 
 ## Data and publication policy
 
-The three explicitly approved screenshots listed in `tools/check_publication.py` may be published under `gallery/`; this exception does not permit arbitrary captures or game assets.
+The project screenshot in `screenshot.png` is approved for the README. Documentation images must follow the allowlist in `tools/check_publication.py`.
 
 Allowed fixtures are `server/data/` (supplied server maps/configuration and the intentionally shared development DB/manifest) and the authored GX Server icon. The shared DB intentionally includes test accounts, characters and inventory; do not refresh it from a different runtime without explicit authorization. SQLite snapshot/manifest must be updated together via `server/tools/snapshot_sqlite.py`.
 

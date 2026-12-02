@@ -62,20 +62,20 @@ DOCUMENTATION_IMAGES = {
     'docs/wiki/media/dungeon-render.png',
     'docs/wiki/media/login-world-effects.png',
     'docs/wiki/media/svmap-map-1.png',
-    'gallery/2026-11-29-in-game.png',
-    'gallery/2026-11-29-character-selection.png',
-    'gallery/2026-11-29-login.png',
-    'gallery/2026-11-13-login.png',
-    'gallery/2026-11-13-character-selection.png',
-    'gallery/2026-11-13-in-game.png',
+    'screenshot.png',
 }
 # The shipped NPC/quest SQL baseline is larger than the source limit.
 # Pin the exact distributed blob for both staged and historical checks.
 NPC_QUEST_SEED = 'internal/npcquest/seed.sql'
 NPC_QUEST_SEED_SHA256 = '09e5c678f69bdcd4a338df0d6a0272506e89d9a2619735524bec27e3f33de465'
-# Retired Wiki illustrations published in 39c045b. Only these historical blobs
-# are allowed, so the removed paths remain unavailable for new staged files.
-HISTORICAL_GEOMETRY_IMAGES = {
+# Approve only these retired image blobs when checking Git history.
+HISTORICAL_IMAGES = {
+    'gallery/2026-11-13-character-selection.png': '12c44e67276dafdd0a484ab47438d90473f90b4f',
+    'gallery/2026-11-13-in-game.png': '558283bae108310ccff849521ca2a76155294f47',
+    'gallery/2026-11-13-login.png': '9053136a8889190e0369df02ae913952e6fd384a',
+    'gallery/2026-11-29-character-selection.png': 'f67d2ba0ad6a13645ee4c83352988a2a76b38768',
+    'gallery/2026-11-29-in-game.png': 'c5e9ba89b0a54953e1a1c30b11ad3b9154de85a0',
+    'gallery/2026-11-29-login.png': 'a4b0d128bdc3f3fa2574926c913cd45d1ebb20a0',
     'docs/wiki/media/samples/gxcol.png': '24e4ecec809f23742ee41bbd5ee3050c7aa549ad',
     'docs/wiki/media/samples/gxnav.png': '9ddc08509c9828783ca079f9947824445a9c58da',
     'docs/wiki/media/samples/gxphysics.png': 'dcff5380cb3ec77c4990f1a94549b7a630c9fff4',
@@ -145,7 +145,7 @@ def main():
             oid, _, path = line.partition(b' ')
             if path:
                 path = path.decode()
-                if forbidden(path, historical=True) and HISTORICAL_GEOMETRY_IMAGES.get(path) != oid.decode():
+                if forbidden(path, historical=True) and HISTORICAL_IMAGES.get(path) != oid.decode():
                     errors.append(f'forbidden history path: {path}')
                 blobs.setdefault(oid.decode(), path)
     reader = subprocess.Popen(['git', 'cat-file', '--batch'], stdin=subprocess.PIPE,
@@ -169,7 +169,8 @@ def main():
                 expected = font_files.get(staged_fonts[oid], {})
                 if size != expected.get('bytes') or hashlib.sha256(content).hexdigest() != expected.get('sha256'):
                     errors.append(f'font resource checksum mismatch: {path}')
-            if size > (33_554_432 if path.startswith('resources/fonts/') and PurePosixPath(path).suffix.lower() in {'.ttf', '.otf'} else 67_108_864 if path.startswith('server/data/') else 8_388_608 if path in DOCUMENTATION_IMAGES else 1_048_576):
+            approved_image = path in DOCUMENTATION_IMAGES or HISTORICAL_IMAGES.get(path) == oid
+            if size > (33_554_432 if path.startswith('resources/fonts/') and PurePosixPath(path).suffix.lower() in {'.ttf', '.otf'} else 67_108_864 if path.startswith('server/data/') else 8_388_608 if approved_image else 1_048_576):
                 approved_seed = (path == NPC_QUEST_SEED
                                  and hashlib.sha256(content).hexdigest() == NPC_QUEST_SEED_SHA256)
                 if not approved_seed:

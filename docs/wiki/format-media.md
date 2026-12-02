@@ -2,7 +2,7 @@
 
 [Format catalog](data-formats.md) · [Runtime data and import](../../docs/data-formats.md)
 
-![GX gameplay with the minimap, interface icons and text shown over the 3D scene](../../gallery/2026-11-29-in-game.png)
+![GX gameplay with the minimap, interface icons and text shown over the 3D scene](../../screenshot.png)
 
 *GX gameplay capture. The interface and minimap are PNG resources, text is rasterized from the font pack, and the world textures are loaded from their own materials.*
 

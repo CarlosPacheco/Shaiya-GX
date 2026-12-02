@@ -1,6 +1,6 @@
 # On-screen performance metrics
 
-The small colored line centered at the top of the client is a development diagnostic. It is visible in the gallery screenshots and measures the running client, not project completion or server performance.
+The small colored line centered at the top of the client is a development diagnostic. It reports frame timing and resource usage for the running client.
 
 Typical layout:
 

@@ -7,9 +7,8 @@ and GX Server uses SQLite.
 See the [build guide](docs/building.md) to get started. GX Studio is the
 companion editor for game data and maps.
 
-[![A player exploring a village in Shaiya GX](gallery/2026-11-29-in-game.png)](gallery/2026-11-29-in-game.png)
+![A player exploring a village in Shaiya GX](screenshot.png)
 
-[See the screenshot gallery](gallery/README.md) ·
 [Download and play](#download-and-play) ·
 [Explore GX Studio](https://github.com/Spelunkern/GX-Studio)
 

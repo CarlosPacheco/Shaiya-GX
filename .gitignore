@@ -97,10 +97,8 @@ __pycache__/
 /server/docs/images/
 /out/
 
-# Explicitly approved project gallery screenshots.
-!/gallery/2026-11-13-login.png
-!/gallery/2026-11-13-character-selection.png
-!/gallery/2026-11-13-in-game.png
+# Project screenshot used in the README.
+!/screenshot.png
 
 # Cumulative draft patch notes, published only on request.
 /docs/patch-notes-local.md
