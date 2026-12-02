@@ -15,6 +15,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/renderapi"
@@ -58,8 +59,26 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 
 func TestBGFXCharacterAnimationsMatchGL(t *testing.T) {
 	arc, exe := parityAssets(t)
-	appearance := scene.Appearance{Race: 1, Job: 2, Height: 2, Helmet: -1, WeaponType: 1, WeaponModel: 1}
-	compareBGFXActor(t, arc, exe, appearance.Prefix(), []parityPose{
+	// The two playable body families per race have separate animation files.
+	jobs := [4][2]uint8{{0, 4}, {2, 4}, {2, 4}, {0, 2}}
+	for race, families := range jobs {
+		for gender := range uint8(2) {
+			for _, job := range families {
+				appearance := scene.Appearance{Race: uint8(race), Gender: gender, Job: job, Height: 2, Helmet: -1}
+				if race == 1 && job == 2 {
+					appearance.WeaponType, appearance.WeaponModel = 1, 1
+				}
+				t.Run(appearance.Prefix(), func(t *testing.T) {
+					comparePlayableAnimation(t, arc, exe, appearance)
+				})
+			}
+		}
+	}
+}
+
+func comparePlayableAnimation(t *testing.T, arc *archive.Archive, exe string, appearance scene.Appearance) {
+	t.Helper()
+	frames := []parityPose{
 		{clip: "000_normal"}, {dt: .4}, {dt: .4},
 		{dt: .2, clip: "001_walk"}, {dt: .4},
 		{view: 1, dt: .2, clip: "002_run"}, {view: 1, dt: .4},
@@ -68,7 +87,12 @@ func TestBGFXCharacterAnimationsMatchGL(t *testing.T) {
 		{dt: .2, clip: "012_sit"}, {dt: .4},
 		{dt: .15, action: 8}, {dt: .25},
 		{dt: .15, action: scene.AttackAction(appearance.WeaponType, 0)}, {dt: .25},
-	}, func(assets *scene.Assets) (*scene.Character, error) {
+	}
+	for motion := uint8(116); motion <= 125; motion++ {
+		action, _ := proto.GestureAction(motion)
+		frames = append(frames, parityPose{dt: .2, action: action}, parityPose{dt: .3})
+	}
+	compareBGFXActor(t, arc, exe, appearance.Prefix(), frames, func(assets *scene.Assets) (*scene.Character, error) {
 		actor, err := scene.BuildCharacter(assets, appearance, "000_normal")
 		if err == nil {
 			actor.World = appearance.ScaleMatrix().Mul(parityWorld)
