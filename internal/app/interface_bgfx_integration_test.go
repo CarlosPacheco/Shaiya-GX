@@ -995,11 +995,17 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	field.Close()
 	field = nil
 	device.EndFrame()
+	if client.selectWorld(false) == nil || renderer.roster["select_a"] == nil {
+		t.Fatal("the character stage did not load before entering the world")
+	}
 	if err := client.Preview("world-stream"); err != nil {
 		t.Fatal(err)
 	}
 	drawClient()
 	oldStage, oldView := renderer.live, client.scene3d.View
+	if len(renderer.roster) != 0 || client.worlds["select_a"] == nil {
+		t.Fatal("world entry did not release the roster graphics while retaining shared map metadata")
+	}
 	if oldStage == nil || client.wv.world == nil || client.wv.portrait == nil {
 		t.Fatal("the source map did not render before the transition")
 	}
@@ -1009,6 +1015,14 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	drawClient()
 	if renderer.live == oldStage || client.wv.mapID != 19 || client.scene3d.View == oldView || client.wv.portrait == nil {
 		t.Fatal("the first frame on the destination map retained the old stage, camera, or HUD")
+	}
+
+	if err := client.Preview("chars"); err != nil {
+		t.Fatal(err)
+	}
+	drawClient()
+	if renderer.live != nil || renderer.roster["select_a"] == nil {
+		t.Fatal("returning to character selection did not exchange the live map for the roster")
 	}
 
 }

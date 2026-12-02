@@ -113,14 +113,18 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		return stage.Physics(a.assets)
 	}
 	a.loadMap = func(id uint16) (*scene.World, error) {
-		if r.live != nil {
+		if r.live != nil || len(r.roster) != 0 || len(r.actors) != 0 {
 			r.live.Close()
 			r.live = nil
+			for key, stage := range r.roster {
+				stage.Close()
+				delete(r.roster, key)
+			}
 			for pose, actor := range r.actors {
 				actor.Close()
 				delete(r.actors, pose)
 			}
-			// Retire the outgoing map's handles before allocating the next map.
+			// Release the previous scene before allocating the destination.
 			device.EndFrame()
 		}
 		stage, err := device.LoadMapScene(arc, exe, backend, strconv.Itoa(int(id)))
@@ -323,6 +327,11 @@ func (r *BGFXClient) drawActorPreview(p deviceActorPreview, dt float32) error {
 
 // Draw submits one frame of the same App driven by the shared client loop.
 func (r *BGFXClient) Draw(w, h int) error {
+	if r.app.screen != screenWorld && r.live != nil {
+		r.live.Close()
+		r.live = nil
+		r.device.EndFrame()
+	}
 	if !r.device.BeginFrame(0x000000ff, true) {
 		return nil
 	}
@@ -444,7 +453,11 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	a := r.app
 	stage := r.live
 	if a.wv != nil && a.wv.world != nil && a.wv.world == a.worlds["select_a"] {
-		stage = r.roster["select_a"]
+		var err error
+		stage, err = r.rosterMap("select_a")
+		if err != nil {
+			return err
+		}
 	}
 	if stage == nil || a.wv == nil {
 		if a.loading.active {
