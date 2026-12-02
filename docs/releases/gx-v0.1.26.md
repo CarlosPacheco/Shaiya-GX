@@ -1,4 +1,4 @@
-This release includes Shaiya GX and GX Server for Linux, Windows and, for the first time, macOS (Apple Silicon and Intel). The client now renders with OpenGL 3.3 Core.
+This release includes Shaiya GX and GX Server for Linux and Windows. The client now renders with OpenGL 3.3 Core.
 
 **Graphics and performance**
 
@@ -16,4 +16,4 @@ This release includes Shaiya GX and GX Server for Linux, Windows and, for the fi
 - Item Mall gift claims with full bags are refused immediately instead of timing out (#55).
 - Distant capes keep the original solver on a reduced grid (#58).
 
-Update the client and server together. Preserve your existing client data and server runtime database. On macOS, place your loose `data/` beside `Shaiya GX.app`. The apps are ad hoc signed, not notarized: if macOS blocks the first launch, allow it in System Settings → Privacy & Security.
+Update the client and server together. Preserve your existing client data and server runtime database.

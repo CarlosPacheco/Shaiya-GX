@@ -1,3 +1,5 @@
+//go:build linux || windows
+
 // Command shaiya is the windowed client.
 package main
 
