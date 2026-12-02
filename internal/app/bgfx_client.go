@@ -101,6 +101,7 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		deviceAPI: "BGFX / " + device.Backend(),
 	}
 	r.app = a
+	a.skipLoginCamera = r.loginMotion.Camera.Skip
 	a.assets.GroundGeometryOnly = true
 	a.loadRosterMap = func(stem string) (*scene.World, error) {
 		stage, err := r.rosterMap(stem)
@@ -430,7 +431,11 @@ func (r *BGFXClient) drawRoster(w, h int) error {
 
 func (r *BGFXClient) drawLive(w, h int) error {
 	a := r.app
-	if r.live == nil || a.wv == nil {
+	stage := r.live
+	if a.wv != nil && a.wv.world != nil && a.wv.world == a.worlds["select_a"] {
+		stage = r.roster["select_a"]
+	}
+	if stage == nil || a.wv == nil {
 		if a.loading.active {
 			a.drawMapLoading(w, h)
 		}
@@ -457,7 +462,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 			}
 		}
 		var surfacePass *bgfxgpu.StaticModels
-		err := r.live.DrawWorld(r.device, r.models, r.particles, frame, func() error {
+		err := stage.DrawWorld(r.device, r.models, r.particles, frame, func() error {
 			a.scene3d.View, a.scene3d.Proj = frame.View, frame.Projection
 			a.prepareGroundItems()
 			for kind, batch := range a.wv.groundBatches {
