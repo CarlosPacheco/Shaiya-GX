@@ -105,4 +105,47 @@ func TestPackedMapDrawsKeepGeometryAndTextures(t *testing.T) {
 	if !bytes.Equal(serial.Pix, batch.Pix) || pixel.R == 0 || pixel.G <= pixel.R {
 		t.Fatal("packed map draw changed translucent blending order")
 	}
+
+	t.Run("shared samplers and distinct materials", func(t *testing.T) {
+		const commands = 20
+		if d.MapAssetBatchLimit() < commands {
+			t.Skip("adapter has a smaller indirect command limit")
+		}
+		frame.Reset()
+		var shared []MapBatchDraw
+		uniforms.LightAmbient = [4]float32{-1, 0, 0, .3}
+		for i := range commands {
+			part := i % len(meshes)
+			entry := draws[part]
+			entry.MapLit = i%3 == 1
+			entry.MapAlpha = -1
+			if i%4 == 0 {
+				entry.MapAlpha = .6
+			}
+			shared = append(shared, entry)
+			direct := uniforms
+			direct.ModelViewProjection = placements[part].ModelViewProjection
+			direct.FogTileAlpha[3] = entry.MapAlpha
+			if entry.MapLit {
+				direct.MaterialFlags[1] = 1
+			}
+			frame.AddMesh(meshes[part], direct, MeshMaterial{Textures: [8]*SpriteTexture{entry.Texture.Image}}, raster)
+		}
+		want, err := frame.Capture(clear)
+		if err != nil {
+			t.Fatal(err)
+		}
+		frame.Reset()
+		frame.AddMapAssetBatch(&geometry, shared, placements, uniforms, raster)
+		if len(frame.meshes) != 1 || len(frame.indirect) != commands || len(frame.mapTextures) != 2 {
+			t.Fatalf("one packed draw should contain %d commands and two samplers", commands)
+		}
+		got, err := frame.Capture(clear)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(want.Pix, got.Pix) {
+			t.Fatal("shared sampler slots changed draw order, lighting or alpha tests")
+		}
+	})
 }

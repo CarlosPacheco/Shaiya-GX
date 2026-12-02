@@ -1302,3 +1302,24 @@ resident terrain changes. For a fixed coastal view, the coverage query
 measured 5.58 µs with the previous flat scan, 5.16 µs with row rejection
 and 0.03 µs on cache hits. The reflection pass timing above is a separate
 measurement and does not represent a frame-time gain from this cache.
+
+#### Map asset batches with shared texture slots
+
+Vulkan's ordered map batch reuses a sampler slot when multiple subdraws
+sample the same texture. It retains per-command alpha cutoffs and lighting
+without a pipeline change. Blend and face-culling boundaries still split
+batches, and translucent objects retain their back-to-front command order.
+
+Map 1 used 100 interleaved frames per mode, at 1920×1006 with water
+reflections disabled. Terrain is reported separately from map assets.
+
+| Mean calls per frame | Inland before | Inland after | Coast before | Coast after |
+| --- | ---: | ---: | ---: | ---: |
+| Opaque assets | 9 | 9 | 5 | 4 |
+| Translucent assets | 5 | 1 | 20 | 2 |
+| Terrain | 8 | 8 | 12 | 12 |
+| Total frame | 46 | 42 | 56 | 37 |
+
+The coastal median GPU time was 3.11 ms before and 3.12 ms afterward.
+Median frame time was 5.25 and 5.23 ms. The test shows reduced submission
+count with little change in total render time.

@@ -8,17 +8,18 @@ import (
 
 func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 	frame := s.vulkanFrame
-	limit := frame.Device().MapBatchLimit()
+	limit := frame.Device().MapAssetBatchLimit()
+	var textureSlots [vulkan.MapBatchTextures]vulkan.MapBatchTexture
+	textures := textureSlots[:0]
 	b.vulkanPlacements = slices.Grow(b.vulkanPlacements[:0], len(b.visible))[:len(b.visible)]
 	b.vulkanPoseReady = slices.Grow(b.vulkanPoseReady[:0], len(b.visible))[:len(b.visible)]
 	clear(b.vulkanPoseReady)
-	var alpha float32
-	var cull, lit bool
+	var cull bool
 	flush := func() {
 		if len(b.vulkanDraws) == 0 {
 			return
 		}
-		style := vulkanSceneStyle{lit: lit, alphaRef: alpha}
+		style := vulkanSceneStyle{}
 		uniforms := s.vulkanUniforms(Identity(), M4{}, M4{}, style, s.vulkanRaster.DepthTest)
 		raster := s.vulkanRaster
 		raster.CullBack, raster.Clockwise = cull, cull
@@ -26,9 +27,10 @@ func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 		if translucent {
 			raster.Blend, raster.DepthWrite = vulkan.MeshAlpha, false
 		}
-		frame.AddMapBatch(&b.vulkanGeometry, b.vulkanDraws, b.vulkanPlacements, uniforms, raster)
+		frame.AddMapAssetBatch(&b.vulkanGeometry, b.vulkanDraws, b.vulkanPlacements, uniforms, raster)
 		clear(b.vulkanDraws)
 		b.vulkanDraws = b.vulkanDraws[:0]
+		textures = textures[:0]
 		drawCalls++
 	}
 	drawOne := func(i int) {
@@ -51,21 +53,26 @@ func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 		}
 		nextCull := d.mesh.CullBack && !translucent
 		nextLit := !translucent || !d.unlit
-		if len(b.vulkanDraws) == limit || d.alpha != alpha || nextCull != cull || nextLit != lit {
+		if len(b.vulkanDraws) == limit || nextCull != cull {
 			flush()
 		}
-		alpha, cull, lit = d.alpha, nextCull, nextLit
-		var textures [8]*Texture
-		textures[0] = d.tex
-		material, ok := s.vulkanMaterial(textures)
+		cull = nextCull
+		material, ok := s.vulkanMaterial([8]*Texture{d.tex})
 		if !ok {
 			clear(b.vulkanDraws)
 			b.vulkanDraws = b.vulkanDraws[:0]
 			return
 		}
+		texture := vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]}
+		if !slices.Contains(textures, texture) {
+			if len(textures) == len(textureSlots) {
+				flush()
+			}
+			textures = append(textures, texture)
+		}
 		b.vulkanDraws = append(b.vulkanDraws, vulkan.MapBatchDraw{
-			Range: geometry, First: d.first, Count: d.count,
-			Texture: vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
+			Range: geometry, First: d.first, Count: d.count, Texture: texture,
+			MapAlpha: d.alpha, MapLit: nextLit,
 		})
 		for i := d.first; i < d.first+d.count; i++ {
 			if b.vulkanPoseReady[i] {

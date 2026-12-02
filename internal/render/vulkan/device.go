@@ -273,6 +273,15 @@ func (d *Device) MapBatchLimit() int {
 	return int(min(d.maxIndirect, MapBatchTextures))
 }
 
+// MapAssetBatchLimit separates the indirect command limit from the sixteen
+// sampler slots. Map assets may reuse one texture across many commands.
+func (d *Device) MapAssetBatchLimit() int {
+	if !d.mapBatches {
+		return 0
+	}
+	return int(min(d.maxIndirect, 256))
+}
+
 // SupportsEffectBatches reports support for the tint and texture slot attributes.
 func (d *Device) SupportsEffectBatches() bool { return d.effectBatches }
 

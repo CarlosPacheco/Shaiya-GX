@@ -4,7 +4,11 @@
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 nrm;
 layout(location=2) in vec2 uv;
+#ifdef GX_MAP_BATCH
+layout(location=3) in float mapAlpha;
+#else
 layout(location=3) in vec2 uv2;
+#endif
 layout(location=0) out vec2 vUV;
 layout(location=1) out vec2 vUV2;
 layout(location=2) out float vDepth;
@@ -15,6 +19,7 @@ layout(location=4) out float vClipDistance;
 #ifdef GX_MAP_BATCH
 layout(location=16) in uint mapTextureIndex;
 layout(location=5) flat out uint vMapTexture;
+layout(location=6) flat out float vMapAlpha;
 #endif
 
 float lightDot(vec3 a, vec3 b) {
@@ -39,8 +44,11 @@ void main() {
     vDepth = (worldView * local).z;
     vDiffuse = clamp(ambient + max(0.0, lightDot(normalized((world * vec4(nrm, 0)).xyz), -normalized(lightDir))), 0.0, 1.0);
     vUV = uv;
-    vUV2 = uv2;
 #ifdef GX_MAP_BATCH
+    vUV2 = vec2(0.0);
     vMapTexture = mapTextureIndex;
+    vMapAlpha = mapAlpha;
+#else
+    vUV2 = uv2;
 #endif
 }

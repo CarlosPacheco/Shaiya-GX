@@ -552,15 +552,31 @@ type MapBatchDraw struct {
 	Texture      MapBatchTexture
 	EffectKeys   bool
 	EquipmentCut bool
+	MapAlpha     float32
+	MapLit       bool
 }
 
 // AddMapBatch queues different meshes in the original order with one shared
 // pipeline and a texture slot for each draw in the indirect command list.
 func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instances []MeshInstance, uniforms SceneUniforms, raster MeshRaster) {
+	f.addMapBatch(geometry, draws, instances, uniforms, raster, false)
+}
+
+// AddMapAssetBatch preserves per-command lighting and alpha, and shares
+// descriptor slots between commands that sample the same texture.
+func (f *Frame) AddMapAssetBatch(geometry *MapGeometry, draws []MapBatchDraw, instances []MeshInstance, uniforms SceneUniforms, raster MeshRaster) {
+	f.addMapBatch(geometry, draws, instances, uniforms, raster, true)
+}
+
+func (f *Frame) addMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instances []MeshInstance, uniforms SceneUniforms, raster MeshRaster, mapAssets bool) {
 	if f.err != nil || len(draws) == 0 {
 		return
 	}
-	if geometry.packed == nil || geometry.packed.skinned || len(draws) > f.device.MapBatchLimit() || (raster.InstanceColor && !f.device.SupportsEffectBatches()) {
+	limit := f.device.MapBatchLimit()
+	if mapAssets {
+		limit = f.device.MapAssetBatchLimit()
+	}
+	if geometry.packed == nil || geometry.packed.skinned || len(draws) > limit || (raster.InstanceColor && !f.device.SupportsEffectBatches()) {
 		f.err = fmt.Errorf("invalid Vulkan map batch")
 		return
 	}
@@ -574,8 +590,9 @@ func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 	}
 	draw := &f.meshes[len(f.meshes)-1]
 	draw.indirectFirst, draw.indirectCount = len(f.indirect), len(draws)
-	draw.mapTextureFirst, draw.mapTextureCount = len(f.mapTextures), len(draws)
-	for slot, entry := range draws {
+	draw.mapTextureFirst = len(f.mapTextures)
+	mapShader := !raster.ClothInstanced && !raster.InstanceColor && !raster.EquipmentBatch
+	for _, entry := range draws {
 		r := entry.Range
 		if r.indexCount == 0 || r.firstIndex > geometry.packed.indexCount || r.indexCount > geometry.packed.indexCount-r.firstIndex ||
 			entry.First < 0 || entry.Count <= 0 || entry.First > len(instances) || entry.Count > len(instances)-entry.First ||
@@ -583,14 +600,40 @@ func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 			f.err = fmt.Errorf("invalid Vulkan map mesh or placement range")
 			return
 		}
-		if !f.retainMapTexture(entry.Texture) {
-			return
+		slot := draw.mapTextureCount
+		if mapAssets {
+			for i, texture := range f.mapTextures[draw.mapTextureFirst:] {
+				if texture == entry.Texture {
+					slot = i
+					break
+				}
+			}
+		}
+		if slot == draw.mapTextureCount {
+			if slot >= MapBatchTextures {
+				f.RecordError(fmt.Errorf("too many Vulkan map textures in one draw"))
+				return
+			}
+			if !f.retainMapTexture(entry.Texture) {
+				return
+			}
+			draw.mapTextureCount++
 		}
 		start := len(f.instances)
 		f.instances = append(f.instances, instances[entry.First:entry.First+entry.Count]...)
 		// The sampled image index is dynamically uniform within this subdraw.
 		for i := start; i < start+entry.Count; i++ {
 			f.instances[i].TextureIndex = uint32(slot)
+			if mapShader {
+				alpha, lit := uniforms.FogTileAlpha[3], uniforms.MaterialFlags[1] != 0
+				if mapAssets {
+					alpha, lit = entry.MapAlpha, entry.MapLit
+				}
+				f.instances[i].EffectPose[0] = alpha
+				if lit {
+					f.instances[i].TextureIndex |= MapBatchTextures
+				}
+			}
 			if raster.EquipmentBatch && entry.EquipmentCut {
 				// Equipment shaders use the bit above the 16 sampler slots
 				// for the alpha-test threshold.

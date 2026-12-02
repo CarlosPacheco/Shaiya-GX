@@ -499,6 +499,9 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			}
 		} else {
 			vertex, fragment = shaders.MapBatchVertexSPIRV, shaders.MapBatchFragmentSPIRV
+			input.PVertexAttributeDescriptions[3] = vk.VertexInputAttributeDescription{
+				Location: 3, Binding: 1, Format: vk.FORMAT_R32_SFLOAT, Offset: uint32(unsafe.Offsetof(MeshInstance{}.EffectPose)),
+			}
 			if !p.device.clip {
 				vertex, fragment = shaders.MapBatchClipVertexSPIRV, shaders.MapBatchClipFragmentSPIRV
 			}

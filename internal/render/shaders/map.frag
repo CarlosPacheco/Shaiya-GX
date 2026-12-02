@@ -4,6 +4,7 @@
 #ifdef GX_MAP_BATCH
 layout(set=1,binding=0) uniform sampler2D mapTextures[16];
 layout(location=5) flat in uint vMapTexture;
+layout(location=6) flat in float vMapAlpha;
 #else
 layout(binding=0) uniform sampler2D tex0;
 layout(binding=1) uniform sampler2D tex1;
@@ -22,9 +23,9 @@ void main() {
     if (vClipDistance < 0.0) discard;
 #endif
 #ifdef GX_MAP_BATCH
-    vec4 c = texture(mapTextures[vMapTexture], vUV);
-    if (c.a <= alphaRef) discard;
-    if (lit != 0) c.rgb *= vDiffuse;
+    vec4 c = texture(mapTextures[vMapTexture & 15u], vUV);
+    if (c.a <= vMapAlpha) discard;
+    if ((vMapTexture & 16u) != 0u) c.rgb *= vDiffuse;
 #else
     vec4 c = texture(tex0, vUV);
     if (c.a <= alphaRef) discard;
