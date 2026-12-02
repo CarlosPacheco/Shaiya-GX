@@ -327,7 +327,15 @@ func (c *Character) Draw(pass *StaticModels, matrix render.M4) error {
 	if pass.equipment != 0 {
 		ambient = 1
 	}
+	if !pass.portrait {
+		matrix = c.scale.Mul(matrix)
+	}
 	return c.drawLit(pass, matrix, light, ambient)
+}
+
+// DrawWorldPose submits the transform already prepared and scaled by App.
+func (c *Character) DrawWorldPose(pass *StaticModels, ambient float32) error {
+	return c.drawLit(pass, c.Pose.World, render.V3{-1, -1, -1}, ambient)
 }
 
 // DrawReflection renders the first-person actor only in the active water capture.
@@ -341,6 +349,9 @@ func (c *Character) DrawReflection(pass *StaticModels, matrix render.M4) error {
 }
 
 func (c *Character) DrawPreview(pass *StaticModels, matrix render.M4, light render.V3) error {
+	if !pass.portrait {
+		matrix = c.scale.Mul(matrix)
+	}
 	return c.drawLit(pass, matrix, light, scene.CharacterAmbient)
 }
 
@@ -355,9 +366,6 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 		pass = &draw
 	}
 	c.world = matrix
-	if !pass.portrait {
-		c.world = c.scale.Mul(matrix)
-	}
 	finals := c.Pose.BoneMatrices()
 	for i := range c.parts {
 		p := &c.parts[i]

@@ -75,18 +75,8 @@ type waterSurface struct {
 	indexed    bool
 }
 
-func loadWater(a *Assets, w *World) *waterSurface {
-	if !w.HasTerrain() || !strings.EqualFold(path.Ext(w.WLD.Layout), ".wtr") {
-		return nil
-	}
-	size := float32(w.WLD.MapSize)
-	water := &waterSurface{tint: [4]float32{.12, .32, .42, 1}, mesh: render.NewMesh([]render.Vertex{
-		{Pos: render.V3{0, waterSurfaceY, 0}, UV2: [2]float32{0, 0}},
-		{Pos: render.V3{size, waterSurfaceY, 0}, UV2: [2]float32{size, 0}},
-		{Pos: render.V3{size, waterSurfaceY, size}, UV2: [2]float32{size, -size}},
-		{Pos: render.V3{0, waterSurfaceY, size}, UV2: [2]float32{0, -size}},
-	}, []uint32{0, 1, 2, 0, 2, 3})}
-	water.indexTerrain(w)
+func readWaterDefinition(a *Assets, w *World) *waterSurface {
+	water := &waterSurface{tint: [4]float32{.12, .32, .42, 1}}
 	file := "Entity/Water/" + path.Base(strings.ReplaceAll(w.WLD.Layout, `\`, "/"))
 	b, err := a.Arc.ReadFile(file)
 	if err == nil {
@@ -98,6 +88,26 @@ func loadWater(a *Assets, w *World) *waterSurface {
 	}
 	d := water.definition
 	water.tint = [4]float32{float32(d.ARGB>>16&255) / 255, float32(d.ARGB>>8&255) / 255, float32(d.ARGB&255) / 255, float32(d.ARGB>>24) / 255}
+	return water
+}
+
+func loadWater(a *Assets, w *World) *waterSurface {
+	if !w.HasTerrain() || !strings.EqualFold(path.Ext(w.WLD.Layout), ".wtr") {
+		return nil
+	}
+	size := float32(w.WLD.MapSize)
+	water := readWaterDefinition(a, w)
+	water.mesh = render.NewMesh([]render.Vertex{
+		{Pos: render.V3{0, waterSurfaceY, 0}, UV2: [2]float32{0, 0}},
+		{Pos: render.V3{size, waterSurfaceY, 0}, UV2: [2]float32{size, 0}},
+		{Pos: render.V3{size, waterSurfaceY, size}, UV2: [2]float32{size, -size}},
+		{Pos: render.V3{0, waterSurfaceY, size}, UV2: [2]float32{0, -size}},
+	}, []uint32{0, 1, 2, 0, 2, 3})
+	water.indexTerrain(w)
+	d := water.definition
+	if d == nil {
+		return water
+	}
 	for i, name := range []string{"WaterBumps1.png", "WaterBumps2.png"} {
 		if data, err := a.Arc.ReadFile("Entity/Water/" + name); err == nil {
 			if height, err := img.DecodePNG(data); err == nil && height.RGBA != nil {

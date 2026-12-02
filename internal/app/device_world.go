@@ -1,0 +1,92 @@
+package app
+
+import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+)
+
+func (a *App) buildWorldCharacter(appearance scene.Appearance, clip string) (*scene.Character, error) {
+	if a.worldCharacterFactory != nil {
+		return a.worldCharacterFactory(appearance, clip)
+	}
+	return scene.BuildCharacter(a.assets, appearance, clip)
+}
+
+func (v *worldView) renderCamera() (render.V3, render.V3) {
+	if v.cameraReady {
+		return v.cameraEye, v.cameraTarget
+	}
+	return v.eye, v.target()
+}
+
+func (v *worldView) renderDistance(visualDistance int) (scale, far float32) {
+	scale = [...]float32{.5, .75, 1}[visualDistance]
+	far = max(200, max(400, v.world.FogEnd)*scale)
+	if v.world.WLD != nil && v.world.WLD.Dungeon {
+		far = max(far, v.world.WLD.FogEnd*scale)
+	}
+	return scale, far
+}
+
+func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() error) error,
+	drawActor func(*scene.Character, scene.Appearance, float32) error) error {
+	v := a.wv
+	if v == nil || v.world == nil || w <= 0 || h <= 0 {
+		return nil
+	}
+	eye, target := v.renderCamera()
+	distanceScale, far := v.renderDistance(a.clientSettings().VisualDistance)
+	aspect := projectionAspect(w, h)
+	forward := target.Sub(eye)
+	forward[1] = 0
+	if length := forward.Len(); length > 0 {
+		forward = forward.Scale(20 / length)
+	}
+	v.weather.update(a.weatherForView(), float32(a.frameDT), eye.Add(forward).Add(render.V3{0, 15, 0}))
+	fog, near, end := v.weather.fog(v.world.FogColor, v.world.FogStart*distanceScale, v.world.FogEnd*distanceScale)
+	color, underwater := v.world.UnderwaterFogAt(eye)
+	if underwater {
+		fog, near, end = color, 5, 65
+	}
+	v.world.Update(float32(a.frameDT))
+	a.vehicle.effectBudget = 2
+	a.prepareSelfForDraw()
+	a.prepareRemotePlayers()
+	a.attachVehiclePassengers()
+	frame := render.WorldFrame{
+		Eye: eye, View: render.LookAtLH(eye, target, render.V3{0, 1, 0}),
+		Projection:    render.PerspectiveFovLH(nativeWorldFOV, aspect, .1, far),
+		SkyProjection: render.PerspectiveFovLH(nativeWorldFOV, aspect, 10, 100000),
+		Fog:           fog, FogStart: near, FogEnd: end, Overcast: v.weather.blend, Underwater: underwater,
+		Elapsed: v.world.DynamicTime(), DT: a.frameDT, MapEffects: a.clientSettings().MapEffects,
+	}
+	return drawMap(frame, func() error {
+		if v.self != nil && !v.firstPerson {
+			ambient := scene.CharacterAmbient
+			if v.personalLight {
+				ambient = 1
+			}
+			if err := drawActor(v.self, v.selfAppearance, ambient); err != nil {
+				return err
+			}
+			if v.selfGhost != nil {
+				if err := drawActor(v.selfGhost, v.selfAppearance, ambient); err != nil {
+					return err
+				}
+			}
+		}
+		for _, actor := range v.actors {
+			if actor.character != nil {
+				if err := drawActor(actor.character, actor.appearance, scene.CharacterAmbient); err != nil {
+					return err
+				}
+			}
+			if actor.ghost != nil {
+				if err := drawActor(actor.ghost, actor.appearance, scene.CharacterAmbient); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}

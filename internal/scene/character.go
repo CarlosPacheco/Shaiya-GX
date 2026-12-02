@@ -371,10 +371,18 @@ func newCharacter(assets *Assets, appearance Appearance) *Character {
 
 // NewCharacterPose initializes the animation controller without loading render meshes.
 func NewCharacterPose(assets *Assets, appearance Appearance) (*Character, error) {
+	pose, err := NewCharacterPoseForClip(assets, appearance, "000_normal")
+	if err != nil {
+		return nil, err
+	}
+	return pose, nil
+}
+
+func NewCharacterPoseForClip(assets *Assets, appearance Appearance, clip string) (*Character, error) {
 	c := newCharacter(assets, appearance)
-	c.SetClip("000_normal")
+	c.SetClip(clip)
 	if c.clip == nil {
-		return nil, fmt.Errorf("idle clip %s not found", c.prefix)
+		return c, fmt.Errorf("clip %s_%s not found", c.prefix, clip)
 	}
 	return c, nil
 }

@@ -123,33 +123,51 @@ func (s *MapScene) Height(x, z float32) float32 {
 
 // DrawPreview draws the roster or creation stage around the actor submitted by App.
 func (s *MapScene) DrawPreview(device *Device, meshes *StaticModels, particles *ParticleBatches, eye, target render.V3, aspect float32, elapsed, dt float64, drawActor func() error) error {
-	view := render.LookAtLH(eye, target, render.V3{0, 1, 0})
-	projection := render.PerspectiveFovLH(math.Pi/4, aspect, .1, 400)
-	skyProjection := render.PerspectiveFovLH(math.Pi/4, aspect, 10, 100000)
+	frame := render.WorldFrame{
+		Eye:           eye,
+		View:          render.LookAtLH(eye, target, render.V3{0, 1, 0}),
+		Projection:    render.PerspectiveFovLH(math.Pi/4, aspect, .1, 400),
+		SkyProjection: render.PerspectiveFovLH(math.Pi/4, aspect, 10, 100000),
+		Elapsed:       elapsed, DT: dt, MapEffects: true,
+	}
 	if !s.layout.Dungeon || s.layout.HasDungeonFog() {
-		device.SetWorldFog(render.V3(s.layout.FogColor).Scale(1.0/255), s.layout.FogStart, s.layout.FogEnd)
-	} else {
-		device.SetWorldFog(render.V3{}, 0, 0)
+		frame.Fog = render.V3(s.layout.FogColor).Scale(1.0 / 255)
+		frame.FogStart, frame.FogEnd = s.layout.FogStart, s.layout.FogEnd
 	}
-	s.sky.Advance(float32(dt))
-	if err := s.sky.Draw(device, meshes, eye, view, skyProjection, 0x000000ff, 0); err != nil {
+	return s.DrawWorld(device, meshes, particles, frame, drawActor)
+}
+
+// DrawWorld submits the map and actor batches with the shared App camera.
+func (s *MapScene) DrawWorld(device *Device, meshes *StaticModels, particles *ParticleBatches, frame render.WorldFrame, drawActors func() error) error {
+	device.SetWorldFog(frame.Fog, frame.FogStart, frame.FogEnd)
+	s.sky.Advance(float32(frame.DT))
+	clear := uint32(0x000000ff)
+	if frame.Underwater || frame.Overcast > 0 {
+		clear = uint32(frame.Fog[0]*255+.5)<<24 | uint32(frame.Fog[1]*255+.5)<<16 | uint32(frame.Fog[2]*255+.5)<<8 | 255
+	}
+	if frame.Underwater {
+		device.BeginSky(frame.View, frame.SkyProjection, clear)
+	} else if err := s.sky.Draw(device, meshes, frame.Eye, frame.View, frame.SkyProjection, clear, frame.Overcast); err != nil {
 		return err
 	}
-	device.SetWorldCamera(view, projection)
-	if err := s.drawOpaque(meshes, view, projection, elapsed); err != nil {
+	device.SetWorldCamera(frame.View, frame.Projection)
+	if err := s.drawOpaque(meshes, frame.View, frame.Projection, frame.Elapsed); err != nil {
 		return err
 	}
-	if err := drawActor(); err != nil {
+	if err := drawActors(); err != nil {
 		return err
 	}
-	surface, err := s.water.Draw(meshes, view, projection, elapsed, false)
+	surface, err := s.water.Draw(meshes, frame.View, frame.Projection, frame.Elapsed, false)
 	if err != nil {
 		return err
 	}
-	if err := s.animated.DrawBlended(surface, view, projection, elapsed); err != nil {
+	if err := s.animated.DrawBlended(surface, frame.View, frame.Projection, frame.Elapsed); err != nil {
 		return err
 	}
-	return s.effects.Draw(surface, particles, view, projection, eye, float32(dt))
+	if frame.MapEffects {
+		return s.effects.Draw(surface, particles, frame.View, frame.Projection, frame.Eye, float32(frame.DT))
+	}
+	return nil
 }
 
 func (s *MapScene) drawOpaque(meshes *StaticModels, view, projection render.M4, elapsed float64) error {

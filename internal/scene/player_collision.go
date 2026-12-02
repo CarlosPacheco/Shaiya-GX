@@ -33,7 +33,7 @@ func LoadWorldPhysics(assets *Assets, layout *world.WLD) (*World, error) {
 			return nil, fmt.Errorf("field %s: invalid height grid", layout.Layout)
 		}
 		if strings.EqualFold(path.Ext(layout.Layout), ".wtr") {
-			w.water = &waterSurface{}
+			w.water = readWaterDefinition(assets, w)
 		}
 		for name, matrix := range PlacedDungeonTransforms(layout) {
 			dungeon, err := readDungeon(assets, name)

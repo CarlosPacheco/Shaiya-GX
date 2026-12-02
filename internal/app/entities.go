@@ -149,7 +149,7 @@ func (a *App) prepareRemotePlayers() {
 				if e.Sitting && !e.Dead && !e.Mounted && remoteLocomotion(v.world, e) == "012_sit" {
 					clip = "012_sit"
 				}
-				actor, err := scene.BuildCharacter(a.assets, appearance, clip)
+				actor, err := a.buildWorldCharacter(appearance, clip)
 				if err != nil {
 					clientlog.Warnf("player %d model: %v", id, err)
 				}
@@ -315,7 +315,7 @@ func (a *App) prepareSpirit(cached *remoteActor, e *game.Entity) {
 		return
 	}
 	if cached.ghost == nil {
-		ghost, err := scene.BuildCharacter(a.assets, cached.appearance, "000_normal")
+		ghost, err := a.buildWorldCharacter(cached.appearance, "000_normal")
 		if err != nil {
 			clientlog.Warnf("player %d spirit: %v", e.ID, err)
 			return

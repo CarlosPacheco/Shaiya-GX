@@ -819,10 +819,7 @@ func (a *App) drawWorldView(w, h int) {
 	v.crowdBatch.BeginFrame()
 	defer v.crowdBatch.EndFrame()
 	drawStart := render.DrawCalls()
-	eye, target := v.eye, v.target()
-	if v.cameraReady {
-		eye, target = v.cameraEye, v.cameraTarget
-	}
+	eye, target := v.renderCamera()
 	s := a.scene3d
 	s.StaticObjectLOD = true
 	s.ViewportW, s.ViewportH = w, h
@@ -831,11 +828,7 @@ func (a *App) drawWorldView(w, h int) {
 	s.HideMapEffects = !settings.MapEffects
 	s.SetCameraView(eye, target, render.V3{0, 1, 0})
 	aspect := projectionAspect(w, h)
-	distanceScale := []float32{.5, .75, 1}[settings.VisualDistance]
-	far := max(float32(200), max(float32(400), v.world.FogEnd)*distanceScale)
-	if v.world.WLD != nil && v.world.WLD.Dungeon {
-		far = max(far, v.world.WLD.FogEnd*distanceScale)
-	}
+	distanceScale, far := v.renderDistance(settings.VisualDistance)
 	// Enclose every frustum corner, including wide viewports and pitched cameras.
 	tangent := float32(math.Tan(nativeWorldFOV / 2))
 	radius := far * float32(math.Sqrt(float64(1+tangent*tangent*(1+aspect*aspect))))
@@ -1112,7 +1105,7 @@ func (a *App) prepareSelfSpirit() {
 		return
 	}
 	if v.selfGhost == nil {
-		ghost, err := scene.BuildCharacter(a.assets, v.selfAppearance, "000_normal")
+		ghost, err := a.buildWorldCharacter(v.selfAppearance, "000_normal")
 		if err != nil {
 			log.Printf("self spirit: %v", err)
 			return
@@ -1200,7 +1193,7 @@ func (a *App) refreshSelf(v *worldView) {
 	if a.state.Self.Sitting && !a.state.Self.Dead && !a.state.Self.Mounted {
 		clip = "012_sit"
 	}
-	ch, err := scene.BuildCharacter(a.assets, appearance, clip)
+	ch, err := a.buildWorldCharacter(appearance, clip)
 	if err != nil {
 		log.Printf("self character: %v", err)
 	}

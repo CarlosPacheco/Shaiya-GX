@@ -214,6 +214,7 @@ type App struct {
 	uploadUI                            func(img.Texture) (*render.Texture, error)
 	assets                              *scene.Assets
 	loadMap                             func(uint16) (*scene.World, error)
+	worldCharacterFactory               func(scene.Appearance, string) (*scene.Character, error)
 	scene3d                             *render.Scene3D
 	frameTarget                         *render.WaterTarget
 	sceneGlow                           *render.SceneGlow

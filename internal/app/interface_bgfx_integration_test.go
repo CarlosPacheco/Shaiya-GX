@@ -254,6 +254,11 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	defer field.Close()
 	a.state = game.New()
 	a.state.Phase, a.state.MapID = game.PhaseInWorld, 1
+	a.state.SelfID = 7
+	a.state.Slots[0] = proto.CharacterSlot{ID: 7, Name: "Fixture", Level: 1, Height: 3}
+	a.worldCharacterFactory = func(ap scene.Appearance, clip string) (*scene.Character, error) {
+		return scene.NewCharacterPoseForClip(a.assets, ap, clip)
+	}
 	a.state.Self.X, a.state.Self.Y, a.state.Self.Z = 578, 78, 1762
 	var loaded bool
 	a.loadMap = func(id uint16) (*scene.World, error) {
@@ -275,6 +280,57 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	x, z := a.wv.pos[0], a.wv.pos[2]
 	if got, want := physics.Height(x, z), field.Height(x, z); got != want {
 		t.Fatalf("renderer and App terrain diverged at the spawn point: got %v, want %v", got, want)
+	}
+
+	character.Close()
+	character = nil
+	a.state.Entities[8] = &game.Entity{
+		ID: 8, Kind: game.KindUser, X: x + 2, Y: a.wv.pos[1], Z: z,
+		Shape: &proto.UserShape{ID: 8, Name: "Nearby", Height: 2},
+	}
+	var remote *bgfxgpu.Character
+	defer func() { remote.Close() }()
+	begin()
+	err = a.drawDeviceWorld(w, h, func(frame render.WorldFrame, drawActors func() error) error {
+		return field.DrawWorld(device, models, particles, frame, drawActors)
+	}, func(pose *scene.Character, ap scene.Appearance, ambient float32) error {
+		dst := &character
+		if pose != a.wv.self {
+			cached := a.wv.actors[8]
+			if cached == nil || cached.character != pose {
+				t.Fatal("device world received an actor unrelated to the App")
+			}
+			dst = &remote
+		}
+		var err error
+		*dst, err = device.BindCharacter(a.assets, ap, pose)
+		if err != nil {
+			return err
+		}
+		return (*dst).DrawWorldPose(models, ambient)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if character == nil || remote == nil {
+		t.Fatal("world frame did not submit both player poses")
+	}
+	lo, hi = character.DrawnBounds()
+	if hi[1]-lo[1] < .1 || lo[0] < x-5 || hi[0] > x+5 {
+		t.Fatalf("world actor submitted incorrect geometry at spawn: %v to %v", lo, hi)
+	}
+	fieldFrame := read().Image()
+	var fieldPixels int
+	for y := h / 3; y < 2*h/3; y++ {
+		for x := w / 3; x < 2*w/3; x++ {
+			pixel := fieldFrame.NRGBAAt(x, y)
+			if pixel != clear && pixel != (color.NRGBA{A: 255}) {
+				fieldPixels++
+			}
+		}
+	}
+	if fieldPixels < 1000 {
+		t.Fatalf("world scene missing terrain or models (%d pixels)", fieldPixels)
 	}
 
 }
