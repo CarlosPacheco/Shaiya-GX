@@ -57,7 +57,7 @@ static void gx_particle_submit(bgfx_view_id_t view, bgfx_program_handle_t progra
 	bgfx_set_vertex_buffer(0, vertices, 0, UINT32_MAX);
 	bgfx_set_index_buffer(indices, 0, count);
 	bgfx_set_instance_data_buffer(instances, 0, num);
-	bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_MSAA | blend |
+	bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_MSAA | blend |
 		(reversed ? BGFX_STATE_DEPTH_TEST_GEQUAL : BGFX_STATE_DEPTH_TEST_LEQUAL), 0);
 	bgfx_submit(view, program, 0, BGFX_DISCARD_ALL);
 }
@@ -92,7 +92,11 @@ static void gx_mesh_submit(bgfx_view_id_t view, bgfx_program_handle_t program,
 	}
 	if (instances) bgfx_set_instance_data_buffer(instances, 0, instanceCount);
 	uint64_t state = BGFX_STATE_WRITE_RGB | BGFX_STATE_MSAA;
-	if (view != GX_VIEW_PORTRAIT) state |= BGFX_STATE_WRITE_A;
+	// Scene targets keep their clear alpha for EFT destination-alpha blends.
+	// Shadow masks and transparent equipment previews need fragment coverage.
+	if (view < GX_VIEW_REFLECTION_SKY || (view >= GX_VIEW_EQUIPMENT && view <= GX_VIEW_APPEARANCE)) {
+		state |= BGFX_STATE_WRITE_A;
+	}
 	if (!sky) state |= reverseDepth ? BGFX_STATE_DEPTH_TEST_GEQUAL : BGFX_STATE_DEPTH_TEST_LEQUAL;
 	if (customBlend) {
 		state |= customBlend;

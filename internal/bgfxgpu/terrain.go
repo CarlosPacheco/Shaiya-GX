@@ -27,7 +27,7 @@ static void gx_terrain_submit(bgfx_view_id_t view, bgfx_program_handle_t program
 	bgfx_set_uniform(uniforms[4], settings, 1);
 	bgfx_set_vertex_buffer(0, vertices, 0, UINT32_MAX);
 	bgfx_set_index_buffer(indices, 0, count);
-	uint64_t state = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_MSAA;
+	uint64_t state = BGFX_STATE_WRITE_RGB | BGFX_STATE_MSAA;
 	state |= reverseDepth ? BGFX_STATE_DEPTH_TEST_GEQUAL : BGFX_STATE_DEPTH_TEST_LEQUAL;
 	state |= first ? BGFX_STATE_WRITE_Z
 	               : BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA);

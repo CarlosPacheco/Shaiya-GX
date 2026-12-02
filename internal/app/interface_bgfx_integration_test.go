@@ -685,6 +685,24 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatalf("clockwise creature face = %v, culled reverse face = %v", left, right)
 	}
 
+	// World alpha stays opaque even when an EFT layer writes zero alpha.
+	begin()
+	device.SetWorldCamera(render.Identity(), render.PerspectiveFovLH(1.5707963, 1, .1, 10))
+	quad := []render.Vertex{
+		{Pos: render.V3{-.5, -.5, 1}}, {Pos: render.V3{-.5, .5, 1}},
+		{Pos: render.V3{.5, .5, 1}}, {Pos: render.V3{.5, -.5, 1}},
+	}
+	indices := []uint32{0, 1, 2, 0, 2, 3}
+	if err := models.DrawEffectMesh(quad, indices, texture, [4]float32{1, 1, 1, 0}, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := models.DrawEffectMesh(quad, indices, texture, [4]float32{0, 0, 1, 1}, 6, 0); err != nil {
+		t.Fatal(err)
+	}
+	if pixel := read().Image().NRGBAAt(w/2, h/2); pixel.B < 240 || pixel.R > 5 {
+		t.Fatalf("EFT destination alpha was not opaque: %v", pixel)
+	}
+
 	t.Setenv("GX_CONFIG_DIR", t.TempDir())
 	client, renderer, err := NewBGFX(Config{}, arc, device, exe, backend)
 	if err != nil {

@@ -34,7 +34,7 @@ static void gx_draw_water(bgfx_program_handle_t program, bgfx_vertex_buffer_hand
 	bgfx_set_uniform(uniforms[6], params, 1);
 	bgfx_set_vertex_buffer(0, vertices, 0, UINT32_MAX);
 	bgfx_set_index_buffer(indices, 0, count);
-	bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_MSAA |
+	bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_MSAA |
 		BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA) |
 		(reversed ? BGFX_STATE_DEPTH_TEST_GEQUAL : BGFX_STATE_DEPTH_TEST_LEQUAL), 0);
 	bgfx_submit(GX_VIEW_TRANSLUCENT, program, 0, BGFX_DISCARD_ALL);
