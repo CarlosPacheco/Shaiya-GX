@@ -34,6 +34,7 @@ func (s *SpriteDepth) CaptureNameDepth(w, h int) {
 	if !s.valid || s.picker == nil {
 		return
 	}
+	s.pollSample()
 	if s.queued {
 		_, err := s.picker.Request(s.target, s.x, s.y)
 		if err != nil {
@@ -53,23 +54,37 @@ func (s *SpriteDepth) NameDepth(depth float32) {
 	}
 }
 
+// QueuePointer primes the asynchronous readback before the first pick test.
+// Pointer and viewport may be expressed in either physical or UI units.
+func (s *SpriteDepth) QueuePointer(x, y, w, h int) {
+	tw, th := s.target.Size()
+	s.queued = s.picker != nil && tw > 0 && th > 0 && w > 0 && h > 0 && x >= 0 && y >= 0 && x < w && y < h
+	if s.queued {
+		s.x, s.y = x*tw/w, y*th/h
+	}
+}
+
 func (s *SpriteDepth) NameVisibleAt(x, y, w, h int, depth float32) bool {
-	if !s.valid || s.picker == nil || w <= 0 || h <= 0 || x < 0 || y < 0 || x >= w || y >= h {
+	if !s.valid {
 		return false
 	}
-	// Queue target pixels using the viewport that reported the pointer.
-	// CaptureNameDepth may use a different viewport (physical framebuffer).
-	tw, th := s.target.Size()
-	tx, ty := x*tw/w, y*th/h
-	s.x, s.y, s.queued = tx, ty, true
-	if region, ok := s.picker.Poll(); ok && int32(region.Frame-s.start) >= 0 {
-		s.sample, s.sampled = region, true
+	s.QueuePointer(x, y, w, h)
+	if !s.queued {
+		return false
 	}
+	tw, th := s.target.Size()
+	s.pollSample()
 	if !s.sampled || s.sample.Width != tw || s.sample.Height != th || s.picker.device.frame-s.sample.Frame > 3 {
 		return false
 	}
-	value, ok := s.sample.Depth(tx, ty)
+	value, ok := s.sample.Depth(s.x, s.y)
 	return ok && value+.000001 >= depth
+}
+
+func (s *SpriteDepth) pollSample() {
+	if region, ok := s.picker.Poll(); ok && int32(region.Frame-s.start) >= 0 {
+		s.sample, s.sampled = region, true
+	}
 }
 
 func (s *SpriteDepth) NameHoverVisibleAt(x, y, w, h int, depth float32) bool {

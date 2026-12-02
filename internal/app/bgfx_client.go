@@ -5,6 +5,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"time"
 
@@ -628,6 +629,11 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		return r.ui.Err()
 	}
 	r.depth.SetWorldTarget(r.worldTarget)
+	uiW, uiH := w, h
+	if scale := a.uiScale(w, h); scale < 1 {
+		uiW, uiH = int(math.Round(float64(w)/scale)), int(math.Round(float64(h)/scale))
+	}
+	r.depth.QueuePointer(a.lastMouseX, a.lastMouseY, uiW, uiH)
 	a.drawInterface(w, h)
 	return r.ui.Err()
 }

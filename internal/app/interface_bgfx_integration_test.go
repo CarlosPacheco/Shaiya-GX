@@ -575,20 +575,15 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 
 	// UI picking can report virtual coordinates while the depth pass uses
 	// the smaller physical framebuffer.
-	a.sprites.NameHoverVisibleAt(3*w/2, h, 2*w, 2*h, 0)
-	var sampled bool
+	depth.QueuePointer(3*w/2, h, 2*w, 2*h)
 	for range 6 {
 		begin()
 		device.BindWorldTarget(worldTarget, 0x000000ff)
 		a.sprites.CaptureNameDepth(w, h)
 		device.EndFrame()
-		sampled = a.sprites.NameHoverVisibleAt(3*w/2, h, 2*w, 2*h, 0)
-		if sampled {
-			break
-		}
 	}
-	if !sampled {
-		t.Fatal("BGFX did not sample the virtual pointer in framebuffer coordinates")
+	if !a.sprites.NameHoverVisibleAt(3*w/2, h, 2*w, 2*h, 0) {
+		t.Fatal("the first pick did not find the prefetched virtual pointer depth")
 	}
 
 	a.state.Transforms = map[uint32]uint16{8: 2009}
