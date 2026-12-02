@@ -10,6 +10,7 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/ini"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
+	"github.com/Spelunkern/Shaiya-GX/internal/renderapi"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
@@ -38,6 +39,16 @@ func configINIPath() (string, error) {
 		return "", err
 	}
 	return filepath.Join(dir, configININame), nil
+}
+
+// ClientConfigPath is the CONFIG.INI the client reads, for settings needed
+// before the application starts, such as the graphics API.
+func ClientConfigPath() string {
+	path, err := configINIPath()
+	if err != nil {
+		return ""
+	}
+	return path
 }
 
 // ExecutableClientFolder locates the portable data and configuration directory.
@@ -183,6 +194,16 @@ var configFields = func() []iniField {
 			}},
 		boolField("INTERFACE", "CHAT_TRANSPARENT", func(s *ui.ClientSettings) *bool { return &s.ChatTransparent }, false),
 
+		{"GX", "GRAPHICS_API",
+			func(s *ui.ClientSettings) string {
+				backend, _ := renderapi.Parse(s.GraphicsAPI)
+				return backend.ConfigValue()
+			},
+			func(s *ui.ClientSettings, v string) error {
+				backend, err := renderapi.Parse(v)
+				s.GraphicsAPI = backend.ConfigValue()
+				return err
+			}},
 		boolField("GX", "ANTI_ALIASING", func(s *ui.ClientSettings) *bool { return &s.AntiAliasing }, false),
 		boolField("GX", "OTHER_SHADOWS", func(s *ui.ClientSettings) *bool { return &s.OtherShadows }, false),
 		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),

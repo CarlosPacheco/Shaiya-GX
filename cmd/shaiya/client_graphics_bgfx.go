@@ -26,7 +26,7 @@ func openBGFXClientGraphics(win *platform.Window, cfg app.Config, arc *archive.A
 	if err != nil {
 		return nil, clientGraphics{}, err
 	}
-	backend, err := renderapi.Load(exe, runtime.GOOS)
+	backend, err := renderapi.LoadWithConfig(exe, runtime.GOOS, app.ClientConfigPath())
 	if err != nil {
 		return nil, clientGraphics{}, err
 	}
@@ -52,7 +52,7 @@ func checkBGFXGraphics(_ bool) error {
 	if err != nil {
 		return err
 	}
-	backend, err := renderapi.Load(exe, runtime.GOOS)
+	backend, err := renderapi.LoadWithConfig(exe, runtime.GOOS, app.ClientConfigPath())
 	if err != nil {
 		return err
 	}

@@ -72,9 +72,19 @@ using the ordinary client settings.
 | Windows | Direct3D 11 | Direct3D 12, Vulkan, OpenGL |
 | macOS | Metal | |
 
-For a different supported API, put `Renderer.INI` beside the executable
-(beside `Shaiya GX.app` on macOS). Omit the file or set
-`Backend=0` to use the platform default.
+To choose another supported API, set `GRAPHICS_API` in the `[GX]` section of
+`CONFIG.INI` (beside `data/`; the client writes `AUTO` there by default):
+
+```ini
+[GX]
+GRAPHICS_API=VULKAN
+```
+
+Accepted values are `AUTO` (platform default), `D3D11`, `D3D12` (also `DX12`),
+`VULKAN`, `OPENGL` and `METAL`, case-insensitive; the numbers below also work.
+The client reports an error if the API is unsupported on the platform or cannot
+initialize. A nonzero `Backend` in an optional `Renderer.INI` beside the
+executable (beside `Shaiya GX.app` on macOS) still takes precedence:
 
 ```ini
 [Graphics]
@@ -82,7 +92,7 @@ Backend=0
 ```
 
 Values are `1` Direct3D 11, `2` OpenGL, `3` Direct3D 12, `4` Vulkan and
-`5` Metal. The client reports an error if the chosen API cannot initialize.
+`5` Metal; `0` or no file uses `CONFIG.INI`, then the platform default.
 The older `[GX] API` setting in `CONFIG.INI` is ignored.
 
 The OpenGL 3.3 Core reference build remains available for comparisons via
