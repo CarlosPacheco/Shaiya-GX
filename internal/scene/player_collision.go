@@ -239,12 +239,12 @@ func (w *World) GMMapLanding(p render.V3) (render.V3, bool) {
 	if y, ok := w.physics.Floor(mapgeometry.Position(hint), 4000, false); ok {
 		p[1] = y + mapgeometry.FootSkin
 		p = w.StandingPosition(p)
-		if w.PlayerSupported(p) {
+		if w.physics.ValidPlayerHeight(p[1]) && w.PlayerSupported(p) {
 			return p, true
 		}
 	}
 	p = w.EntryPosition(hint)
-	return p, w.PlayerSupported(p) || w.SwimmingAt(p[0], p[1], p[2])
+	return p, w.physics.ValidPlayerHeight(p[1]) && (w.PlayerSupported(p) || w.SwimmingAt(p[0], p[1], p[2]))
 }
 
 func (w *World) StandingPosition(p render.V3) render.V3 {

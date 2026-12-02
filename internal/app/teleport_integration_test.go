@@ -17,6 +17,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/Spelunkern/Shaiya-GX/internal/testworld"
+	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
 func TestVulkanTeleportDepartureAndLanding(t *testing.T) {
@@ -118,13 +119,21 @@ func TestVulkanTeleportDepartureAndLanding(t *testing.T) {
 	if state.GMTurbo {
 		t.Fatal("GM fixture must have turbo disabled")
 	}
-	for _, to := range []struct {
+	for i, to := range []struct {
 		mapID uint16
 		u, v  float32
-	}{{1, 578.0 / 2048, 1 - 1762.0/2048}, {1, 580.0 / 2048, 1 - 1762.0/2048}} {
+	}{{1, 578.0 / 2048, 1 - 1762.0/2048}, {1, 580.0 / 2048, 1 - 1762.0/2048}, {3, 230.0 / 1024, 1 - 60.0/1024}, {1, 578.0 / 2048, 1 - 1762.0/2048}} {
 		origin, hp := a.wv.pos, state.Pools.HP
 		before := len(state.Chat)
-		send(proto.GMMapClickPacket(to.mapID, to.u, to.v))
+		firstPerson := i != 1
+		orbit := render.V3{3, 2.8, 6}
+		a.wv.firstPerson = firstPerson
+		a.wv.eye = a.wv.pos.Add(orbit)
+		a.wv.firstDirection = render.V3{.8, 0, .6}
+		a.wv.extendedCameraZoom = true
+		a.wv.constrainCamera()
+		a.wv.snapRenderedCamera()
+		a.gmMapTeleport(to.mapID, ui.UV{U1: 1, V1: 1}, to.u, to.v)
 		wait("GM map click did not confirm the floor", func() bool {
 			if a.teleportDeparture.packet != nil {
 				t.Fatal("GM map click entered the normal departure animation")
@@ -143,6 +152,12 @@ func TestVulkanTeleportDepartureAndLanding(t *testing.T) {
 		}
 		for range 20 {
 			step()
+			directionChanged := firstPerson && a.wv.cameraTarget.Sub(a.wv.cameraEye).Sub(render.V3{.8, 0, .6}).Len() > .001
+			orbitDelta := a.wv.eye.Sub(a.wv.pos).Sub(orbit)
+			orbitChanged := !firstPerson && (math.Abs(float64(orbitDelta[0])) > .001 || math.Abs(float64(orbitDelta[2])) > .001)
+			if a.wv.firstPerson != firstPerson || !a.wv.extendedCameraZoom || directionChanged || orbitChanged {
+				t.Fatalf("GM map click changed camera mode or view: eye=%v target=%v", a.wv.cameraEye, a.wv.cameraTarget)
+			}
 			if state.Pools.HP < hp || state.Self.Dead || math.Abs(float64(a.wv.pos[1]-y)) > .08 {
 				t.Fatalf("GM landing fell after confirmation: pos=%v HP=%d/%d", a.wv.pos, state.Pools.HP, hp)
 			}

@@ -57,6 +57,7 @@ type worldView struct {
 	npcs                        map[uint32]*npcActor
 	npcDrawEffects              []*scene.Effect
 	mapID                       uint16
+	gmPortalBlocked             bool
 	portalAt                    int // 1-based index of the portal already requested; 0 for none
 	portalRetryAt               float64
 	actors                      map[uint32]*remoteActor
@@ -181,11 +182,13 @@ const (
 )
 
 func (a *App) enterWorld() {
+	previous := a.wv
 	a.releaseWorld()
 	a.releaseMenuScenes()
 	a.sweepActorAssets(true) // the previous map's actors are released
 	st := a.state
 	v := &worldView{mapID: st.MapID, pos: render.V3{st.Self.X, st.Self.Y, st.Self.Z}}
+	gmArrival := a.gmMapArrival.matches(st.SelfID, st.MapID, v.pos)
 	loadMap := a.loadMap
 	if loadMap == nil {
 		loadMap = func(id uint16) (*scene.World, error) { return scene.LoadMap(a.assets, id) }
@@ -215,7 +218,15 @@ func (a *App) enterWorld() {
 		log.Printf("map %d: missing %s", st.MapID, f)
 		delete(a.assets.Missing, f)
 	}
-	v.resetCamera()
+	if gmArrival && previous != nil {
+		v.eye = v.pos.Add(previous.eye.Sub(previous.pos))
+		v.firstPerson, v.firstDirection = previous.firstPerson, previous.firstDirection
+		v.extendedCameraZoom = previous.extendedCameraZoom
+		v.snapGMMapCamera()
+	} else {
+		v.resetCamera()
+	}
+	v.gmPortalBlocked = gmArrival
 	a.wv = v
 	a.loadLocalActions()
 }

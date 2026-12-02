@@ -73,11 +73,15 @@ func (a *App) mapTeleportCoordinates(mapID uint16, view ui.UV, fx, fy float32) (
 	return u, 1 - z, true
 }
 
+func (g gmClickArrival) matches(id uint32, mapID uint16, p render.V3) bool {
+	return g.at.ID != 0 && g.at.ID == id && g.at.MapID == mapID && g.at.X == p[0] && g.at.Z == p[2]
+}
+
 // Resolve the authoritative click on the destination's collision geometry
 // before the first visible frame and before sending any movement there.
 func (a *App) resolveMapEntry(w *scene.World, p render.V3, teleport bool) render.V3 {
 	at := a.gmMapArrival.at
-	if !teleport || a.gmMapArrival.rollback || at.ID == 0 || at.MapID != a.state.MapID || at.X != p[0] || at.Z != p[2] {
+	if !teleport || a.gmMapArrival.rollback || !a.gmMapArrival.matches(a.state.SelfID, a.state.MapID, p) {
 		return w.EntryPosition(p)
 	}
 	p, supported := w.GMMapLanding(p)

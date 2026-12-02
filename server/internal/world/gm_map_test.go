@@ -47,3 +47,33 @@ func TestGMMapClickLandingResetsFallBaseline(t *testing.T) {
 		t.Fatal("landing granted lasting fall immunity")
 	}
 }
+
+func TestGMMapLandingSuppressesPortalUntilExit(t *testing.T) {
+	s, now := fallSession(t, 10)
+	ch := s.char
+	sh := shard(ch.MapID)
+	sh.mu.Lock()
+	original := sh.entities.Portals
+	sh.entities.Portals = []MapPortal{{Index: 0, PosX: ch.PosX, PosY: ch.PosY, PosZ: ch.PosZ, TargetMapID: 2}}
+	sh.mu.Unlock()
+	t.Cleanup(func() { sh.mu.Lock(); sh.entities.Portals = original; sh.mu.Unlock() })
+
+	s.gmMapLanding = gmMapLanding{at: proto.MapPosition{ID: ch.ID}, until: now.Add(time.Minute)}
+	s.gmPortalBlocked = true
+	if !s.blocksGMMapPortal() {
+		t.Fatal("portal allowed before resolving the arrival height")
+	}
+	s.gmMapLanding = gmMapLanding{}
+	s.handleEnteredPortal(0)
+	if !s.blocksGMMapPortal() || ch.MapID == 2 {
+		t.Fatal("portal activated where the GM landed")
+	}
+	ch.PosX += 10
+	if s.blocksGMMapPortal() {
+		t.Fatal("portal suppression survived leaving the volume")
+	}
+	ch.PosX -= 10
+	if s.blocksGMMapPortal() {
+		t.Fatal("portal suppression returned when re-entering the volume")
+	}
+}

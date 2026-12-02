@@ -309,12 +309,17 @@ func (a *App) confirmedPosition(p []byte) {
 		v.slope.Frames = 0
 		v.clearVisualCorrection()
 		pos := render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z}
+		gmArrival := proto.Op(p) == proto.CharacterMapTeleport && a.gmMapArrival.matches(a.state.SelfID, v.mapID, pos)
 		if proto.Op(p) != proto.CharacterMove && v.world != nil {
 			pos = a.resolveMapEntry(v.world, pos, proto.Op(p) == proto.CharacterMapTeleport)
 			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
 		}
 		v.place(pos)
-		if proto.Op(p) != proto.CharacterMove {
+		if gmArrival {
+			v.gmPortalBlocked = true
+			v.snapGMMapCamera()
+		} else if proto.Op(p) != proto.CharacterMove {
+			v.gmPortalBlocked = false
 			// A relocation can land on very different ground: rebuild the
 			// orbit behind the character instead of carrying the old offset.
 			v.resetCamera()
@@ -322,7 +327,9 @@ func (a *App) confirmedPosition(p []byte) {
 		}
 		v.combatHeading = render.V3{}
 		v.approachTarget = 0
-		v.snapRenderedCamera()
+		if !gmArrival {
+			v.snapRenderedCamera()
+		}
 		v.moving, v.turning, v.motion, v.sendT = false, false, 0, 0
 		v.waterDirty = false
 		v.waterFallSpeed = 0

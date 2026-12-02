@@ -63,6 +63,18 @@ func (s *Session) cancelGMMapLanding(message string) {
 	s.gmReply(message)
 }
 
+// A click may land inside a portal. Wait until the GM leaves the volume
+// before accepting automatic contact or a delayed client portal request.
+func (s *Session) blocksGMMapPortal() bool {
+	if s.gmMapLanding.at.ID != 0 {
+		return true
+	}
+	if s.gmPortalBlocked {
+		_, s.gmPortalBlocked = FindPortalAt(s.char.MapID, s.char.PosX, s.char.PosY, s.char.PosZ)
+	}
+	return s.gmPortalBlocked
+}
+
 func (s *Session) handleGMMapTeleport(p []byte) {
 	if s.char == nil {
 		return

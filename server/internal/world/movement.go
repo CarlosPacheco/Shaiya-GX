@@ -132,7 +132,8 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 	}
 	s.partyMove(changedZone)
 	s.gmMapLanding = gmMapLanding{}
-	if label == gmMapClickLabel || label == gmMapReturnLabel {
+	s.gmPortalBlocked = label == gmMapClickLabel || label == gmMapReturnLabel
+	if s.gmPortalBlocked {
 		at := proto.MapPosition{ID: ch.ID, MapID: realMap(ch.MapID), X: ch.PosX, Y: ch.PosY, Z: ch.PosZ}
 		if label == gmMapClickLabel {
 			s.gmMapLanding = gmMapLanding{at: at, until: time.Now().Add(30 * time.Second), origin: origin}
@@ -140,7 +141,11 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		s.sendFrameGMMapLanding(at, label == gmMapReturnLabel)
 	}
 	s.send(buildCharacterMapPosition(ch), "0x020B "+label)
-	s.send(buildCharacterMove(ch, 0, 0), "0x0501 "+label+" move")
+	direction := uint16(0)
+	if s.gmPortalBlocked {
+		direction = uint16(ch.Dir)
+	}
+	s.send(buildCharacterMove(ch, 0, direction), "0x0501 "+label+" move")
 	if changedMap {
 		s.awaitingMapLoad = true
 	}
@@ -226,9 +231,11 @@ func (s *Session) handleCharacterMove(p []byte) {
 	s.partyMove()
 	s.duelCheckMove()
 	// A gated map (0x020A refusals) is left to the explicit portal request.
-	if portal, ok := s.usablePortal(x, y, z, nil); ok && s.portalGate(portal.TargetMapID) == 0 {
-		s.applyTeleport(s.destinationZone(portal.TargetMapID), portal.TargetX, portal.TargetY, portal.TargetZ, "portal teleport")
-		return
+	if !s.blocksGMMapPortal() {
+		if portal, ok := s.usablePortal(x, y, z, nil); ok && s.portalGate(portal.TargetMapID) == 0 {
+			s.applyTeleport(s.destinationZone(portal.TargetMapID), portal.TargetX, portal.TargetY, portal.TargetZ, "portal teleport")
+			return
+		}
 	}
 	// CZone::MoveUser: a cell change updates the view first, then the move
 	// goes to the users that show this one.
@@ -242,7 +249,7 @@ func (s *Session) handleCharacterMove(p []byte) {
 }
 
 func (s *Session) handleEnteredPortal(index uint8) {
-	if s.char == nil {
+	if s.char == nil || s.blocksGMMapPortal() {
 		return
 	}
 	if portal, ok := s.usablePortal(s.char.PosX, s.char.PosY, s.char.PosZ, &index); ok {

@@ -40,6 +40,7 @@ type Session struct {
 	economy           *netx.RateLimiter
 	awaitingMapLoad   bool
 	gmMapLanding      gmMapLanding
+	gmPortalBlocked   bool
 	inputReads        *netx.RateLimiter
 	lastInputTick     time.Time
 	persistenceFailed bool
@@ -1135,6 +1136,7 @@ func (s *Session) handleLogout() {
 	}
 	s.awaitingMapLoad = false
 	s.gmMapLanding = gmMapLanding{}
+	s.gmPortalBlocked = false
 	s.buffs, s.cast, s.mounted, s.dead, s.autoAttack = nil, nil, false, false, false
 	s.items, s.skills, s.quickSlots, s.stored, s.points = nil, nil, nil, nil, 0
 	s.send(buildLeaveWorldAck(id), "0x0107 leave world ack")

@@ -33,9 +33,10 @@ func (a *App) updatePortalContact() {
 	index := portalContact(v.world.WLD.Portals, v.pos[0], v.pos[1], v.pos[2])
 	if index < 0 || index > 255 || a.state.Self.Dead {
 		v.portalAt = 0
+		v.gmPortalBlocked = false
 		return
 	}
-	if v.portalAt == index+1 && a.clock < v.portalRetryAt {
+	if v.gmPortalBlocked || v.portalAt == index+1 && a.clock < v.portalRetryAt {
 		return
 	}
 	if err := a.world.Send(proto.PortalRequestPacket(uint8(index))); err != nil {

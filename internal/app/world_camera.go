@@ -194,6 +194,23 @@ func (v *worldView) snapRenderedCamera() {
 	v.cameraEye, v.cameraTarget, v.cameraReady = v.eye, v.target(), true
 }
 
+// Translate the desired orbit with the actor and clip the first rendered
+// frame at the destination. Keep the desired zoom for when the camera clears.
+func (v *worldView) snapGMMapCamera() {
+	v.constrainCamera()
+	v.snapRenderedCamera()
+	if v.firstPerson {
+		return
+	}
+	if eye, hit := v.world.CameraIntersection(v.cameraTarget, v.eye); hit {
+		v.cameraEye = eye
+	}
+	delta := v.cameraEye.Sub(v.cameraTarget)
+	if delta[0]*delta[0]+delta[2]*delta[2] < 1e-6 {
+		v.cameraEye = v.cameraTarget.Sub(v.facing.Scale(.05))
+	}
+}
+
 func cameraApproach(current, target render.V3, dt float32) render.V3 {
 	delta := target.Sub(current)
 	if delta.Len()*(1-10*dt) <= .005 {

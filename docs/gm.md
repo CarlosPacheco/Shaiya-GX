@@ -13,7 +13,9 @@ A GM can preview rain with `/weather 1` or snow with `/weather 2`. The preview l
 `/cure` restores HP, MP and SP, clears active debuffs, and resets skill, consumable and mount cooldowns.
 
 Clicking the map or minimap as a GM moves the character directly. The destination
-map still loads when it changes. The client resolves a walkable floor in the
-destination collision geometry, then the server uses that height as the
+map still loads when it changes. The click skips the portal effect and keeps the
+current camera mode and orbit. If the landing is inside a portal, it activates
+only when the character leaves and enters again. The client resolves a walkable
+floor in the destination collision geometry, then the server uses that height as the
 starting point for movement and fall damage. An unsupported destination
 returns the character to the source.
