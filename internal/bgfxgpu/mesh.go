@@ -212,6 +212,7 @@ type StaticModels struct {
 	translucent    bool
 	reflectActor   bool
 	reflectionOnly bool
+	shadowView     C.bgfx_view_id_t
 	shadowCaster   bool
 	placementLight render.V3
 	actorOpacity   float32
@@ -528,7 +529,7 @@ func (p *StaticModels) draw(mesh *Mesh, material StaticMaterial, model render.M4
 	if p.shadowCaster && !material.Blend {
 		reversed = false
 		settings[1] = -1
-		submit(C.GX_VIEW_SELF_SHADOW)
+		submit(p.shadowView)
 	}
 }
 

@@ -434,8 +434,23 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	sw, sh := r.worldTarget.Size()
 	r.depth.SetWorldTarget(r.worldTarget)
 	var view render.WorldFrame
+	var silhouettes int
+	shadowSlots := make(map[*scene.Character]int)
+	otherShadows := a.clientSettings().OtherShadows
+	drawBody := func(actor *bgfxgpu.Character, ambient float32) error {
+		if slot := shadowSlots[actor.Pose]; slot != 0 {
+			return r.selfShadow.DrawOtherActor(r.models, actor, ambient, a.wv.world, slot)
+		}
+		return actor.DrawWorldPose(r.models, ambient)
+	}
 	err := a.drawDeviceWorld(sw, sh, func(frame render.WorldFrame, drawActors func() error) error {
 		view = frame
+		if otherShadows {
+			silhouettes = a.prepareOtherShadows(frame.Eye)
+			for i, caster := range a.wv.blobs.candidates[:silhouettes] {
+				shadowSlots[caster.character] = i + 1
+			}
+		}
 		var surfacePass *bgfxgpu.StaticModels
 		err := r.live.DrawWorld(r.device, r.models, r.particles, frame, func() error {
 			a.scene3d.View, a.scene3d.Proj = frame.View, frame.Projection
@@ -455,6 +470,15 @@ func (r *BGFXClient) drawLive(w, h int) error {
 			}
 			if err := drawActors(); err != nil {
 				return err
+			}
+			if otherShadows {
+				if b := a.prepareBlobs(a.wv.blobs.candidates[silhouettes:]); b != nil {
+					if texture, ok := b.texture.Resource().(*bgfxgpu.Texture); ok {
+						if err := r.models.DrawEffectMesh(b.vertices, b.indices, texture, [4]float32{0, 0, 0, 1}, 4, 5); err != nil {
+							return err
+						}
+					}
+				}
 			}
 			if err := a.submitPhysicalProjectiles(); err != nil {
 				return err
@@ -490,7 +514,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if pose == a.wv.self && (!a.wv.personalLight || !a.wv.world.HasTerrain()) && pose == a.selfShadowActor() {
 			err = r.selfShadow.DrawWorldPose(r.models, actor, ambient, a.wv.world)
 		} else {
-			err = actor.DrawWorldPose(r.models, ambient)
+			err = drawBody(actor, ambient)
 		}
 		if err != nil || !showEffects {
 			return err
@@ -503,7 +527,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if err != nil {
 			return err
 		}
-		if err := actor.DrawWorldPose(r.models, scene.CharacterAmbient); err != nil {
+		if err := drawBody(actor, scene.CharacterAmbient); err != nil {
 			return err
 		}
 		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {

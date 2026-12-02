@@ -50,6 +50,22 @@ func (a *App) drawOtherShadows() {
 	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || !a.clientSettings().OtherShadows {
 		return
 	}
+	silhouettes := a.prepareOtherShadows(v.eye)
+	b := &v.blobs
+	if silhouettes > 0 && a.shadowMap() != nil {
+		b.casters = b.casters[:0]
+		for _, c := range b.candidates[:silhouettes] {
+			b.casters = append(b.casters, c.character)
+		}
+		scene.DrawActorShadows(b.casters, v.shadow, a.skinner, s, v.world)
+	} else {
+		silhouettes = 0
+	}
+	a.drawBlobs(b.candidates[silhouettes:])
+}
+
+func (a *App) prepareOtherShadows(eye render.V3) int {
+	v := a.wv
 	b := &v.blobs
 	b.candidates = b.candidates[:0]
 	add := func(c *scene.Character, radius float32) {
@@ -57,7 +73,7 @@ func (a *App) drawOtherShadows() {
 			return
 		}
 		p := render.V3{c.World[12], c.World[13], c.World[14]}
-		if d := p.Sub(v.eye); d.Dot(d) > blobRange*blobRange {
+		if d := p.Sub(eye); d.Dot(d) > blobRange*blobRange {
 			return
 		}
 		b.candidates = append(b.candidates, shadowCaster{c, p, radius, p.Sub(v.pos).Len()})
@@ -95,16 +111,7 @@ func (a *App) drawOtherShadows() {
 			silhouettes++
 		}
 	}
-	if silhouettes > 0 && a.shadowMap() != nil {
-		b.casters = b.casters[:0]
-		for _, c := range b.candidates[:silhouettes] {
-			b.casters = append(b.casters, c.character)
-		}
-		scene.DrawActorShadows(b.casters, v.shadow, a.skinner, s, v.world)
-	} else {
-		silhouettes = 0
-	}
-	a.drawBlobs(b.candidates[silhouettes:])
+	return silhouettes
 }
 
 // shadowMap creates the shared silhouette target on first use.
@@ -122,20 +129,9 @@ func (a *App) shadowMap() *render.ShadowMap {
 }
 
 func (a *App) drawBlobs(casters []shadowCaster) {
-	b := &a.wv.blobs
-	if len(casters) == 0 {
+	b := a.prepareBlobs(casters)
+	if b == nil {
 		return
-	}
-	if !b.loaded {
-		b.loaded = true
-		b.texture = a.assets.Texture("shadow.png")
-	}
-	if b.texture == nil {
-		return
-	}
-	b.vertices, b.indices = b.vertices[:0], b.indices[:0]
-	for _, c := range casters {
-		b.add(a.wv.world, c.position, c.radius)
 	}
 	if b.mesh == nil {
 		b.mesh = render.NewStreamMesh()
@@ -143,6 +139,25 @@ func (a *App) drawBlobs(casters []shadowCaster) {
 	b.mesh.Stream(b.vertices, b.indices)
 	// Black tinted by the texture alpha, alpha blended without depth writes.
 	a.scene3d.DrawTinted(b.mesh, b.texture, render.Identity(), [4]float32{0, 0, 0, 1}, true, false)
+}
+
+func (a *App) prepareBlobs(casters []shadowCaster) *blobShadows {
+	b := &a.wv.blobs
+	if len(casters) == 0 {
+		return nil
+	}
+	if !b.loaded {
+		b.loaded = true
+		b.texture = a.assets.Texture("shadow.png")
+	}
+	if b.texture == nil {
+		return nil
+	}
+	b.vertices, b.indices = b.vertices[:0], b.indices[:0]
+	for _, c := range casters {
+		b.add(a.wv.world, c.position, c.radius)
+	}
+	return b
 }
 
 func (b *blobShadows) add(w *scene.World, p render.V3, r float32) {

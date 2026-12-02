@@ -48,7 +48,7 @@ import (
 type SelfShadow struct {
 	program  C.bgfx_program_handle_t
 	uniforms [3]C.bgfx_uniform_handle_t
-	mask     *RenderTarget
+	masks    [render.ShadowTiles]*RenderTarget
 	parts    [][]render.Vertex
 }
 
@@ -72,7 +72,7 @@ func (d *Device) NewSelfShadow(vs, fs []byte) (*SelfShadow, error) {
 			return nil, fmt.Errorf("create bgfx shadow uniform %s", name)
 		}
 	}
-	s.mask, err = d.NewRenderTarget(256, 256)
+	s.masks[0], err = d.NewRenderTarget(256, 256)
 	if err != nil {
 		s.Close()
 		return nil, err
@@ -84,7 +84,9 @@ func (s *SelfShadow) Close() {
 	if s == nil {
 		return
 	}
-	s.mask.Close()
+	for _, mask := range s.masks {
+		mask.Close()
+	}
 	for _, uniform := range s.uniforms {
 		C.bgfx_destroy_uniform(uniform)
 	}
@@ -93,22 +95,39 @@ func (s *SelfShadow) Close() {
 
 // DrawWorldPose submits the actor and captures its silhouette from the same posed meshes.
 func (s *SelfShadow) DrawWorldPose(pass *StaticModels, actor *Character, ambient float32, world *scene.World) error {
-	return s.draw(pass, actor, world, func(caster *StaticModels) error {
+	return s.draw(pass, actor, world, 0, func(caster *StaticModels) error {
 		return actor.DrawWorldPose(caster, ambient)
 	})
 }
 
 // DrawPreview captures the roster actor with its original preview light.
 func (s *SelfShadow) DrawPreview(pass *StaticModels, actor *Character, matrix render.M4, light render.V3, world *scene.World) error {
-	return s.draw(pass, actor, world, func(caster *StaticModels) error {
+	return s.draw(pass, actor, world, 0, func(caster *StaticModels) error {
 		return actor.DrawPreview(caster, matrix, light)
 	})
 }
 
-func (s *SelfShadow) draw(pass *StaticModels, actor *Character, world *scene.World, drawActor func(*StaticModels) error) error {
+// DrawOtherActor captures and projects one nearby actor's silhouette.
+func (s *SelfShadow) DrawOtherActor(pass *StaticModels, actor *Character, ambient float32, world *scene.World, slot int) error {
+	return s.draw(pass, actor, world, slot, func(caster *StaticModels) error {
+		return actor.DrawWorldPose(caster, ambient)
+	})
+}
+
+func (s *SelfShadow) draw(pass *StaticModels, actor *Character, world *scene.World, slot int, drawActor func(*StaticModels) error) error {
 	caster := *pass
 	caster.shadowCaster = true
-	s.mask.bind(C.GX_VIEW_SELF_SHADOW, 0, 1)
+	caster.shadowView = C.GX_VIEW_SELF_SHADOW + C.bgfx_view_id_t(slot)
+	mask := s.masks[slot]
+	if mask == nil {
+		var err error
+		mask, err = pass.device.NewRenderTarget(256, 256)
+		if err != nil {
+			return err
+		}
+		s.masks[slot] = mask
+	}
+	mask.bind(caster.shadowView, 0, 1)
 	if err := drawActor(&caster); err != nil {
 		return err
 	}
@@ -126,7 +145,7 @@ func (s *SelfShadow) draw(pass *StaticModels, actor *Character, world *scene.Wor
 		return nil
 	}
 	d := pass.device
-	d.setCamera(C.GX_VIEW_SELF_SHADOW, view, projection, false)
+	d.setCamera(caster.shadowView, view, projection, false)
 	var vb C.bgfx_transient_vertex_buffer_t
 	var ib C.bgfx_transient_index_buffer_t
 	if !bool(C.gx_shadow_receiver(&vb, &ib, C.uint32_t(len(vertices)), C.uint32_t(len(indices)))) {
@@ -146,11 +165,11 @@ func (s *SelfShadow) draw(pass *StaticModels, actor *Character, world *scene.Wor
 		params[1] = -params[1]
 	}
 	project := func(id C.bgfx_view_id_t, clip bool) {
-		C.gx_project_shadow(id, s.program, s.mask.color.handle, &s.uniforms[0], (*C.float)(&projector[0]), &params[0],
+		C.gx_project_shadow(id, s.program, mask.color.handle, &s.uniforms[0], (*C.float)(&projector[0]), &params[0],
 			&vb, &ib, C.uint32_t(len(indices)), &d.fog[0], d.fogForView(id), C.bool(d.reverseDepth), C.bool(clip))
 	}
 	project(C.GX_VIEW_WORLD, false)
-	if d.waterCaptureScheduled {
+	if slot == 0 && d.waterCaptureScheduled {
 		project(C.GX_VIEW_REFLECTION, !d.waterTransmission)
 	}
 	return nil

@@ -477,15 +477,18 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer shadow.Close()
-	drawShadowFrame := func(enabled bool) []byte {
+	drawShadowFrame := func(slot int) []byte {
 		t.Helper()
 		begin()
 		device.BindWorldTarget(worldTarget, 0x000000ff)
 		frame := worldFrame
 		frame.DT, frame.MapEffects, frame.WaterEffects = 0, false, false
 		err := field.DrawWorld(device, models, particles, frame, func() error {
-			if enabled {
+			switch {
+			case slot == 0:
 				return shadow.DrawWorldPose(models, character, scene.CharacterAmbient, physics)
+			case slot > 0:
+				return shadow.DrawOtherActor(models, character, scene.CharacterAmbient, physics, slot)
 			}
 			return character.DrawWorldPose(models, scene.CharacterAmbient)
 		}, nil)
@@ -496,7 +499,10 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		painter.Flush()
 		return read().Image().Pix
 	}
-	lit, shaded := drawShadowFrame(false), drawShadowFrame(true)
+	lit, shaded := drawShadowFrame(-1), drawShadowFrame(0)
+	if other := drawShadowFrame(1); !bytes.Equal(shaded, other) {
+		t.Fatal("nearby actor shadow differs from the local shadow for the same pose")
+	}
 	var darker int
 	for i := 0; i < len(lit); i += 4 {
 		if shaded[i] < lit[i] && shaded[i+1] <= lit[i+1] && shaded[i+2] <= lit[i+2] {
