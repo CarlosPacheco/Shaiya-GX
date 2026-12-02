@@ -16,6 +16,7 @@ type nameDepth struct {
 	texture attachment
 	sampler vk.Sampler
 	point   allocation
+	hover   allocation
 }
 
 func newNameDepth(target *offscreen) (*nameDepth, error) {
@@ -37,6 +38,7 @@ func newNameDepth(target *offscreen) (*nameDepth, error) {
 
 func (n *nameDepth) close() {
 	n.point.close(n.device)
+	n.hover.close(n.device)
 	if n.sampler != 0 {
 		vk.DestroySampler(n.device.logical, n.sampler, nil)
 	}
@@ -65,7 +67,7 @@ func transitionDepth(cmd vk.CommandBuffer, image vk.Image, from, to colorAccess)
 	}}})
 }
 
-func (n *nameDepth) capture(cmd vk.CommandBuffer, target *offscreen) {
+func (n *nameDepth) capture(cmd vk.CommandBuffer, target *offscreen, hover vk.Rect2D) {
 	vk.CmdEndRendering(cmd)
 	transitionDepth(cmd, target.depth.image, depthTarget, depthCopySrc)
 	transitionDepth(cmd, n.texture.image, colorUndefined, depthCopyDst)
@@ -74,6 +76,14 @@ func (n *nameDepth) capture(cmd vk.CommandBuffer, target *offscreen) {
 		SrcSubresource: layers, DstSubresource: layers,
 		Extent: vk.Extent3D{Width: target.width, Height: target.height, Depth: 1},
 	}})
+	if hover.Extent.Width != 0 {
+		vk.CmdCopyImageToBuffer(cmd, target.depth.image, depthCopySrc.layout, n.hover.buffer, []vk.BufferImageCopy{{
+			ImageSubresource: layers,
+			ImageOffset:      vk.Offset3D{X: hover.Offset.X, Y: hover.Offset.Y},
+			ImageExtent:      vk.Extent3D{Width: hover.Extent.Width, Height: hover.Extent.Height, Depth: 1},
+		}})
+		depthHostBarrier(cmd, n.hover.buffer, vk.DeviceSize(hover.Extent.Width*hover.Extent.Height*4))
+	}
 	transitionDepth(cmd, n.texture.image, depthCopyDst, colorSample)
 	transitionDepth(cmd, target.depth.image, depthCopySrc, depthTarget)
 	transitionColor(cmd, target.color.image, colorTarget, colorTarget)
@@ -98,22 +108,41 @@ func (n *nameDepth) readPoint(target *offscreen, x, y int) (float32, error) {
 			ImageExtent:      vk.Extent3D{Width: 1, Height: 1, Depth: 1},
 		}})
 		transitionDepth(cmd, n.texture.image, depthCopySrc, colorSample)
-		vk.CmdPipelineBarrier2(cmd, &vk.DependencyInfo{PBufferMemoryBarriers: []vk.BufferMemoryBarrier2{{
-			SrcStageMask: vk.PIPELINE_STAGE_2_COPY_BIT, SrcAccessMask: vk.ACCESS_2_TRANSFER_WRITE_BIT,
-			DstStageMask: vk.PIPELINE_STAGE_2_HOST_BIT, DstAccessMask: vk.ACCESS_2_HOST_READ_BIT,
-			SrcQueueFamilyIndex: math.MaxUint32, DstQueueFamilyIndex: math.MaxUint32,
-			Buffer: n.point.buffer, Size: 4,
-		}}})
+		depthHostBarrier(cmd, n.point.buffer, 4)
 	}); err != nil {
 		return 0, err
 	}
-	mapped, err := vk.MapMemory(d.logical, n.point.memory, 0, 4, 0)
+	return n.hostDepth(n.point, target.depthFormat, 0)
+}
+
+func (n *nameDepth) initHover() error {
+	if n.hover.buffer != 0 {
+		return nil
+	}
+	var err error
+	n.hover, err = n.device.newBuffer(9*9*4, vk.BUFFER_USAGE_TRANSFER_DST_BIT,
+		vk.MEMORY_PROPERTY_HOST_VISIBLE_BIT|vk.MEMORY_PROPERTY_HOST_COHERENT_BIT)
+	return err
+}
+
+func depthHostBarrier(cmd vk.CommandBuffer, buffer vk.Buffer, size vk.DeviceSize) {
+	vk.CmdPipelineBarrier2(cmd, &vk.DependencyInfo{PBufferMemoryBarriers: []vk.BufferMemoryBarrier2{{
+		SrcStageMask: vk.PIPELINE_STAGE_2_COPY_BIT, SrcAccessMask: vk.ACCESS_2_TRANSFER_WRITE_BIT,
+		DstStageMask: vk.PIPELINE_STAGE_2_HOST_BIT, DstAccessMask: vk.ACCESS_2_HOST_READ_BIT,
+		SrcQueueFamilyIndex: math.MaxUint32, DstQueueFamilyIndex: math.MaxUint32,
+		Buffer: buffer, Size: size,
+	}}})
+}
+
+func (n *nameDepth) hostDepth(buffer allocation, format vk.Format, offset int) (float32, error) {
+	d := n.device
+	mapped, err := vk.MapMemory(d.logical, buffer.memory, 0, vk.DeviceSize(offset+4), 0)
 	if err != nil {
 		return 0, err
 	}
-	bits := binary.NativeEndian.Uint32(unsafe.Slice(mapped, 4))
-	vk.UnmapMemory(d.logical, n.point.memory)
-	if target.depthFormat == vk.FORMAT_X8_D24_UNORM_PACK32 {
+	bits := binary.NativeEndian.Uint32(unsafe.Slice(mapped, offset+4)[offset:])
+	vk.UnmapMemory(d.logical, buffer.memory)
+	if format == vk.FORMAT_X8_D24_UNORM_PACK32 {
 		return float32(bits&0xffffff) / 0xffffff, nil
 	}
 	return math.Float32frombits(bits), nil

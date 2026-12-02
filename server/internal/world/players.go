@@ -554,8 +554,8 @@ func appendWorldFrame(dst, frame []byte) []byte {
 	if len(frame) <= 2 {
 		return append(dst, frame...)
 	}
-	dst = append(dst, frame[:2]...)
-	return append(dst, crypto.ExpandedXOR(frame[2:])...)
+	dst = append(slices.Grow(dst, len(frame)), frame[:2]...)
+	return crypto.AppendExpandedXOR(dst, frame[2:])
 }
 
 func playersWhere(mapID uint16, keep func(*ConnectedPlayer) bool) []*ConnectedPlayer {

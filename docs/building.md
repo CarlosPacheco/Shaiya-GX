@@ -7,7 +7,7 @@ Run commands from the repository root unless noted. Client and server share the 
 Install Go, GCC, pkg-config, Vulkan, X11, Wayland and ALSA development libraries. For Debian/Ubuntu:
 
 ```sh
-sudo apt-get install build-essential pkg-config libvulkan-dev mesa-vulkan-drivers xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev
+sudo apt-get install build-essential pkg-config libvulkan-dev libegl-dev mesa-vulkan-drivers xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev
 ./tools/build.sh
 ```
 

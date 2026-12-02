@@ -69,7 +69,7 @@ jobs:
         run: python tools/generate_server_reference.py --check
       - name: Linux build dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth libvulkan-dev libegl-dev mesa-vulkan-drivers vulkan-validationlayers
       - name: Build and unit test (Linux)
         if: runner.os == 'Linux'
         run: ./tools/build.sh

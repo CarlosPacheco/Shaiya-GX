@@ -12,15 +12,16 @@ import (
 )
 
 type Texture struct {
-	Opaque        bool // proven full alpha coverage at every authored mip
-	EmptyMask     bool // all terrain alpha samples are below the overlay threshold
-	bytes         uint64
-	ID            uint32
-	W, H          int
-	repeat        bool
-	samplingViews [2]textureSamplingView
-	vulkan        *vulkan.SpriteTexture
-	vulkanWorld   bool
+	Opaque          bool // proven full alpha coverage at every authored mip
+	EmptyMask       bool // all terrain alpha samples are below the overlay threshold
+	bytes           uint64
+	ID              uint32
+	W, H            int
+	repeat          bool
+	samplingViews   [2]textureSamplingView
+	vulkan          *vulkan.SpriteTexture
+	vulkanWorld     bool
+	vulkanBlendMips bool
 }
 
 // TextureUploader builds a texture from decoded game data.
@@ -47,6 +48,11 @@ func UploadVulkanWorld(d *vulkan.Device, source, chain img.Texture) (*Texture, e
 	texture.EmptyMask = !texture.Opaque && img.TerrainMaskEmpty(source)
 	texture.vulkanWorld = true
 	return texture, nil
+}
+
+// BlendMipLevels smooths transitions between the authored mip levels of foliage.
+func (t *Texture) BlendMipLevels() {
+	t.vulkanBlendMips = true
 }
 
 func (t *Texture) vulkanSprite() *vulkan.SpriteTexture {

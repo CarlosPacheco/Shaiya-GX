@@ -15,7 +15,11 @@ func (s *Sprites) CaptureNameDepth(w, h int) {
 		s.vulkanOptions.NameDepth, s.vulkanOptions.ReverseDepth = s.depthValid, s.depthReversed
 		if s.depthValid {
 			s.depthFrame++
+			if s.vulkanHoverRequested {
+				s.vulkanFrame.RequestHoverDepth(s.vulkanHoverX, s.vulkanHoverY)
+			}
 		}
+		s.vulkanHoverRequested = false
 		return
 	}
 	var depthFunc int32

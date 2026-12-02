@@ -47,7 +47,19 @@ func (s *Sprites) NameAttackHoverVisibleAt(x, y, width, height int, depth float3
 
 func (s *Sprites) nameHoverVisibleAt(x, y, width, height int, depth float32, attackHover bool) bool {
 	if s != nil && s.vulkanFrame != nil {
-		return s.vulkanNameVisibleAt(x, y, width, height, depth)
+		s.vulkanHoverX, s.vulkanHoverY, s.vulkanHoverRequested = x, y, true
+		if !s.depthValid {
+			return false
+		}
+		if value, ok := s.vulkanFrame.HoverDepthAt(x, y, width, height); ok {
+			return value+.000001 >= depth
+		}
+		if previous := s.vulkanHoverPrevious; previous != nil {
+			if value, ok := previous.HoverDepthAt(x, y, width, height); ok {
+				return value+.000001 >= depth
+			}
+		}
+		return false
 	}
 	if s == nil || !s.depthValid || s.depth == nil || s.depth.W != width || s.depth.H != height || x < 0 || y < 0 || x >= width || y >= height {
 		return false
@@ -133,4 +145,5 @@ func (s *Sprites) ResetHoverDepth() {
 		}
 	}
 	s.hoverDepth = hoverDepthReadback{}
+	s.vulkanHoverPrevious, s.vulkanHoverRequested = nil, false
 }

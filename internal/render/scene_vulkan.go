@@ -240,7 +240,7 @@ func (s *Scene3D) vulkanMaterial(textures [8]*Texture) (vulkan.MeshMaterial, boo
 			return material, false
 		}
 		material.Textures[i], material.Repeat[i] = texture.vulkan, texture.repeat
-		material.NearestMip[i] = texture.vulkanWorld
+		material.NearestMip[i] = texture.vulkanWorld && !texture.vulkanBlendMips
 	}
 	return material, true
 }
@@ -391,20 +391,64 @@ func vulkanBlendFactor(factor uint32) vk.BlendFactor {
 	}
 }
 
-// DrawStreamedTinted records a transient translucent world mesh.
+// DrawStreamedTinted records a textured decal without writing scene depth.
 func (s *Scene3D) DrawStreamedTinted(vertices []Vertex, indices []uint32, texture *Texture, tint [4]float32) {
+	if texture == nil {
+		return
+	}
+	style := vulkanSceneStyle{mode: 3, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
+	style.textures[0] = texture
+	s.queueStreamedWorld(vertices, indices, Identity(), style)
+}
+
+// DrawStreamedCloth snapshots a deformed cloak into the frame's vertex stream.
+func (s *Scene3D) DrawStreamedCloth(vertices []Vertex, indices []uint32, texture *Texture, world M4, alphaRef, opacity float32) {
+	if opacity < 1 && s.Shadow {
+		return
+	}
+	style := vulkanSceneStyle{alphaRef: alphaRef}
+	if s.Shadow {
+		style.mode = 7
+	} else if opacity < 1 {
+		style.mode, style.blend, style.cullBack = 9, vulkan.MeshAlpha, true
+		style.tint = [4]float32{1, 1, 1, opacity}
+	}
+	style.textures[0] = texture
+	s.drawStreamedCloth(vertices, indices, world, style)
+}
+
+func (s *Scene3D) DrawStreamedClothOverlay(vertices []Vertex, indices []uint32, texture *Texture, world M4, tint [4]float32) {
+	if s.Shadow {
+		return
+	}
+	style := vulkanSceneStyle{mode: 3, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
+	style.textures[0] = texture
+	s.drawStreamedCloth(vertices, indices, world, style)
+}
+
+func (s *Scene3D) drawStreamedCloth(vertices []Vertex, indices []uint32, world M4, style vulkanSceneStyle) {
+	if s.ActiveOcclusion() != nil {
+		var bounds Mesh
+		bounds.updateBounds(vertices)
+		if s.meshOccluded(&bounds, world) {
+			return
+		}
+	}
+	s.queueStreamedWorld(vertices, indices, world, style)
+}
+
+func (s *Scene3D) queueStreamedWorld(vertices []Vertex, indices []uint32, world M4, style vulkanSceneStyle) {
 	if len(vertices) == 0 || len(indices) == 0 {
 		return
 	}
-	style := vulkanSceneStyle{mode: 2, alphaRef: -1, tint: tint}
-	style.textures[0] = texture
-	textures, ok := s.vulkanMaterial(style.textures)
+	material, ok := s.vulkanMaterial(style.textures)
 	if !ok {
 		return
 	}
-	uniforms := s.vulkanUniforms(Identity(), s.View, s.View.Mul(s.depthProjection(s.Proj)), style, true)
-	raster := vulkan.MeshRaster{Blend: vulkan.MeshAlpha, DepthTest: true, ReverseZ: s.ReverseDepth}
+	view := s.modelView(world)
+	raster := s.vulkanDrawRaster(style)
+	uniforms := s.vulkanUniforms(world, view, view.Mul(s.projection), style, raster.DepthTest)
 	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*vertexSize)
-	s.vulkanFrame.AddStreamedMesh(data, indices, uniforms, textures, raster)
+	s.vulkanFrame.AddStreamedMesh(data, indices, uniforms, material, raster)
 	drawCalls++
 }

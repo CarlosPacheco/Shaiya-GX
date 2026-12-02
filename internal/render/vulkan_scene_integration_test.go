@@ -197,3 +197,98 @@ func TestVulkanIndexedSceneParity(t *testing.T) {
 		}
 	}
 }
+
+func TestVulkanStreamedDecalUsesTextureAlpha(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	frame, err := device.NewFrame(32, 32, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	texture, err := UploadVulkanSprite(device, img.Texture{RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{255, 255, 255, 128}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer texture.Delete()
+	scene := NewVulkanScene3D(frame)
+	scene.View, scene.Proj = Identity(), Identity()
+	scene.Begin()
+	vertices := []Vertex{{Pos: V3{-1, -1, .5}}, {Pos: V3{1, -1, .5}}, {Pos: V3{1, 1, .5}}, {Pos: V3{-1, 1, .5}}}
+	scene.DrawStreamedTinted(vertices, []uint32{0, 1, 2, 0, 2, 3}, texture, [4]float32{0, 0, 0, 1})
+	pixels, err := frame.Capture([4]float32{.8, .8, .8, 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pixel := pixels.NRGBAAt(16, 16); pixel.R < 101 || pixel.R > 103 || pixel.G != pixel.R || pixel.B != pixel.R {
+		t.Fatalf("shadow should darken the background by texture alpha, got %v", pixel)
+	}
+}
+
+// BenchmarkVulkanCloakSubmission compares the previous per-pose allocation
+// path with the frame stream. It records 200 draws without presenting.
+func BenchmarkVulkanCloakSubmission(b *testing.B) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		b.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(false)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer device.Close()
+	for _, streamed := range []bool{false, true} {
+		name := "pose_buffers"
+		if streamed {
+			name = "frame_stream"
+		}
+		b.Run(name, func(b *testing.B) {
+			frame, err := device.NewFrame(32, 32, false)
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer frame.Close()
+			vertices := make([]Vertex, 64)
+			var indices []uint32
+			for y := range 8 {
+				for x := range 8 {
+					i := uint32(y*8 + x)
+					vertices[i].Pos = V3{float32(x)/8 - .5, float32(y)/8 - .5, .5}
+					if x < 7 && y < 7 {
+						indices = append(indices, i, i+1, i+9, i, i+9, i+8)
+					}
+				}
+			}
+			mesh, err := NewVulkanMesh(device, vertices, indices)
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer mesh.Delete()
+			scene := NewVulkanScene3D(frame)
+			scene.View, scene.Proj = Identity(), Identity()
+			world := Identity()
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				frame.Reset()
+				scene.Begin()
+				for actor := range 200 {
+					vertices[0].Pos[2] = .5 + float32(actor)*.001
+					if streamed {
+						scene.DrawStreamedCloth(vertices, indices, nil, world, .5, 1)
+					} else {
+						if err := mesh.UpdateVulkanVertices(vertices, indices); err != nil {
+							b.Fatal(err)
+						}
+						scene.DrawCloth(mesh, nil, world, .5, 1)
+					}
+				}
+			}
+		})
+	}
+}

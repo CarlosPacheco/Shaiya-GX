@@ -287,6 +287,8 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 		sm, cullBack = PrepareStaticSurfaces(sm)
 	}
 	m := &Model{colliders: sm.Colliders}
+	key = strings.ToLower(key)
+	foliage := strings.HasPrefix(key, "entity/grass/") || strings.HasPrefix(key, "entity/tree/")
 	var lo, hi render.V3
 	hasBounds := false
 	for meshIndex, mesh := range sm.Meshes {
@@ -304,12 +306,15 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 		p := Part{Mesh: s.newMesh(v, idx)}
 		// WLD Objects is the native Ladder section: thin sheets must remain
 		// visible from either side, matching Phoenix. No solid collision is added.
-		p.Mesh.CullBack = cullBack[meshIndex] && !strings.HasPrefix(strings.ToLower(key), "entity/object/")
+		p.Mesh.CullBack = cullBack[meshIndex] && !strings.HasPrefix(key, "entity/object/")
 		if mesh.Texture != "" {
 			p.Tex = s.worldTexture("Entity/Texture/" + DDSName(path.Base(strings.ReplaceAll(mesh.Texture, `\`, "/"))))
 			p.Alpha = p.Tex != nil
 			if p.Tex != nil {
 				p.Tex.SetWrap(true)
+				if foliage && !p.Tex.Opaque {
+					p.Tex.BlendMipLevels()
+				}
 			}
 		}
 		if meshIndex < len(preparedLODs) {

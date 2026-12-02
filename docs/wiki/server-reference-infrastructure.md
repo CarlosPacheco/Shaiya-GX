@@ -457,10 +457,13 @@ counter AES-128-CTR stream and the world handshake's expanded XOR.
 | [`DecryptLoginRSA`](../../server/internal/crypto/crypto.go#L70)<br>`func DecryptLoginRSA(encrypted []byte) []byte` | DecryptLoginRSA decrypts the client's little-endian RSA block. The client's secret is always 128 bytes (0x401160 only clears the top bit of the last byte), so the result keeps the modulus width: dropping high zero bytes would change the HMAC key and fail about 1 login in 128. |
 | [`DeriveLoginAESMaterial`](../../server/internal/crypto/crypto.go#L81)<br>`func DeriveLoginAESMaterial(decrypted []byte) [32]byte` | DeriveLoginAESMaterial is HMAC-SHA256(key=decrypted, msg=modulus LE): the first 16 bytes are the AES key, the last 16 the IV. |
 | [`DeriveWorldAESIV`](../../server/internal/crypto/crypto.go#L90)<br>`func DeriveWorldAESIV(loginIV [16]byte) [16]byte` | DeriveWorldAESIV is SHA-256(login IV)[:16]. |
-| [`ExpandedXOR`](../../server/internal/crypto/crypto.go#L98)<br>`func ExpandedXOR(input []byte) []byte` | ExpandedXOR applies the world handshake's SHA-256 chained XOR stream. |
-| [`AESCTR`](../../server/internal/crypto/crypto.go#L116)<br>`type AESCTR` | AESCTR is AES-128 in counter mode with a little-endian counter that starts at byte 0 (Go's cipher.NewCTR increments big-endian). |
-| [`NewAESCTR`](../../server/internal/crypto/crypto.go#L123)<br>`func NewAESCTR(key, iv [16]byte) *AESCTR` | See the source definition and the subsystem ownership contract. |
-| [`Transform`](../../server/internal/crypto/crypto.go#L132)<br>`func (c *AESCTR) Transform(input []byte) []byte` | Transform encrypts or decrypts input (the operation is symmetric). |
+| [`worldXOR`](../../server/internal/crypto/crypto.go#L99)<br>`var worldXOR` | Cache the fixed prefix used by ordinary world frames. Frame-specific encryption state still lives in the connection's AES stream. |
+| [`expandWorldXOR`](../../server/internal/crypto/crypto.go#L101)<br>`func expandWorldXOR(size int) []byte` | See the source definition and the subsystem ownership contract. |
+| [`ExpandedXOR`](../../server/internal/crypto/crypto.go#L113)<br>`func ExpandedXOR(input []byte) []byte` | ExpandedXOR applies the world handshake's SHA-256 chained XOR stream. |
+| [`AppendExpandedXOR`](../../server/internal/crypto/crypto.go#L118)<br>`func AppendExpandedXOR(dst, input []byte) []byte` | AppendExpandedXOR appends the transformed payload to a frame being encoded. |
+| [`AESCTR`](../../server/internal/crypto/crypto.go#L134)<br>`type AESCTR` | AESCTR is AES-128 in counter mode with a little-endian counter that starts at byte 0 (Go's cipher.NewCTR increments big-endian). |
+| [`NewAESCTR`](../../server/internal/crypto/crypto.go#L141)<br>`func NewAESCTR(key, iv [16]byte) *AESCTR` | See the source definition and the subsystem ownership contract. |
+| [`Transform`](../../server/internal/crypto/crypto.go#L150)<br>`func (c *AESCTR) Transform(input []byte) []byte` | Transform encrypts or decrypts input (the operation is symmetric). |
 
 <details><summary>Type definitions and owned fields</summary>
 

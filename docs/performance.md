@@ -832,3 +832,45 @@ presented FPS.
   remains for shadow casters, whose projection needs posed vertices, and is created lazily.
 - **Parity.** BGFX vs GL actor tests (NPC armor, mounts, cape and emblem, all character
   skeletons) report a mean RGB delta of 0.00 with GPU skinning enabled.
+
+## Native Vulkan and large-PvP audit
+
+On a Ryzen 7 5700G with an RTX 3050, the following benchmarks isolate work that
+repeats with each visible actor or recipient. Values are medians of three runs.
+
+| Operation | Before | After |
+| --- | ---: | ---: |
+| Record 200 cloak poses | 554 ms | 0.067 ms |
+| Transform 200 world packet payloads of 40 bytes | 1.95 ms | 0.0098 ms |
+| Allocations for those 200 packet payloads | 400 | 200 |
+
+Cloaks and their emblems now use the existing frame geometry stream. It retains
+each pose until submission and avoids creating a GPU buffer and waiting for
+an upload per actor. The benchmark excludes cloth physics, presentation and
+the rest of the scene. Run it with
+`GX_VULKAN_TEST=1 go test -tags 'vulkan integration' ./internal/render -run '^$' -bench BenchmarkVulkanCloakSubmission -benchmem`.
+
+An offline 1280×720 replay placed 200 cloaked characters in the same view
+and rendered 24 measured frames after warmup. Median update and recording
+time went from 524.6 ms to 4.85 ms. With synchronous offscreen rendering
+included, median frame time fell from 532.0 ms to 12.7 ms, with p95 falling
+from 556.5 ms to 14.8 ms. Both runs recorded 254 draws on the last frame.
+This replay uses original assets and a fixed camera.
+
+The pointer hover pass copies a small depth neighborhood with the scene command
+buffer and reads completed samples. Clicks retain synchronous depth validation.
+Blob shadows use texture alpha and leave scene depth read-only. Translucent
+foliage blends adjacent mip levels, and multipart placements keep their
+back-to-front part order.
+
+The world packet path reuses the protocol's fixed XOR prefix and writes directly
+into the outgoing frame. Payloads beyond that prefix retain the original
+expansion. The benchmark excludes serialization, socket writes and combat rules.
+Run it with `go test ./server/internal/crypto -run '^$' -bench BenchmarkWorldFrameTransforms -benchmem`.
+
+The audit also measured cached chat, quest-map lookup, pose preparation, map
+effect range checks and shadow receiver geometry. The four lookup and geometry paths
+and unchanged chat had no measured heap allocations. The Lua idle callback
+still allocates 664 bytes per call in the fixture. Raid and combat tests verify
+behavior. Server tick latency and presented frame percentiles under a large
+connected raid still require a load test.

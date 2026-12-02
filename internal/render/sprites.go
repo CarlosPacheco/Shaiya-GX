@@ -12,29 +12,32 @@ import (
 // the space the original UI is laid out in. Blending is the D3D9 UI state
 // SRCALPHA / INVSRCALPHA.
 type Sprites struct {
-	clipRect               [4]float32
-	clipped                bool
-	prog                   uint32
-	vao, vbo               uint32
-	uScreen, uMasked       int32
-	uPixelScale            int32
-	uCircle                int32
-	uGrayscale             int32
-	nameDepth              float32
-	depth                  *Texture
-	depthValid             bool
-	depthReversed          bool
-	depthReadValid         bool
-	depthReadX, depthReadY int
-	depthReadValue         float32
-	depthFrame             uint64
-	hoverDepth             hoverDepthReadback
-	verts                  []spriteVertex
-	tex                    *Texture
-	cap                    int
-	vulkanFrame            *vulkan.Frame
-	vulkanOptions          vulkan.SpriteOptions
-	vulkanMask             *Texture
+	clipRect                   [4]float32
+	clipped                    bool
+	prog                       uint32
+	vao, vbo                   uint32
+	uScreen, uMasked           int32
+	uPixelScale                int32
+	uCircle                    int32
+	uGrayscale                 int32
+	nameDepth                  float32
+	depth                      *Texture
+	depthValid                 bool
+	depthReversed              bool
+	depthReadValid             bool
+	depthReadX, depthReadY     int
+	depthReadValue             float32
+	depthFrame                 uint64
+	hoverDepth                 hoverDepthReadback
+	verts                      []spriteVertex
+	tex                        *Texture
+	cap                        int
+	vulkanFrame                *vulkan.Frame
+	vulkanHoverPrevious        *vulkan.Frame
+	vulkanHoverRequested       bool
+	vulkanHoverX, vulkanHoverY int
+	vulkanOptions              vulkan.SpriteOptions
+	vulkanMask                 *Texture
 }
 
 type spriteVertex = vulkan.SpriteVertex
@@ -43,7 +46,12 @@ const spriteVertexBytes = int(unsafe.Sizeof(spriteVertex{}))
 
 // NewVulkanSprites uses GX's usual sprite batching with a Vulkan frame target.
 // The caller owns the target and any textures sent to it.
-func (s *Sprites) SetVulkanFrame(frame *vulkan.Frame) { s.vulkanFrame = frame }
+func (s *Sprites) SetVulkanFrame(frame *vulkan.Frame) {
+	if frame != s.vulkanFrame {
+		s.vulkanHoverPrevious = s.vulkanFrame
+	}
+	s.vulkanFrame = frame
+}
 
 func NewVulkanSprites(maxQuads int, frame *vulkan.Frame) *Sprites {
 	return &Sprites{cap: maxQuads, nameDepth: -1, vulkanFrame: frame}

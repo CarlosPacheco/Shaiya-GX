@@ -281,7 +281,9 @@ func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
 		first := visible[uint32(order[i])]
 		if model := first.model; model != nil {
 			runLen := 1
-			for i+runLen < len(order) {
+			// Multiple parts can overlap. Grouping those draws by part would
+			// interleave placements in a different alpha compositing order.
+			for len(model.Parts) == 1 && i+runLen < len(order) {
 				next := visible[uint32(order[i+runLen])]
 				if next.model != model || next.lod != first.lod {
 					break

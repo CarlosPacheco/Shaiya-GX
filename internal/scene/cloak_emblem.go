@@ -198,15 +198,17 @@ func cloakEmblemVertices(cloth []render.Vertex, nodes [9]int) [9]render.Vertex {
 
 func (c *cloakInstance) drawEmblem(s *render.Scene3D, assets *Assets, world render.M4, concealed bool) {
 	e := c.emblem
-	if e == nil || assets == nil {
+	if e == nil || assets == nil || s.Shadow {
 		return
 	}
 	vertices := cloakEmblemVertices(c.vertices, e.nodes)
 	indices := CloakEmblemIndices()
-	if assets.emblemMesh == nil {
-		assets.emblemMesh = assets.newPosedMesh(vertices[:], indices[:])
-	} else {
-		assets.updatePoseMesh(assets.emblemMesh, vertices[:], indices[:])
+	if !s.UsesVulkan() {
+		if assets.emblemMesh == nil {
+			assets.emblemMesh = assets.newPosedMesh(vertices[:], indices[:])
+		} else {
+			assets.updatePoseMesh(assets.emblemMesh, vertices[:], indices[:])
+		}
 	}
 	for _, layer := range e.layers {
 		if layer.tex == nil {
@@ -216,7 +218,11 @@ func (c *cloakInstance) drawEmblem(s *render.Scene3D, assets *Assets, world rend
 		if concealed {
 			tint[3] *= render.StealthOpacity
 		}
-		s.DrawClothOverlay(assets.emblemMesh, layer.tex, world, tint)
+		if s.UsesVulkan() {
+			s.DrawStreamedClothOverlay(vertices[:], indices[:], layer.tex, world, tint)
+		} else {
+			s.DrawClothOverlay(assets.emblemMesh, layer.tex, world, tint)
+		}
 	}
 }
 

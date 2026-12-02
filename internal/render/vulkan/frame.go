@@ -68,6 +68,7 @@ type Frame struct {
 	writeAlpha                 bool
 	colorCopies                []colorCopy
 	annotation                 *nameDepth
+	hoverArea                  vk.Rect2D
 	depthRequested, depthReady bool
 	textureTarget              *SpriteTexture
 	pending                    *frameSubmission
@@ -245,7 +246,8 @@ func (f *Frame) Reset() {
 	f.overlays = f.overlays[:0]
 	f.depth = 1
 	f.background = nil
-	f.depthRequested = false
+	f.depthRequested, f.depthReady = false, false
+	f.hoverArea = vk.Rect2D{}
 	f.temporalInput = nil
 	f.sceneScissor = vk.Rect2D{}
 	f.err = nil
@@ -282,6 +284,49 @@ func (f *Frame) RequestNameDepth(width, height int) (reverse, ok bool) {
 	}
 	f.depthRequested = true
 	return f.depth == 0, true
+}
+
+// RequestHoverDepth includes a small pointer neighborhood in the current GPU submission.
+func (f *Frame) RequestHoverDepth(x, y int) {
+	w, h := f.Size()
+	if !f.depthRequested || x < 0 || y < 0 || x >= w || y >= h {
+		return
+	}
+	const radius = 4
+	left, top := max(0, x-radius), max(0, y-radius)
+	right, bottom := min(w, x+radius+1), min(h, y+radius+1)
+	if err := f.annotation.initHover(); err != nil {
+		f.RecordError(err)
+		return
+	}
+	f.hoverArea = vk.Rect2D{Offset: vk.Offset2D{X: int32(left), Y: int32(h - bottom)},
+		Extent: vk.Extent2D{Width: uint32(right - left), Height: uint32(bottom - top)}}
+}
+
+// HoverDepthAt only reads a sample after its fence has signaled.
+func (f *Frame) HoverDepthAt(x, y, width, height int) (float32, bool) {
+	w, h := f.Size()
+	if width != w || height != h {
+		return 0, false
+	}
+	area := f.hoverArea
+	column, row := x-int(area.Offset.X), h-1-y-int(area.Offset.Y)
+	if column < 0 || row < 0 || column >= int(area.Extent.Width) || row >= int(area.Extent.Height) {
+		return 0, false
+	}
+	if pending := f.pending; pending != nil {
+		if vk.GetFenceStatus(f.device.logical, pending.commands.fence) != nil || pending.wait() != nil {
+			return 0, false
+		}
+	}
+	if !f.depthReady {
+		return 0, false
+	}
+	value, err := f.annotation.hostDepth(f.annotation.hover, f.target.depthFormat, (row*int(area.Extent.Width)+column)*4)
+	if f.depth == 0 {
+		value = 1 - value
+	}
+	return value, err == nil
 }
 
 // DepthAt samples the completed frame in top-left window coordinates.
@@ -1037,7 +1082,7 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 		f.temporal.resolve(cmd, *f.temporalInput)
 	}
 	if f.depthRequested {
-		f.annotation.capture(cmd, f.target)
+		f.annotation.capture(cmd, f.target, f.hoverArea)
 	}
 	if f.glow > 0 {
 		f.post.glow(cmd, f.glow)

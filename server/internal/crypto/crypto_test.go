@@ -1,7 +1,9 @@
 package crypto
 
 import (
+	"bytes"
 	"encoding/hex"
+	"fmt"
 	"math/big"
 	"testing"
 )
@@ -68,5 +70,45 @@ func TestDecryptKeepsHighZeroBytes(t *testing.T) {
 	got := DecryptLoginRSA(encrypted)
 	if len(got) != 128 || hex.EncodeToString(got) != hex.EncodeToString(secret) {
 		t.Fatalf("decrypted %d bytes, want the 128-byte secret back", len(got))
+	}
+}
+
+func TestAppendExpandedXOR(t *testing.T) {
+	for _, size := range []int{0, 40, 2048, 2049, 65533} {
+		input := bytes.Repeat([]byte{0x59}, size)
+		stream := expandWorldXOR(max(4096, size*2))
+		dst := []byte{0x12, 0x34}
+		want := append(append([]byte(nil), dst...), input...)
+		for i := range input {
+			want[i+2] ^= stream[i+size]
+		}
+		if got := AppendExpandedXOR(dst, input); !bytes.Equal(got, want) {
+			t.Fatalf("world frame differs at payload size %d", size)
+		}
+	}
+}
+
+func BenchmarkWorldFrameTransforms(b *testing.B) {
+	input := make([]byte, 40)
+	for _, cached := range []bool{false, true} {
+		b.Run(fmt.Sprintf("cached=%t", cached), func(b *testing.B) {
+			b.ReportAllocs()
+			var frames [][]byte
+			for range b.N {
+				frames = frames[:0]
+				for range 200 {
+					if cached {
+						frames = append(frames, AppendExpandedXOR(nil, input))
+					} else {
+						pad := expandWorldXOR(4096)
+						out := make([]byte, len(input))
+						for i := range input {
+							out[i] = input[i] ^ pad[len(input)+i]
+						}
+						frames = append(frames, out)
+					}
+				}
+			}
+		})
 	}
 }

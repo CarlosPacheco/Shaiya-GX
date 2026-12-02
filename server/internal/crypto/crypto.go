@@ -94,21 +94,39 @@ func DeriveWorldAESIV(loginIV [16]byte) [16]byte {
 	return iv
 }
 
-// ExpandedXOR applies the world handshake's SHA-256 chained XOR stream.
-func ExpandedXOR(input []byte) []byte {
-	needed := max(len(input)*2, 4096)
+// Cache the fixed prefix used by ordinary world frames. Frame-specific
+// encryption state still lives in the connection's AES stream.
+var worldXOR = expandWorldXOR(4096)
+
+func expandWorldXOR(size int) []byte {
 	seed := sha256.Sum256([]byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16})
-	buf := make([]byte, 0, needed+32)
+	buf := make([]byte, 0, size+32)
 	buf = append(buf, seed[:]...)
-	for len(buf) < needed {
+	for len(buf) < size {
 		digest := sha256.Sum256(buf[len(buf)-16:])
 		buf = append(buf, digest[:]...)
 	}
-	out := make([]byte, len(input))
-	for i, b := range input {
-		out[i] = b ^ buf[i+len(input)]
+	return buf
+}
+
+// ExpandedXOR applies the world handshake's SHA-256 chained XOR stream.
+func ExpandedXOR(input []byte) []byte {
+	return AppendExpandedXOR(make([]byte, 0, len(input)), input)
+}
+
+// AppendExpandedXOR appends the transformed payload to a frame being encoded.
+func AppendExpandedXOR(dst, input []byte) []byte {
+	stream := worldXOR
+	if len(input) > len(stream)/2 {
+		stream = expandWorldXOR(len(input) * 2)
 	}
-	return out
+	mask := stream[len(input) : 2*len(input)]
+	dst = slices.Grow(dst, len(input))
+	out := dst[len(dst) : len(dst)+len(input)]
+	for i, b := range input {
+		out[i] = b ^ mask[i]
+	}
+	return dst[:len(dst)+len(input)]
 }
 
 // AESCTR is AES-128 in counter mode with a little-endian counter that

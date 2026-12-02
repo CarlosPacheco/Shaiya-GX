@@ -447,3 +447,30 @@ func TestScaledScenePreservesColorAndDepth(t *testing.T) {
 		}
 	}
 }
+
+func TestHoverDepthNeighborhood(t *testing.T) {
+	device := testPassDevice(t)
+	frame := testPassFrame(t, device)
+	for _, clearDepth := range []float32{0, 1} {
+		frame.Reset()
+		frame.SetDepthClear(clearDepth)
+		if _, ok := frame.RequestNameDepth(32, 32); !ok {
+			t.Fatal("annotation depth unavailable")
+		}
+		frame.RequestHoverDepth(0, 31)
+		if _, ok := frame.HoverDepthAt(0, 31, 32, 32); ok {
+			t.Fatal("hover returned data before submission")
+		}
+		if err := frame.Render([4]float32{0, 0, 0, 1}); err != nil {
+			t.Fatal(err)
+		}
+		for _, point := range [][2]int{{0, 31}, {4, 27}} {
+			if depth, ok := frame.HoverDepthAt(point[0], point[1], 32, 32); !ok || depth != 1 {
+				t.Fatalf("hover at %v = (%g, %t)", point, depth, ok)
+			}
+		}
+		if _, ok := frame.HoverDepthAt(5, 31, 32, 32); ok {
+			t.Fatal("hover returned a value outside the captured neighborhood")
+		}
+	}
+}
