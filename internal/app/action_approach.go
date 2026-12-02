@@ -238,7 +238,10 @@ func (a *App) approachSkillPacket(packet []byte) bool {
 	// spell is already in range. Otherwise the old spell could fire later.
 	a.wv.approachTarget, a.wv.approachSkill = 0, nil
 	a.wv.approachNPC = false
-	a.wv.travel, a.wv.autoRun = false, false
+	a.wv.autoRun = false
+	if !a.skillKeepsTravel(packet) {
+		a.wv.travel = false
+	}
 	if !a.faceRequestedTarget(target) {
 		return true
 	}

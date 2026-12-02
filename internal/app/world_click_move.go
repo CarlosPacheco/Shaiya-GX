@@ -15,7 +15,7 @@ func (a *App) moveToGround(in *platform.Input, width, height int) {
 	if !ok {
 		return
 	}
-	if p, hit := v.world.RayFloor(origin, direction, clickMoveDistance); hit {
+	if p, hit := v.world.RayClick(origin, direction, clickMoveDistance); hit {
 		if !a.abandonAttack() {
 			return
 		}

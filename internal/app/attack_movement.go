@@ -113,6 +113,16 @@ func (a *App) stopForAttack() bool {
 	return true
 }
 
+// confirmSkillStop is confirmAttackStop for a skill result: a self cast keeps
+// the pending click destination (the native cast never clears it).
+func (a *App) confirmSkillStop(target uint32) {
+	keep := a.wv != nil && a.wv.travel && (target == 0 || target == a.state.SelfID)
+	a.confirmAttackStop()
+	if keep {
+		a.wv.travel = true
+	}
+}
+
 func (a *App) confirmAttackStop() {
 	v := a.wv
 	v.attackMoveUntil = max(v.attackMoveUntil, a.clock+float64(attackspeed.MovementPauseMilliseconds)/1000)
@@ -142,13 +152,29 @@ func (a *App) prepareSkillMovement(p []byte) bool {
 	if !a.skillRequestReach(d, r.U32()) {
 		return false
 	}
+	keepTravel := a.wv.travel && a.skillKeepsTravel(p)
 	if !a.stopForAttack() {
 		return false
 	}
+	// Native 0x4dee..: the cast request never touches the pending click
+	// destination, so a self cast only pauses it for the cast window.
+	a.wv.travel = keepTravel
 	a.skills.queuedSkill = nil
 	a.markCombatAction()
 	a.skills.actionFloor = a.skillClipFloor(k.ID, d)
 	a.skills.lastSkillID, a.skills.lastSkillAt = k.ID, a.clock
 	a.markRevolverSent(p)
 	return true
+}
+
+// skillKeepsTravel reports whether a skill packet needs no other target, so a
+// pending click-to-move destination survives it (EP5.4 only sends the packet).
+func (a *App) skillKeepsTravel(p []byte) bool {
+	if len(p) != 7 {
+		return false
+	}
+	r := proto.NewReader(p)
+	r.U8()
+	target := r.U32()
+	return target == 0 || target == a.state.SelfID
 }

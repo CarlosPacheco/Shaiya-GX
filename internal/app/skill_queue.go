@@ -39,7 +39,9 @@ func (a *App) queueSkill(p []byte) {
 	if a.wv != nil {
 		a.wv.approachTarget = 0
 		a.wv.approachSkill = nil
-		a.wv.travel = false
+		if !a.skillKeepsTravel(p) {
+			a.wv.travel = false
+		}
 		a.wv.autoRun = false
 	}
 }

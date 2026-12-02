@@ -15,6 +15,17 @@ const minFloorNormalY = .5
 // ramps, model platforms) and returns the nearest hit when it is walkable.
 // Terrain and model triangles compete by distance along the same ray.
 func (w *World) RayFloor(origin, direction render.V3, maxDistance float32) (render.V3, bool) {
+	return w.rayCollision(origin, direction, maxDistance, true)
+}
+
+// RayClick is the click-to-move pick: EP5.4 (0x44231c) takes the nearest hit
+// of the terrain and model rays as the destination with no normal test, so
+// walls and other vertical surfaces are valid targets too.
+func (w *World) RayClick(origin, direction render.V3, maxDistance float32) (render.V3, bool) {
+	return w.rayCollision(origin, direction, maxDistance, false)
+}
+
+func (w *World) rayCollision(origin, direction render.V3, maxDistance float32, floorOnly bool) (render.V3, bool) {
 	if w == nil || w.collision == nil || maxDistance <= 0 || math.IsNaN(float64(maxDistance)) || math.IsInf(float64(maxDistance), 0) {
 		return render.V3{}, false
 	}
@@ -49,7 +60,7 @@ func (w *World) RayFloor(origin, direction render.V3, maxDistance float32) (rend
 			break
 		}
 	}
-	if !hit || !walkable {
+	if !hit || floorOnly && !walkable {
 		return render.V3{}, false
 	}
 	return renderVec(o.Add(d.Scale(best))), true

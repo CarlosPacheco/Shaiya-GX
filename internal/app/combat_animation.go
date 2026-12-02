@@ -93,7 +93,7 @@ func (a *App) confirmedAnimation(p []byte) {
 			return
 		}
 		if r.Source == a.state.SelfID && r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
-			a.confirmAttackStop()
+			a.confirmSkillStop(r.Target)
 		}
 		if prediction, current := a.takeInstantPrediction(r); prediction != nil {
 			if current {

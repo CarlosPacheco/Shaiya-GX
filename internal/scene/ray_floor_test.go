@@ -112,3 +112,15 @@ func TestRayFloorFindsOutdoorPlatformBeforeTerrain(t *testing.T) {
 		}
 	}
 }
+
+// EP5.4 (0x44231c) uses the nearest hit as the click destination with no
+// normal test: a wall is a valid target even though it is not a floor.
+func TestRayClickAcceptsWalls(t *testing.T) {
+	w := rayFloorWorld()
+	if p, ok := w.RayClick(render.V3{10, 5, 20}, render.V3{1, -.01, 0}, 100); !ok || p[0] < 49.9 || p[0] > 50.1 {
+		t.Fatalf("wall click rejected or misplaced: %v %v", p, ok)
+	}
+	if _, ok := w.RayClick(render.V3{20, 10, 20}, render.V3{0, 1, 0}, 100); ok {
+		t.Fatal("upward ray hit nothing yet was accepted")
+	}
+}

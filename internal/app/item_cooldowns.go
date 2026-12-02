@@ -73,7 +73,7 @@ func (a *App) confirmedItems(op proto.Opcode) {
 				if sk, ok := a.skillDefs[sdata.SkillKey{ID: d.Range, Level: d.AttackTime}]; ok && sk.Effect == 4 {
 					a.markCombatAction()
 					if a.wv != nil {
-						a.confirmAttackStop()
+						a.confirmSkillStop(0)
 					}
 				}
 			}
