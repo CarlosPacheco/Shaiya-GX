@@ -257,6 +257,7 @@ type packedMap struct {
 	locationCount                 int
 	indexOffsets                  map[*Mesh]int
 	attributeData                 []uint32
+	exhausted                     bool
 }
 
 type packedMapVisible struct {
@@ -372,13 +373,28 @@ func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLoc
 	m := key.mesh
 	indexBytes := int(m.Count) * int(m.indexBytes)
 	vertexBytes := int(m.bytes) - indexBytes
-	if !m.immutable || vertexBytes <= 0 || vertexBytes%vertexSize != 0 || indexBytes <= 0 || p.locationCount >= maxRecords || p.vertices.used+vertexBytes > defaultMapMaxVertices {
-		return packedMapLocation{}, false
+	switch {
+	case !m.immutable:
+		noteMapFallback("mesh is not immutable")
+	case vertexBytes <= 0 || vertexBytes%vertexSize != 0 || indexBytes <= 0:
+		noteMapFallback("unexpected mesh layout (vertex bytes %d, index bytes %d)", vertexBytes, indexBytes)
+	case p.locationCount >= maxRecords:
+		p.exhausted = true
+		noteMapFallback("placement records exhausted (%d of %d)", p.locationCount, maxRecords)
+	case p.vertices.used+vertexBytes > defaultMapMaxVertices:
+		p.exhausted = true
+		noteMapFallback("vertex arena full (%d of %d bytes)", p.vertices.used, defaultMapMaxVertices)
+	default:
+		goto fits
 	}
+	return packedMapLocation{}, false
+fits:
 	indexOffset, resident := p.indexOffsets[m]
 	if !resident {
 		indexOffset = (p.indices.used + 3) &^ 3
 		if indexOffset+indexBytes > defaultMapMaxIndices {
+			p.exhausted = true
+			noteMapFallback("index arena full (%d of %d bytes)", indexOffset, defaultMapMaxIndices)
 			return packedMapLocation{}, false
 		}
 		if p.indices.reserve(indexOffset + indexBytes) {
@@ -417,7 +433,35 @@ func (p *packedMap) location(key packedMapKey, locations map[uint32]packedMapLoc
 	return loc, true
 }
 
+var mapRebuilds int
+
+// drawPacked retains every mesh the camera has seen, so walking around fills
+// the shared arenas. When they are full the batch is rebuilt from what is
+// visible now instead of dropping the whole map to one draw per object.
 func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
+	if b.packedCooldown > 0 {
+		b.packedCooldown--
+		return false
+	}
+	if b.drawPackedOnce(s, translucent) {
+		return true
+	}
+	if !b.packed.exhausted {
+		return false
+	}
+	if mapRebuilds++; mapRebuilds <= 20 {
+		log.Printf("map batching: arenas full (%d vertex bytes, %d records), rebuilding from the visible set (#%d)", b.packed.vertices.used, b.packed.locationCount, mapRebuilds)
+	}
+	b.packed.close()
+	if b.drawPackedOnce(s, translucent) {
+		return true
+	}
+	// The visible set alone does not fit: stop retrying every frame.
+	b.packedCooldown = 120
+	return false
+}
+
+func (b *MapBatch) drawPackedOnce(s *Scene3D, translucent bool) bool {
 	if s.Shadow || len(b.draws) < 4 {
 		return false
 	}
@@ -439,6 +483,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 		}
 	}
 	if shader.program == 0 {
+		noteMapFallback("packed shader unavailable (translucent=%t)", translucent)
 		return false
 	}
 	if pass.translucent != translucent || !slices.Equal(pass.draws, b.draws) || !slices.Equal(pass.ids, b.visible) {
@@ -469,6 +514,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 			world = &b.Transforms[entry.key.placement]
 		}
 		if world[3] != 0 || world[7] != 0 || world[11] != 0 || world[15] != 1 {
+			noteMapFallback("placement with a non-affine transform")
 			return false
 		}
 		p.poses.set(record, world, &entry.key)

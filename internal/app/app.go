@@ -875,6 +875,7 @@ func (a *App) drawFrame(w, h int) {
 	a.sprites.End()
 	if a.screen == screenWorld && a.wv != nil {
 		a.wv.draws.UI = render.DrawCalls() - uiBefore
+		a.logDrawBreakdown(w, h)
 	}
 }
 

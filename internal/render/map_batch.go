@@ -11,6 +11,7 @@ type MapBatch struct {
 	Transforms            []M4
 	packed                packedMap
 	staticTransformPrefix int
+	packedCooldown        int
 
 	draws    []mapDraw
 	visible  []uint32

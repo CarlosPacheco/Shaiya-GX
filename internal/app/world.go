@@ -21,6 +21,7 @@ import (
 // movement; Phoenix tools/reference/ep5_camera_controls.md).
 type worldView struct {
 	draws                       worldDrawBreakdown
+	drawLogAt                   float64
 	dashes                      map[uint32]proto.SkillDash
 	requestedSkills             []*requestedSkillPresentation
 	ladderFinishing             bool
