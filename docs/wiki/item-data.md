@@ -26,7 +26,7 @@ Selecting a gray material hint never grants an item or authorizes an operation.
 
 The installed customized EP5 `Item.SData` is the authoring source for item
 definitions. SQL remains authoritative during gameplay. Run
-`tools/sync_item_definitions.py` offline to copy its shared native fields to
+[sync_item_definitions.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/sync_item_definitions.py) offline to copy its shared native fields to
 `PS_GameDefs_Items`, adding missing IDs without removing server-only rows.
 It preserves the explicit GX recreation-rune and forge-object exceptions
 from the selected SQL baseline, reconciles their client numeric fields, and
@@ -50,6 +50,8 @@ GM EXP Stone (44/242), granting 50% more monster EXP for 24 hours. The client
 expands the matching aliases when it loads Item.SData. Snowball (44/147)
 resolves to the targeted attack 193/1 and requires the original targeted-item
 cast route, which GX does not yet implement.
+
+From the archived source revision:
 
 ```sh
 python3 tools/sync_item_definitions.py \
@@ -101,7 +103,7 @@ accepted by the client. Use a distinct output file, verify it, then install it
 atomically with the client stopped. Original archives and client assets are not
 part of the source repository.
 
-`tools/apply_forge_rules.py` applies the specified SQL ReqVg and Count fields plus the names and Special values of the two Cash Mall GM hammers,
+[apply_forge_rules.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/apply_forge_rules.py) applies the specified SQL ReqVg and Count fields plus the names and Special values of the two Cash Mall GM hammers,
 creates SQLite backups in an explicit directory, updates a seed manifest when
 present and patches the matching stack counts in `Item.SData`. Stop the affected
 services first.

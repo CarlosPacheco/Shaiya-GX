@@ -279,7 +279,7 @@ summon prompts read map names from `sysmsg-uni.txt`. The message index is
 uses `11100`, and map 199 uses `11200`. Missing names display as `Map N`.
 
 The initial block covers IDs 0–99. To add it to older loose client data,
-run the migration tool from the source checkout with the client closed:
+run the [archived migration tool](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/migrate_map_names.py) from that revision with the client closed:
 
 ```sh
 python3 tools/migrate_map_names.py '/path/to/data/sysmsg-uni.txt' \

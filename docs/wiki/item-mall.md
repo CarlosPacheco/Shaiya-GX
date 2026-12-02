@@ -28,7 +28,7 @@ one-byte counts. Internal arithmetic may use
 wider integers to avoid overflow; login revision `0x11122202` requires matching
 updated client and server binaries.
 
-`tools/restore_native_cash.py` is a one-time importer for a former CSV catalog.
+[restore_native_cash.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/restore_native_cash.py) is a one-time importer for a former CSV catalog.
 Use explicit stopped database paths and a client data directory. It writes the
 native Cash.SData table and matching SQL ProductList, caps catalog entries at
 255 and splits existing carried stacks above 255
@@ -42,7 +42,7 @@ bundle slot containing either family delivers 255. The catalog also contains
 28 recreation runes (9 random, 9 perfect, 9 stat removal and 1 general removal), each delivered as 255; see the recreation guide.
 
 
-Use `tools/sync_mall_content.py` for an explicit offline synchronization of
+Use [sync_mall_content.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/sync_mall_content.py) for an explicit offline synchronization of
 existing native client tables and named databases. It normalizes stackable
 Item.SData definitions and occupied stackable mall slots to 255, exports the
 same SQL stack limits, and derives product quantity text from the actual bundle
@@ -50,7 +50,7 @@ contents. Equipment remains unstackable; bundles can contain several pieces.
 The tool validates all targets on disposable copies before applying changes,
 backs up both native tables and each database, and verifies that every table
 except Items and ProductList is unchanged. It never replaces a runtime database.
-Stop affected clients and services before using it, and restart them afterward:
+Stop affected clients and services before using it, and restart them afterward. Run this command from the archived source revision:
 
 ```sh
 python3 tools/sync_mall_content.py \

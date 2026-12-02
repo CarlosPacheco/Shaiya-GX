@@ -111,7 +111,7 @@ immediately; their success percentage is displayed above the action button.
 
 Lapisias with Special 71 guarantee a successful eligible upgrade. They use
 the regular target, material, gold and level-cap rules. Apply
-`tools/prepare_gm_lapisias.py` to prepare GM Weapon Lapisia (95003) and GM
+[prepare_gm_lapisias.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/prepare_gm_lapisias.py) to prepare GM Weapon Lapisia (95003) and GM
 Armor Lapisia (95008) in a matching client data folder and SQLite database.
 
 Forge costs use the native ReqIg table without Vg/level discounts or the old
@@ -205,12 +205,12 @@ ProductCode `APCARD_<item id>`) happen in one transaction, and the client
 receives the new balance at once and shows the credited amount in green
 system chat. Sales need a shop NPC in use within 20
 units. World warns at start about Item Mall products that cost fewer points
-than their AP cards credit. `tools/add_ap_cards.py` defines the four cards
+than their AP cards credit. [add_ap_cards.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/add_ap_cards.py) defines the four cards
 (items 100251–100254) in `Item.SData` and SQLite.
 
 ## Percentage potions
 
 Potions with special 17 restore a percentage of the maximum HP, SP or MP
-given in ConstHP/SP/MP. `tools/percent_potions.py` turns the native healing,
+given in ConstHP/SP/MP. [percent_potions.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/percent_potions.py) turns the native healing,
 stamina, mana and super potions, whose descriptions state a percentage but
 whose data held fixed amounts, into such potions, like the Etain Potion.
