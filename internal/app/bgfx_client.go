@@ -432,7 +432,8 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	var view render.WorldFrame
 	err := a.drawDeviceWorld(sw, sh, func(frame render.WorldFrame, drawActors func() error) error {
 		view = frame
-		return r.live.DrawWorld(r.device, r.models, r.particles, frame, func() error {
+		var surfacePass *bgfxgpu.StaticModels
+		err := r.live.DrawWorld(r.device, r.models, r.particles, frame, func() error {
 			a.scene3d.View, a.scene3d.Proj = frame.View, frame.Projection
 			a.prepareGroundItems()
 			for kind, batch := range a.wv.groundBatches {
@@ -458,6 +459,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 				return a.submitWorldEffects(frame.View, submit)
 			})
 		}, func(surface *bgfxgpu.StaticModels) error {
+			surfacePass = surface
 			return r.effects.Submit(surface, r.particles, func(submit func(scene.EffectPacket) error) error {
 				for _, effect := range a.wv.waterPresentation.effects {
 					if err := effect.SubmitPortable(frame.View, submit); err != nil {
@@ -467,6 +469,10 @@ func (r *BGFXClient) drawLive(w, h int) error {
 				return nil
 			})
 		})
+		if err != nil {
+			return err
+		}
+		return r.drawWeather(surfacePass, &a.wv.weather, frame)
 	}, func(pose *scene.Character, appearance scene.Appearance, ambient float32) error {
 		actor, err := r.actor(pose, appearance)
 		if err != nil {
@@ -503,4 +509,21 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	}
 	a.drawDeviceWorldInterface(w, h, view)
 	return r.ui.Err()
+}
+
+func (r *BGFXClient) drawWeather(pass *bgfxgpu.StaticModels, weather *weatherView, frame render.WorldFrame) error {
+	if frame.Underwater || len(weather.drops) == 0 {
+		return nil
+	}
+	p := weather.precipitation()
+	texture := r.app.assets.Texture(p.texture)
+	if texture == nil {
+		return nil
+	}
+	gpuTexture, ok := texture.Resource().(*bgfxgpu.Texture)
+	if !ok {
+		return fmt.Errorf("weather texture %s is not owned by BGFX", p.texture)
+	}
+	weather.billboards(frame.View, frame.Eye, p)
+	return pass.DrawEffectMesh(weather.vertices, weather.indices, gpuTexture, p.tint(), 4, p.destination)
 }

@@ -545,7 +545,7 @@ func (p *StaticModels) DrawEffectMesh(vertices []render.Vertex, indices []uint32
 	if len(indices) == 0 {
 		return nil
 	}
-	return p.drawEffect(nil, vertices, indices, StaticMaterial{Texture: texture, AlphaRef: -1, Unlit: true},
+	return p.drawEffect(nil, vertices, indices, StaticMaterial{Texture: texture, AlphaRef: -1, Unlit: true, Clamp: true},
 		render.Identity(), tint, source, destination)
 }
 

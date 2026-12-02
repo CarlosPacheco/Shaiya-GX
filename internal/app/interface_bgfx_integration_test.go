@@ -714,4 +714,30 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		t.Fatalf("forge success flare did not add light at the target slot: %v", pixel)
 	}
 
+	for _, kind := range []uint8{proto.WeatherRain, proto.WeatherSnow} {
+		weather := weatherView{kind: kind, drops: []weatherDrop{{position: render.V3{0, 0, 4}}}}
+		for _, underwater := range []bool{false, true} {
+			begin()
+			view := render.Identity()
+			projection := render.PerspectiveFovLH(1.5707963, float32(w)/float32(h), .1, 10)
+			device.SetWorldCamera(view, projection)
+			if err := renderer.drawWeather(models, &weather, render.WorldFrame{View: view, Underwater: underwater}); err != nil {
+				t.Fatal(err)
+			}
+			frame := read().Image()
+			var visible bool
+			for y := h / 3; y < 2*h/3 && !visible; y++ {
+				for x := w / 3; x < 2*w/3; x++ {
+					if frame.NRGBAAt(x, y) != clear {
+						visible = true
+						break
+					}
+				}
+			}
+			if visible == underwater {
+				t.Fatalf("weather %d visible = %v, underwater = %v", kind, visible, underwater)
+			}
+		}
+	}
+
 }

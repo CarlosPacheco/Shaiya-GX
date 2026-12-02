@@ -115,8 +115,17 @@ func (v *weatherView) draw(s *render.Scene3D, assets *scene.Assets, eye render.V
 	if texture == nil {
 		return
 	}
-	right := render.V3{s.View[0], s.View[4], s.View[8]}
-	up := render.V3{s.View[1], s.View[5], s.View[9]}
+	v.billboards(s.View, eye, p)
+	s.DrawEffectMesh(v.vertices, v.indices, texture, render.Identity(), p.tint(), 4, p.destination)
+}
+
+func (p precipitation) tint() [4]float32 {
+	return [4]float32{p.shade, p.shade, p.shade, 1}
+}
+
+func (v *weatherView) billboards(view render.M4, eye render.V3, p precipitation) {
+	right := render.V3{view[0], view[4], view[8]}
+	up := render.V3{view[1], view[5], view[9]}
 	dx, dy := right.Scale(p.halfWidth), up.Scale(p.halfHeight)
 	v.vertices = v.vertices[:0]
 	v.indices = v.indices[:0]
@@ -139,6 +148,4 @@ func (v *weatherView) draw(s *render.Scene3D, assets *scene.Assets, eye render.V
 		)
 		v.indices = append(v.indices, base, base+1, base+2, base, base+2, base+3)
 	}
-	s.DrawEffectMesh(v.vertices, v.indices, texture, render.Identity(),
-		[4]float32{p.shade, p.shade, p.shade, 1}, 4, p.destination)
 }
