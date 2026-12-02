@@ -25,7 +25,7 @@ type EffectPacket struct {
 
 // SubmitPortable uses the same ordered simulation output as the OpenGL pass.
 func (x *Effect) SubmitPortable(view render.M4, submit func(EffectPacket) error) error {
-	x.prepareDraw(view, nil)
+	x.prepareDraw(view, nil, nil)
 	for _, draw := range x.draws {
 		for i := draw.start; i < draw.end; i++ {
 			packet := EffectPacket{World: x.batchWorld[i], Color: x.batchColor[i], Texture: draw.texture,

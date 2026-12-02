@@ -1039,3 +1039,36 @@ The environment's 99 calls include 16 terrain, 35 other opaque map geometry,
 31 translucent animated objects, 14 map effects and 3 sky calls. The other
 actor shadow counter includes silhouette captures and their projection.
 Blob shadows are already streamed together as one draw when present.
+
+#### Combat effect batching and camera culling
+
+Vulkan merges consecutive effects that share geometry, material and
+blend state. Other effects keep their original submission order. Effect
+workers reject particles whose conservative bounds are outside the
+camera, including the authored keyframe interpolation and extrapolation.
+Projectile model batching was tested separately and dropped after the
+measured call count stayed flat.
+
+The modes alternated in a single 300-bot session on map 1 at 1920×1006
+with the same camera as camera B above. Each mode measured 120 frames.
+
+| Source | Before (mean calls) | After (mean calls) |
+| --- | ---: | ---: |
+| Resolved skills, projectiles and impacts | 224.4 | 222.2 |
+| Weapons and shields | 168.4 | 168.3 |
+| Other actors' shadows | 155.8 | 155.8 |
+| Bot skin batches | 123.4 | 123.4 |
+| Map environment | 99.0 | 94.0 |
+| NPCs | 45.0 | 45.0 |
+| UI | 40.0 | 40.0 |
+| Bot capes | 16.0 | 16.0 |
+| Skill casting effects | 7.0 | 6.6 |
+| Weapon enchant effects | 6.0 | 3.0 |
+| Local character | 6.0 | 6.0 |
+| Total | 891.0 | 880.3 |
+
+Scene call medians were 884 and 875, with p95 values of 945 and 927.
+Median frame time changed from 32.39 to 32.12 ms, and p95 changed
+from 34.83 to 35.11 ms. The effect pass still has frequent blend
+state or geometry transitions. The map-only count was 99 before
+and 94 after, with 189 and 184 calls for the gameplay frame without bots.

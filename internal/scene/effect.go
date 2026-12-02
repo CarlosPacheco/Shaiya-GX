@@ -480,11 +480,11 @@ type effectDraw struct {
 }
 
 func (x *Effect) drawInPass(s *render.Scene3D) {
-	x.prepareDraw(s.View, s.ActiveOcclusion())
+	x.prepareDraw(s.View, s.ActiveOcclusion(), nil)
 	x.submitDraw(s)
 }
 
-func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion) {
+func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion, frustum *render.Frustum) {
 	x.batchWorld, x.batchColor = x.batchWorld[:0], x.batchColor[:0]
 	x.batchFrames, x.batchPoses = x.batchFrames[:0], x.batchPoses[:0]
 	clear(x.draws)
@@ -507,19 +507,6 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion)
 		}
 		basis := effectBaseBasis(e.definition.BaseAxis, view, placement)
 		for _, v := range e.particles {
-			if g := e.geometry; g != nil {
-				frame := v.frame
-				if len(g.source.Frames) <= 1 {
-					frame = 0
-				}
-				var pose render.EffectPose
-				if len(g.source.Frames) != 0 {
-					a, b, t := g.framesAt(frame)
-					pose = render.EffectPose{float32(a * len(g.vertices)), float32(b * len(g.vertices)), t}
-				}
-				x.batchFrames = append(x.batchFrames, frame)
-				x.batchPoses = append(x.batchPoses, pose)
-			}
 			var size float32
 			var color [4]float32
 			if v.life == 0 {
@@ -538,6 +525,26 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion)
 			m = particleRotation(e.definition, v.tilt, v.angle, m, e.geometry != nil)
 			pos := x.particlePosition(v, e.definition)
 			m[12], m[13], m[14] = pos[0], pos[1], pos[2]
+			if g := e.geometry; g != nil {
+				frame := v.frame
+				if len(g.source.Frames) <= 1 {
+					frame = 0
+				}
+				var pose render.EffectPose
+				radius := g.baseRadius
+				if len(g.source.Frames) != 0 {
+					a, b, t := g.framesAt(frame)
+					radius = float32(math.Abs(float64(1-t)))*g.keyRadii[a] + float32(math.Abs(float64(t)))*g.keyRadii[b]
+					pose = render.EffectPose{float32(a * len(g.vertices)), float32(b * len(g.vertices)), t}
+				}
+				if frustum != nil && !effectSphereVisible(frustum, pos, m, radius, 3) {
+					continue
+				}
+				x.batchFrames = append(x.batchFrames, frame)
+				x.batchPoses = append(x.batchPoses, pose)
+			} else if frustum != nil && !effectSphereVisible(frustum, pos, m, .707107, 2) {
+				continue
+			}
 			for i, c := range color {
 				color[i] = float32(int(min(max(c, 0), 1)*255)) / 255
 			}
@@ -545,6 +552,9 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion)
 			x.batchColor = append(x.batchColor, color)
 		}
 		draw.end = len(x.batchWorld)
+		if draw.end == draw.start {
+			continue
+		}
 		if e.geometry == nil && occlusion != nil {
 			draw.end = draw.start + occlusion.CullEffectInstances(draw.mesh, x.batchWorld[draw.start:], x.batchColor[draw.start:])
 			x.batchWorld, x.batchColor = x.batchWorld[:draw.end], x.batchColor[:draw.end]
@@ -554,6 +564,17 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion)
 		}
 		x.draws = append(x.draws, draw)
 	}
+}
+
+// The Frobenius norm bounds the transformed radius even for a scaled or
+// sheared basis. Billboard vertices use only the first two basis vectors.
+func effectSphereVisible(frustum *render.Frustum, center render.V3, world render.M4, radius float32, axes int) bool {
+	var squaredScale float32
+	for axis := range axes {
+		i := 4 * axis
+		squaredScale += world[i]*world[i] + world[i+1]*world[i+1] + world[i+2]*world[i+2]
+	}
+	return frustum.SphereVisible(center, radius*float32(math.Sqrt(float64(squaredScale)))+.001)
 }
 
 func (x *Effect) submitDraw(s *render.Scene3D) {

@@ -384,3 +384,103 @@ func TestVulkanClothInstancesMatchStreamedCapes(t *testing.T) {
 		}
 	}
 }
+
+func TestVulkanConsecutiveEffectsPreserveBlendedPixels(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	device.EnableTextureBatches()
+	if !device.SupportsEffectBatches() || !device.SupportsEffectKeyframes() {
+		t.Skip("device lacks Vulkan effect batching")
+	}
+	frame, err := device.NewFrame(48, 48, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	vertices := []Vertex{
+		{Pos: V3{-.6, -.6, .5}},
+		{Pos: V3{.6, -.6, .5}},
+		{Pos: V3{0, .6, .5}},
+	}
+	indices := []uint32{0, 1, 2}
+	mesh, err := NewVulkanMesh(device, vertices, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Delete()
+
+	texture, err := UploadVulkanSprite(device, img.Texture{
+		RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{255, 255, 255, 160}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer texture.Delete()
+	s := NewVulkanScene3D(frame)
+	defer s.vulkanEffects.geometry.Close()
+	s.View, s.Proj = Identity(), Identity()
+	var cache EffectGeometryCache
+	defer cache.Delete()
+	animated := cache.VulkanGeometry(s, 1, vertices, indices, 6, func() []EffectKeyVertex {
+		keys := make([]EffectKeyVertex, 6)
+		for i, v := range vertices {
+			keys[i].Position = [4]float32{v.Pos[0], v.Pos[1], v.Pos[2], 1}
+			keys[i+3].Position = [4]float32{v.Pos[0] + .12, v.Pos[1], v.Pos[2], 1}
+		}
+		return keys
+	})
+	if animated == nil {
+		t.Fatal("could not upload animated EFT geometry")
+	}
+	var reference []byte
+	for _, batch := range []bool{false, true} {
+		frame.Reset()
+		if batch {
+			s.BeginEffects()
+		} else {
+			s.Begin()
+		}
+		before := DrawCalls()
+		for i, c := range [][4]float32{{1, 0, 0, .8}, {0, 1, 0, .7}, {0, 0, 1, .5}, {1, 1, 0, .4}, {1, 0, 1, .8}, {0, 1, 1, .6}, {1, 1, 1, .3}} {
+			world := Identity()
+			world[12] = float32(i-3) * .06
+			if i == 2 || i == 3 {
+				s.DrawEffect(mesh, texture, world, c, 4, 5)
+				continue
+			}
+			dest := int32(5)
+			if i == 6 {
+				dest = 1
+			}
+			s.DrawEffectGeometry(animated, texture, []M4{world}, [][4]float32{c}, []EffectPose{{0, 3, float32(i) / 6}}, 4, dest)
+		}
+		if batch {
+			s.EndEffects()
+		}
+		wantCalls := 7
+		if batch {
+			wantCalls = 4
+		}
+		if calls := DrawCalls() - before; calls != wantCalls {
+			t.Fatalf("batch=%v drew %d times, want %d", batch, calls, wantCalls)
+		}
+		pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !batch {
+			reference = pixels.Pix
+			if p := pixels.NRGBAAt(24, 24); p.R == 0 || p.G == 0 || p.B == 0 {
+				t.Fatalf("effects did not overlap at the sample point: %v", p)
+			}
+		} else if !bytes.Equal(reference, pixels.Pix) {
+			t.Fatal("ordered effect batching changed the blended image")
+		}
+	}
+}

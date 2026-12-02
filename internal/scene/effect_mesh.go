@@ -9,10 +9,12 @@ import (
 // The source frames can be sampled by workers. Only the GL thread writes the
 // shared draw scratch; motion-path births read one vertex from the source.
 type effectGeometry struct {
-	id       uint64
-	source   *effect.Mesh3DE
-	vertices []render.Vertex
-	indices  []uint32
+	id         uint64
+	source     *effect.Mesh3DE
+	vertices   []render.Vertex
+	indices    []uint32
+	baseRadius float32
+	keyRadii   []float32
 }
 
 var effectGeometryIDs atomic.Uint64
@@ -22,9 +24,16 @@ func newEffectGeometry(m *effect.Mesh3DE) *effectGeometry {
 	g := &effectGeometry{id: effectGeometryIDs.Add(1), source: m, vertices: make([]render.Vertex, len(m.Vertices)), indices: make([]uint32, len(m.Indices))}
 	for i, v := range m.Vertices {
 		g.vertices[i] = render.Vertex{Pos: render.V3(v.Position), UV: v.UV}
+		g.baseRadius = max(g.baseRadius, g.vertices[i].Pos.Len())
 	}
 	for i, v := range m.Indices {
 		g.indices[i] = uint32(v)
+	}
+	g.keyRadii = make([]float32, len(m.Frames))
+	for i, frame := range m.Frames {
+		for _, vertex := range frame.Vertices {
+			g.keyRadii[i] = max(g.keyRadii[i], render.V3(vertex.Position).Len())
+		}
 	}
 	return g
 }

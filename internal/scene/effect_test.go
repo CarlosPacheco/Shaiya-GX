@@ -322,3 +322,15 @@ func TestMeshAttractionUsesTheSpawnOrigin(t *testing.T) {
 		}
 	}
 }
+
+func TestEffectFrustumKeepsIntersectingBillboards(t *testing.T) {
+	frustum := render.ViewFrustum(render.Identity(), render.Identity())
+	world := render.Identity()
+	world[4], world[5] = 1, 1
+	if !effectSphereVisible(&frustum, render.V3{1.9, 0, .5}, world, .707107, 2) {
+		t.Fatal("discarded a sheared billboard whose corner still intersects the viewport")
+	}
+	if effectSphereVisible(&frustum, render.V3{3, 0, .5}, world, .707107, 2) {
+		t.Fatal("kept a billboard wholly outside the viewport")
+	}
+}

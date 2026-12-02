@@ -28,7 +28,8 @@ func DrawEffects(s *render.Scene3D, effects []*Effect) {
 		return
 	}
 	view, occlusion := s.View, s.ActiveOcclusion()
-	parallelEffects(len(effects), func(i int) { effects[i].prepareDraw(view, occlusion) })
+	frustum := render.ViewFrustum(view, s.VisibilityProjection())
+	parallelEffects(len(effects), func(i int) { effects[i].prepareDraw(view, occlusion, &frustum) })
 	s.BeginEffects()
 	for _, effect := range effects {
 		effect.submitDraw(s)

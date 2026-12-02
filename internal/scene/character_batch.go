@@ -304,7 +304,7 @@ func (b *CharacterBatch) flush(k *render.Skinner, s *render.Scene3D) {
 		}
 		if glow := job.attachment.glow; glow != nil {
 			job.actor.updateWeaponGlow(job.attachment, job.world)
-			glow.prepareDraw(view, occlusion)
+			glow.prepareDraw(view, occlusion, nil)
 		}
 	})
 	for i := range b.groups {
