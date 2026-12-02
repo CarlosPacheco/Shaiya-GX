@@ -29,9 +29,9 @@ type clothNative struct {
 	// filled bounds the slots that may differ from the cleared state; every
 	// slot at or past it is cleared. The original clears all 1000 slots on
 	// every pass; clearing only this prefix leaves the same table.
-	filled int
-	centers  [4]render.V3
-	radii    [4]float32
+	filled  int
+	centers [4]render.V3
+	radii   [4]float32
 
 	far      bool // 0x48: contacts are off beyond 20 units
 	origin   render.V3
@@ -45,9 +45,8 @@ type clothNative struct {
 const clothNativeSlots = 1000 // 0x2c
 
 type clothNativeLink struct {
-	a, b              int
-	stiffness, damper float32
-	rest              float32
+	a, b int32
+	rest float32
 }
 
 type clothNativeContact struct {
@@ -128,11 +127,10 @@ func newClothNative(p *clothPhysics, body int) *clothNative {
 	}
 	// 0x581190: same directed graph and order as newClothPhysics. Rest
 	// lengths use the sum order of each direction.
-	stiffness, damper := float32(600), float32(2)
-	if n.mode == 1 {
-		stiffness, damper = 500, 1
-	}
 	link := func(a, b int) {
+		if p.pins[a] && p.pins[b] {
+			return
+		}
 		d := p.rest[a].Sub(p.rest[b])
 		x, y, z := d[0], d[1], d[2]
 		dr, dc := b/cols-a/cols, b%cols-a%cols
@@ -148,7 +146,7 @@ func newClothNative(p *clothPhysics, body int) *clothNative {
 			sum = y*y + z*z
 			sum += x * x
 		}
-		n.links = append(n.links, clothNativeLink{a: a, b: b, stiffness: stiffness, damper: damper, rest: f32sqrt(sum)})
+		n.links = append(n.links, clothNativeLink{a: int32(a), b: int32(b), rest: f32sqrt(sum)})
 	}
 	for r := range rows {
 		for c := range cols {
@@ -391,27 +389,27 @@ func clothNativeUnit(v render.V3) render.V3 {
 // 0x582d90
 func (n *clothNative) computeForces() bool {
 	p := n.p
-	for i := range n.forces {
-		n.forces[i] = render.V3{}
-	}
+	wind := n.wind.Scale(n.strength)
 	for i, v := range p.velocity {
 		if p.pins[i] {
+			n.forces[i] = render.V3{}
 			continue
 		}
-		f := n.forces[i]
-		f[1] = n.mass[i]*-100 + f[1]
+		gravity := n.mass[i] * -100
 		unit := clothNativeUnit(v)
 		speed := v[0]*v[0] + v[2]*v[2]
 		speed += v[1] * v[1]
 		speed = f32sqrt(speed)
 		speed *= speed
-		f[0] = -unit[0]*speed*.01 + f[0]
-		f[1] = -unit[1]*speed*.01 + f[1]
-		f[2] = -unit[2]*speed*.01 + f[2]
-		f[0] = n.wind[0]*n.strength + f[0]
-		f[1] = n.wind[1]*n.strength + f[1]
-		f[2] = n.wind[2]*n.strength + f[2]
-		n.forces[i] = f
+		n.forces[i] = render.V3{
+			wind[0] + (-unit[0]*speed*.01 + 0),
+			wind[1] + (-unit[1]*speed*.01 + gravity),
+			wind[2] + (-unit[2]*speed*.01 + 0),
+		}
+	}
+	stiffness, damper := float32(600), float32(2)
+	if n.mode == 1 {
+		stiffness, damper = 500, 1
 	}
 	for _, link := range n.links {
 		a, b := p.positions[link.a], p.positions[link.b]
@@ -439,8 +437,8 @@ func (n *clothNative) computeForces() bool {
 		}
 		inverse := 1 / length
 		damping := relative * inverse
-		damping *= link.damper
-		scalar := -((length-link.rest)*link.stiffness + damping)
+		damping *= damper
+		scalar := -((length-link.rest)*stiffness + damping)
 		fx, fy, fz := inverse*x*scalar, y*inverse*scalar, z*inverse*scalar
 		if !p.pins[link.a] {
 			f := n.forces[link.a]

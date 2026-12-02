@@ -929,3 +929,11 @@ includes vertex upload and rasterization. The equipment delta includes
 associated character preparation in addition to the solver. In the mixed
 300-bot combat run above, the batched cloth pass recorded 84 draws in the
 sampled frame.
+
+The solver follow-up compacted the spring list, excluded links between
+two fixed pins, and reused the wind force within each substep. Cape
+interpolation now reuses a conservative envelope between solver updates.
+In three alternating runs per revision with the same 300 equipped
+actors, the frame median went from 10.78 to 10.54 ms and the median
+update and draw recording time went from 5.10 to 4.87 ms. The renderer
+recorded 354 draws in both revisions.

@@ -51,10 +51,11 @@ type cloakInstance struct {
 	// Crowd LOD: overBudget marks a remote cape beyond the nearest ones that
 	// keep the native solver every frame. It updates at a lower rate (lod)
 	// with a single water pass, and its drawn surface eases between updates.
-	overBudget, lod       bool
-	lerpFrom, lerpTo      []render.V3
-	lerpStart, lerpLength float64
-	lerping               bool
+	overBudget, lod              bool
+	lerpFrom, lerpTo             []render.V3
+	lerpStart, lerpLength        float64
+	lerpTargetMin, lerpTargetMax render.V3
+	lerping                      bool
 }
 
 var cloakIDs atomic.Uint64
@@ -341,26 +342,36 @@ func (c *cloakInstance) setClothPosition(i int, point render.V3) {
 // beginLerp keeps the surface drawn before an LOD update and eases toward the
 // new one over the update interval, instead of jumping at a low rate.
 func (c *cloakInstance) beginLerp(from []render.V3, now, length float64) {
+	c.lerpTargetMin, c.lerpTargetMax = c.min, c.max
 	c.lerpTo = c.lerpTo[:0]
-	for _, v := range c.vertices {
-		c.lerpTo = append(c.lerpTo, v.Pos)
-	}
 	c.lerpFrom, c.lerpStart, c.lerpLength, c.lerping = from, now, length, true
 	for i, pos := range from {
+		c.lerpTo = append(c.lerpTo, c.vertices[i].Pos)
 		c.setClothPosition(i, pos)
+	}
+	// Every interpolated point stays inside the union of the two endpoint
+	// bounds, so culling can reuse it between solver updates.
+	for axis := range c.min {
+		c.min[axis] = min(c.min[axis], c.lerpTargetMin[axis])
+		c.max[axis] = max(c.max[axis], c.lerpTargetMax[axis])
 	}
 }
 
 func (c *cloakInstance) applyLerp(now float64) {
 	t := float32(min(max((now-c.lerpStart)/c.lerpLength, 0), 1))
-	for i, to := range c.lerpTo {
-		from := c.lerpFrom[i]
-		c.setClothPosition(i, from.Add(to.Sub(from).Scale(t)))
+	if t >= 1 {
+		for i, to := range c.lerpTo {
+			c.vertices[i].Pos = to
+		}
+		c.min, c.max = c.lerpTargetMin, c.lerpTargetMax
+		c.lerping = false
+	} else {
+		for i, to := range c.lerpTo {
+			from := c.lerpFrom[i]
+			c.vertices[i].Pos = from.Add(to.Sub(from).Scale(t))
+		}
 	}
 	c.version++
-	if t >= 1 {
-		c.lerping = false
-	}
 }
 
 // snapshot copies the drawn surface into buffer for a following lerp.

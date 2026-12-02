@@ -9,6 +9,33 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
+func TestCloakLerpBoundsContainTheSurface(t *testing.T) {
+	from := []render.V3{{-2, 0, 1}, {1, 3, 0}}
+	to := []render.V3{{2, -3, 0}, {-1, 2, 4}}
+	c := cloakInstance{vertices: make([]render.Vertex, len(to))}
+	for i, pos := range to {
+		c.setClothPosition(i, pos)
+	}
+	targetMin, targetMax := c.min, c.max
+	c.beginLerp(from, 0, 1)
+	for _, now := range []float64{0, .25, .75, 1} {
+		c.applyLerp(now)
+		for i, v := range c.vertices {
+			if want := from[i].Add(to[i].Sub(from[i]).Scale(float32(now))); v.Pos != want {
+				t.Fatalf("at %g, vertex %d = %v, want %v", now, i, v.Pos, want)
+			}
+			for axis, value := range v.Pos {
+				if value < c.min[axis] || value > c.max[axis] {
+					t.Fatalf("at %g, point %v outside %v–%v", now, v.Pos, c.min, c.max)
+				}
+			}
+		}
+	}
+	if c.lerping || c.min != targetMin || c.max != targetMax {
+		t.Fatal("finished transition did not restore the exact target bounds")
+	}
+}
+
 func TestCharacterClothBatchMatchesSerial(t *testing.T) {
 	previous := runtime.GOMAXPROCS(4)
 	defer runtime.GOMAXPROCS(previous)
