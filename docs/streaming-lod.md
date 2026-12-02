@@ -53,6 +53,10 @@ over successive frames. A cell's model becomes eligible for drawing after
 its whole asset is ready. The renderer can also retire unused field resources
 over successive frames while queued draws keep their Vulkan references.
 Texture workers prepare the mip chain before handing it to the render thread.
+After the main field draw, Vulkan uses any remaining mesh-packing budget to
+prepare resident static geometry outside the frustum. This lets the next view
+reuse the same pages when the camera turns, including for blended ground
+cover.
 
 Camera-cell changes invalidate stale requests by generation. Map close cancels
 workers and waits for them before the archive/resources can be released.

@@ -70,12 +70,18 @@ type fieldDrawEntry struct {
 	radius    float32
 }
 type fieldModelBatch struct {
-	prepared   uint64
-	placements [3][]uint32
-	dynamic    bool
-	key        modelBatchKey
-	model      *Model
-	worlds     [3][]render.M4
+	prepared        uint64
+	placements      [3][]uint32
+	dynamic         bool
+	opaque, blended bool
+	key             modelBatchKey
+	model           *Model
+	worlds          [3][]render.M4
+}
+
+type fieldWarmMesh struct {
+	mesh    *render.Mesh
+	blended bool
 }
 
 type fieldVisibility struct {
@@ -101,6 +107,8 @@ type fieldStream struct {
 	retirements                        []interface{ Delete() }
 	revision                           uint64
 	drawEntries                        []fieldDrawEntry
+	warmGeometry                       []fieldWarmMesh
+	warmNext                           int
 	visibility                         []fieldVisibility
 	modelBatches                       []*fieldModelBatch
 	batches                            map[modelBatchKey]*fieldModelBatch

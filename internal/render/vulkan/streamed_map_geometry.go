@@ -105,6 +105,24 @@ func (f *Frame) IncludeStreamedMapMesh(g *StreamedMapGeometry, mesh *Mesh, verte
 	return f.includeStreamedMesh(g, mesh, vertexLimit, indexLimit, true)
 }
 
+// WarmStreamedMapMesh uses only the frame's remaining packing allowance.
+// A false result asks the caller to retry on the next frame. Oversized meshes
+// keep the serial path, just as they would during drawing.
+func (f *Frame) WarmStreamedMapMesh(g *StreamedMapGeometry, mesh *Mesh, vertexLimit, indexLimit int) bool {
+	if mesh == nil || mesh.closed || mesh.device != f.device || g.meshes[mesh] != nil {
+		return true
+	}
+	bytes := mesh.vertexSize + int(mesh.indexCount)*4
+	if bytes > mapPackBytes {
+		return true
+	}
+	if bytes > mapPackBytes-f.mapPackBytes || f.mapPackTime >= mapPackTime {
+		return false
+	}
+	f.IncludeStreamedMapMesh(g, mesh, vertexLimit, indexLimit)
+	return true
+}
+
 func (f *Frame) IncludeStreamedCrowdMesh(g *StreamedMapGeometry, mesh *Mesh, vertexLimit, indexLimit int, limitPacking bool) (*MapGeometry, MapMeshRange, bool) {
 	return f.includeStreamedMesh(g, mesh, vertexLimit, indexLimit, limitPacking)
 }

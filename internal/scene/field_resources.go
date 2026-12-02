@@ -288,14 +288,18 @@ func (s *fieldStream) prepareDrawEntries() {
 				o.drawBoundsValid = true
 			}
 			entry.center, entry.radius = o.drawCenter, o.drawRadius
+			if batch.prepared != s.batchPreparation {
+				batch.prepared = s.batchPreparation
+				batch.opaque, batch.blended = false, false
+				s.modelBatches = append(s.modelBatches, batch)
+			}
 			if o.detailClass == 1 && o.rotor == nil {
+				batch.blended = true
 				// WLD Grass is drawn with VANI-B, blended and sorted (0x44a6xx).
 				entry.blended = uint32(len(vaniBatch.Transforms))
 				vaniBatch.Transforms = append(vaniBatch.Transforms, o.world)
-			}
-			if batch.prepared != s.batchPreparation {
-				batch.prepared = s.batchPreparation
-				s.modelBatches = append(s.modelBatches, batch)
+			} else {
+				batch.opaque = true
 			}
 		}
 		s.drawEntries = append(s.drawEntries, entry)
@@ -311,6 +315,53 @@ func (s *fieldStream) prepareDrawEntries() {
 		}
 		return strings.Compare(a.key.file, b.key.file)
 	})
+	s.planFieldWarmup()
+}
+
+func (s *fieldStream) planFieldWarmup() {
+	clear(s.warmGeometry)
+	s.warmGeometry = s.warmGeometry[:0]
+	s.warmNext = 0
+	if s.loader == nil || s.assets.vulkan == nil {
+		return
+	}
+	// The frustum can turn faster than a frame can pack the newly visible
+	// meshes. Fill the same pages during quieter frames, using resident parts.
+	seen := make(map[fieldWarmMesh]bool)
+	for _, batch := range s.modelBatches {
+		for i := range batch.model.Parts {
+			part := &batch.model.Parts[i]
+			for lod := range 3 {
+				mesh := part.meshAtLOD(lod)
+				for _, blended := range []bool{false, true} {
+					if blended && !batch.blended || !blended && (!batch.opaque || batch.dynamic) {
+						continue
+					}
+					entry := fieldWarmMesh{mesh, blended}
+					if mesh != nil && !seen[entry] {
+						seen[entry] = true
+						s.warmGeometry = append(s.warmGeometry, entry)
+					}
+				}
+			}
+		}
+	}
+}
+
+func (w *World) warmFieldMeshes(s *render.Scene3D) {
+	stream := w.stream
+	limit := min(stream.warmNext+32, len(stream.warmGeometry))
+	for stream.warmNext < limit {
+		entry := stream.warmGeometry[stream.warmNext]
+		batch := &w.mapBatch
+		if entry.blended {
+			batch = &w.vaniBatch
+		}
+		if !batch.WarmFieldMesh(s, entry.mesh) {
+			break
+		}
+		stream.warmNext++
+	}
 }
 
 func (s *fieldStream) draw(r *render.Scene3D) {

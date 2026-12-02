@@ -348,7 +348,14 @@ func TestStreamedMapGeometryKeepsQueuedRangesAndReusesSlots(t *testing.T) {
 	if _, _, ok := next.IncludeStreamedMapMesh(&geometry, fourth, 2*vertexLimit, 2*indexLimit); ok {
 		t.Fatal("new mesh bypassed the frame budget")
 	}
+	if next.WarmStreamedMapMesh(&geometry, fourth, 2*vertexLimit, 2*indexLimit) {
+		t.Fatal("prepacking bypassed the frame budget")
+	}
 	next.Reset()
+	if !next.WarmStreamedMapMesh(&geometry, fourth, 2*vertexLimit, 2*indexLimit) || len(next.meshes) != 0 {
+		t.Fatal("prepacking queued a draw or did not use the next frame")
+	}
+	next.mapPackBytes = mapPackBytes
 	newPage, _, ok := next.IncludeStreamedMapMesh(&geometry, fourth, 2*vertexLimit, 2*indexLimit)
 	if !ok || newPage == page || len(geometry.pages) != 2 {
 		t.Fatal("geometry did not grow by adding a page")

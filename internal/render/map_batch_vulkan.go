@@ -6,6 +6,19 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
+// WarmFieldMesh packs geometry without enqueuing a draw or changing visibility.
+func (b *MapBatch) WarmFieldMesh(s *Scene3D, mesh *Mesh) bool {
+	frame := s.vulkanFrame
+	if frame != s.vulkanMapPackingFrame {
+		return false
+	}
+	if frame == nil || b.vulkanStream == nil ||
+		frame.Device().MapAssetBatchLimit() == 0 || mesh == nil || !mesh.immutable {
+		return true
+	}
+	return frame.WarmStreamedMapMesh(b.vulkanStream, mesh.vulkan, b.vertexLimit(), b.indexLimit())
+}
+
 func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 	frame := s.vulkanFrame
 	limit := frame.Device().MapAssetBatchLimit()
