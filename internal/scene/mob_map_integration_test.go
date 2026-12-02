@@ -87,8 +87,11 @@ func TestFieldDungeonAndMonsterEffectsGL(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, index := range []int{17, 18, 19, 24, 26, 28} {
-		m, err := assets.buildCreature("Monster", visuals[index], "test")
+		m, err := assets.newCreaturePose("Monster", visuals[index], "test")
 		if err != nil {
+			t.Fatal(index, err)
+		}
+		if err := assets.loadCreatureParts(m); err != nil {
 			t.Fatal(index, err)
 		}
 		m.World = render.Basis(render.V3{1425, 70, 1705}, render.V3{0, 0, 1}, render.V3{0, 1, 0})
