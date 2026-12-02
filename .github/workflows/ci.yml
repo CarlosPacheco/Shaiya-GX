@@ -135,7 +135,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgl1-mesa-dev libgl1-mesa-dri xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth
       - name: Build and unit test (Linux)
         if: runner.os == 'Linux'
-        run: ./tools/build.sh
+        run: ./tools/build.sh --opengl
       - name: Check OpenGL startup and rendering with Mesa (Linux)
         if: runner.os == 'Linux'
         env:

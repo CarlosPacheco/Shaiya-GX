@@ -46,10 +46,10 @@ case "$host" in
 esac
 root="${GX_BGFX_BUILD:-$PWD/build/bgfx}"
 mkdir -p "$root"
-root="$(cd "$root" && pwd)"
+root="$(cd "$root" && pwd -P)"
 output="${GX_BGFX_OUTPUT:-$root}"
 mkdir -p "$output"
-output="$(cd "$output" && pwd)"
+output="$(cd "$output" && pwd -P)"
 source_dir="$root/bgfx.cmake"
 revision=c07b70ddc18d84538a460d6b022b6bb22d0e0950
 if [[ ! -d "$source_dir/.git" ]]; then

@@ -5,8 +5,10 @@ It provides a complete environment with a game client, **GX Server**, an
 embedded **SQLite** database, and **GX Studio**, a dedicated visual editor for
 game data and maps.
 
-The client builds natively on **Linux, Windows and macOS** with a single
-**OpenGL 3.3 Core** renderer. Linux is the primary development platform.
+Linux is the primary development platform. Run `tools/build.sh --client`
+to build the Linux BGFX client in `build/client` with its native library and
+shaders. The OpenGL 3.3 Core reference build is available through
+`tools/build.sh --opengl`.
 The client and server are written in **Go**. See the
 [build guide](docs/building.md) for platform requirements and macOS bundles.
 
