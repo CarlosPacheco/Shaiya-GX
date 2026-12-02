@@ -10,7 +10,12 @@ layout(location=0) in uint cloakPositionOffset;
 #else
 layout(location=0) in vec3 pos;
 #endif
+#ifdef GX_CLOTH_BATCH
+layout(location=1) in uint instanceTexture;
+const vec3 nrm = vec3(0.0, 1.0, 0.0);
+#else
 layout(location=1) in vec3 nrm;
+#endif
 layout(location=2) in vec2 uv;
 layout(location=3) in vec2 uv2;
 #ifndef GX_VULKAN
@@ -64,13 +69,15 @@ layout(set=0,binding=10,std430) readonly buffer CloakPositions { vec4 cloakPosit
 #endif
 #ifdef GX_EFFECT_BATCH
 layout(location=17) in uint instanceTexture;
+#endif
+#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
 layout(location=8) flat out uint vEffectTexture;
 #endif
 #ifdef GX_TERRAIN_OVERLAY
 layout(location=7) flat out int vTerrainOverlay;
 #endif
 void main() {
-#ifdef GX_EFFECT_BATCH
+#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
  vEffectTexture = instanceTexture;
 #endif
 #ifdef GX_TERRAIN_OVERLAY

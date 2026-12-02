@@ -532,7 +532,7 @@ func (f *Frame) AddMeshRanges(mesh *Mesh, uniforms SceneUniforms, material MeshM
 // MeshInstance holds the canonical CPU-computed transforms for one placement.
 type MeshInstance struct {
 	Model, ModelView, ModelViewProjection [16]float32
-	TextureIndex                          uint32
+	TextureIndex, ClothOffset             uint32
 	Color                                 [4]float32
 	EffectPose                            [4]float32
 }
@@ -583,6 +583,15 @@ func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 		// The sampled image index is dynamically uniform within this subdraw.
 		for i := start; i < start+entry.Count; i++ {
 			f.instances[i].TextureIndex = uint32(slot)
+			if raster.ClothInstanced {
+				lastOffset := len(f.clothPositions) - r.vertexCount
+				if lastOffset < 0 || f.instances[i].ClothOffset > uint32(lastOffset) {
+					f.err = fmt.Errorf("Vulkan cloth pose exceeds the position buffer")
+					return
+				}
+				// gl_VertexIndex includes the packed mesh's base vertex.
+				f.instances[i].ClothOffset -= uint32(r.baseVertex)
+			}
 		}
 		f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
 			IndexCount: r.indexCount, InstanceCount: uint32(entry.Count), FirstIndex: r.firstIndex,

@@ -8,7 +8,7 @@
 #ifdef SKIN_BOUND
 layout(binding=16) uniform sampler2D skinTextures[8];
 #endif
-#ifdef GX_EFFECT_BATCH
+#if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
 layout(set=1,binding=0) uniform sampler2D effectTextures[16];
 layout(location=8) flat in uint vEffectTexture;
 #endif
@@ -175,6 +175,8 @@ void main() {
 	} else {
 		#ifdef GX_SKIN_BATCH
 		c = texture(skinBatchTextures[vSkinSlot], vUV);
+		#elif defined(GX_CLOTH_BATCH)
+		c = texture(effectTextures[vEffectTexture], vUV);
 		#elif defined(SKIN_INDIRECT)
 		#ifdef SKIN_BOUND
 		c = texture(skinTextures[vSkinTexture.x], vUV);

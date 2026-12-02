@@ -46,6 +46,9 @@ type clothSpan struct{ start, end int }
 // positions into the active frame, while OpenGL retains each pose until the
 // actor's mesh version changes.
 type ClothCrowd struct {
+	vulkanGeometry     vulkan.MapGeometry
+	vulkanDraws        []vulkan.MapBatchDraw
+	vulkanInstances    []vulkan.MeshInstance
 	slots              map[uint64]clothSlot
 	positions          [][4]float32
 	dirty              []clothSpan
@@ -140,7 +143,7 @@ func (b *ClothCrowd) queueVulkan(s *Scene3D, mesh *Mesh, texture *Texture, verti
 	view := s.modelView(world)
 	group := b.group(clothMaterial{mesh, texture})
 	group.vulkanPlacements = append(group.vulkanPlacements, vulkan.MeshInstance{
-		Model: world, ModelView: view, ModelViewProjection: view.Mul(s.projection), TextureIndex: first,
+		Model: world, ModelView: view, ModelViewProjection: view.Mul(s.projection), ClothOffset: first,
 	})
 	b.Uploaded += len(positions) * 16
 	return true
@@ -151,16 +154,47 @@ func (b *ClothCrowd) drawVulkan(s *Scene3D) {
 	raster := s.vulkanDrawRaster(style)
 	uniforms := s.vulkanUniforms(Identity(), Identity(), Identity(), style, raster.DepthTest)
 	b.UploadOps = 1
+	frame := s.vulkanFrame
+	limit := frame.Device().MapBatchLimit()
+	raster.ClothInstanced = true
+	flush := func() {
+		if len(b.vulkanDraws) == 0 {
+			return
+		}
+		frame.AddMapBatch(&b.vulkanGeometry, b.vulkanDraws, b.vulkanInstances, uniforms, raster)
+		drawCalls++
+		clear(b.vulkanDraws)
+		b.vulkanDraws, b.vulkanInstances = b.vulkanDraws[:0], b.vulkanInstances[:0]
+	}
 	for i := range len(b.materials) {
 		group := &b.groups[i]
 		material, ok := s.vulkanMaterial([8]*Texture{group.material.texture})
 		if ok {
-			s.vulkanFrame.AddClothInstances(group.material.mesh.vulkan, uniforms, material, raster, group.vulkanPlacements)
-			drawCalls++
+			mesh := group.material.mesh.vulkan
+			if limit >= 2 && len(b.materials) > 1 {
+				if geometry, placed := b.vulkanGeometry.Include(mesh, 8<<20, 4<<20); placed {
+					b.vulkanDraws = append(b.vulkanDraws, vulkan.MapBatchDraw{
+						Range: geometry, First: len(b.vulkanInstances), Count: len(group.vulkanPlacements),
+						Texture: vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
+					})
+					b.vulkanInstances = append(b.vulkanInstances, group.vulkanPlacements...)
+					if len(b.vulkanDraws) == limit {
+						flush()
+					}
+				} else {
+					flush()
+					frame.AddClothInstances(mesh, uniforms, material, raster, group.vulkanPlacements)
+					drawCalls++
+				}
+			} else {
+				frame.AddClothInstances(mesh, uniforms, material, raster, group.vulkanPlacements)
+				drawCalls++
+			}
 		}
 		group.vulkanPlacements = group.vulkanPlacements[:0]
 		group.material = clothMaterial{}
 	}
+	flush()
 	clear(b.materials)
 }
 
@@ -267,6 +301,7 @@ func (b *ClothCrowd) Draw(s *Scene3D) {
 }
 
 func (b *ClothCrowd) Delete() {
+	b.vulkanGeometry.Close()
 	if b.scatterProgram != 0 {
 		gl.DeleteProgram(b.scatterProgram)
 	}

@@ -971,3 +971,31 @@ left less opportunity for instancing.
 | p95 total draw calls | 720 | 718 |
 | Median frame time | 17.94 ms | 17.98 ms |
 | p95 frame time | 31.34 ms | 27.12 ms |
+
+#### Multi-draw for mixed capes
+
+The Vulkan crowd path queues opaque capes across one camera pass and
+uses an indirect submission for up to 16 mesh and texture groups on
+devices that support map batches. Each subdraw retains its geometry,
+texture and per-instance position offsets. Ordinary instancing is used
+when the device lacks the required features or geometry cannot be packed.
+Emblems and blended actors retain their ordered draws.
+
+In a single interleaved `/bots 300` run at 1280×720, each mode recorded
+120 frames with the same cloth solver and camera. Counters below count
+Vulkan submission calls. The GPU still executes the individual subdraws.
+
+| Measurement | Individual groups | Multi-draw |
+| --- | ---: | ---: |
+| Median cape calls in the crowd pass | 82 | 6 |
+| Median scene calls | 665 | 589 |
+| p95 scene calls | 708 | 634 |
+| Median frame time | 18.00 ms | 17.81 ms |
+| p95 frame time | 29.88 ms | 29.86 ms |
+
+The parallel cloth preparation also uses fewer solver rows and refreshes
+over-budget reduced capes at 15 Hz, down from 20 Hz. It interpolates the
+full authored mesh between updates. The nearest full-detail capes keep
+their cadence. The fixed 300-cape scene measured 13.88 to 13.79 ms
+median and 5.52 to 5.41 ms of update and draw recording. In that scene
+all capes already shared one draw.

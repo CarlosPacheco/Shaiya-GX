@@ -20,7 +20,7 @@ func (f *Frame) ReserveClothPose(count int) (uint32, [][4]float32) {
 }
 
 // AddClothInstances draws shared topology using the pose offset carried in
-// each instance's TextureIndex field.
+// each instance's ClothOffset field.
 func (f *Frame) AddClothInstances(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, instances []MeshInstance) {
 	if len(instances) == 0 || f.err != nil {
 		return
@@ -31,7 +31,7 @@ func (f *Frame) AddClothInstances(mesh *Mesh, uniforms SceneUniforms, material M
 	}
 	lastOffset := len(f.clothPositions) - mesh.vertexSize/meshStride
 	for _, instance := range instances {
-		if lastOffset < 0 || instance.TextureIndex > uint32(lastOffset) {
+		if lastOffset < 0 || instance.ClothOffset > uint32(lastOffset) {
 			f.err = fmt.Errorf("Vulkan cloth pose exceeds the position buffer")
 			return
 		}

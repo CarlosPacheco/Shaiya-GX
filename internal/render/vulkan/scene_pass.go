@@ -419,7 +419,7 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			vertex = shaders.ClothInstancedClipVertexSPIRV
 		}
 		input.PVertexAttributeDescriptions[0] = vk.VertexInputAttributeDescription{
-			Location: 0, Binding: 1, Format: vk.FORMAT_R32_UINT, Offset: uint32(unsafe.Offsetof(MeshInstance{}.TextureIndex)),
+			Location: 0, Binding: 1, Format: vk.FORMAT_R32_UINT, Offset: uint32(unsafe.Offsetof(MeshInstance{}.ClothOffset)),
 		}
 	}
 	if key.instanced && state.InstanceColor {
@@ -471,7 +471,16 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			vertex, fragment = shaders.SkinBatchClipVertexSPIRV, shaders.SkinBatchClipFragmentSPIRV
 		}
 	}
-	if key.mapBatch && !key.skinned {
+	if key.mapBatch && state.ClothInstanced {
+		layout = p.mapDescriptors.pipelineLayout
+		vertex, fragment = shaders.ClothBatchVertexSPIRV, shaders.ClothBatchFragmentSPIRV
+		if !p.device.clip {
+			vertex, fragment = shaders.ClothBatchClipVertexSPIRV, shaders.ClothBatchClipFragmentSPIRV
+		}
+		input.PVertexAttributeDescriptions[1] = vk.VertexInputAttributeDescription{
+			Location: 1, Binding: 1, Format: vk.FORMAT_R32_UINT, Offset: uint32(unsafe.Offsetof(MeshInstance{}.TextureIndex)),
+		}
+	} else if key.mapBatch && !key.skinned {
 		slot := uint32(16)
 		if state.InstanceColor {
 			slot = 17

@@ -17,6 +17,7 @@ type MapGeometry struct {
 type MapMeshRange struct {
 	firstIndex, indexCount uint32
 	baseVertex             int32
+	vertexCount            int
 }
 
 func (g *MapGeometry) Include(mesh *Mesh, vertexLimit, indexLimit int) (MapMeshRange, bool) {
@@ -50,7 +51,10 @@ func (g *MapGeometry) Include(mesh *Mesh, vertexLimit, indexLimit int) (MapMeshR
 	if packed.skinned {
 		stride = skinStride
 	}
-	r := MapMeshRange{packed.indexCount, mesh.indexCount, int32(packed.vertexSize / stride)}
+	r := MapMeshRange{
+		firstIndex: packed.indexCount, indexCount: mesh.indexCount,
+		baseVertex: int32(packed.vertexSize / stride), vertexCount: mesh.vertexSize / stride,
+	}
 	g.meshes[mesh] = r
 	packed.vertexSize, packed.indexCount = vertexBytes, uint32(indexBytes/4)
 	return r, true

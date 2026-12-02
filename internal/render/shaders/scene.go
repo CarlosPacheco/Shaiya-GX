@@ -57,6 +57,22 @@ var ClothInstancedVertexSPIRV []byte
 //go:embed cloth_instanced_clip.vert.spv
 var ClothInstancedClipVertexSPIRV []byte
 
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_CLOTH_BATCH -DGX_INSTANCED -DGX_CLOTH_INSTANCED -o cloth_batch.vert.spv scene.vert
+//go:embed cloth_batch.vert.spv
+var ClothBatchVertexSPIRV []byte
+
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_CLOTH_BATCH -o cloth_batch.frag.spv scene.frag
+//go:embed cloth_batch.frag.spv
+var ClothBatchFragmentSPIRV []byte
+
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_CLOTH_BATCH -DGX_INSTANCED -DGX_CLOTH_INSTANCED -DGX_FRAGMENT_CLIP -o cloth_batch_clip.vert.spv scene.vert
+//go:embed cloth_batch_clip.vert.spv
+var ClothBatchClipVertexSPIRV []byte
+
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_CLOTH_BATCH -DGX_FRAGMENT_CLIP -o cloth_batch_clip.frag.spv scene.frag
+//go:embed cloth_batch_clip.frag.spv
+var ClothBatchClipFragmentSPIRV []byte
+
 //go:embed scene.vert
 var sceneVertex string
 

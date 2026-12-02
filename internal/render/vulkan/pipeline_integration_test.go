@@ -284,12 +284,17 @@ func TestFragmentClipWithoutDeviceClipDistance(t *testing.T) {
 		material bool
 		visible  color.NRGBA
 		cloth    bool
+		indirect bool
 	}{
 		{name: "tinted scene", mode: 5, visible: color.NRGBA{R: 255, A: 255}},
 		{name: "map material", material: true, visible: color.NRGBA{R: 255, G: 255, B: 255, A: 255}},
 		{name: "instanced cloth", cloth: true, visible: color.NRGBA{R: 255, G: 255, B: 255, A: 255}},
+		{name: "indirect cloth", cloth: true, indirect: true, visible: color.NRGBA{R: 255, G: 255, B: 255, A: 255}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.indirect && d.MapBatchLimit() < 2 {
+				t.Skip("device lacks packed draw support")
+			}
 			frame.Reset()
 			uniforms.MaterialFlags[0] = tc.mode
 			raster := MeshRaster{MapMaterial: tc.material}
@@ -298,9 +303,21 @@ func TestFragmentClipWithoutDeviceClipDistance(t *testing.T) {
 				for i, vertex := range vertices {
 					pose[i] = [4]float32{vertex[0], vertex[1], vertex[2], 1}
 				}
-				frame.AddClothInstances(part, uniforms, MeshMaterial{}, raster, []MeshInstance{
-					{Model: identity, ModelView: identity, ModelViewProjection: identity, TextureIndex: first},
-				})
+				instances := []MeshInstance{
+					{Model: identity, ModelView: identity, ModelViewProjection: identity, ClothOffset: first},
+				}
+				if tc.indirect {
+					var packed MapGeometry
+					defer packed.Close()
+					placed, ok := packed.Include(part, 1<<20, 1<<20)
+					if !ok {
+						t.Fatal("could not pack cloak mesh")
+					}
+					raster.ClothInstanced = true
+					frame.AddMapBatch(&packed, []MapBatchDraw{{Range: placed, Count: 1}}, instances, uniforms, raster)
+				} else {
+					frame.AddClothInstances(part, uniforms, MeshMaterial{}, raster, instances)
+				}
 			} else {
 				frame.AddMesh(part, uniforms, MeshMaterial{}, raster)
 			}

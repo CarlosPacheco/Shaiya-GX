@@ -23,6 +23,7 @@ type rigidGroup struct {
 type crowdActorDraw struct {
 	instance                  render.SkinInstance
 	serial, visible, occluded bool
+	clothQueued               bool
 }
 
 type crowdWeaponEffect struct {
@@ -115,6 +116,22 @@ func (b *CharacterBatch) Draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 		}
 	})
 	maxMatrices, maxInstances := render.CrowdLimits()
+	if s.UsesVulkan() {
+		// Queue opaque capes for the whole camera pass before skin palettes or
+		// serial attachments split the crowd into smaller submissions.
+		s.Begin()
+		for i, c := range actors {
+			draw := &b.prepared[i]
+			if c == nil || draw.serial || !draw.visible || draw.occluded ||
+				len(c.parts) > maxInstances || len(c.parts) > maxMatrices/render.MaxBones {
+				continue
+			}
+			if cloak := c.cloak; cloak != nil && cloak.emblem == nil {
+				draw.clothQueued = s.ModelBoundsOccluded(cloak.min, cloak.max, c.World) ||
+					b.cloth.Queue(s, cloak.geometry.mesh, cloak.geometry.texture, cloak.id, cloak.version, cloak.vertices, c.World)
+			}
+		}
+	}
 	pending := 0
 	for i, c := range actors {
 		if c == nil {
@@ -140,7 +157,7 @@ func (b *CharacterBatch) Draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 				pending = 0
 			}
 			pending += partCount
-			b.add(s, c, draw.instance, c.lastFinals)
+			b.add(s, c, draw.instance, c.lastFinals, draw.clothQueued)
 		}
 	}
 	b.flush(k, s)
@@ -211,7 +228,7 @@ func (c *Character) hasBlendedAttachment() bool {
 	return false
 }
 
-func (b *CharacterBatch) add(s *render.Scene3D, c *Character, instance render.SkinInstance, finals []render.M4) {
+func (b *CharacterBatch) add(s *render.Scene3D, c *Character, instance render.SkinInstance, finals []render.M4, clothQueued bool) {
 	b.offsets = b.offsets[:0]
 	for i, part := range c.parts {
 		source := c.poseSources[i]
@@ -242,7 +259,7 @@ func (b *CharacterBatch) add(s *render.Scene3D, c *Character, instance render.Sk
 		instance.Palette[2] = int32(math.Float32bits(c.CorpseFade))
 		b.buckets[index] = append(b.buckets[index], instance)
 	}
-	if c.cloak != nil {
+	if c.cloak != nil && !clothQueued {
 		b.cloaks = append(b.cloaks, c)
 	}
 	if c.Mounted {

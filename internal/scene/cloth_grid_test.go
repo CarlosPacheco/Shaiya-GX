@@ -24,8 +24,8 @@ func TestReducedClothPreservesPinsAndResumesFullGrid(t *testing.T) {
 			}
 		}
 		g := &cloakGeometry{record: record, vertices: vertices, grid: makeClothGrid(record, vertices)}
-		if g.grid == nil || len(g.grid.nodes) != 25 {
-			t.Fatal("reduced grid lost a pin column or failed to halve the rows")
+		if g.grid == nil || len(g.grid.nodes) != 20 {
+			t.Fatal("reduced grid lost a pin column or failed to retain four rows")
 		}
 		makeCloak := func() *cloakInstance {
 			p := newClothPhysics(rest, columns, rows, mode)
@@ -92,6 +92,12 @@ func TestReducedClothPreservesPinsAndResumesFullGrid(t *testing.T) {
 		}
 		if !moving.usingGrid {
 			t.Fatal("receding camera did not reuse the reduced grid")
+		}
+		moving.overBudget = true
+		actor.Update(1.0 / 60)
+		actor.prepareCrowdCloak(scene)
+		if moving.lodInterval != 1.0/15 {
+			t.Fatal("over-budget reduced grid did not use the crowd refresh tier")
 		}
 		scene.ClipPlane = [4]float32{0, 1, 0, 0}
 		actor.prepareCrowdCloak(scene)

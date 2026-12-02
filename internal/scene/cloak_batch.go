@@ -12,8 +12,8 @@ import (
 
 // PrepareCharacterCloth advances visible capes before their draw calls.
 // Characters must be distinct and belong to the current camera pass.
-// Workers touch actor-owned poses and cloth state. Draw still owns all GL work,
-// including uploads into the shared cloak mesh.
+// Workers touch actor-owned poses and cloth state. The render thread owns GPU
+// uploads and draw submission.
 func PrepareCharacterCloth(characters []*Character) {
 	prepareCharacterCloth(characters, nil)
 }
@@ -132,9 +132,13 @@ func (c *Character) prepareCrowdCloak(s *render.Scene3D) {
 	}
 	interval := 1.0 / 30
 	budget := 5
-	// Over-budget capes ease between updates, so a lower rate stays smooth.
-	if height < 38 || cloak.overBudget {
+	if height < 38 {
 		interval = 1.0 / 20
+	}
+	// Interpolate remote capes between cheaper solver updates. Keep the
+	// nearest actors' cadence and the authored full grid for close views.
+	if cloak.overBudget && reduced {
+		interval, budget = 1.0/15, 4
 	}
 	if height < 24 {
 		interval, budget = 1.0/12, 3

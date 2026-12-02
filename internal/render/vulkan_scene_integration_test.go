@@ -329,7 +329,17 @@ func TestVulkanClothInstancesMatchStreamedCapes(t *testing.T) {
 	}
 	defer mesh.Delete()
 
+	secondMesh, err := NewVulkanMesh(device, vertices, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer secondMesh.Delete()
 	var crowd ClothCrowd
+	defer crowd.Delete()
+	wantDraws := 2
+	if device.MapBatchLimit() >= 2 {
+		wantDraws = 1
+	}
 	var expected []byte
 	for _, instanced := range []bool{false, true, true} {
 		frame.Reset()
@@ -342,11 +352,13 @@ func TestVulkanClothInstancesMatchStreamedCapes(t *testing.T) {
 			pose := append([]Vertex(nil), vertices...)
 			pose[2].Pos[1] = .15 + float32(i)*.16
 			material := texture
+			part := mesh
 			if i == 1 {
 				material = nil
+				part = secondMesh
 			}
 			if instanced {
-				if !crowd.Queue(scene, mesh, material, 0, 0, pose, world) {
+				if !crowd.Queue(scene, part, material, 0, 0, pose, world) {
 					t.Fatal("capable frame rejected cloak instance")
 				}
 				clear(pose)
@@ -355,8 +367,8 @@ func TestVulkanClothInstancesMatchStreamedCapes(t *testing.T) {
 			}
 		}
 		crowd.Draw(scene)
-		if instanced && DrawCalls()-before != 2 {
-			t.Fatalf("three cloaks and two materials took %d draws", DrawCalls()-before)
+		if instanced && DrawCalls()-before != wantDraws {
+			t.Fatalf("three cloaks and two materials took %d draws, want %d", DrawCalls()-before, wantDraws)
 		}
 		pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
 		if err != nil {

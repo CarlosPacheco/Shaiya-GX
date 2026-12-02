@@ -30,10 +30,12 @@ type clothGrid struct {
 
 func makeClothGrid(record model.CloakRecord, vertices []render.Vertex) *clothGrid {
 	// Keep the authored cross section and all anchors across the shoulders.
+	// Three-row spans reduce spring work while preserving the full mesh
+	// and its authored folds on reconstruction.
 	columns := record.Columns
 	keep := make([]bool, record.Rows)
 	for row := range keep {
-		keep[row] = row%2 == 0 || row == record.Rows-1
+		keep[row] = row%3 == 0 || row == record.Rows-1
 	}
 	for _, pin := range record.Pins {
 		keep[pin.Vertex/columns] = true
@@ -44,7 +46,7 @@ func makeClothGrid(record model.CloakRecord, vertices []render.Vertex) *clothGri
 			rows = append(rows, row)
 		}
 	}
-	if len(rows)*4 > record.Rows*3 {
+	if len(rows) < 3 || len(rows)*4 > record.Rows*3 {
 		return nil
 	}
 	g := &clothGrid{samples: make([]clothSample, len(vertices))}
