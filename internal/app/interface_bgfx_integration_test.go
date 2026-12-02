@@ -662,15 +662,26 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		painter.Flush()
 		return read().Image().Pix
 	}
+	waterImagesDiffer := func(a, b []byte) bool {
+		for i, value := range a {
+			delta := int(value) - int(b[i])
+			if delta < -1 || delta > 1 {
+				return true
+			}
+		}
+		return false
+	}
+
 	eye := pool.Add(render.V3{0, 4, 0})
 	surface := eye.Add(render.V3{0, -2, 6})
 	originalWorld := character.Pose.World
 	character.Pose.World = render.Identity()
 	character.Pose.World[12], character.Pose.World[13], character.Pose.World[14] = pool[0], .1, pool[2]+4
-	if bytes.Equal(drawWater(eye, surface, true, false, nil), drawWater(eye, surface, true, true, nil)) {
+	// BGFX OpenGL's MSAA resolve can round a few channels by one level.
+	if !waterImagesDiffer(drawWater(eye, surface, true, false, nil), drawWater(eye, surface, true, true, nil)) {
 		t.Fatal("the first-person avatar did not affect the reflected water image")
 	}
-	if !bytes.Equal(drawWater(eye, surface, false, false, nil), drawWater(eye, surface, false, true, nil)) {
+	if waterImagesDiffer(drawWater(eye, surface, false, false, nil), drawWater(eye, surface, false, true, nil)) {
 		t.Fatal("the first-person avatar leaked into the main view with water effects disabled")
 	}
 	a.wv.destination = pool.Add(render.V3{0, 2.1, 4})
@@ -689,13 +700,13 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	withoutMarker := drawWater(eye, surface, true, false, nil)
 	withMarker := drawWater(eye, surface, true, false, captureMarker)
-	if reflectedPackets == 0 || bytes.Equal(withoutMarker, withMarker) {
+	if reflectedPackets == 0 || !waterImagesDiffer(withoutMarker, withMarker) {
 		t.Fatal("the click-to-move effect did not reach the water reflection")
 	}
 
 	character.Pose.World = originalWorld
 	target := pool.Add(render.V3{0, 3, 6})
-	if bytes.Equal(drawWater(pool, target, true, false, nil), drawWater(pool, target, false, false, nil)) {
+	if !waterImagesDiffer(drawWater(pool, target, true, false, nil), drawWater(pool, target, false, false, nil)) {
 		t.Fatal("enabling the BGFX water pass did not change the submerged view")
 	}
 
