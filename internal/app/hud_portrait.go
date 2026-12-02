@@ -85,10 +85,10 @@ func (a *App) hudPortrait(w, h int) *render.Texture {
 		return nil
 	}
 	a.sprites.Flush()
+	s := a.actorPreviewScene()
 	// Phoenix PlayerFrameHud captures at 384px with 4x MSAA, independently
 	// of the small HUD rectangle. Rendering directly at 64px loses face detail.
-	v.portrait, err = render.CaptureTexture(384, 384, func() {
-		s := a.actorPreviewScene()
+	v.portrait, err = s.CaptureTexture(384, 384, func() {
 		eye, target := portraitCamera(ap)
 		s.SetCameraView(eye, target, render.V3{0, 1, 0})
 		s.Proj = render.PerspectiveFovLH(math.Pi/4, 1, .1, 400)

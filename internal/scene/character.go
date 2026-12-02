@@ -461,7 +461,14 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 			idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
 		}
 	}
-	p.mesh = render.NewSkinMesh(p.vertices, idx)
+	if s.vulkan != nil {
+		p.mesh, err = render.NewVulkanSkinMesh(s.vulkan.device, p.vertices, idx)
+		if err != nil {
+			return nil, fmt.Errorf("upload %s: %w", file, err)
+		}
+	} else {
+		p.mesh = render.NewSkinMesh(p.vertices, idx)
+	}
 	s.parts[key] = p
 	return p, nil
 }

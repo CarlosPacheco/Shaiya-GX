@@ -67,7 +67,7 @@ func TestWindowedResizePreservesGL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer w.Close()
-	if err = gl.Init(); err != nil {
+	if err = gl.InitWithProcAddrFunc(glfw.GetProcAddress); err != nil {
 		t.Fatal(err)
 	}
 	var tex uint32

@@ -14,13 +14,21 @@ func (s *fieldStream) loadMaterial(sx, sz int) Section {
 	return s.world.loadTerrainMaterial(s.assets, s.stem, sx, sz)
 }
 
-func (w *World) loadTerrainLayerBlocks() {
+func (w *World) loadTerrainLayerBlocks(a *Assets) {
 	if side, blocks := w.WLD.TerrainLayerBlocks(); side > 0 {
-		w.terrainLayerBlocks = render.UploadTerrainLayerBlocks(side, blocks)
+		if a.vulkan == nil {
+			w.terrainLayerBlocks = render.UploadTerrainLayerBlocks(side, blocks)
+		} else {
+			texture, err := render.UploadVulkanTerrainLayerBlocks(a.vulkan.device, side, blocks)
+			if err != nil && a.vulkan.err == nil {
+				a.vulkan.err = err
+			}
+			w.terrainLayerBlocks = texture
+		}
 	}
 }
 
-// TerrainSectionAssetStem is shared by the canonical and bgfx layer loaders.
+// TerrainSectionAssetStem is shared by the terrain material loaders.
 func TerrainSectionAssetStem(stem string, x, z int) string {
 	return fmt.Sprintf("world/Field/%s/%s_%d%d", stem, stem, z, x)
 }
@@ -60,7 +68,7 @@ func (w *World) fieldTexture(a *Assets, file string) *render.Texture {
 	if err != nil {
 		return nil
 	}
-	texture := render.UploadWorld(decoded)
+	texture := a.uploadTexture(decoded, true)
 	a.textures[key] = texture
 	return texture
 }
@@ -268,7 +276,6 @@ func (s *fieldStream) prepareDrawEntries() {
 		s.drawEntries = append(s.drawEntries, entry)
 	}
 	s.world.vaniResidentCount = len(vaniBatch.Transforms)
-	vaniBatch.SetStaticTransformPrefix(s.world.vaniResidentCount)
 	s.prepareSectors()
 	slices.SortFunc(s.modelBatches, func(a, b *fieldModelBatch) int {
 		if a.key.mani != b.key.mani {
@@ -460,6 +467,10 @@ func (w *World) Close() {
 	w.collision = nil
 	w.physics = nil
 	w.movingColliders = nil
+	for _, section := range w.Sections {
+		section.Mesh.Delete()
+	}
+	w.Sections = nil
 	w.terrainLayerBlocks.Delete()
 	w.terrainLayerBlocks = nil
 	if w.water != nil {

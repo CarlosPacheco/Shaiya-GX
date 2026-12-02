@@ -40,10 +40,20 @@ func (s *Assets) PrepareCharacterCloak(a Appearance) bool {
 	return err == nil
 }
 
-// CloseCharacterResources releases an Assets cache dedicated to characters and
-// their effects. Call on the GL thread after dropping its characters and effects.
+// CloseCharacterResources releases the resources owned by this Assets cache.
+// Call on the render thread after closing its worlds, characters and effects.
 func (s *Assets) CloseCharacterResources() {
 	s.ReleaseEffectGeometry()
+	for _, model := range s.models {
+		if model != nil {
+			model.delete()
+		}
+	}
+	for _, model := range s.groundModels {
+		if model != nil {
+			model.Part.Mesh.Delete()
+		}
+	}
 	for _, part := range s.parts {
 		part.mesh.Delete()
 	}
@@ -53,6 +63,7 @@ func (s *Assets) CloseCharacterResources() {
 	for _, cloak := range s.cloaks {
 		cloak.mesh.Delete()
 	}
+	s.emblemMesh.Delete()
 	for _, mesh := range []*render.Mesh{s.effectQuad, s.effectMirrorQuad, s.weaponQuad} {
 		if mesh != nil {
 			mesh.Delete()

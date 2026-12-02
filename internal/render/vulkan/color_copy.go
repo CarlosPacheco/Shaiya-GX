@@ -15,7 +15,7 @@ type colorCopy struct {
 // NewSceneColorTexture creates a color snapshot that can be sampled after
 // CopySceneColor. The caller keeps it across frames of the same size.
 func (f *Frame) NewSceneColorTexture() (*SpriteTexture, error) {
-	t := f.target
+	t := f.sceneTarget()
 	image, err := f.device.newAttachment(vk.Extent3D{Width: t.width, Height: t.height, Depth: 1},
 		colorFormat, vk.IMAGE_USAGE_TRANSFER_DST_BIT|vk.IMAGE_USAGE_SAMPLED_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
 	if err != nil {

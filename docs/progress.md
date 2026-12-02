@@ -90,4 +90,4 @@ See the [release notes](releases/gx-v0.1.11.md) and [upgrade guide](releases/gx-
 
 Native Linux and Windows CI builds and ordinary tests run without private game assets. Server integration, relocated startup and controller isolation are tested natively. Local graphics and N2 tests exercise compatible real data; Windows client graphics have additionally been checked under Wine. CI success is not full gameplay validation on every GPU or native Windows desktop.
 
-Linux remains the primary development platform. The client uses Go and BGFX, with Vulkan on Linux, Vulkan on Windows and Metal on macOS by default. See [contribution direction](../CONTRIBUTING.md), [supported formats](data-formats.md) and [changes](../CHANGELOG.md).
+Linux remains the primary development platform. The client uses Go and native Vulkan 1.3 on Linux and Windows. See [contribution direction](../CONTRIBUTING.md), [supported formats](data-formats.md) and [changes](../CHANGELOG.md).

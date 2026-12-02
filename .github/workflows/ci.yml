@@ -34,39 +34,6 @@ jobs:
         run: go test ./internal/authwire -run '^$' -fuzz FuzzCredentialDecode -fuzztime 10s
       - name: Frame parser fuzz smoke
         run: go test ./server/internal/netx -run '^$' -fuzz FuzzFrames -fuzztime 10s
-  macos-client:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: amd64
-    runs-on: ${{ matrix.runner }}
-    env:
-      GX_MAC_ARCH: ${{ matrix.arch }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.27.4'
-      - name: Build and verify the macOS client bundle
-        run: |
-          ./tools/build-macos.sh
-          codesign --verify --deep "build/macos-$GX_MAC_ARCH/Shaiya GX.app"
-      - name: Package the macOS client with fonts, without game artwork
-        run: python3 tools/package_client.py --platform "macos-$GX_MAC_ARCH" --output out/client
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gx-client-macos-${{ matrix.arch }}
-          path: out/client/gx-client-macos-${{ matrix.arch }}.tar.gz
-          if-no-files-found: error
-      - name: Check Metal startup
-        run: |
-          set -o pipefail
-          "build/macos-$GX_MAC_ARCH/Shaiya GX.app/Contents/MacOS/Shaiya GX" -gl-check 2>&1 | tee macos-graphics-check.log
-          grep -F 'BGFX / Metal startup check passed' macos-graphics-check.log
   macos-server:
     strategy:
       fail-fast: false
@@ -124,31 +91,24 @@ jobs:
         run: python tools/generate_server_reference.py --check
       - name: Linux build dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config libgl1-mesa-dev libgl1-mesa-dri xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth cmake ninja-build libvulkan1 mesa-vulkan-drivers
+        run: sudo apt-get update && sudo apt-get install -y build-essential pkg-config xorg-dev libwayland-dev libxkbcommon-dev libasound2-dev xvfb xauth libvulkan-dev mesa-vulkan-drivers vulkan-validationlayers
       - name: Build and unit test (Linux)
         if: runner.os == 'Linux'
-        run: ./tools/build.sh --opengl
-      - name: Check OpenGL startup and rendering with Mesa (Linux)
+        run: ./tools/build.sh
+      - name: Check Vulkan drawing and presentation (Linux)
         if: runner.os == 'Linux'
         env:
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          SHAIYA_TEST_RENDER: '1'
+          GX_VULKAN_TEST: '1'
+          GX_VULKAN_TEST_WINDOW: x11
+          GX_VULKAN_VALIDATION: '1'
+          VK_VALIDATION_VALIDATE_SYNC: '1'
         run: |
-          xvfb-run -a './build/Shaiya GX' -gl-check -gldebug
-          xvfb-run -a go test -tags integration ./internal/render -count=1
-          export MESA_GL_VERSION_OVERRIDE=3.3 MESA_GLSL_VERSION_OVERRIDE=330
-          export MESA_EXTENSION_OVERRIDE=-GL_ARB_clip_control
-          xvfb-run -a './build/Shaiya GX' -gl-check
-          xvfb-run -a go test -tags integration ./internal/render -count=1
-          xvfb-run -a go test -tags integration ./internal/scene \
-            -run '^TestMeshEffectBatchPreservesFramesAndOrderGL$' -count=1
-      - name: Build and check Vulkan startup (Linux)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          ./tools/build.sh --client
-          xvfb-run -a './build/client/Shaiya GX' -gl-check 2>&1 | tee linux-graphics-check.log
-          grep -F 'BGFX / Vulkan startup check passed' linux-graphics-check.log
+          set -o pipefail
+          ldd './build/client/Shaiya GX' > "$RUNNER_TEMP/gx-client-libraries.log"
+          if grep -E 'lib(GL|EGL|bgfx)' "$RUNNER_TEMP/gx-client-libraries.log"; then exit 1; fi
+          xvfb-run -a './build/client/Shaiya GX' -vk-check -vk-validation 2>&1 | tee "$RUNNER_TEMP/gx-vulkan.log"
+          xvfb-run -a go test -tags 'vulkan integration' -v ./internal/render/vulkan -count=1 2>&1 | tee -a "$RUNNER_TEMP/gx-vulkan.log"
+          if grep -E 'Validation (Error|Warning)' "$RUNNER_TEMP/gx-vulkan.log"; then exit 1; fi
       - uses: msys2/setup-msys2@v2
         id: windows-msys2
         if: runner.os == 'Windows'
@@ -158,8 +118,6 @@ jobs:
           install: >-
             git
             mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja
       - name: Build and unit test (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -168,26 +126,13 @@ jobs:
         run: |
           $env:PATH = "$env:GX_MSYS2_ROOT\ucrt64\bin;$env:PATH"
           ./tools/build.ps1
-      - name: Check Direct3D 11 startup and diagnostics (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          & '.\build\client\Shaiya GX.exe' -gl-check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $log = Get-Content -Raw '.\build\client\logs\client.log'
-          if ($log -notmatch 'BGFX / Direct3D 11 startup check passed') {
-            throw 'Expected BGFX to start with Direct3D 11.'
-          }
-          if ($log -notmatch 'platform=windows/amd64' -or $log -notmatch 'System OS="Windows [^"]+" CPU="[^"]+" logical_cpus=[1-9][0-9]* physical_ram="[1-9][0-9]* MiB"') {
-            throw 'The Windows client did not record platform and system diagnostics.'
-          }
       - name: Validate external fonts and Unicode coverage
         shell: bash
         env:
           SHAIYA_DATA: ${{ github.workspace }}/resources
         run: |
           python tools/font_pack.py
-          go test ./internal/ui -run '^TestExternalFontLazyCoverageAndEmojiClusters$' -count=1
+          go test -tags vulkan ./internal/ui -run '^TestExternalFontLazyCoverageAndEmojiClusters$' -count=1
       - name: Package client with fonts, without game artwork
         shell: bash
         run: python tools/package_client.py --platform '${{ matrix.platform }}' --output out/client
@@ -218,7 +163,7 @@ jobs:
             ~/go/pkg/mod
   release:
     if: startsWith(github.ref, 'refs/tags/gx-v')
-    needs: [native, security, macos-server, macos-client]
+    needs: [native, security, macos-server]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -237,7 +182,6 @@ jobs:
           mkdir release
           cp portable/gx-client-linux-amd64/*.tar.gz release/
           cp portable/gx-client-windows-amd64/*.tar.gz release/
-          cp portable/gx-client-macos-*/*.tar.gz release/
           cp portable/gx-server-linux-amd64/*.tar.gz release/
           cp portable/gx-server-windows-amd64/*.tar.gz release/
           cp portable/gx-server-macos-*/*.tar.gz release/

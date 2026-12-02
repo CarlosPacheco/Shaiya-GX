@@ -194,14 +194,11 @@ func (a *App) loadMapImage(v *mapView) {
 		var decoded img.Texture
 		decoded, err = img.DecodeResource(file, b)
 		if err == nil {
-			// The native minimap repeats across the edges of the atlas.
-			if a.uploadUIWrapped != nil {
-				v.image, err = a.uploadUIWrapped(decoded)
-			} else {
-				v.image, err = a.uploadInterfaceTexture(decoded)
-				if err == nil && v.image != nil {
-					v.image.SetWrap(true)
-				}
+			v.image, err = a.uploadInterfaceTexture(decoded)
+			// Game.exe 0x4c7860 samples one quad whose UVs leave [0,1] at the map
+			// edge with WRAP addressing: the far side of the map shows there.
+			if err == nil {
+				v.image.SetWrap(true)
 			}
 		}
 	}
@@ -379,6 +376,9 @@ func (a *App) drawMinimap(w, h int, full bool) {
 	view := projection.MinimapWindow(a.wv.pos[0], a.wv.pos[2], v.smallZoom)
 	// 0x4c85b8 formats the clock as "%m.%d %H:%M".
 	a.minimap.Caption = time.Now().Format("01.02 15:04")
+	if a.cfg.ParityCapture {
+		a.minimap.Caption = "01.02 15:04"
+	}
 	a.minimap.Draw(a.sprites, a.font, v.image, a.white, w, h, view, u, z, heading, a.wv.mapID, a.wv.pos[0], a.wv.pos[2], markers)
 }
 

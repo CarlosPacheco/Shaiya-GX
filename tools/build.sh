@@ -4,32 +4,24 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source tools/go-env.sh
 
-if (( $# > 1 )); then
-  echo 'Usage: tools/build.sh [--client | --opengl]' >&2
+if (( $# > 1 )) || [[ -n ${1:-} && $1 != --client ]]; then
+  echo 'Usage: tools/build.sh [--client]' >&2
   exit 2
 fi
 
-case "${1:-}" in
-  --client)
-    GX_BGFX_OUTPUT="${GX_BGFX_OUTPUT:-$PWD/build/client}" exec tools/build-bgfx-probe.sh --client
-    ;;
-  --opengl|'')
-    ;;
-  *)
-    echo 'Usage: tools/build.sh [--client | --opengl]' >&2
-    exit 2
-    ;;
-esac
-
-mkdir -p build server/build
-go vet ./...
-if [[ ${1:-} == --opengl ]]; then
-  go build -o 'build/Shaiya GX' ./cmd/shaiya
-else
-  GX_BGFX_OUTPUT="${GX_BGFX_OUTPUT:-$PWD/build/client}" tools/build-bgfx-probe.sh --client
+output=${GX_CLIENT_OUTPUT:-$PWD/build/client}
+mkdir -p "$output"
+staged=$(mktemp -d "$output/.gx-client.XXXXXX")
+trap 'rm -rf -- "$staged"' EXIT
+go build -tags vulkan -o "$staged/Shaiya GX" ./cmd/shaiya
+mv -f -- "$staged/Shaiya GX" "$output/Shaiya GX"
+if [[ ${1:-} == --client ]]; then
+  exit 0
 fi
+mkdir -p build server/build
+go vet -tags vulkan ./...
 for c in shaiyacli assets; do
   go build -o "build/$c" "./cmd/$c"
 done
 ./server/tools/build.sh
-go test -vet=off ./...
+go test -tags vulkan -vet=off ./...

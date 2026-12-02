@@ -112,8 +112,7 @@ func TestDefaultGlowWeightsDepthAndUIIsolationGL(t *testing.T) {
 		}
 	})
 	kernel := make([]byte, 64*64*4)
-	gl.BindTexture(gl.TEXTURE_2D, g.textures[1])
-	gl.GetTexImage(gl.TEXTURE_2D, 0, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&kernel[0]))
+	gl.GetTextureImage(g.textures[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, int32(len(kernel)), gl.Ptr(&kernel[0]))
 	for _, sample := range []struct {
 		x, y int
 		want byte

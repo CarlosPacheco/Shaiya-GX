@@ -5,14 +5,10 @@ It provides a complete environment with a game client, **GX Server**, an
 embedded **SQLite** database, and **GX Studio**, a dedicated visual editor for
 game data and maps.
 
-The Shaiya GX client uses **BGFX**, with **Vulkan on Linux**, **Vulkan on Windows**
-and **Metal on macOS** by default. Linux is the primary development platform.
-Run `tools/build.sh --client`
-to build the Linux BGFX client in `build/client` with its native library and
-shaders. The OpenGL 3.3 Core reference build is available through
-`tools/build.sh --opengl`.
-The client and server are written in **Go**. See the
-[build guide](docs/building.md) for platform requirements and macOS bundles.
+The Shaiya GX client renders with **native Vulkan 1.3** on Linux and Windows.
+Linux is the primary development platform. Run `tools/build.sh --client`
+to build the Linux client in `build/client`. The client and server are written
+in **Go**. See the [build guide](docs/building.md) for requirements.
 
 [![A player exploring a village in Shaiya GX](gallery/2026-11-29-in-game.png)](gallery/2026-11-29-in-game.png)
 

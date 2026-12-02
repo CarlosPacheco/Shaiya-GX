@@ -4,12 +4,14 @@ import (
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
-// SkinInstance matches the vertex shader's texel layout.
-type SkinInstance struct {
-	World, View, Projection M4
-	Palette                 [4]int32
+type SkinInstance = vulkan.SkinInstance
+
+// M4 and Vulkan's packed palettes both store 16 floats per matrix.
+func skinPaletteMatrices(matrices []M4) [][16]float32 {
+	return unsafe.Slice((*[16]float32)(unsafe.Pointer(unsafe.SliceData(matrices))), len(matrices))
 }
 
 type SkinGroup struct {
@@ -22,26 +24,11 @@ type SkinGroup struct {
 	Count    int
 }
 
-// CrowdLimits bounds one submission by the active renderer's upload storage.
-func CrowdLimits() (paletteMatrices, instances int) {
-	const maxPaletteMatrices = 1 << 20
-	if coreVertexAtlas {
-		const texels = vertexTextureWidth * vertexTextureWidth
-		return texels / 4, texels / 13
-	}
-
-	// Four RGBA texels per matrix and thirteen per SkinInstance.
-	return min(maxPaletteMatrices, coreTextureBufferTexels/4), coreTextureBufferTexels / 13
-
-}
-
 // CrowdPalettes owns the append-only bone buffer used by the scene's camera
 // passes. Reset starts a new store before subsequent draw calls use it.
 type CrowdPalettes struct {
 	Matrices []M4
 	buffer   uint32
-	texture  uint32
-	atlas    vertexTexels
 	capacity int
 	uploaded int
 }
@@ -56,24 +43,13 @@ func (p *CrowdPalettes) bind() int {
 	if size == 0 {
 		return 0
 	}
-	if coreVertexAtlas {
-		if size == p.uploaded {
-			gl.BindTextureUnit(10, p.atlas.id)
-			return 0
-		}
-		gl.ActiveTexture(gl.TEXTURE0 + 10)
-		p.atlas.upload(false, size/vertexTexelSize, unsafe.Pointer(&p.Matrices[0]))
-		p.uploaded = size
-		return size
-	}
 	if p.buffer == 0 {
 		gl.CreateBuffers(1, &p.buffer)
 	}
 	if p.uploaded == 0 || size > p.capacity {
 		capacity := p.capacity
 		if size > capacity {
-			maxMatrices, _ := CrowdLimits()
-			capacity = max(size, min(maxMatrices*64, 2*capacity))
+			capacity = max(size, min(64<<20, 2*capacity))
 		}
 		gl.NamedBufferData(p.buffer, capacity, nil, gl.STREAM_DRAW)
 		removeGPUBytes(uint64(p.capacity))
@@ -85,9 +61,7 @@ func (p *CrowdPalettes) bind() int {
 		gl.NamedBufferSubData(p.buffer, p.uploaded, written, unsafe.Pointer(&p.Matrices[p.uploaded/64]))
 		p.uploaded = size
 	}
-
-	bindBufferTexture(10, gl.RGBA32F, p.buffer, &p.texture)
-
+	gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 5, p.buffer)
 	return written
 }
 
@@ -96,10 +70,6 @@ func (p *CrowdPalettes) Delete() {
 		gl.DeleteBuffers(1, &p.buffer)
 		removeGPUBytes(uint64(p.capacity))
 	}
-	if p.texture != 0 {
-		gl.DeleteTextures(1, &p.texture)
-	}
-	p.atlas.delete()
 	*p = CrowdPalettes{}
 }
 
@@ -108,22 +78,19 @@ func (s *Scene3D) CrowdSkinInstance(world M4) SkinInstance {
 	return SkinInstance{World: world, View: view, Projection: view.Mul(s.depthProjection(s.Proj))}
 }
 
+func (k *Skinner) uploadCrowdBuffer(i int, size int, data unsafe.Pointer) {
+	if k.crowdBuffers[i] == 0 {
+		gl.CreateBuffers(1, &k.crowdBuffers[i])
+	}
+	gl.NamedBufferData(k.crowdBuffers[i], size, data, gl.STREAM_DRAW)
+	removeGPUBytes(k.crowdBytes[i])
+	k.crowdBytes[i] = uint64(size)
+	addGPUBytes(k.crowdBytes[i])
+	gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, [...]uint32{4, 6}[i], k.crowdBuffers[i])
+}
+
 func (k *Skinner) uploadCrowdInstances(instances []SkinInstance) {
-	size := len(instances) * int(unsafe.Sizeof(instances[0]))
-	data := unsafe.Pointer(&instances[0])
-	if coreVertexAtlas {
-		gl.ActiveTexture(gl.TEXTURE0 + 9)
-		k.crowdAtlas.upload(true, size/vertexTexelSize, data)
-		return
-	}
-	if k.crowdBuffer == 0 {
-		gl.CreateBuffers(1, &k.crowdBuffer)
-	}
-	gl.NamedBufferData(k.crowdBuffer, size, data, gl.STREAM_DRAW)
-	removeGPUBytes(k.crowdBytes)
-	k.crowdBytes = uint64(size)
-	addGPUBytes(k.crowdBytes)
-	bindBufferTexture(9, gl.RGBA32I, k.crowdBuffer, &k.crowdTexture)
+	k.uploadCrowdBuffer(0, len(instances)*int(unsafe.Sizeof(instances[0])), unsafe.Pointer(&instances[0]))
 }
 
 // DrawCrowd preserves independent skeletal palettes while sharing material and
@@ -132,14 +99,15 @@ func (k *Skinner) DrawCrowd(s *Scene3D, groups []SkinGroup, instances []SkinInst
 	if len(instances) == 0 {
 		return 0
 	}
+	if k.native {
+		return s.drawVulkanSkinCrowd(groups, instances, palettes, ambient)
+	}
 	k.Begin(s, ambient)
 	k.uploadCrowdInstances(instances)
 	written := palettes.bind()
 	gl.FrontFace(gl.CW)
 	gl.CullFace(gl.BACK)
-	k.crowdOrder = skinGroupOrder(k.crowdOrder, groups)
-	for _, gi := range k.crowdOrder {
-		group := groups[gi]
+	for _, group := range groups {
 		gl.Uniform1i(k.uCrowdBase, int32(group.First+1))
 		gl.Uniform1f(k.uRef, group.AlphaRef)
 		light := ambient
@@ -167,4 +135,8 @@ func (k *Skinner) DrawCrowd(s *Scene3D, groups []SkinGroup, instances []SkinInst
 // before a rigid attachment is added to an instanced draw.
 func (s *Scene3D) RigidInstanceVisible(mesh *Mesh, world M4) bool {
 	return !s.meshOccluded(mesh, world)
+}
+
+func CrowdLimits() (paletteMatrices, instances int) {
+	return 1 << 20, 1 << 14
 }

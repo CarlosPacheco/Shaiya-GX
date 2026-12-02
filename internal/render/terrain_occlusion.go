@@ -12,7 +12,6 @@ type TerrainOcclusion struct {
 	view, projection, vp M4
 	depth                []float32
 	covered              bool
-	nearestCorner        int
 	Culled               int
 }
 
@@ -21,14 +20,6 @@ func NewTerrainOcclusion(w, h int) *TerrainOcclusion {
 }
 func (o *TerrainOcclusion) Reset(view, projection M4) {
 	o.view, o.projection, o.vp = view, projection, view.Mul(projection)
-	// Clip-space W is affine in world position. Its minimum over a box
-	// gives the corner with the largest reciprocal depth when W is positive.
-	o.nearestCorner = 0
-	for axis := range 3 {
-		if o.vp[4*axis+3] < 0 {
-			o.nearestCorner |= 1 << axis
-		}
-	}
 	clear(o.depth)
 	o.covered = false
 	o.Culled = 0
@@ -37,14 +28,14 @@ func (o *TerrainOcclusion) Reset(view, projection M4) {
 type occlusionPoint struct{ x, y, z float32 }
 
 func (o *TerrainOcclusion) project(p V3) (occlusionPoint, bool) {
-	m := &o.vp
+	m := o.vp
 	w := p[0]*m[3] + p[1]*m[7] + p[2]*m[11] + m[15]
-	if !(w > .1) || math.Float32bits(w) == 0x7f800000 {
+	if w <= .1 || math.IsNaN(float64(w)) || math.IsInf(float64(w), 0) {
 		return occlusionPoint{}, false
 	}
 	x := (p[0]*m[0] + p[1]*m[4] + p[2]*m[8] + m[12]) / w
 	y := (p[0]*m[1] + p[1]*m[5] + p[2]*m[9] + m[13]) / w
-	if math.Float32bits(x)&0x7f800000 == 0x7f800000 || math.Float32bits(y)&0x7f800000 == 0x7f800000 {
+	if math.IsNaN(float64(x)) || math.IsNaN(float64(y)) || math.IsInf(float64(x), 0) || math.IsInf(float64(y), 0) {
 		return occlusionPoint{}, false
 	}
 	return occlusionPoint{(x + 1) * .5 * float32(o.Width), (1 - y) * .5 * float32(o.Height), 1 / w}, true
@@ -132,17 +123,15 @@ func (o *TerrainOcclusion) BoxHidden(lo, hi V3) bool {
 	}
 	minX, minY := float32(math.MaxFloat32), float32(math.MaxFloat32)
 	maxX, maxY, near := float32(-math.MaxFloat32), float32(-math.MaxFloat32), float32(0)
-	xs, ys, zs := [2]float32{lo[0], hi[0]}, [2]float32{lo[1], hi[1]}, [2]float32{lo[2], hi[2]}
-	for corner := 0; corner < 8; corner++ {
-		i := corner ^ o.nearestCorner
-		q, ok := o.project(V3{xs[i&1], ys[(i>>1)&1], zs[i>>2]})
-		if !ok {
-			return false
+	for i := 0; i < 8; i++ {
+		p := lo
+		for axis := 0; axis < 3; axis++ {
+			if i&(1<<axis) != 0 {
+				p[axis] = hi[axis]
+			}
 		}
-		// The guarded rectangle must include this corner's cell. If it
-		// fails the depth test here, the entire rectangle cannot be hidden.
-		if q.x < 1 || q.y < 1 || q.x >= float32(o.Width-1) || q.y >= float32(o.Height-1) ||
-			o.depth[int(q.y)*o.Width+int(q.x)] <= q.z*1.0001+.000001 {
+		q, ok := o.project(p)
+		if !ok {
 			return false
 		}
 		minX = min(minX, q.x)

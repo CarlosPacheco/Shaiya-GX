@@ -341,8 +341,8 @@ func (a *App) drawEmblemPreview(w, h, wx, wy int) {
 		return
 	}
 	a.sprites.Flush()
-	render.InViewport(wx+px, wy+py, pw, ph, h, func() {
-		s := a.actorPreviewScene()
+	s := a.actorPreviewScene()
+	s.InViewport(wx+px, wy+py, pw, ph, h, func() {
 		centerY, distance := v.preview.InventoryFrame(34*math.Pi/180, ap.HeightScale())
 		// Closer and higher than the inventory framing: the cape is the subject.
 		centerY, distance = centerY*1.22, distance*.62

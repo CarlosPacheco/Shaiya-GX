@@ -6,7 +6,6 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
 type BottomAction uint8
@@ -208,10 +207,10 @@ func (b *BottomBar) Draw(s *render.Sprites, f *Font, blank *render.Texture, w, h
 				v1 = 1
 			}
 			s.Flush()
-			gl.BlendFunc(gl.SRC_ALPHA, gl.ONE)
+			s.AdditiveBlend(true)
 			draw(alpha, v1)
 			s.Flush()
-			gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+			s.AlphaBlend()
 		}
 	}
 	for i := range b.buttons {

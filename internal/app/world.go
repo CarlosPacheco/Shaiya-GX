@@ -37,6 +37,8 @@ type worldView struct {
 	localActionDrag             subActionDrag
 	shadow                      *render.ShadowMap
 	shadowAttempted             bool
+	reflectedShadow             *render.ShadowMap
+	reflectedShadowAttempted    bool
 	waterReflection             *render.WaterTarget
 	waterCapture                reflectionCapture
 	waterWidth, waterHeight     int
@@ -848,13 +850,13 @@ func (a *App) drawWorldView(w, h int) {
 	weatherColor, weatherNear, weatherFar := v.weather.fog(v.world.FogColor, v.world.FogStart*distanceScale, v.world.FogEnd*distanceScale)
 	s.FogColor, s.FogStart, s.FogEnd = weatherColor, weatherNear, weatherFar
 	if v.weather.blend > 0 {
-		render.ClearBackground(weatherColor)
+		s.ClearBackground(weatherColor)
 	}
 	underwaterColor, underwater := v.world.UnderwaterFogAt(eye)
 	if underwater {
 		// Phoenix's underwater range; the original's fog curve is not yet known.
 		s.FogColor, s.FogStart, s.FogEnd = underwaterColor, 5, 65
-		render.ClearBackground(underwaterColor)
+		s.ClearBackground(underwaterColor)
 	}
 	s.LightDir = render.V3{-1, -1, -1}
 	s.Begin()
@@ -898,7 +900,7 @@ func (a *App) drawWorldView(w, h int) {
 		}
 		if v.waterReflection == nil && !v.waterFailed {
 			var err error
-			v.waterReflection, err = render.NewWaterTarget(width, height)
+			v.waterReflection, err = s.NewWaterTarget(width, height)
 			if err != nil {
 				v.waterFailed = true
 				log.Printf("water reflection: %v", err)
@@ -924,11 +926,11 @@ func (a *App) drawWorldView(w, h int) {
 		// Keep advancing reflected emitters even when the cached color is reused.
 		v.world.PrepareMapEffects(s, eye, scene.EffectCamera{Eye: reflectedEye, View: reflectedView, Projection: s.Proj})
 		resident := v.world.Ready()
-		if resident && v.waterCapture.reuse(input, a.frameDT) {
+		if resident && v.waterReflection.Ready() && v.waterCapture.reuse(input, a.frameDT) {
 			v.draws.ReflectionReused = true
 		} else {
 			projection := reflectionRegion.CropProjection(s.Proj)
-			v.waterReflection.CaptureRegion(s.FogColor, reflectionRegion, func() {
+			s.CaptureWaterTarget(v.waterReflection, s.FogColor, reflectionRegion, func() {
 				s.View, s.ClipPlane = reflectedView, [4]float32{0, 1, 0, 0}
 				s.CullProjection = projection
 				s.Begin()
@@ -951,7 +953,7 @@ func (a *App) drawWorldView(w, h int) {
 		v.world.PrepareMapEffects(s, eye)
 		fogColor, fogStart, fogEnd := s.FogColor, s.FogStart, s.FogEnd
 		s.FogColor, s.FogStart, s.FogEnd = weatherColor, weatherNear, weatherFar
-		v.waterReflection.Capture(s.FogColor, func() {
+		s.CaptureWaterTarget(v.waterReflection, s.FogColor, render.FullScreenRegion, func() {
 			s.ClipPlane = [4]float32{0, 1, 0, 0}
 			s.Begin()
 			a.drawWorldContents(eye, false)
@@ -1270,9 +1272,8 @@ func (a *App) releaseWorld() {
 	if a.wv != nil {
 		a.wv.crowdBatch.Delete()
 		a.wv.shadow.Delete()
-		if a.wv.blobs.mesh != nil {
-			a.wv.blobs.mesh.Delete()
-		}
+		a.wv.reflectedShadow.Delete()
+		a.wv.blobs.mesh.Delete()
 		a.wv.waterReflection.Delete()
 		a.scene3d.ReleaseWaterBackground()
 		if a.wv.mapView.image != nil {

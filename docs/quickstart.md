@@ -10,9 +10,8 @@ Open [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest). Dow
 - Linux: `gx-server-linux-amd64.tar.gz` (`tar -xzf gx-server-linux-amd64.tar.gz`).
 - macOS: `gx-server-macos-arm64.tar.gz` (Apple Silicon) or `gx-server-macos-amd64.tar.gz` (Intel).
 
-The matching clients are `gx-client-linux-amd64`, `gx-client-windows-amd64`,
-`gx-client-macos-arm64` and `gx-client-macos-amd64`. On macOS, place your
-loose `data/` beside `Shaiya GX.app`.
+The current client packages are `gx-client-linux-amd64` and
+`gx-client-windows-amd64`.
 
 Choose a writable folder in your user directory, not Program Files or a protected system directory. Keep `build`, `data`, `docs` and the launchers together. No Go, Python, Docker or database server is needed for ordinary server use. The terminal-only server is built without CGO and needs no desktop graphics libraries; see [runtime requirements](building.md#portable-runtime-requirements).
 
@@ -115,6 +114,6 @@ Inventory: left-click uses an item, right-click equips/replaces it, drag moves i
 
 - No login/world ON: read the end of the server logs. Check that `build/` and `data/` are still together and the folder is writable.
 - Address already in use: another instance is using 31000 or 31010. Reuse it or stop it through its own control app; do not kill unrelated game sessions.
-- Client cannot create a graphics context: check the client log and install a driver for the selected graphics API. Current BGFX builds default to Vulkan on Linux, Vulkan on Windows and Metal on macOS. The gx-v0.1.26 portable uses OpenGL 3.3 Core.
+- Client cannot create a graphics context: check the client log and install a driver for the selected graphics API. Current Linux and Windows clients require a Vulkan 1.3 driver. The gx-v0.1.26 portable uses OpenGL 3.3 Core.
 - Login succeeds but world fails: check the advertised world address, world port and firewall. See [LAN configuration](server.md#lan-connections).
 - Changes appear missing: confirm which `runtime/rapture.sqlite` is being used. Extracting a new folder creates a different independent runtime. Preserve your old runtime when updating.

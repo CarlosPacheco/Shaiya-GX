@@ -16,7 +16,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source', type=Path, default=Path(os.environ.get('SHAIYA_DATA') or ROOT/'data'), help='converted loose data directory')
     p.add_argument('--output', type=Path, required=True, help='destination play folder')
-    p.add_argument('--update', action='store_true', help='update the BGFX client and preserve installed data/')
+    p.add_argument('--update', action='store_true', help='update the Vulkan client and preserve installed data/')
     args = p.parse_args()
     source, output = args.source.expanduser().resolve(), args.output.expanduser().resolve()
     data = output/'data' if args.update else source
@@ -32,7 +32,7 @@ def main():
         shutil.copy2(ROOT/'resources/client/Tip.INI', output/'data')
     validate()
     shutil.copytree(FONT_PACK,output/'data/fonts',dirs_exist_ok=True)
-    env = dict(os.environ, GX_BGFX_OUTPUT=str(output))
+    env = dict(os.environ, GX_CLIENT_OUTPUT=str(output))
     subprocess.run(['./tools/build.sh', '--client'], cwd=ROOT, env=env, check=True)
     for path in (output/'data').iterdir():
         if path.name.casefold() == RETIRED_STACK_CSV and (path.is_file() or path.is_symlink()):

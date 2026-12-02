@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/shaders"
@@ -19,6 +20,7 @@ const FramesInFlight = 2
 // Window owns a Vulkan device and presentation resources for a GLFW no-API
 // window. Close it before destroying the GLFW window.
 type Window struct {
+	uncap       bool
 	device      *Device
 	chain       swapchain
 	framebuffer vk.Extent2D
@@ -134,6 +136,14 @@ func (s *swapchain) close(d *Device) {
 	*s = swapchain{}
 }
 
+// SetVSync applies the requested presentation pacing at the next frame.
+func (w *Window) SetVSync(on bool) {
+	if w.uncap == !on {
+		return
+	}
+	w.uncap, w.stale = !on, true
+}
+
 func (w *Window) tryResize(framebuffer vk.Extent2D) error {
 	d := w.device
 	caps, err := vk.GetPhysicalDeviceSurfaceCapabilitiesKHR(d.physical, d.surface)
@@ -171,12 +181,25 @@ func (w *Window) tryResize(framebuffer vk.Extent2D) error {
 			return fmt.Errorf("wait before recreating Vulkan swapchain: %w", err)
 		}
 	}
+	mode := vk.PRESENT_MODE_FIFO_KHR
+	if w.uncap {
+		modes, err := vk.GetPhysicalDeviceSurfacePresentModesKHR(d.physical, d.surface)
+		if err != nil {
+			return fmt.Errorf("query Vulkan present modes: %w", err)
+		}
+		for _, candidate := range []vk.PresentModeKHR{vk.PRESENT_MODE_IMMEDIATE_KHR, vk.PRESENT_MODE_MAILBOX_KHR} {
+			if slices.Contains(modes, candidate) {
+				mode = candidate
+				break
+			}
+		}
+	}
 	handle, err := vk.CreateSwapchainKHR(d.logical, &vk.SwapchainCreateInfoKHR{
 		Surface: d.surface, OldSwapchain: w.chain.handle,
 		MinImageCount: imageCount, ImageFormat: format.Format, ImageColorSpace: format.ColorSpace,
 		ImageExtent: extent, ImageArrayLayers: 1, ImageUsage: vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
 		ImageSharingMode: vk.SHARING_MODE_EXCLUSIVE, PreTransform: caps.CurrentTransform,
-		CompositeAlpha: compositeAlpha(caps.SupportedCompositeAlpha), PresentMode: vk.PRESENT_MODE_FIFO_KHR,
+		CompositeAlpha: compositeAlpha(caps.SupportedCompositeAlpha), PresentMode: mode,
 		Clipped: true,
 	}, nil)
 	// Creating a replacement retires oldSwapchain even if creation fails.

@@ -39,8 +39,7 @@ func TestOpaqueSnapshotIgnoresMaterialAlphaGL(t *testing.T) {
 	}
 	defer snapshot.Delete()
 	pixels := make([]byte, 32*32*4)
-	gl.BindTexture(gl.TEXTURE_2D, snapshot.ID)
-	gl.GetTexImage(gl.TEXTURE_2D, 0, gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&pixels[0]))
+	gl.GetTextureImage(snapshot.ID, 0, gl.RGBA, gl.UNSIGNED_BYTE, int32(len(pixels)), unsafe.Pointer(&pixels[0]))
 	for i := 0; i < len(pixels); i += 4 {
 		if pixels[i] < 63 || pixels[i] > 65 || pixels[i+1] < 190 || pixels[i+1] > 192 || pixels[i+2] < 127 || pixels[i+2] > 129 || pixels[i+3] != 255 {
 			t.Fatal("material alpha leaked into opaque snapshot", pixels[i:i+4])

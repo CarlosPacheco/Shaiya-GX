@@ -97,7 +97,7 @@ func loadWater(a *Assets, w *World) *waterSurface {
 	}
 	size := float32(w.WLD.MapSize)
 	water := readWaterDefinition(a, w)
-	water.mesh = render.NewMesh([]render.Vertex{
+	water.mesh = a.newMesh([]render.Vertex{
 		{Pos: render.V3{0, waterSurfaceY, 0}, UV2: [2]float32{0, 0}},
 		{Pos: render.V3{size, waterSurfaceY, 0}, UV2: [2]float32{size, 0}},
 		{Pos: render.V3{size, waterSurfaceY, size}, UV2: [2]float32{size, -size}},
@@ -112,7 +112,7 @@ func loadWater(a *Assets, w *World) *waterSurface {
 		if data, err := a.Arc.ReadFile("Entity/Water/" + name); err == nil {
 			if height, err := img.DecodePNG(data); err == nil && height.RGBA != nil {
 				if normal := img.WaterNormals(height.RGBA); normal != nil {
-					water.normals[i] = render.Upload(img.Texture{RGBA: normal})
+					water.normals[i] = a.uploadTexture(img.Texture{RGBA: normal}, false)
 					water.normals[i].SetWrap(true)
 				}
 			}
@@ -126,7 +126,7 @@ func loadWater(a *Assets, w *World) *waterSurface {
 			var decoded img.Texture
 			decoded, err = img.Decode(b)
 			if err == nil {
-				t = render.Upload(decoded)
+				t = a.uploadTexture(decoded, false)
 				t.SetWrap(true)
 			}
 		}

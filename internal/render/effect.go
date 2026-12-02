@@ -12,6 +12,13 @@ type effectPassState struct {
 // Material changes keep their original order; no depth is written.
 func (s *Scene3D) BeginEffects() {
 	s.Begin()
+	if s.UsesVulkan() {
+		s.effectPass.active = s.vulkanFrame.Device().SupportsEffectBatches()
+		if s.effectPass.active {
+			s.vulkanEffects.geometry.Trim()
+		}
+		return
+	}
 	s.effectPass = effectPassState{active: true, src: ^uint32(0), dst: ^uint32(0)}
 	gl.Uniform1i(s.uMode, 3)
 	gl.Uniform1i(s.uLit, 0)
@@ -21,6 +28,12 @@ func (s *Scene3D) BeginEffects() {
 }
 
 func (s *Scene3D) EndEffects() {
+	if s.UsesVulkan() {
+		s.flushVulkanEffects()
+		s.effectPass = effectPassState{}
+		s.End()
+		return
+	}
 	s.flushEffectQueue()
 	if s.effectPass.texture != nil && s.effectPass.repeat {
 		s.effectPass.texture.SetWrap(false)
@@ -90,15 +103,40 @@ func (s *Scene3D) drawEffectBatch(m *Mesh, t *Texture, worlds []M4, colors [][4]
 			return
 		}
 	}
+	if s.UsesVulkan() {
+		if s.queueVulkanPackedEffect(m, t, worlds, colors, src, dst, !clamp) {
+			return
+		}
+		previous := t.repeat
+		t.repeat = !clamp
+		s.queueVulkanTinted(m, nil, nil, worlds, colors, vulkanEffectStyle(t, colors[0], src, dst))
+		t.repeat = previous
+		return
+	}
+	if !sceneStorageSupported {
+		for i, world := range worlds {
+			s.drawEffect(m, t, world, colors[i], source, destination, clamp, true)
+		}
+		return
+	}
 	repeat := !clamp
 	if s.queueEffect(m, t, worlds, colors, nil, nil, src, dst, repeat) {
 		return
 	}
-	s.drawCoreEffectsDirect(m, t, worlds, colors, nil, nil, src, dst, repeat)
+	s.flushEffectQueue()
+	s.uploadInstances(worlds, colors)
+	gl.Uniform1i(s.uInstanced, 1)
+	gl.Uniform4f(s.uTint, 1, 1, 1, 1)
+	s.effectMaterial(t, src, dst, repeat)
+	s.drawInstances(m)
+	if !s.effectPass.active {
+		t.SetWrap(false)
+	}
+	gl.Uniform1i(s.uInstanceColorOffset, 0)
 }
 
 // DrawGroundItems uses the native unlit texture-factor colour while retaining
-// scene fog and depth.
+// scene fog and depth. Independent factors share a single instanced draw.
 func (s *Scene3D) DrawGroundItems(m *Mesh, t *Texture, worlds []M4, colors [][4]float32) {
 	if m == nil || m.Count == 0 || t == nil || len(worlds) == 0 || len(worlds) != len(colors) {
 		return
@@ -107,21 +145,39 @@ func (s *Scene3D) DrawGroundItems(m *Mesh, t *Texture, worlds []M4, colors [][4]
 	if len(worlds) == 0 {
 		return
 	}
+	if s.UsesVulkan() {
+		style := vulkanSceneStyle{mode: 8, alphaRef: .5}
+		style.textures[0] = t
+		s.queueVulkanTinted(m, nil, nil, worlds, colors, style)
+		return
+	}
 	gl.Uniform1i(s.uMode, 8)
 	gl.Uniform1i(s.uLit, 0)
 	gl.Uniform1f(s.uRef, .5)
 	s.blend(false)
 	gl.DepthMask(true)
 	bindDiffuse(t)
-	for i, world := range worlds {
-		s.setWorld(world)
-		gl.Uniform4fv(s.uTint, 1, &colors[i][0])
-		m.Draw()
+	if !sceneStorageSupported {
+		for i, world := range worlds {
+			s.setWorld(world)
+			gl.Uniform4fv(s.uTint, 1, &colors[i][0])
+			m.Draw()
+		}
+		return
 	}
+	s.uploadInstances(worlds, colors)
+	gl.Uniform1i(s.uInstanced, 1)
+	gl.Uniform4f(s.uTint, 1, 1, 1, 1)
+	s.drawInstances(m)
+	gl.Uniform1i(s.uInstanceColorOffset, 0)
 }
 
 // DrawEffectMesh shares one GPU stream across every 3DE particle and cast.
 func (s *Scene3D) DrawEffectMesh(vertices []Vertex, indices []uint32, t *Texture, world M4, color [4]float32, source, destination int32) {
+	if s.UsesVulkan() {
+		s.DrawEffectMeshBatch(vertices, indices, t, []M4{world}, [][4]float32{color}, source, destination)
+		return
+	}
 	s.flushEffectQueue()
 	if s.effectStream == nil {
 		s.effectStream = NewStreamMesh()
@@ -134,6 +190,31 @@ func (s *Scene3D) DrawEffectMesh(vertices []Vertex, indices []uint32, t *Texture
 // particles, preserving their order and individual transforms and colors.
 func (s *Scene3D) DrawEffectMeshBatch(vertices []Vertex, indices []uint32, t *Texture, worlds []M4, colors [][4]float32, source, destination int32) {
 	if len(worlds) == 0 || len(worlds) != len(colors) {
+		return
+	}
+	if s.UsesVulkan() {
+		src, dst, ok := EFTBlend(source, destination)
+		if !ok || t == nil || len(vertices) == 0 || len(indices) == 0 {
+			return
+		}
+		s.flushVulkanEffects()
+		if len(worlds) == 1 || s.vulkanFrame.Device().SupportsInstanceColor() {
+			var shape Mesh
+			shape.updateBounds(vertices)
+			worlds, colors = s.visibleEffectInstances(&shape, worlds, colors)
+			previous := t.repeat
+			t.repeat = true
+			s.queueVulkanTinted(nil, vertices, indices, worlds, colors, vulkanEffectStyle(t, [4]float32{}, src, dst))
+			t.repeat = previous
+			return
+		}
+		mesh, err := NewVulkanMesh(s.vulkanFrame.Device(), vertices, indices)
+		if err != nil {
+			s.vulkanFrame.RecordError(err)
+			return
+		}
+		defer mesh.Delete()
+		s.DrawEffectBatch(mesh, t, worlds, colors, source, destination)
 		return
 	}
 	s.flushEffectQueue()
@@ -172,6 +253,10 @@ func (s *Scene3D) DrawEffect(m *Mesh, t *Texture, world M4, color [4]float32, so
 func (s *Scene3D) drawEffect(m *Mesh, t *Texture, world M4, color [4]float32, source, destination int32, clamp, checked bool) {
 	src, dst, ok := EFTBlend(source, destination)
 	if !ok || t == nil || m == nil || m.Count == 0 || (!checked && s.meshOccluded(m, world)) {
+		return
+	}
+	if s.UsesVulkan() {
+		s.drawVulkanEffect(m, t, world, color, src, dst, clamp)
 		return
 	}
 	repeat := !clamp

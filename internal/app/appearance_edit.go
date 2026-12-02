@@ -150,8 +150,8 @@ func (a *App) drawAppearancePreview(w, h int) {
 		return
 	}
 	a.sprites.Flush()
-	render.InViewport(left, top, vw, vh, h, func() {
-		s := a.actorPreviewScene()
+	s := a.actorPreviewScene()
+	s.InViewport(left, top, vw, vh, h, func() {
 		s.SetCameraView(render.V3{}, render.V3{0, 0, 1}, render.V3{0, 1, 0})
 		s.Proj = render.OrthoOffCenterLH(float32(left), float32(left+vw), float32(h-top-vh), float32(h-top), 1, 400)
 		s.FogStart, s.FogEnd = 10000, 20000

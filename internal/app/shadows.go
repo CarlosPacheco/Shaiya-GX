@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"log"
 )
 
 // Own Shadows: the local character always casts the projected silhouette.
@@ -25,7 +26,24 @@ func (a *App) selfShadowActor() *scene.Character {
 }
 
 func (a *App) drawSelfShadow() {
-	if c := a.selfShadowActor(); c != nil && a.shadowMap() != nil {
-		c.DrawShadow(a.wv.shadow, a.skinner, a.scene3d, a.wv.world)
+	c := a.selfShadowActor()
+	if c == nil {
+		return
+	}
+	v, s := a.wv, a.scene3d
+	if s.UsesVulkan() && s.ClipPlane != [4]float32{} {
+		if !v.reflectedShadowAttempted {
+			v.reflectedShadowAttempted = true
+			var err error
+			v.reflectedShadow, err = s.NewShadowMap()
+			if err != nil {
+				log.Printf("reflected actor shadow: %v", err)
+			}
+		}
+		if v.reflectedShadow != nil {
+			c.DrawShadow(v.reflectedShadow, a.skinner, s, v.world)
+		}
+	} else if shadow := a.shadowMap(); shadow != nil {
+		c.DrawShadow(shadow, a.skinner, s, v.world)
 	}
 }

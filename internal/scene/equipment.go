@@ -141,7 +141,7 @@ func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel
 		return nil, nil, nil, err
 	}
 	p := itemBounds(vertices)
-	p.Mesh, p.Tex = render.NewMesh(vertices, indices), s.modelTexture(texture)
+	p.Mesh, p.Tex = s.newMesh(vertices, indices), s.modelTexture(texture)
 	s.itemParts[key] = p
 	return p, table, rec, nil
 }
@@ -237,8 +237,10 @@ func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {
 			a.glow.Draw(s)
 		}
 	}
-	gl.DepthMask(true)
-	gl.Disable(gl.BLEND)
+	if !s.UsesVulkan() {
+		gl.DepthMask(true)
+		gl.Disable(gl.BLEND)
+	}
 }
 
 func (c *Character) updateWeaponGlow(a *attachment, matrix render.M4) {

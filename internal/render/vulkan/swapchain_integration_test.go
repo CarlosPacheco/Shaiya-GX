@@ -98,8 +98,11 @@ func TestWindowPresentAndResize(t *testing.T) {
 	}
 	present([4]float32{0.125, 0.25, 0.875, 1}, 0)
 	width, _ := window.GetFramebufferSize()
+	w.SetVSync(false)
 	window.SetSize(212, 150)
 	present([4]float32{0.875, 0.25, 0.125, 1}, width)
+	w.SetVSync(true)
+	present([4]float32{0.125, 0.875, 0.25, 1}, 0)
 	if ok, err := w.draw(0, 0, [4]float32{}, nil); ok || err != nil {
 		t.Fatalf("zero-sized window drew a frame: presented=%v error=%v", ok, err)
 	}

@@ -15,6 +15,7 @@ import (
 type cloakGeometry struct {
 	record   model.CloakRecord
 	vertices []render.Vertex
+	indices  []uint32
 	mesh     *render.Mesh
 	shoulder *skinPart
 	texture  *render.Texture
@@ -185,8 +186,8 @@ func (s *Assets) cloakGeometry(a Appearance) (*cloakGeometry, error) {
 		return nil, fmt.Errorf("cloak: missing texture")
 	}
 	g := &cloakGeometry{record: src.record, vertices: src.vertices, shoulder: shoulder, texture: texture}
-	g.mesh = render.NewAnimatedMesh(len(g.vertices), src.Indices)
-	g.mesh.UpdateVertices(g.vertices)
+	g.indices = src.Indices
+	g.mesh = s.newPosedMesh(g.vertices, g.indices)
 	g.grid = src.grid
 	if s.cloaks == nil {
 		s.cloaks = map[string]*cloakGeometry{}
@@ -375,7 +376,7 @@ func (c *cloakInstance) draw(s *render.Scene3D, world render.M4, concealed bool)
 }
 
 func (c *cloakInstance) drawInPass(s *render.Scene3D, world render.M4, concealed bool) {
-	c.geometry.mesh.UpdateVertices(c.vertices)
+	c.assets.updatePoseMesh(c.geometry.mesh, c.vertices, c.geometry.indices)
 	if concealed {
 		s.DrawCloth(c.geometry.mesh, c.geometry.texture, world, .5, render.StealthOpacity)
 	} else {

@@ -64,7 +64,7 @@ type fieldLoader struct {
 	pinned        map[fieldAssetKey]bool
 }
 
-func newFieldLoader(arc *archive.Archive, geometry *World) *fieldLoader {
+func newFieldLoader(arc *archive.Archive, geometry *World, prepareTexture func(img.Texture) (img.Texture, error)) *fieldLoader {
 	ctx, cancel := context.WithCancel(context.Background())
 	l := &fieldLoader{cancel: cancel, jobs: make(chan fieldAssetJob, 4), results: make(chan fieldAssetResult, 4)}
 	l.reset()
@@ -93,6 +93,9 @@ func newFieldLoader(arc *archive.Archive, geometry *World) *fieldLoader {
 					switch job.key.kind {
 					case fieldTexture:
 						r.texture, err = img.DecodeResource(job.key.file, b)
+						if err == nil && prepareTexture != nil {
+							r.texture, err = prepareTexture(r.texture)
+						}
 					case fieldSMOD:
 						r.smod, err = world.ParseSMOD(b)
 						if err == nil {
@@ -126,7 +129,11 @@ func (l *fieldLoader) reset() {
 // tools retain synchronous loading unless they explicitly opt in.
 func (w *World) EnableAsyncStreaming() {
 	if w.stream != nil && w.stream.loader == nil {
-		w.stream.loader = newFieldLoader(w.stream.assets.Arc, w)
+		var prepareTexture func(img.Texture) (img.Texture, error)
+		if graphics := w.stream.assets.vulkan; graphics != nil {
+			prepareTexture = graphics.prepareWorldTexture
+		}
+		w.stream.loader = newFieldLoader(w.stream.assets.Arc, w, prepareTexture)
 	}
 }
 func (s *fieldStream) assetCached(k fieldAssetKey) bool {
@@ -192,7 +199,7 @@ func (s *fieldStream) pollAssets(deadline time.Time) {
 				var tex *render.Texture
 				if result.err == nil {
 					t := time.Now()
-					tex = render.UploadWorld(result.texture)
+					tex = s.assets.uploadTexture(result.texture, true)
 					if d := time.Since(t); d > l.slowestUpload {
 						l.slowestUpload = d
 						l.slowestFile = result.job.key.file

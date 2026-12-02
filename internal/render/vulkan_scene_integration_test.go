@@ -1,0 +1,199 @@
+//go:build integration && (linux || windows)
+
+package render
+
+import (
+	"bytes"
+	"image/png"
+	"os"
+	"runtime"
+	"testing"
+
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	"github.com/Spelunkern/Shaiya-GX/internal/platform"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+)
+
+func TestVulkanIndexedSceneParity(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("set GX_VULKAN_TEST=1 to compare Vulkan and the OpenGL reference")
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	const width, height = 128, 96
+	window, err := platform.Open(platform.Config{Title: "GX indexed scene parity", Width: width, Height: height, Hidden: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer window.Close()
+	if err := Init(false); err != nil {
+		t.Fatal(err)
+	}
+	r, err := NewScene3D()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Delete()
+
+	d, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	frame, err := d.NewFrame(width, height, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	v := NewVulkanScene3D(frame)
+	allowedPixels, allowedDelta := 0, 0
+	if d.Software() {
+		// Mesa's software GL and Vulkan paths round interpolated and
+		// blended color differently at a small number of samples.
+		allowedPixels, allowedDelta = width*height/100, 1
+	}
+
+	triangle := []Vertex{
+		{Pos: V3{-.75, -.75, .25}, Normal: V3{0, 0, -1}, UV: [2]float32{0, 1}},
+		{Pos: V3{0, .75, .25}, Normal: V3{0, 0, -1}, UV: [2]float32{.5, 0}},
+		{Pos: V3{.75, -.75, .25}, Normal: V3{0, 0, -1}, UV: [2]float32{1, 1}},
+	}
+	indices := []uint32{0, 1, 2}
+	mesh := NewMesh(triangle, indices)
+	defer mesh.Delete()
+	native, err := NewVulkanMesh(d, triangle, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer native.Delete()
+
+	source := img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
+		224, 64, 12, 255, 44, 248, 82, 255,
+		64, 34, 188, 255, 240, 196, 120, 255,
+	}}}
+	texture := Upload(source)
+	defer texture.Delete()
+	nativeTexture, err := UploadVulkanSprite(d, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer nativeTexture.Delete()
+
+	skinned := make([]SkinVertex, len(triangle))
+	for i, vertex := range triangle {
+		skinned[i] = SkinVertex{Pos: vertex.Pos, Normal: vertex.Normal, UV: vertex.UV, Weight: .25, Bone1: 1}
+	}
+	glActor := NewSkinMesh(skinned, indices)
+	defer glActor.Delete()
+	vkActor, err := NewVulkanSkinMesh(d, skinned, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer vkActor.Delete()
+	glSkinner, err := NewSkinner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer glSkinner.Delete()
+	vkSkinner := NewVulkanSkinner()
+	glSprites, err := NewSprites(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer glSprites.Delete()
+	vkSprites := NewVulkanSprites(4, frame)
+	defer vkSprites.Delete()
+
+	target, err := NewWaterTarget(width, height)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer target.Delete()
+	glow, err := NewSceneGlow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer glow.Delete()
+
+	render := func(scene *Scene3D, geometry *Mesh, actor *SkinMesh, skinner *Skinner, texture *Texture, reverse bool) {
+		scene.View, scene.Proj, scene.SkyProj = Identity(), Identity(), Identity()
+		scene.FogStart, scene.FogEnd, scene.FogColor = .125, .875, V3{.25, .5, .75}
+		scene.LightDir, scene.Ambient = V3{0, 0, -1}, .625
+		scene.SetReverseDepth(reverse)
+		scene.Begin()
+		scene.BeginSky()
+		scene.DrawTinted(geometry, texture, Identity(), [4]float32{.25, .25, .25, 1}, false, false)
+		scene.EndSky()
+		scene.DrawEquipment(geometry, texture, Identity(), .5, false)
+		behind := Identity()
+		behind[14] = .5
+		scene.DrawModel(geometry, nil, behind, .5, false)
+		skinner.Begin(scene, .75)
+		pose := []M4{Identity(), Identity()}
+		pose[1][12], pose[1][14] = .5, -.125
+		skinner.SetPose(Identity(), pose)
+		skinner.SetOpacity(.5)
+		skinner.SetCorpseFade(.25)
+		skinner.Draw(actor, texture, .5)
+		scene.End()
+	}
+	labels := func(s *Sprites, texture *Texture) {
+		s.Begin(width, height)
+		s.CaptureNameDepth(width, height)
+		s.NameDepth(.625)
+		s.Draw(texture, 8, 44, 112, 12, 0, 0, 1, 1, [4]float32{1, 1, 1, 1})
+		s.NameDepth(-1)
+		s.End()
+	}
+	for _, reverse := range []bool{false, true} {
+		gl.Viewport(0, 0, width, height)
+		gl.ClearColor(0, 0, 0, 1)
+		r.SetReverseDepth(reverse)
+		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+		if reverse {
+			target.Capture(V3{}, func() {
+				render(r, mesh, glActor, glSkinner, texture, reverse)
+				if err := glow.Apply(); err != nil {
+					t.Fatal(err)
+				}
+				labels(glSprites, texture)
+			})
+			target.PresentBrightness(2)
+		} else {
+			alpha := KeepSceneAlphaOpaque()
+			render(r, mesh, glActor, glSkinner, texture, reverse)
+			labels(glSprites, texture)
+			alpha()
+		}
+		var output bytes.Buffer
+		if err := CapturePNG(&output, width, height); err != nil {
+			t.Fatal(err)
+		}
+		want, err := png.Decode(&output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		frame.Reset()
+		if reverse {
+			frame.SetDepthClear(0)
+			frame.SetPostProcess(2, 2)
+		}
+		render(v, native, vkActor, vkSkinner, nativeTexture, reverse)
+		labels(vkSprites, nativeTexture)
+		got, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("reverse depth: %v", reverse)
+		compareFrames(t, 1, want, got, allowedPixels, allowedDelta)
+		for _, sample := range []struct {
+			x, y    int
+			visible bool
+		}{{6, 50, true}, {64, 50, false}} {
+			if actual := vkSprites.NameVisibleAt(sample.x, sample.y, width, height, .625); actual != sample.visible {
+				t.Fatalf("Vulkan label depth at %d,%d: visible=%t, want %t", sample.x, sample.y, actual, sample.visible)
+			}
+		}
+	}
+}

@@ -5,11 +5,13 @@ package scene
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"path"
 	"sort"
 	"strings"
 	"weak"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
@@ -17,6 +19,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 // Assets caches GPU textures and models loaded from the archive.
@@ -72,10 +75,109 @@ type Assets struct {
 	itemGlowTried        [4]bool
 	liveActors           []weak.Pointer[Character]
 	openWorlds           map[*World]bool
+	vulkan               *assetDevice
+	effectSeed           *rand.PCG
 }
 
 func NewAssets(a *archive.Archive) *Assets {
 	return &Assets{Arc: a, textures: map[string]*render.Texture{}, models: map[string]*Model{}, parts: map[string]*skinPart{}, clips: map[string]*Clip{}, clipPaths: map[string]clipResult{}, Missing: map[string]bool{}}
+}
+
+type assetDevice struct {
+	device *vulkan.Device
+	mips   img.MipReference
+	err    error
+}
+
+func NewVulkanAssets(arc *archive.Archive, device *vulkan.Device, mips img.MipReference) *Assets {
+	assets := NewAssets(arc)
+	assets.vulkan = &assetDevice{device: device, mips: mips}
+	return assets
+}
+
+func (s *Assets) fork() *Assets {
+	assets := NewAssets(s.Arc)
+	assets.vulkan = s.vulkan
+	assets.effectSeed = s.effectSeed
+	return assets
+}
+
+// SeedPreviewEffects fixes per-emitter randomness for offline captures.
+func (s *Assets) SeedPreviewEffects(seed uint64) {
+	s.effectSeed = rand.NewPCG(seed, seed^0x47d7b81dbab6bafe)
+}
+
+func (s *Assets) RenderError() error {
+	if s.vulkan == nil {
+		return nil
+	}
+	return s.vulkan.err
+}
+
+func (s *Assets) newMesh(vertices []render.Vertex, indices []uint32) *render.Mesh {
+	if s.vulkan == nil {
+		return render.NewMesh(vertices, indices)
+	}
+	mesh, err := render.NewVulkanMesh(s.vulkan.device, vertices, indices)
+	if err == nil {
+		return mesh
+	}
+	if s.vulkan.err == nil {
+		s.vulkan.err = err
+	}
+	return &render.Mesh{}
+}
+
+func (s *Assets) newPosedMesh(vertices []render.Vertex, indices []uint32) *render.Mesh {
+	if s.vulkan != nil {
+		return s.newMesh(vertices, indices)
+	}
+	mesh := render.NewAnimatedMesh(len(vertices), indices)
+	mesh.UpdateVertices(vertices)
+	return mesh
+}
+
+func (s *Assets) updatePoseMesh(mesh *render.Mesh, vertices []render.Vertex, indices []uint32) {
+	if s.vulkan == nil {
+		mesh.UpdateVertices(vertices)
+		return
+	}
+	if err := mesh.UpdateVulkanVertices(vertices, indices); err != nil && s.vulkan.err == nil {
+		s.vulkan.err = err
+	}
+}
+
+func (g *assetDevice) prepareWorldTexture(source img.Texture) (img.Texture, error) {
+	chain, err := g.mips.Complete(source)
+	if err != nil && g.mips != "" {
+		clientlog.Warnf("world mip reference: %v", err)
+		return img.CompleteMipChain(source)
+	}
+	return chain, err
+}
+
+func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {
+	if s.vulkan == nil {
+		if world {
+			return render.UploadWorld(source)
+		}
+		return render.Upload(source)
+	}
+	var texture *render.Texture
+	var err error
+	if world {
+		var chain img.Texture
+		chain, err = s.vulkan.prepareWorldTexture(source)
+		if err == nil {
+			texture, err = render.UploadVulkanWorld(s.vulkan.device, source, chain)
+		}
+	} else {
+		texture, err = render.UploadVulkanSprite(s.vulkan.device, source)
+	}
+	if err != nil && s.vulkan.err == nil {
+		s.vulkan.err = err
+	}
+	return texture
 }
 
 // DDSName applies the data's convention: models and worlds name their
@@ -104,13 +206,7 @@ func (s *Assets) texture(file string, world bool) *render.Texture {
 	var tex *render.Texture
 	if b, err := s.Arc.ReadFile(file); err == nil {
 		if t, err := img.DecodeResource(file, b); err == nil {
-			if world {
-				tex = render.UploadWorld(t)
-			} else if s.UploadInterface != nil {
-				tex, _ = s.UploadInterface(t)
-			} else {
-				tex = render.Upload(t)
-			}
+			tex = s.uploadTexture(t, world)
 		}
 	}
 	if tex == nil {
@@ -205,7 +301,7 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 				hi[axis] = max(hi[axis], point[axis])
 			}
 		}
-		p := Part{Mesh: render.NewMesh(v, idx)}
+		p := Part{Mesh: s.newMesh(v, idx)}
 		// WLD Objects is the native Ladder section: thin sheets must remain
 		// visible from either side, matching Phoenix. No solid collision is added.
 		p.Mesh.CullBack = cullBack[meshIndex] && !strings.HasPrefix(strings.ToLower(key), "entity/object/")
@@ -222,7 +318,7 @@ func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticL
 				if len(lod.indices) == 0 {
 					continue
 				}
-				p.lods[level] = staticMeshLOD{mesh: render.NewMesh(lod.vertices, lod.indices), error: lod.error}
+				p.lods[level] = staticMeshLOD{mesh: s.newMesh(lod.vertices, lod.indices), error: lod.error}
 				p.lods[level].mesh.CullBack = p.Mesh.CullBack
 				m.lodAvailable[level] = true
 				m.lodErrors[level] = max(m.lodErrors[level], lod.error)

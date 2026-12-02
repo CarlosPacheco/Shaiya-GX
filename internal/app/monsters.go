@@ -13,6 +13,7 @@ import (
 
 type mobActor struct {
 	entity        *game.Entity
+	previewRandom *rand.Rand
 	actor         *scene.CreatureActor
 	modelLoaded   bool
 	pos           render.V3
@@ -47,8 +48,16 @@ func (a *App) trackMob(e *game.Entity) *mobActor {
 		if m != nil {
 			a.finishMobAttack(m)
 		}
-		yaw := rand.Float64() * (2 * math.Pi)
-		m = &mobActor{entity: e, yaw: yaw, heading: yaw}
+		m = &mobActor{entity: e}
+		var orientation float64
+		if a.cfg.ParityCapture {
+			seed := uint64(e.ID)
+			m.previewRandom = rand.New(rand.NewPCG(seed, seed^0x71c31a99358062d7))
+			orientation = m.previewRandom.Float64()
+		} else {
+			orientation = rand.Float64()
+		}
+		m.yaw, m.heading = orientation*(2*math.Pi), orientation*(2*math.Pi)
 		a.wv.mobs[e.ID] = m
 		a.updateMobPosition(m)
 	}
@@ -180,7 +189,7 @@ func (a *App) prepareMonsters() {
 			delete(v.mobs, id)
 		}
 	}
-	for _, e := range a.state.Entities {
+	for _, e := range a.renderEntities() {
 		m := a.trackMob(e)
 		if m == nil {
 			continue
@@ -213,8 +222,12 @@ func (a *App) prepareMonsters() {
 			} else if m.idleAt == 0 {
 				m.idleAt = a.clock + 5
 			} else if a.clock >= m.idleAt {
-				m.idleAt = a.clock + float64(3+rand.IntN(3))
-				if rand.IntN(2) == 0 {
+				random := rand.IntN
+				if m.previewRandom != nil {
+					random = m.previewRandom.IntN
+				}
+				m.idleAt = a.clock + float64(3+random(3))
+				if random(2) == 0 {
 					m.actor.PlayIdleVariation()
 				}
 			}
@@ -274,7 +287,7 @@ func (a *App) drawMonsters() {
 	v := a.wv
 	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
 	effects := a.clientSettings().MobEffects
-	for id, e := range a.state.Entities {
+	for id, e := range a.renderEntities() {
 		if e.Kind != game.KindMob {
 			continue
 		}

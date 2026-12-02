@@ -63,7 +63,7 @@ type World struct {
 	FogStart            float32
 	FogEnd              float32
 	heights             []float32
-	terrainLayerBlocks  *render.TerrainLayerBlocks
+	terrainLayerBlocks  *render.Texture
 	previewTerrain      *render.Texture
 	previewMasks        map[string][]byte
 	terrainFan          bool
@@ -83,7 +83,7 @@ type Section struct {
 	Mesh        *render.Mesh
 	Layers      []TerrainLayer
 	Lightmap    *render.Texture
-	LayerBlocks *render.TerrainLayerBlocks
+	LayerBlocks *render.Texture
 }
 
 // LoadField loads world/<stem>.wld with its field data in
@@ -103,8 +103,8 @@ func LoadField(a *Assets, stem string) (*World, error) {
 	out := &World{WLD: w, FogColor: render.V3{w.FogColor[0] / 255, w.FogColor[1] / 255, w.FogColor[2] / 255},
 		FogStart: w.FogStart, FogEnd: w.FogEnd}
 	out.shareAssets(a)
-	out.buildTerrain()
-	out.loadTerrainLayerBlocks()
+	out.buildTerrain(a)
+	out.loadTerrainLayerBlocks(a)
 	n := out.sectionsPerSide()
 	for i := range out.Sections {
 		sec := out.loadTerrainMaterial(a, stem, i%n, i/n)
@@ -181,35 +181,19 @@ func (w *World) sectionsPerSide() int {
 // buildTerrain: samples every MapSize/(side-1) units, height (raw-10000)/50
 // (0x5aef30: x0.02 - 200), diagonal (x1,z0)-(x0,z1). One mesh per section;
 // UV covers the section (masks, lightmap), UV2 is the raw XZ (tiles).
-func (w *World) buildTerrain() {
-	w.Sections = nil
-	for section := range w.TerrainGeometry() {
-		w.Sections = append(w.Sections, Section{Mesh: render.NewMesh(section.Vertices, section.Indices)})
+func (w *World) buildTerrain(a *Assets) {
+	if !w.heightsOnly() {
+		return
 	}
-}
-
-type TerrainSectionGeometry struct {
-	X, Z     int
-	Vertices []render.Vertex
-	Indices  []uint32
-}
-
-// TerrainGeometry yields one authored terrain section at a time, retaining
-// the same heights, vertex order and section UVs used by the field renderer.
-func (w *World) TerrainGeometry() iter.Seq[TerrainSectionGeometry] {
-	return func(yield func(TerrainSectionGeometry) bool) {
-		if !w.heightsOnly() {
-			return
-		}
-		n := w.sectionsPerSide()
-		cells := (w.side - 1) / n
-		for z := range n {
-			for x := range n {
-				vertices, indices := outTerrain(w, x*cells, z*cells, cells, cells, x, z)
-				if !yield(TerrainSectionGeometry{X: x, Z: z, Vertices: vertices, Indices: indices}) {
-					return
-				}
-			}
+	side := w.side
+	n := w.sectionsPerSide()
+	cells := (side - 1) / n
+	w.Sections = make([]Section, n*n)
+	for sz := 0; sz < n; sz++ {
+		for sx := 0; sx < n; sx++ {
+			x0, z0 := sx*cells, sz*cells
+			v, idx := outTerrain(w, x0, z0, cells, cells, sx, sz)
+			w.Sections[sz*n+sx].Mesh = a.newMesh(v, idx)
 		}
 	}
 }

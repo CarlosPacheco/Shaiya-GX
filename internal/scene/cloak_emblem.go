@@ -72,7 +72,7 @@ func (s *Assets) EmblemTexture(kind int, index uint8) *render.Texture {
 	if file := s.EmblemTextureFile(kind, index); file != "" {
 		tex := s.Texture(file)
 		// Device uploads for UI textures already use clamp addressing.
-		if tex != nil && tex.Resource() == nil {
+		if tex != nil {
 			tex.SetWrap(false)
 		}
 		return tex
@@ -201,12 +201,13 @@ func (c *cloakInstance) drawEmblem(s *render.Scene3D, assets *Assets, world rend
 	if e == nil || assets == nil {
 		return
 	}
-	if assets.emblemMesh == nil {
-		indices := CloakEmblemIndices()
-		assets.emblemMesh = render.NewAnimatedMesh(9, indices[:])
-	}
 	vertices := cloakEmblemVertices(c.vertices, e.nodes)
-	assets.emblemMesh.UpdateVertices(vertices[:])
+	indices := CloakEmblemIndices()
+	if assets.emblemMesh == nil {
+		assets.emblemMesh = assets.newPosedMesh(vertices[:], indices[:])
+	} else {
+		assets.updatePoseMesh(assets.emblemMesh, vertices[:], indices[:])
+	}
 	for _, layer := range e.layers {
 		if layer.tex == nil {
 			continue

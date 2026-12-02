@@ -1,50 +1,70 @@
 package render
 
 import (
-	"slices"
+	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 // TerrainRange identifies one cell in a shared indexed terrain mesh.
-type TerrainRange struct {
-	First, Count uint32
-	Bounds       [4]float32 // min X/Z, max X/Z in world units
-}
+type TerrainRange = vulkan.MeshRange
 
-// SetTerrainRanges stores a compact list of visible cells once, reused by
+type terrainCommand struct{ Count, Instances, First, BaseVertex, BaseInstance uint32 }
+
+// SetTerrainRanges uploads a compact list of visible cells once, reused by
 // each material layer of the same batch.
 func (s *Scene3D) SetTerrainRanges(ranges []TerrainRange) {
+	if s.UsesVulkan() {
+		s.vulkanTerrainRanges = append(s.vulkanTerrainRanges[:0], ranges...)
+		return
+	}
 	if len(ranges) == 0 {
 		return
 	}
-	s.terrainRanges = append(s.terrainRanges[:0], ranges...)
+	if s.terrainIndirect == 0 {
+		gl.CreateBuffers(1, &s.terrainIndirect)
+	}
+	if cap(s.terrainCommands) < len(ranges) {
+		s.terrainCommands = make([]terrainCommand, len(ranges))
+	} else {
+		s.terrainCommands = s.terrainCommands[:len(ranges)]
+	}
+	commands := s.terrainCommands
+	for i, r := range ranges {
+		commands[i] = terrainCommand{Count: r.Count, Instances: 1, First: r.First}
+	}
+	bytes := uint64(len(commands) * 20)
+	gl.NamedBufferData(s.terrainIndirect, int(bytes), unsafe.Pointer(&commands[0]), gl.STREAM_DRAW)
+	removeGPUBytes(s.terrainIndirectBytes)
+	s.terrainIndirectBytes = bytes
+	addGPUBytes(bytes)
 }
 
-func (s *Scene3D) drawTerrainRanges(m *Mesh, layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool, count int) {
+func (s *Scene3D) drawTerrainRanges(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool, count int) {
 	if m == nil || m.Count == 0 || count == 0 {
 		return
 	}
-	s.terrainLayerState(layer, light, layerBlocks, first)
-	s.drawPreparedTerrain(m, count)
-}
-
-func (s *Scene3D) drawPreparedTerrain(m *Mesh, count int) {
-	gl.BindVertexArray(m.vao)
-	s.terrainCounts = slices.Grow(s.terrainCounts[:0], count)[:count]
-	s.terrainOffsets = slices.Grow(s.terrainOffsets[:0], count)[:count]
-	for i, cell := range s.terrainRanges[:count] {
-		s.terrainCounts[i] = int32(cell.Count)
-		s.terrainOffsets[i] = uintptr(cell.First) * m.indexBytes
+	if s.UsesVulkan() {
+		s.queueVulkanTerrain(m, layer, light, layerBlocks, first, s.vulkanTerrainRanges[:count])
+		return
 	}
-	gl.MultiDrawElementsWithOffsets(gl.TRIANGLES, &s.terrainCounts[0], m.indexType, &s.terrainOffsets[0], int32(count))
+	s.terrainLayerState(layer, light, layerBlocks, first)
+	gl.BindVertexArray(m.vao)
+	gl.BindBuffer(gl.DRAW_INDIRECT_BUFFER, s.terrainIndirect)
+	gl.MultiDrawElementsIndirect(gl.TRIANGLES, m.indexType, nil, int32(count), 0)
+	gl.BindBuffer(gl.DRAW_INDIRECT_BUFFER, 0)
 	drawCalls++
 }
 
 // DrawTerrainRange is also used to compare grouped rendering against the
 // original per-cell traversal.
-func (s *Scene3D) DrawTerrainRange(m *Mesh, layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool, r TerrainRange) {
+func (s *Scene3D) DrawTerrainRange(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool, r TerrainRange) {
 	if m == nil || r.Count == 0 {
+		return
+	}
+	if s.UsesVulkan() {
+		s.queueVulkanTerrain(m, layer, light, layerBlocks, first, []TerrainRange{r})
 		return
 	}
 	s.terrainLayerState(layer, light, layerBlocks, first)

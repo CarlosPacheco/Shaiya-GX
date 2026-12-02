@@ -2,15 +2,32 @@ package app
 
 import (
 	"fmt"
+	"iter"
+	"maps"
+	"slices"
+	"strings"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
+	"github.com/Spelunkern/Shaiya-GX/internal/game"
+	"github.com/Spelunkern/Shaiya-GX/internal/platform"
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
-	"strings"
-
-	"github.com/Spelunkern/Shaiya-GX/internal/game"
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 )
+
+func (a *App) renderEntities() iter.Seq2[uint32, *game.Entity] {
+	if !a.cfg.ParityCapture {
+		return maps.All(a.state.Entities)
+	}
+	return func(yield func(uint32, *game.Entity) bool) {
+		for _, id := range slices.Sorted(maps.Keys(a.state.Entities)) {
+			if !yield(id, a.state.Entities[id]) {
+				return
+			}
+		}
+	}
+}
 
 // Preview puts a screen in a fixed state for offscreen screenshots.
 func (a *App) Preview(name string) error {
@@ -21,6 +38,9 @@ func (a *App) Preview(name string) error {
 		}
 		a.inventory.open = false
 		a.openGameMenu()
+		if page == ui.MenuGraphics && a.cfg.ParityCapture {
+			a.gameMenu.SetDisplayModes([]platform.DisplayMode{{Width: 1024, Height: 768}, {Width: 1280, Height: 720}})
+		}
 		a.gameMenu.Open(page)
 		return nil
 	}
@@ -211,6 +231,7 @@ func (a *App) Preview(name string) error {
 			return err
 		}
 		a.wv.eye = a.wv.pos.Add(render.V3{3, 7, -7})
+		a.wv.snapRenderedCamera()
 		return nil
 	}
 	if name == "world-water" || name == "world-water-next" {
@@ -218,8 +239,9 @@ func (a *App) Preview(name string) error {
 			return err
 		}
 		v := a.wv
-		v.pos = render.V3{1100, v.world.Height(1100, 420), 420}
+		v.place(render.V3{1100, v.world.Height(1100, 420), 420})
 		v.eye = v.pos.Add(render.V3{0, 25, -20})
+		v.snapRenderedCamera()
 		if name == "world-water-next" {
 			v.world.Update(.12)
 		}
@@ -378,6 +400,7 @@ func (a *App) Preview(name string) error {
 			}
 			a.state.Chat = append(a.state.Chat, game.ChatLine{Op: proto.ChatNormal, Sender: "Player3", Text: "A longer message wraps onto another line instead of disappearing outside the window."})
 			a.chatOpen, a.chatInput.Text = true, "/party Ready to go?"
+			a.chatUI.KeepCaretVisible = a.cfg.ParityCapture
 		}
 		for i := uint32(0); i < 2; i++ {
 			a.state.Entities[i+2] = &game.Entity{Kind: game.KindUser, ID: i + 2, X: selectActorPos[0] + float32(i)*1.5, Y: selectActorPos[1], Z: selectActorPos[2], Shape: &proto.UserShape{ID: i + 2, Name: fmt.Sprintf("Player%d", i+2), Race: uint8(i), Gender: uint8(i), Class: 3 * uint8(i), Height: 2}}

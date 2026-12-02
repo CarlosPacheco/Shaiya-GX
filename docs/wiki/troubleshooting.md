@@ -6,7 +6,7 @@ The client writes `logs/client.log` beside its executable and retains the previo
 session in `client.previous.log`. If the installation is read-only, it tries
 `Shaiya GX/logs` under the user cache directory, then `shaiya-gx-logs` under the
 temporary directory. The header records the build, OS version, architecture,
-CPU model, logical CPU count and physical RAM. The log names the active BGFX API after graphics initialization. The log records the selected
+CPU model, logical CPU count and physical RAM. The log names the Vulkan adapter after graphics initialization. The log records the selected
 data directory and diagnostic errors. It omits command arguments and account
 credentials. Runtime crash output also goes to the log.
 
@@ -26,18 +26,9 @@ blocking desktop dialog.
 
 ### Graphics startup
 
-The BGFX client defaults to Vulkan on Linux, Direct3D 11 on Windows and
-Metal on macOS. Use the full client package so the executable, native library
-and shaders come from the same build.
-
-Run `-gl-check` to check graphics initialization and shaders without game
-artwork. In PowerShell, run `& '.\Shaiya GX.exe' -gl-check`.
-
-- If the selected API cannot initialize, include the full error from
-  `logs/client.log` and your GPU and driver versions.
-- If initialization reports a missing shader, extract the full matching client package, including its shader resources.
-- If the problem occurs after login, include the scene, the steps to reproduce
-  it and a screenshot. Use `-verbose` to capture detailed diagnostics.
+The current Linux and Windows clients require a Vulkan 1.3 driver.
+Run `-vk-check` to check device startup and sprite rendering without game
+artwork. In PowerShell, run `& '.\Shaiya GX.exe' -vk-check`.
 
 ## Linking example
 

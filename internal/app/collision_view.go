@@ -46,7 +46,7 @@ func (a *App) drawCollisionView() {
 	}
 	if a.collisionLines == nil {
 		var err error
-		a.collisionLines, err = render.NewDebugLines()
+		a.collisionLines, err = a.scene3d.NewDebugLines()
 		if err != nil {
 			log.Printf("collision view: %v", err)
 			a.wv.collisionView = false

@@ -256,3 +256,25 @@ func (t *offscreen) copyToBuffer(cmd vk.CommandBuffer, source vk.Image) {
 		Buffer: t.readback.buffer, Size: vk.DeviceSize(t.width) * vk.DeviceSize(t.height) * 4,
 	}}})
 }
+
+// upscale copies the resolved scene into the full-size color and depth targets.
+// The UI and depth tests for nameplates then use native framebuffer coordinates.
+func (t *offscreen) upscale(cmd vk.CommandBuffer, source *offscreen) {
+	transitionColor(cmd, source.color.image, colorTarget, colorBlitSrc)
+	transitionColor(cmd, t.color.image, colorUndefined, colorBlitDst)
+	transitionDepth(cmd, source.depth.image, depthTarget, colorBlitSrc)
+	transitionDepth(cmd, t.depth.image, colorUndefined, colorBlitDst)
+	blit := func(from, to vk.Image, aspect vk.ImageAspectFlags, filter vk.Filter) {
+		layers := vk.ImageSubresourceLayers{AspectMask: aspect, LayerCount: 1}
+		vk.CmdBlitImage(cmd, from, colorBlitSrc.layout, to, colorBlitDst.layout, []vk.ImageBlit{{
+			SrcSubresource: layers, DstSubresource: layers,
+			SrcOffsets: [2]vk.Offset3D{{}, {X: int32(source.width), Y: int32(source.height), Z: 1}},
+			DstOffsets: [2]vk.Offset3D{{}, {X: int32(t.width), Y: int32(t.height), Z: 1}},
+		}}, filter)
+	}
+	blit(source.color.image, t.color.image, vk.IMAGE_ASPECT_COLOR_BIT, vk.FILTER_LINEAR)
+	blit(source.depth.image, t.depth.image, vk.IMAGE_ASPECT_DEPTH_BIT, vk.FILTER_NEAREST)
+	transitionColor(cmd, t.color.image, colorBlitDst, colorTarget)
+	transitionDepth(cmd, t.depth.image, colorBlitDst, depthTarget)
+	t.beginRendering(cmd, vk.ATTACHMENT_LOAD_OP_LOAD, [4]float32{}, 0, false)
+}

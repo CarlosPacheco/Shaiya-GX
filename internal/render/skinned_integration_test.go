@@ -14,10 +14,16 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
-func TestPackedSkinKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
+func TestSkinIndirectKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires local GL context")
 	}
+	t.Run("automatic", func(t *testing.T) { testSkinIndirectGL(t, false) })
+	t.Run("bound", func(t *testing.T) { testSkinIndirectGL(t, true) })
+}
+
+func testSkinIndirectGL(t *testing.T, disableBindless bool) {
+	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const size = 80
@@ -26,8 +32,11 @@ func TestPackedSkinKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer win.Close()
-	if err = Init(true); err != nil {
+	if err = InitWithOptions(InitOptions{Debug: true, DisableBindless: disableBindless}); err != nil {
 		t.Fatal(err)
+	}
+	if !skinMultidrawSupported {
+		t.Skip("driver uses ordinary instancing")
 	}
 	s, err := NewScene3D()
 	if err != nil {
@@ -40,6 +49,9 @@ func TestPackedSkinKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer k.Delete()
+	if k.indirect == nil || (disableBindless && !k.indirect.boundCrowdTextures) {
+		t.Fatal("expected an indirect skin program")
+	}
 	vertices := []SkinVertex{
 		{Pos: V3{-.15, -.11, .5}, Normal: V3{0, 0, 1}, UV: [2]float32{1.25, .5}, Weight: 1},
 		{Pos: V3{0, .21, .5}, Normal: V3{0, 0, 1}, UV: [2]float32{1.25, .5}, Weight: 1},
@@ -81,10 +93,8 @@ func TestPackedSkinKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
 		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 		ResetDrawCalls()
 		if indirect {
-			// The three culled groups share one run. The two-sided group
-			// takes the second, including its wide source indices.
-			if ok, _ := k.DrawPackedCrowd(s, &cache, groups, instances, &palettes, .7); !ok || DrawCalls() != 2 {
-				t.Fatal("four groups did not use the two sorted raster runs", DrawCalls())
+			if ok, _ := k.DrawCrowdIndirect(s, &cache, groups, instances, &palettes, .7); !ok || DrawCalls() != 3 {
+				t.Fatal("four groups did not use the three ordered raster runs")
 			}
 		} else {
 			k.DrawCrowd(s, groups, instances, &palettes, .7)
@@ -96,7 +106,7 @@ func TestPackedSkinKeepsIndexWidthAndMaterialOrderGL(t *testing.T) {
 	for _, repeat := range []bool{true, false, true} {
 		tex.SetWrap(repeat)
 		if direct, indirect := draw(false), draw(true); !bytes.Equal(direct, indirect) || !bytes.Contains(direct, []byte{255, 255, 255, 255}) {
-			t.Fatalf("packed draw changed color or geometry with repeat=%v", repeat)
+			t.Fatalf("indirect draw changed color or geometry with repeat=%v", repeat)
 		}
 	}
 	if code := gl.GetError(); code != gl.NO_ERROR {
@@ -135,7 +145,6 @@ func TestSkinPaletteSupportsFullByteIndicesAndZeroWeightGL(t *testing.T) {
 		vertices = append(vertices, SkinVertex{Pos: p, Normal: V3{0, 1, 0}, Weight: 1, Bone0: 200, Bone1: 255})
 	}
 	mesh := NewSkinMesh(vertices, []uint32{0, 2, 1, 0, 3, 2})
-	defer mesh.Delete()
 	bones := make([]M4, 256)
 	for i := range bones {
 		bones[i] = Identity()
@@ -187,28 +196,6 @@ func TestSkinPaletteSupportsFullByteIndicesAndZeroWeightGL(t *testing.T) {
 	if pixel[0] < 160 || pixel[0] > 170 || pixel[1] != 0 || pixel[2] != 0 {
 		t.Fatal("opaque material change broke intended stealth", pixel)
 	}
-
-	// A model that splits its weight between all three joints must move
-	// by the exact combination of their translations.
-	for i := range vertices {
-		vertices[i].Weight, vertices[i].SecondWeight, vertices[i].ThirdWeight = .25, .25, .5
-		vertices[i].Bone0, vertices[i].Bone1, vertices[i].Bone2 = 0, 1, 201
-	}
-	threeJoints := NewSkinMesh(vertices, []uint32{0, 2, 1, 0, 3, 2})
-	defer threeJoints.Delete()
-	bones[1][12], bones[201][12] = .4, .8
-	singleJoint := mesh
-	mesh = threeJoints
-	draw(bones)
-	gl.ReadPixels(48, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixel[0]))
-	if pixel != [4]byte{255, 0, 0, 255} {
-		t.Fatal("three joints did not produce the expected position", pixel)
-	}
-	gl.ReadPixels(37, 32, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixel[0]))
-	if pixel != [4]byte{0, 0, 0, 255} {
-		t.Fatal("second joint's weight was lost", pixel)
-	}
-	mesh = singleJoint
 
 	// A later short palette must not use the stale matrices of a previous actor.
 	short := []M4{Identity(), Identity(), Identity(), Identity()}

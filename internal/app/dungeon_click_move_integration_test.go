@@ -10,13 +10,17 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/Spelunkern/Shaiya-GX/internal/testworld"
 )
+
+const clickMoveWidth, clickMoveHeight = 1600, 900
 
 // Map 15 has no terrain heightmap; a click on its floor must still select a
 // destination on the authored dungeon floor.
@@ -26,9 +30,7 @@ func TestDungeonClickMoveSelectsFloorGL(t *testing.T) {
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	const W, H = 1600, 900
-	win, e := platform.Open(platform.Config{Width: W, Height: H, Hidden: true})
+	win, e := platform.Open(platform.Config{Width: clickMoveWidth, Height: clickMoveHeight, Hidden: true})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -36,12 +38,43 @@ func TestDungeonClickMoveSelectsFloorGL(t *testing.T) {
 	if e = render.Init(false); e != nil {
 		t.Fatal(e)
 	}
+	testDungeonClickMoveSelectsFloor(t, Config{ParityCapture: true})
+}
+
+func TestDungeonClickMoveSelectsFloorVulkan(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" || os.Getenv("SHAIYA_DATA") == "" {
+		t.Skip("requires Vulkan 1.3 and original game resources")
+	}
+	testDungeonClickMoveSelectsFloor(t, vulkanClickMoveConfig(t))
+}
+
+func vulkanClickMoveConfig(t *testing.T) Config {
+	t.Helper()
+	runtime.LockOSThread()
+	t.Cleanup(runtime.UnlockOSThread)
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(device.Close)
+	frame, err := device.NewFrame(clickMoveWidth, clickMoveHeight, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(frame.Close)
+	return Config{VulkanFrame: frame, ParityCapture: true, WorldMips: img.MipReference(os.Getenv("SHAIYA_TEST_WORLD_MIPS"))}
+}
+
+func testDungeonClickMoveSelectsFloor(t *testing.T, cfg Config) {
+	t.Helper()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	const W, H = clickMoveWidth, clickMoveHeight
 	arc, e := archive.OpenDirectory(os.Getenv("SHAIYA_DATA"))
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer arc.Close()
-	a, e := New(Config{}, arc)
+	a, e := New(cfg, arc)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -83,16 +116,32 @@ func TestDungeonClickMoveSelectsFloorGL(t *testing.T) {
 	}
 	// Render the actual destination marker through the dungeon camera. This
 	// checks its authored emitters, not just the presence of an effect pointer.
-	gl.Viewport(0, 0, W, H)
-	gl.ClearColor(0, 0, 0, 1)
-	gl.ClearDepth(1)
-	gl.DepthMask(true)
-	gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+	frame := cfg.VulkanFrame
+	if frame == nil {
+		gl.Viewport(0, 0, W, H)
+		gl.ClearColor(0, 0, 0, 1)
+		gl.ClearDepth(1)
+		gl.DepthMask(true)
+		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+	} else {
+		frame.Reset()
+		frame.SetDepthClear(0)
+		frame.SetPostProcess(0, -1)
+	}
 	a.scene3d.Begin()
 	a.wv.travelEffect.Draw(a.scene3d)
 	a.scene3d.End()
-	pixels := make([]byte, W*H*4)
-	gl.ReadPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
+	var pixels []byte
+	if frame == nil {
+		pixels = make([]byte, W*H*4)
+		gl.ReadPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
+	} else {
+		marker, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		pixels = marker.Pix
+	}
 	visible := 0
 	for i := 0; i < len(pixels); i += 4 {
 		if pixels[i] != 0 || pixels[i+1] != 0 || pixels[i+2] != 0 {
@@ -102,7 +151,7 @@ func TestDungeonClickMoveSelectsFloorGL(t *testing.T) {
 	if visible < 10 {
 		t.Fatalf("dungeon movement marker invisible: %d pixels", visible)
 	}
-	t.Logf("destination=%v, point.EFT=%d visible pixels after6seconds", d, visible)
+	t.Logf("destination=%v, point.EFT=%d visible pixels after 6 seconds", d, visible)
 	a.wv.travel = false
 	a.updateTravelEffect(.016)
 	if a.wv.travelEffect != nil {
@@ -158,9 +207,7 @@ func TestDungeonClickMoveAgainstIsolatedGX(t *testing.T) {
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	const W, H = 1600, 900
-	win, err := platform.Open(platform.Config{Width: W, Height: H, Hidden: true})
+	win, err := platform.Open(platform.Config{Width: clickMoveWidth, Height: clickMoveHeight, Hidden: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,6 +215,20 @@ func TestDungeonClickMoveAgainstIsolatedGX(t *testing.T) {
 	if err = render.Init(false); err != nil {
 		t.Fatal(err)
 	}
+	testDungeonClickMoveAgainstIsolatedGX(t, Config{})
+}
+
+func TestDungeonClickMoveAgainstIsolatedGXVulkan(t *testing.T) {
+	if os.Getenv("SHAIYA_TEST_DUNGEON_CLICK") != "1" || os.Getenv("GX_VULKAN_TEST") != "1" || os.Getenv("SHAIYA_DATA") == "" {
+		t.Skip("requires Vulkan, original assets and a disposable dungeon N2 fixture")
+	}
+	testDungeonClickMoveAgainstIsolatedGX(t, vulkanClickMoveConfig(t))
+}
+
+func testDungeonClickMoveAgainstIsolatedGX(t *testing.T, cfg Config) {
+	t.Helper()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	const W, H = clickMoveWidth, clickMoveHeight
 	arc, err := archive.OpenDirectory(os.Getenv("SHAIYA_DATA"))
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +238,7 @@ func TestDungeonClickMoveAgainstIsolatedGX(t *testing.T) {
 	if st.MapID != 15 {
 		t.Fatal("fixture is not in dungeon15", st.MapID)
 	}
-	a, err := New(Config{}, arc)
+	a, err := New(cfg, arc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,6 +248,11 @@ func TestDungeonClickMoveAgainstIsolatedGX(t *testing.T) {
 	a.frameDT = 1.0 / 60
 	for range 30 {
 		a.Draw(W, H)
+	}
+	if frame := cfg.VulkanFrame; frame != nil {
+		if err := frame.Render([4]float32{0, 0, 0, 1}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	a.pumpWorld()
 	v := a.wv

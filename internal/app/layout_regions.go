@@ -107,7 +107,7 @@ func (a *App) drawLayoutRegions() {
 	}
 	if a.collisionLines == nil {
 		var err error
-		a.collisionLines, err = render.NewDebugLines()
+		a.collisionLines, err = a.scene3d.NewDebugLines()
 		if err != nil {
 			log.Printf("layout region overlay: %v", err)
 			a.editorRegionKind = 0

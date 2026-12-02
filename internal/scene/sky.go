@@ -45,7 +45,7 @@ func LoadSky(a *Assets, w *world.WLD) *Sky {
 			for _, f := range o.Faces {
 				idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
 			}
-			s.Dome = render.NewMesh(v, idx)
+			s.Dome = a.newMesh(v, idx)
 		}
 	}
 	tex := func(name string) *render.Texture {
@@ -69,7 +69,7 @@ func LoadSky(a *Assets, w *world.WLD) *Sky {
 		}
 	}
 	vertices, indices := SkyCloudQuad(0)
-	s.quad = render.NewMesh(vertices[:], indices[:])
+	s.quad = a.newMesh(vertices[:], indices[:])
 	return s
 }
 

@@ -62,6 +62,7 @@ type ChatPanel struct {
 	recipientHeld                           int
 	RecipientRequested                      bool
 	Caret, RecipientCaret                   ChatCaret
+	KeepCaretVisible                        bool
 	ViewportWidth                           int
 	Filters                                 uint8
 	Transparent                             bool
@@ -85,6 +86,10 @@ type ChatPanel struct {
 	resizing                         bool
 	Channel                          uint8
 	modeHeld                         int
+}
+
+func (c *ChatPanel) caretVisible() bool {
+	return c.KeepCaretVisible || time.Now().UnixMilli()%1000 < 500
 }
 
 func NewChatPanel(t Textures) (*ChatPanel, error) {
@@ -454,7 +459,7 @@ func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Text
 		drawChatSelection(s, f, blank, runes, first, c.Caret, 69, textY, available)
 	}
 	f.Draw(s, shown, 69, textY, white, available)
-	if typing && !c.RecipientFocus && time.Now().UnixMilli()%1000 < 500 {
+	if typing && !c.RecipientFocus && c.caretVisible() {
 		s.Draw(blank, float32(69+f.Width(leftOfCaret)), float32(textY), 1, float32(f.Height), 0, 0, 1, 1, white)
 	}
 	restoreClip()

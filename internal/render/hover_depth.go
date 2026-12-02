@@ -37,21 +37,18 @@ type hoverDepthReadback struct {
 // Copy a small region so the next frame can test the exact pointer pixel even
 // after a short move. Clicks use NameVisibleAt for the current frame's depth.
 func (s *Sprites) NameHoverVisibleAt(x, y, width, height int, depth float32) bool {
-	if s != nil && s.backend != nil {
-		return s.backendDepth != nil && s.backendDepth.NameHoverVisibleAt(x, y, width, height, depth)
-	}
 	return s.nameHoverVisibleAt(x, y, width, height, depth, false)
 }
 
 // NameAttackHoverVisibleAt bridges a short transfer delay at the original sample point.
 func (s *Sprites) NameAttackHoverVisibleAt(x, y, width, height int, depth float32) bool {
-	if s != nil && s.backend != nil {
-		return s.backendDepth != nil && s.backendDepth.NameAttackHoverVisibleAt(x, y, width, height, depth)
-	}
 	return s.nameHoverVisibleAt(x, y, width, height, depth, true)
 }
 
 func (s *Sprites) nameHoverVisibleAt(x, y, width, height int, depth float32, attackHover bool) bool {
+	if s != nil && s.vulkanFrame != nil {
+		return s.vulkanNameVisibleAt(x, y, width, height, depth)
+	}
 	if s == nil || !s.depthValid || s.depth == nil || s.depth.W != width || s.depth.H != height || x < 0 || y < 0 || x >= width || y >= height {
 		return false
 	}
@@ -97,7 +94,7 @@ func (s *Sprites) nameHoverVisibleAt(x, y, width, height int, depth float32, att
 				reversed: s.depthReversed, mouseX: x, mouseY: y, capturedAt: time.Now(),
 			}
 			gl.BindBuffer(gl.PIXEL_PACK_BUFFER, available.buffer)
-			s.readNameDepth(int32(left), int32(height-bottom), int32(regionWidth), int32(regionHeight), hoverDepthBytes, nil)
+			gl.GetTextureSubImage(s.depth.ID, 0, int32(left), int32(height-bottom), 0, int32(regionWidth), int32(regionHeight), 1, gl.DEPTH_COMPONENT, gl.FLOAT, hoverDepthBytes, nil)
 			gl.BindBuffer(gl.PIXEL_PACK_BUFFER, 0)
 			available.fence = gl.FenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
 		}
@@ -123,12 +120,6 @@ func (s *Sprites) nameHoverVisibleAt(x, y, width, height int, depth float32, att
 
 // ResetHoverDepth drops samples across map changes, resizes and shutdown.
 func (s *Sprites) ResetHoverDepth() {
-	if s != nil && s.backend != nil {
-		if s.backendDepth != nil {
-			s.backendDepth.ResetHoverDepth()
-		}
-		return
-	}
 	if s == nil {
 		return
 	}

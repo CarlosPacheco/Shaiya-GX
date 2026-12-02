@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log"
 	"strings"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
@@ -126,6 +127,9 @@ func (a *App) tipFrame() *render.Texture {
 			pix[i], pix[i+1], pix[i+2] = 26, 26, 26
 		}
 	}
-	a.tipTexture = render.Upload(t)
+	a.tipTexture, err = a.uploadInterfaceTexture(t)
+	if err != nil {
+		log.Printf("tip frame: %v", err)
+	}
 	return a.tipTexture
 }

@@ -301,7 +301,7 @@ func (b *CharacterBatch) flush(k *render.Skinner, s *render.Scene3D) {
 		ambient = .8
 	}
 	before := render.DrawCalls()
-	packed, written := k.DrawPackedCrowd(s, &b.skin, b.groups, b.instances, &b.palettes, ambient)
+	packed, written := k.DrawCrowdIndirect(s, &b.skin, b.groups, b.instances, &b.palettes, ambient)
 	if !packed {
 		written = k.DrawCrowd(s, b.groups, b.instances, &b.palettes, ambient)
 	}

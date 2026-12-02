@@ -4,37 +4,67 @@ package app
 
 import (
 	"bytes"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 func TestUnderwaterViewTransitionsGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
 		t.Skip("requires GL and original assets")
 	}
+	testUnderwaterViewTransitions(t, false)
+}
+
+func TestUnderwaterViewTransitionsVulkan(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" || os.Getenv("SHAIYA_DATA") == "" {
+		t.Skip("requires a Vulkan 1.3 adapter and original assets")
+	}
+	testUnderwaterViewTransitions(t, true)
+}
+
+func testUnderwaterViewTransitions(t *testing.T, native bool) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	win, err := platform.Open(platform.Config{Title: "underwater view", Width: 256, Height: 256, Hidden: true, Debug: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer win.Close()
-	if err := render.Init(true); err != nil {
-		t.Fatal(err)
+	const resolution = 256
+	cfg := Config{ParityCapture: true, WorldMips: img.MipReference(os.Getenv("SHAIYA_TEST_WORLD_MIPS"))}
+	if native {
+		device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer device.Close()
+		cfg.VulkanFrame, err = device.NewFrame(resolution, resolution, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer cfg.VulkanFrame.Close()
+	} else {
+		win, err := platform.Open(platform.Config{Title: "underwater view", Width: resolution, Height: resolution, Hidden: true, Debug: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer win.Close()
+		if err := render.Init(true); err != nil {
+			t.Fatal(err)
+		}
 	}
 	arc, err := archive.Open(os.Getenv("SHAIYA_DATA"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer arc.Close()
-	a, err := New(Config{}, arc)
+	a, err := New(cfg, arc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,6 +91,42 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 		t.Fatal("original water height maps were not loaded")
 	}
 	t.Logf("water sample position: %v", eye)
+	// Match the RGBA8 intermediate used by App.Draw. The OpenGL window
+	// framebuffer can select different mips at a filtering boundary.
+	var parent *render.WaterTarget
+	parentSize := 0
+	defer func() { parent.Delete() }()
+	capture := func(size int) []byte {
+		t.Helper()
+		if frame := cfg.VulkanFrame; frame != nil {
+			if err := frame.Resize(size, size); err != nil {
+				t.Fatal(err)
+			}
+			frame.Reset()
+			a.drawWorldView(size, size)
+			pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return pixels.Pix
+		}
+		if parentSize != size {
+			parent.Delete()
+			var err error
+			parent, err = render.NewWaterTarget(size, size)
+			if err != nil {
+				t.Fatal(err)
+			}
+			parentSize = size
+		}
+		pixels := make([]byte, size*size*4)
+		gl.ClearDepth(1)
+		parent.Capture(render.V3{}, func() {
+			a.drawWorldView(size, size)
+			gl.ReadPixels(0, 0, int32(size), int32(size), gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
+		})
+		return pixels
+	}
 	draw := func(y float32) []byte {
 		v.eye = render.V3{eye[0], y, eye[2]}
 		v.pos = v.eye.Add(render.V3{0, -.5, 5})
@@ -72,14 +138,34 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 		}
 		v.cameraReady = true
 		v.cameraEye, v.cameraTarget = v.eye, v.eye.Add(render.V3{0, pitch, 1})
-		gl.Viewport(0, 0, 256, 256)
-		gl.ClearDepth(1)
-		gl.DepthMask(true)
-		gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-		a.drawWorldView(256, 256)
-		pixels := make([]byte, 256*256*4)
-		gl.ReadPixels(0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(&pixels[0]))
-		return pixels
+		return capture(resolution)
+	}
+	save := func(name string, pixels []byte) {
+		t.Helper()
+		dir := os.Getenv("SHAIYA_TEST_ARTIFACTS")
+		if dir == "" {
+			return
+		}
+		suffix := "-vk.png"
+		const stride = resolution * 4
+		if !native {
+			suffix = "-gl.png"
+			flipped := make([]byte, len(pixels))
+			for y := range resolution {
+				bottom := (resolution - 1 - y) * stride
+				copy(flipped[y*stride:(y+1)*stride], pixels[bottom:bottom+stride])
+			}
+			pixels = flipped
+		}
+		file, err := os.Create(filepath.Join(dir, name+suffix))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer file.Close()
+		frame := &image.NRGBA{Pix: pixels, Stride: stride, Rect: image.Rect(0, 0, resolution, resolution)}
+		if err := png.Encode(file, frame); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for i := 0; i < 240 && !a.SceneReady(); i++ {
 		draw(-2)
@@ -95,6 +181,7 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 	v.waterReflection = nil
 	v.waterFailed = true
 	withoutAbove := draw(-2)
+	save("water-basic-below", withoutAbove)
 	v.waterFailed = false
 	if bytes.Equal(submerged, withoutAbove) {
 		t.Fatal("above-water capture did not affect the underwater surface")
@@ -102,11 +189,7 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 	if again := draw(-2); !bytes.Equal(submerged, again) {
 		t.Fatal("restoring the above-water capture changed a stationary scene")
 	}
-	if dir := os.Getenv("SHAIYA_TEST_ARTIFACTS"); dir != "" {
-		if err := render.SavePNG(filepath.Join(dir, "water-under-surface.png"), 256, 256); err != nil {
-			t.Fatal(err)
-		}
-	}
+	save("water-under-surface", submerged)
 	render.ResetDrawCalls()
 	draw(-2)
 	t.Logf("underwater draw calls with above-water capture: %d", render.DrawCalls())
@@ -115,11 +198,7 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 		t.Fatal("underwater fog was not applied")
 	}
 	surface := draw(2)
-	if dir := os.Getenv("SHAIYA_TEST_ARTIFACTS"); dir != "" {
-		if err := render.SavePNG(filepath.Join(dir, "water-reflection-field.png"), 256, 256); err != nil {
-			t.Fatal(err)
-		}
-	}
+	save("water-reflection-field", surface)
 	if v.waterReflection == nil {
 		t.Fatal("visible water did not create a reflection target")
 	}
@@ -152,6 +231,7 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 	v.waterFailed = true
 	render.ResetDrawCalls()
 	simpleWater := draw(2)
+	save("water-basic-above", simpleWater)
 	withoutReflection := render.DrawCalls()
 	// Turning off advanced effects must match the basic animated-water path,
 	// even when a reflection target was allocated on a previous frame.
@@ -183,7 +263,7 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 	if v.waterReflection != nil {
 		t.Fatal("reallocated a rejected water capture without a resize")
 	}
-	a.drawWorldView(240, 240)
+	capture(240)
 	if v.waterReflection == nil || v.waterFailed || v.waterWidth != 120 || v.waterHeight != 120 {
 		t.Fatal("did not recover from failed water capture allocation after resize")
 	}
@@ -212,7 +292,9 @@ func TestUnderwaterViewTransitionsGL(t *testing.T) {
 	if v.draws.Reflected == 0 || v.draws.ReflectionReused {
 		t.Fatal("underwater view reused a previous frame")
 	}
-	if code := gl.GetError(); code != gl.NO_ERROR {
-		t.Fatalf("underwater GL error %#x", code)
+	if !native {
+		if code := gl.GetError(); code != gl.NO_ERROR {
+			t.Fatalf("underwater GL error %#x", code)
+		}
 	}
 }

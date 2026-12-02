@@ -24,6 +24,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/session"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
@@ -36,6 +37,9 @@ type Config struct {
 	SetVSync           func(bool)
 	OverrideDisplay    bool
 	RememberLayout     bool
+	ParityCapture      bool
+	VulkanFrame        *vulkan.Frame
+	WorldMips          img.MipReference
 	Volume             float64
 	LoginAddr          string
 	WorldPort          int
@@ -332,23 +336,43 @@ type App struct {
 func New(cfg Config, arc *archive.Archive) (*App, error) {
 	a := &App{cfg: cfg, arc: arc, cache: map[string]*render.Texture{},
 		assets: scene.NewAssets(arc), worlds: map[string]*scene.World{}}
+	initialized := false
+	if cfg.VulkanFrame != nil {
+		device := cfg.VulkanFrame.Device()
+		a.uploadUI = func(source img.Texture) (*render.Texture, error) {
+			return render.UploadVulkanSprite(device, source)
+		}
+		a.assets = scene.NewVulkanAssets(arc, cfg.VulkanFrame.Device(), cfg.WorldMips)
+		a.scene3d = render.NewVulkanScene3D(cfg.VulkanFrame)
+		a.performance.native = cfg.VulkanFrame
+		a.deviceAPI = "Vulkan 1.3"
+		a.performance.adapter = systemInfoItem{vendorIcon(cfg.VulkanFrame.Device().Name()), cfg.VulkanFrame.Device().Name()}
+		if !cfg.ParityCapture {
+			cfg.VulkanFrame.EnableTiming()
+		}
+		a.skinner = render.NewVulkanSkinner()
+		a.sprites = render.NewVulkanSprites(8192, cfg.VulkanFrame)
+		defer func() {
+			if !initialized {
+				a.cfg.RememberLayout = false
+				a.Close()
+			}
+		}()
+	}
+	if cfg.ParityCapture {
+		a.assets.SeedPreviewEffects(1)
+	}
 	var err error
-	if a.scene3d, err = render.NewScene3D(); err != nil {
-		return nil, err
-	}
-	if a.skinner, err = render.NewSkinner(); err != nil {
-		return nil, err
-	}
-	if a.sprites, err = render.NewSprites(8192); err != nil {
-		return nil, err
-	}
-	a.aaSamples = render.SupportedMSAASamples()
-	return a.initialize(cfg, arc)
-}
-
-func (a *App) initialize(cfg Config, arc *archive.Archive) (*App, error) {
-	if a.uploadUI != nil {
-		a.assets.UploadInterface = a.uploadUI
+	if cfg.VulkanFrame == nil {
+		if a.scene3d, err = render.NewScene3D(); err != nil {
+			return nil, err
+		}
+		if a.skinner, err = render.NewSkinner(); err != nil {
+			return nil, err
+		}
+		if a.sprites, err = render.NewSprites(8192); err != nil {
+			return nil, err
+		}
 	}
 	fonts, err := ui.LoadFontSource(arc.ReadFile)
 	if err != nil {
@@ -421,6 +445,11 @@ func (a *App) initialize(cfg Config, arc *archive.Archive) (*App, error) {
 	}
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
+	}
+	if cfg.VulkanFrame == nil {
+		a.aaSamples = render.SupportedMSAASamples()
+	} else {
+		a.aaSamples = cfg.VulkanFrame.SupportedMSAASamples()
 	}
 	if a.relogMessage, err = ui.NewMessage(a); err != nil {
 		return nil, err
@@ -612,7 +641,9 @@ func (a *App) initialize(cfg Config, arc *archive.Archive) (*App, error) {
 		a.soundErrors = map[string]bool{}
 	}
 	a.loadingScreen = ui.NewLoadingScreen(a)
-	a.loadSavedID()
+	if !cfg.ParityCapture {
+		a.loadSavedID()
+	}
 	a.loadUILayout()
 	a.loadClientSettings()
 	if a.gameMenu.Settings.DisplayMode == (platform.DisplayMode{}) && cfg.CurrentDisplayMode != nil {
@@ -622,6 +653,7 @@ func (a *App) initialize(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.missingInterfaces > 0 {
 		a.login.Message = "Interface resources missing or damaged. See diagnostic log."
 	}
+	initialized = true
 	return a, nil
 }
 
@@ -724,8 +756,46 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 	}
 }
 
+// SetVulkanFrame selects the retired slot for the next Draw.
+func (a *App) SetVulkanFrame(frame *vulkan.Frame, slot int) {
+	a.cfg.VulkanFrame = frame
+	a.scene3d.SetVulkanFrame(frame, slot)
+	a.sprites.SetVulkanFrame(frame)
+	a.performance.native = frame
+	if !a.cfg.ParityCapture {
+		frame.EnableTiming()
+	}
+}
+
 func (a *App) Draw(w, h int) {
 	if w <= 0 || h <= 0 {
+		return
+	}
+	if frame := a.cfg.VulkanFrame; frame != nil {
+		frame.Reset()
+		frame.SetDepthClear(0)
+		settings := a.clientSettings()
+		glow := settings.Glow
+		if a.loading.active {
+			glow = 0
+		}
+		frame.SetPostProcess(glow, settings.Brightness)
+		sw, sh := scaledSize(w, h, settings.Details)
+		if err := frame.SetSceneSize(sw, sh); err != nil {
+			frame.RecordError(err)
+			return
+		}
+		samples := 1
+		if settings.AntiAliasing {
+			samples = sceneSampleCount(a.aaSamples)
+		}
+		if err := frame.SetMSAA(samples); err != nil {
+			frame.RecordError(err)
+			return
+		}
+		a.scene3d.SetReverseDepth(true)
+		a.drawFrame(w, h)
+		frame.RecordError(a.assets.RenderError())
 		return
 	}
 	if a.frameWidth != w || a.frameHeight != h {
@@ -772,29 +842,41 @@ func (a *App) applySceneGlow() {
 }
 
 func (a *App) drawFrame(w, h int) {
-	restoreAlpha := render.KeepSceneAlphaOpaque()
-	defer restoreAlpha()
 	a.sprites.InvalidateNameDepth()
-	if a.performance.meter == nil {
-		a.performance.meter = render.NewFrameMeter()
+	native := a.scene3d.UsesVulkan()
+	if !native {
+		restoreAlpha := render.KeepSceneAlphaOpaque()
+		defer restoreAlpha()
+		if a.performance.meter == nil {
+			a.performance.meter = render.NewFrameMeter()
+		}
+		a.performance.meter.Begin()
 	}
-	a.performance.meter.Begin()
 	a.performance.sample(a.frameDT)
 	render.ResetDrawCalls()
 	started := time.Now()
-	defer func() { a.performance.meter.End(); a.performance.drawCPU = time.Since(started) }()
+	defer func() {
+		if !native {
+			a.performance.meter.End()
+		}
+		a.performance.drawCPU = time.Since(started)
+	}()
 	if a.loading.active && !a.loading.started {
 		a.drawMapLoading(w, h)
 		return
 	}
-	// Details renders the 3D scene at a lower resolution (sw x sh); the
-	// glow and UI that follow stay at the window resolution.
+	var msaa *render.MSAATarget
+	var scaled *render.ScaledTarget
 	sw, sh := w, h
-	scaled := a.beginSceneScale(w, h)
-	if scaled != nil {
-		sw, sh = scaledSize(w, h, a.clientSettings().Details)
+	if native {
+		sw, sh = a.cfg.VulkanFrame.SceneSize()
+	} else {
+		scaled = a.beginSceneScale(w, h)
+		if scaled != nil {
+			sw, sh = scaledSize(w, h, a.clientSettings().Details)
+		}
+		msaa = a.beginSceneAntialias(sw, sh)
 	}
-	msaa := a.beginSceneAntialias(sw, sh)
 	if a.screen == screenLogin || a.screen == screenServers {
 		if ls := a.loginBackdrop(); ls != nil {
 			ls.Update(a.frameDT)
@@ -813,19 +895,32 @@ func (a *App) drawFrame(w, h int) {
 		}
 	}
 	// Resolve before the loading screen so it never draws into the MSAA target.
-	a.endSceneAntialias(msaa)
-	if !a.loading.active {
-		// Glow blurs the whole scene; at a reduced Details scale it runs on
-		// the small target before the stretch.
-		a.applySceneGlow()
-	}
-	if scaled != nil {
-		scaled.Resolve()
-		a.scene3d.ViewportW, a.scene3d.ViewportH = w, h
+	if !native {
+		a.endSceneAntialias(msaa)
+		if scaled != nil {
+			scaled.Resolve()
+		}
 	}
 	if a.loading.active {
 		a.drawMapLoading(w, h)
 		return
+	}
+	if !native && a.scene3d.ReverseDepth && !a.sceneGlowFailed {
+		if a.sceneGlow == nil {
+			var err error
+			a.sceneGlow, err = render.NewSceneGlow()
+			if err != nil {
+				clientlog.Warnf("default scene glow: %v", err)
+				a.sceneGlowFailed = true
+			}
+		}
+		if a.sceneGlow != nil {
+			a.sceneGlow.Level = a.clientSettings().Glow
+			if err := a.sceneGlow.Apply(); err != nil {
+				clientlog.Warnf("default scene glow: %v", err)
+				a.sceneGlowFailed = true
+			}
+		}
 	}
 	if a.editorPreview {
 		render.SetUIScale(1)
@@ -909,7 +1004,9 @@ func (a *App) drawInterface(w, h int) {
 	if a.screen == screenWorld && !a.worldUIHidden() {
 		a.drawMallConfirm(w, h)
 	}
-	a.drawPerformance(w)
+	if !a.cfg.ParityCapture {
+		a.drawPerformance(w)
+	}
 	a.sprites.End()
 }
 

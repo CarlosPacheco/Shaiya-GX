@@ -49,7 +49,7 @@ func (s *Assets) GroundModel(kind int) *GroundModel {
 		if tex == nil {
 			return nil
 		}
-		part = Part{Mesh: render.NewMesh(vertices, indices), Tex: tex}
+		part = Part{Mesh: s.newMesh(vertices, indices), Tex: tex}
 	}
 	points := make([]render.V3, len(vertices))
 	for i := range vertices {

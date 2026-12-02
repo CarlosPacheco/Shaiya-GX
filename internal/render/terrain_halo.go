@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 type terrainHalo struct {
@@ -23,7 +24,7 @@ func (s *Scene3D) SetTerrainHalo(texture *Texture, feet V3) {
 	if texture == nil {
 		return
 	}
-	if !h.tried {
+	if !s.UsesVulkan() && !h.tried {
 		h.tried = true
 		var err error
 		h.program, err = Program("personal terrain light", terrainHaloVS, terrainHaloFS)
@@ -32,24 +33,20 @@ func (s *Scene3D) SetTerrainHalo(texture *Texture, feet V3) {
 		}
 	}
 	h.center = feet
-	h.projector = TerrainHaloProjector(feet)
-}
-
-func TerrainHaloProjector(feet V3) M4 {
 	view := LookAtLH(feet.Add(V3{20, 50, 20}), feet, V3{0, 1, 0})
-	return view.Mul(PerspectiveFovLH(math.Pi/4, 1.25, .1, 400))
+	h.projector = view.Mul(PerspectiveFovLH(math.Pi/4, 1.25, .1, 400))
 }
 
 func (s *Scene3D) HasTerrainHalo() bool {
-	return s.terrainHalo.texture != nil && s.terrainHalo.program != 0
+	return s.terrainHalo.texture != nil && (s.UsesVulkan() || s.terrainHalo.program != 0)
 }
 
-const terrainHaloVS = `#version 330 core
+const terrainHaloVS = `#version 450 core
 layout(location=0) in vec3 pos;
-uniform mat4 viewProj;
-uniform mat4 projector;
-uniform mat4 view;
-uniform vec4 clipPlane;
+layout(location=0) uniform mat4 viewProj;
+layout(location=4) uniform mat4 projector;
+layout(location=8) uniform mat4 view;
+layout(location=12) uniform vec4 clipPlane;
 out vec4 projected;
 out vec2 groundXZ;
 out float depth;
@@ -62,10 +59,10 @@ void main() {
  depth = (view*p).z;
 }`
 
-const terrainHaloFS = `#version 330 core
+const terrainHaloFS = `#version 450 core
 layout(binding=0) uniform sampler2D image;
-uniform vec4 area;
-uniform vec2 fogRange;
+layout(location=13) uniform vec4 area;
+layout(location=14) uniform vec2 fogRange;
 in vec4 projected;
 in vec2 groundXZ;
 in float depth;
@@ -93,18 +90,24 @@ func (s *Scene3D) drawTerrainHalo(m *Mesh, ranges int) {
 	if m.boundsValid && (m.maximum[0] < x-reach || m.minimum[0] > x+reach || m.maximum[2] < z-reach || m.minimum[2] > z+reach) {
 		return
 	}
-	gl.UseProgram(h.program)
-	location := func(name string) int32 {
-		return gl.GetUniformLocation(h.program, gl.Str(name+"\x00"))
+	if s.UsesVulkan() {
+		style := vulkanSceneStyle{
+			mode: 12, projector: h.projector, tint: [4]float32{x, z, reach, reach},
+			blend: vulkan.MeshAdditive, depthEqual: true, noDepthWrite: true,
+		}
+		style.textures[0] = h.texture
+		s.queueVulkanRanges(m, Identity(), style, s.vulkanTerrainRanges[:ranges])
+		return
 	}
+	gl.UseProgram(h.program)
 	view := s.modelView(Identity())
 	vp := view.Mul(s.projection)
-	gl.UniformMatrix4fv(location("viewProj"), 1, false, &vp[0])
-	gl.UniformMatrix4fv(location("projector"), 1, false, &h.projector[0])
-	gl.UniformMatrix4fv(location("view"), 1, false, &view[0])
-	gl.Uniform4fv(location("clipPlane"), 1, &s.ClipPlane[0])
-	gl.Uniform4f(location("area"), x, z, reach, reach)
-	gl.Uniform2f(location("fogRange"), s.FogStart, s.FogEnd)
+	gl.UniformMatrix4fv(0, 1, false, &vp[0])
+	gl.UniformMatrix4fv(4, 1, false, &h.projector[0])
+	gl.UniformMatrix4fv(8, 1, false, &view[0])
+	gl.Uniform4fv(12, 1, &s.ClipPlane[0])
+	gl.Uniform4f(13, x, z, reach, reach)
+	gl.Uniform2f(14, s.FogStart, s.FogEnd)
 	gl.BindTextureUnit(0, h.texture.ID)
 	gl.DepthMask(false)
 	gl.DepthFunc(gl.EQUAL)
@@ -113,7 +116,11 @@ func (s *Scene3D) drawTerrainHalo(m *Mesh, ranges int) {
 	if ranges == 0 {
 		m.Draw()
 	} else {
-		s.drawPreparedTerrain(m, ranges)
+		gl.BindVertexArray(m.vao)
+		gl.BindBuffer(gl.DRAW_INDIRECT_BUFFER, s.terrainIndirect)
+		gl.MultiDrawElementsIndirect(gl.TRIANGLES, m.indexType, nil, int32(ranges), 0)
+		gl.BindBuffer(gl.DRAW_INDIRECT_BUFFER, 0)
+		drawCalls++
 	}
 	gl.Disable(gl.BLEND)
 	gl.DepthMask(true)

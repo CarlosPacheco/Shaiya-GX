@@ -17,11 +17,11 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
 
-func runMapPreview(data, draft, stem string, width, height int, debugGL bool, embedded bool, parent uintptr) error {
+func runMapPreview(data, draft, stem string, width, height int, validation bool, embedded bool, parent uintptr) error {
 	if parent != 0 && !embedded {
 		return fmt.Errorf("map-parent requires map-embed")
 	}
@@ -39,9 +39,9 @@ func runMapPreview(data, draft, stem string, width, height int, debugGL bool, em
 	if embedded {
 		prepareMapEmbedding()
 	}
-	window, err := platform.Open(platform.Config{
+	window, err := platform.OpenVulkanWindow(platform.Config{
 		Title: "GX Studio — " + stem + " · WASD / Q E · Right-drag · Home to reset",
-		Width: width, Height: height, VSync: true, Debug: debugGL, Hidden: parent != 0,
+		Width: width, Height: height, Hidden: parent != 0,
 	})
 	if err != nil {
 		return err
@@ -61,10 +61,19 @@ func runMapPreview(data, draft, stem string, width, height int, debugGL bool, em
 		}
 		fmt.Printf("GX_STUDIO_WINDOW %d\n", id)
 	}
-	if err := render.Init(debugGL); err != nil {
+	presentation, err := vulkan.OpenWindow(window.Window, validation)
+	if err != nil {
 		return err
 	}
-	view, err := app.New(app.Config{Volume: .18}, arc)
+	defer presentation.Close()
+	device := presentation.Device()
+	device.EnableTextureBatches()
+	frame, err := device.NewFrame(uint32(width), uint32(height), false)
+	if err != nil {
+		return err
+	}
+	defer frame.Close()
+	view, err := app.New(app.Config{Volume: .18, VulkanFrame: frame}, arc)
 	if err != nil {
 		return err
 	}
@@ -401,10 +410,13 @@ func runMapPreview(data, draft, stem string, width, height int, debugGL bool, em
 					}
 				}
 			}
-			gl.Viewport(0, 0, int32(w), int32(h))
-			render.ClearBackground(render.V3{})
+			if err := frame.Resize(w, h); err != nil {
+				return err
+			}
 			view.DrawWorldLayout(eye, direction, w, h, dt)
-			window.SwapBuffers()
+			if _, err := presentation.PresentFrame(w, h, frame, vulkanClear); err != nil {
+				return err
+			}
 		} else {
 			glfw.WaitEventsTimeout(.05)
 		}

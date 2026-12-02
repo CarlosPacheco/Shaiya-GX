@@ -40,6 +40,7 @@ type effectEmitter struct {
 // Effect owns one live emitter group; parsed templates and its GPU quad are shared.
 // Skipped emitters are reported rather than replaced with invented geometry.
 type Effect struct {
+	random         *rand.Rand
 	emitters       []effectEmitter
 	quad           *render.Mesh
 	mirrorQuad     *render.Mesh
@@ -119,14 +120,14 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 	if sequence < 0 {
 		return nil, fmt.Errorf("EFT: sequence %d out of range", sequence)
 	}
-	x := &Effect{basis: render.Identity(), geometryCache: &a.gpuEffects}
+	template := &effectTemplate{}
 	for _, r := range l.Sequences[sequence].Records {
 		if r.Effect < 0 || int(r.Effect) >= len(l.Effects) {
 			return nil, fmt.Errorf("EFT: effect %d out of range", r.Effect)
 		}
 		e := &l.Effects[r.Effect]
 		if !e.LinearSupported() {
-			x.Skipped++
+			template.skipped++
 			continue
 		}
 		var geometry, route *effectGeometry
@@ -167,19 +168,17 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 		if len(e.Textures) > 0 && len(textures) == 0 {
 			return nil, fmt.Errorf("EFT: emitter %d has no valid texture indices", r.Effect)
 		}
-		x.emitters = append(x.emitters, effectEmitter{definition: e, geometry: geometry, textures: textures, starts: r.Time, path: route})
+		template.emitters = append(template.emitters, effectEmitter{definition: e, geometry: geometry, textures: textures, starts: r.Time, path: route})
 	}
-	if len(x.emitters) == 0 {
-		return nil, fmt.Errorf("EFT: no supported linear emitters (%d skipped)", x.Skipped)
+	if len(template.emitters) == 0 {
+		return nil, fmt.Errorf("EFT: no supported linear emitters (%d skipped)", template.skipped)
 	}
-	if a.effectTexture == nil && a.effectQuad == nil {
-		a.effectQuad = render.NewMesh(render.EffectBillboardGeometry(false))
+	if a.effectQuad == nil {
+		a.effectQuad = a.newMesh(render.EffectBillboardGeometry(false))
 	}
-	if a.effectTexture == nil && a.effectMirrorQuad == nil {
-		a.effectMirrorQuad = render.NewMesh(render.EffectBillboardGeometry(true))
+	if a.effectMirrorQuad == nil {
+		a.effectMirrorQuad = a.newMesh(render.EffectBillboardGeometry(true))
 	}
-	x.quad = a.effectQuad
-	x.mirrorQuad = a.effectMirrorQuad
 	if a.effectTemplates == nil {
 		a.effectTemplates = map[string]*effectTemplate{}
 	}
@@ -188,8 +187,8 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 		a.effectOrder = a.effectOrder[1:]
 	}
 	a.effectOrder = append(a.effectOrder, key)
-	a.effectTemplates[key] = &effectTemplate{emitters: append([]effectEmitter(nil), x.emitters...), skipped: x.Skipped}
-	return x, nil
+	a.effectTemplates[key] = template
+	return newEffect(a, template), nil
 }
 
 // EffectQuadGeometry returns the stock billboard or its mirrored-UV variant.
@@ -222,7 +221,11 @@ func (a *Assets) loadEffectGeometry(filename string) (*effectGeometry, error) {
 }
 
 func newEffect(a *Assets, t *effectTemplate) *Effect {
-	return &Effect{emitters: append([]effectEmitter(nil), t.emitters...), quad: a.effectQuad, mirrorQuad: a.effectMirrorQuad, Skipped: t.skipped, basis: render.Identity(), geometryCache: &a.gpuEffects}
+	x := &Effect{emitters: append([]effectEmitter(nil), t.emitters...), quad: a.effectQuad, mirrorQuad: a.effectMirrorQuad, Skipped: t.skipped, basis: render.Identity(), geometryCache: &a.gpuEffects}
+	if a.effectSeed != nil {
+		x.random = rand.New(rand.NewPCG(a.effectSeed.Uint64(), a.effectSeed.Uint64()))
+	}
+	return x
 }
 
 // motionPathOffset is where an emitter's births are placed at a given time of
@@ -237,11 +240,14 @@ func (g *effectGeometry) motionPathOffset(seconds float32) render.V3 {
 	return interpolate3DEPosition(g.source.Frames[a].Vertices[last].Position, g.source.Frames[b].Vertices[last].Position, t)
 }
 
-func between(a, b float32) float32 {
-	return float32(float64(a) + (float64(b)-float64(a))*rand.Float64())
-}
-
 func (x *Effect) Update(dt float32) {
+	random64, random32, randomInt := rand.Float64, rand.Float32, rand.IntN
+	if x.random != nil {
+		random64, random32, randomInt = x.random.Float64, x.random.Float32, x.random.IntN
+	}
+	between := func(a, b float32) float32 {
+		return float32(float64(a) + (float64(b)-float64(a))*random64())
+	}
 	// Bound catch-up after a pause; this is visual state, never gameplay.
 	x.step += min(max(dt, 0), .25)
 	for x.step >= 1.0/60 {
@@ -338,13 +344,13 @@ func (x *Effect) Update(dt float32) {
 			}
 			count = min(count, 200-len(e.particles))
 			for n := 0; n < count; n++ {
-				v := effectParticle{pos: render.V3(d.Position), life: between(p.LifeMin, p.LifeMax), sizeSeed: rand.Float32()}
+				v := effectParticle{pos: render.V3(d.Position), life: between(p.LifeMin, p.LifeMax), sizeSeed: random32()}
 				if v.life == 0 && len(d.Sub3) > 1 {
-					v.staticSizeSeed = rand.Float32()
+					v.staticSizeSeed = random32()
 				}
 				low, high := float32(d.Unk31), float32(d.Unk32)
 				if high < low {
-					if rand.IntN(2) == 0 {
+					if randomInt(2) == 0 {
 						low = 0
 					} else {
 						high = 360
@@ -554,7 +560,13 @@ func (x *Effect) submitDraw(s *render.Scene3D) {
 	for _, draw := range x.draws {
 		worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
 		if g := draw.geometry; g != nil {
-			if cached := x.geometryCache.Geometry(g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData); cached != nil {
+			var cached *render.EffectGeometry
+			if s.UsesVulkan() {
+				cached = x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
+			} else {
+				cached = x.geometryCache.Geometry(g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
+			}
+			if cached != nil {
 				poses := x.batchPoses[draw.poses : draw.poses+len(worlds)]
 				s.DrawEffectGeometry(cached, draw.texture, worlds, colors, poses, draw.source, draw.destination)
 			} else {
@@ -568,9 +580,6 @@ func (x *Effect) submitDraw(s *render.Scene3D) {
 					start = end
 				}
 			}
-			continue
-		}
-		if s.QueueEffectBillboard(draw.texture, worlds, colors, draw.source, draw.destination, draw.clamp) {
 			continue
 		}
 		s.DrawVisibleEffectBatch(draw.mesh, draw.texture, worlds, colors, draw.source, draw.destination, draw.clamp)

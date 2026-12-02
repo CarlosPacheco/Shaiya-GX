@@ -34,17 +34,17 @@ func LoadWorldLayout(a *Assets, stem string, raw []byte, masks map[string][]byte
 		return nil, err
 	}
 	w.previewMasks = masks
-	w.ensurePreviewTerrain()
+	w.ensurePreviewTerrain(w.stream.assets)
 	return w, err
 }
 
-func (w *World) ensurePreviewTerrain() {
+func (w *World) ensurePreviewTerrain(assets *Assets) {
 	if len(w.WLD.Layers) != 0 || w.previewTerrain != nil {
 		return
 	}
-	w.previewTerrain = render.Upload(img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
+	w.previewTerrain = assets.uploadTexture(img.Texture{RGBA: &img.RGBA{W: 2, H: 2, Pix: []byte{
 		108, 116, 125, 255, 132, 140, 149, 255, 132, 140, 149, 255, 108, 116, 125, 255,
-	}}})
+	}}}, false)
 	w.previewTerrain.SetWrap(true)
 }
 

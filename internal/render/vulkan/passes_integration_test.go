@@ -84,9 +84,17 @@ func TestQueuedTexturePasses(t *testing.T) {
 func TestSkinInstancesMatchIndependentPalettes(t *testing.T) {
 	d := testPassDevice(t)
 	var frame *Frame
-	vertices := [][11]float32{
-		{-.3, -.55, .5, 0, 1, 0, 0, 0, .3, 0, 1}, {.3, -.55, .5, 0, 1, 0, 1, 0, .3, 0, 1},
-		{.3, .55, .5, 0, 1, 0, 1, 1, .7, 0, 1}, {-.3, .55, .5, 0, 1, 0, 0, 1, .7, 0, 1},
+	type skinTestVertex struct {
+		Position, Normal [3]float32
+		UV               [2]float32
+		Weights          [3]float32
+		Bones            [4]uint8
+	}
+	vertices := []skinTestVertex{
+		{[3]float32{-.3, -.55, .5}, [3]float32{0, 1, 0}, [2]float32{0, 0}, [3]float32{.3, .7, 0}, [4]uint8{0, 1}},
+		{[3]float32{.3, -.55, .5}, [3]float32{0, 1, 0}, [2]float32{1, 0}, [3]float32{.3, .7, 0}, [4]uint8{0, 1}},
+		{[3]float32{.3, .55, .5}, [3]float32{0, 1, 0}, [2]float32{1, 1}, [3]float32{.7, .2, .1}, [4]uint8{0, 1, 2}},
+		{[3]float32{-.3, .55, .5}, [3]float32{0, 1, 0}, [2]float32{0, 1}, [3]float32{.7, .2, .1}, [4]uint8{0, 1, 2}},
 	}
 	mesh, err := d.NewSkinMesh(unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*skinStride), []uint32{0, 1, 2, 0, 2, 3})
 	if err != nil {
@@ -94,13 +102,13 @@ func TestSkinInstancesMatchIndependentPalettes(t *testing.T) {
 	}
 	defer mesh.Close()
 	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
-	palettes := [][16]float32{identity, identity, identity, identity, identity, identity}
+	palettes := [][16]float32{identity, identity, identity, identity, identity, identity, identity, identity, identity}
 	palettes[1][13], palettes[2][13], palettes[5][12] = .25, -.25, .125
 	instances := make([]SkinInstance, 3)
 	for i, x := range []float32{-.6, 0, .6} {
 		matrix := identity
 		matrix[12] = x
-		instances[i] = SkinInstance{World: matrix, View: matrix, Projection: matrix, Palette: [4]int32{int32(2 * i), 2}}
+		instances[i] = SkinInstance{World: matrix, View: matrix, Projection: matrix, Palette: [4]int32{int32(3 * i), 3}}
 	}
 	instances[1].Palette[2] = int32(math.Float32bits(.45))
 	uniforms := SceneUniforms{
@@ -121,7 +129,7 @@ func TestSkinInstancesMatchIndependentPalettes(t *testing.T) {
 				uniforms.Model, uniforms.ModelView, uniforms.ModelViewProjection = instance.World, instance.View, instance.Projection
 				uniforms.UVTimeFade[3] = math.Float32frombits(uint32(instance.Palette[2]))
 				start := instance.Palette[0]
-				palette := frame.AddSkinPalette(palettes[start : start+2])
+				palette := frame.AddSkinPalette(palettes[start : start+3])
 				frame.AddSkinned(mesh, uniforms, MeshMaterial{}, raster, palette)
 			}
 			uniforms.UVTimeFade[3] = 0
@@ -394,5 +402,48 @@ func TestEffectKeyframesMatchSampledGeometry(t *testing.T) {
 	}
 	if cpu.NRGBAAt(16, 16).G == 0 || !bytes.Equal(cpu.Pix, gpu.Pix) {
 		t.Fatal("GPU interpolation changed animated vertex or texture coordinates")
+	}
+}
+
+func TestScaledScenePreservesColorAndDepth(t *testing.T) {
+	device := testPassDevice(t)
+	frame := testPassFrame(t, device)
+	if err := frame.SetSceneSize(16, 16); err != nil {
+		t.Fatal(err)
+	}
+	if w, h := frame.SceneSize(); w != 16 || h != 16 {
+		t.Skip("adapter lacks depth blitting")
+	}
+	vertices := [][10]float32{{-1, -1, .625}, {1, -1, .625}, {1, 1, .625}, {-1, 1, .625}}
+	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*meshStride)
+	mesh, err := device.NewMesh(data, []uint32{0, 1, 2, 0, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Close()
+	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	uniforms := SceneUniforms{
+		Model: identity, ModelView: identity, ModelViewProjection: identity,
+		Tint: [4]float32{1, 0, 0, 1}, MaterialFlags: [4]uint32{5},
+	}
+	for _, samples := range append([]int{1}, frame.SupportedMSAASamples()...) {
+		frame.Reset()
+		if err := frame.SetMSAA(samples); err != nil {
+			t.Fatal(err)
+		}
+		frame.AddMesh(mesh, uniforms, MeshMaterial{}, MeshRaster{DepthTest: true, DepthWrite: true})
+		if _, ok := frame.RequestNameDepth(32, 32); !ok {
+			t.Fatal("failed to capture full-resolution depth")
+		}
+		pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pixel := pixels.NRGBAAt(29, 29); pixel != (color.NRGBA{R: 255, A: 255}) {
+			t.Fatalf("%dx: upscaled color = %v", samples, pixel)
+		}
+		if depth, ok := frame.DepthAt(29, 29, 32, 32); !ok || math.Abs(float64(depth-.625)) > 1e-6 {
+			t.Fatalf("%dx: upscaled depth = %g (valid = %t)", samples, depth, ok)
+		}
 	}
 }

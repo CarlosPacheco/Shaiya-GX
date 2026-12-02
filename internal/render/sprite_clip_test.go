@@ -11,12 +11,12 @@ func TestClipRectKeepsGlyphVerticesAndUVsInsidePanel(t *testing.T) {
 		t.Fatal("missing clipped quad", len(s.verts))
 	}
 	for _, v := range s.verts {
-		x, y := v.x, v.y
+		x, y := v.Position[0], v.Position[1]
 		if x < 10 || x > 40 || y < 20 || y > 60 {
 			t.Fatal("glyph escaped panel", x, y)
 		}
 	}
-	if first := s.verts[0]; first.u != .25 || first.v != .25 {
+	if first := s.verts[0]; first.UV != [2]float32{.25, .25} {
 		t.Fatal("clipping moved glyph texture", first)
 	}
 	before := len(s.verts)
@@ -25,7 +25,7 @@ func TestClipRectKeepsGlyphVerticesAndUVsInsidePanel(t *testing.T) {
 		t.Fatal("off-panel glyph was queued")
 	}
 	restore()
-	if s.clip.enabled {
+	if s.clipped {
 		t.Fatal("clip leaked into other UI")
 	}
 	s.Draw(tex, 0, 0, 5, 5, 0, 0, 1, 1, [4]float32{})

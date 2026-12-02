@@ -4,7 +4,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## Unreleased
 
-- Build and package the GX client with BGFX. The default API is Vulkan on Linux, Direct3D 11 on Windows and Metal on macOS.
+- Render the Linux and Windows client with native Vulkan 1.3 and embedded shaders. Retire the graphics API selector and macOS client builds.
 
 ## gx-v0.1.21 — 2026-11-26
 

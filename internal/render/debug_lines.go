@@ -2,6 +2,7 @@ package render
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"unsafe"
 )
 
@@ -15,13 +16,20 @@ type DebugLines struct {
 	matrix               int32
 }
 
+func (s *Scene3D) NewDebugLines() (*DebugLines, error) {
+	if s.UsesVulkan() {
+		return &DebugLines{}, nil
+	}
+	return NewDebugLines()
+}
+
 func NewDebugLines() (*DebugLines, error) {
-	program, err := Program("debug lines", `#version 330 core
+	program, err := Program("debug lines", `#version 450 core
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 color;
 uniform mat4 viewProjection;
 out vec4 tint;
-void main(){gl_Position=viewProjection*vec4(position,1);tint=color;}`, `#version 330 core
+void main(){gl_Position=viewProjection*vec4(position,1);tint=color;}`, `#version 450 core
 in vec4 tint;
 out vec4 color;
 void main(){color=tint;}`)
@@ -46,6 +54,10 @@ void main(){color=tint;}`)
 // does not write depth, shadow, reflection or picking buffers.
 func (d *DebugLines) Draw(scene *Scene3D, vertices []DebugLineVertex) {
 	if d == nil || len(vertices) == 0 {
+		return
+	}
+	if scene.UsesVulkan() {
+		scene.drawVulkanLines(vertices)
 		return
 	}
 	depth, blend, cull, clip := gl.IsEnabled(gl.DEPTH_TEST), gl.IsEnabled(gl.BLEND), gl.IsEnabled(gl.CULL_FACE), gl.IsEnabled(gl.CLIP_DISTANCE0)
@@ -92,6 +104,29 @@ func (d *DebugLines) Draw(scene *Scene3D, vertices []DebugLineVertex) {
 	restore(gl.BLEND, blend)
 	restore(gl.CULL_FACE, cull)
 	restore(gl.CLIP_DISTANCE0, clip)
+}
+
+func (s *Scene3D) drawVulkanLines(lines []DebugLineVertex) {
+	vertices := make([]Vertex, len(lines))
+	indices := make([]uint32, len(lines))
+	for i, line := range lines {
+		vertices[i] = Vertex{
+			Pos: line.Position, Normal: V3(line.Color[:3]), UV: [2]float32{line.Color[3]},
+		}
+		indices[i] = uint32(i)
+	}
+	mesh, err := NewVulkanMesh(s.vulkanFrame.Device(), vertices, indices)
+	if err != nil {
+		s.vulkanFrame.RecordError(err)
+		return
+	}
+	defer mesh.Delete()
+	world := Identity()
+	view := s.modelView(world)
+	mvp := view.Mul(s.depthProjection(s.Proj))
+	uniforms := s.vulkanUniforms(world, view, mvp, vulkanSceneStyle{mode: 13}, false)
+	s.vulkanFrame.AddMesh(mesh.vulkan, uniforms, vulkan.MeshMaterial{}, vulkan.MeshRaster{Lines: true, Blend: vulkan.MeshAlpha})
+	drawCalls++
 }
 func (d *DebugLines) Delete() {
 	if d == nil || d.program == 0 {

@@ -105,7 +105,7 @@ func (w *World) loadMapEffects(parent *Assets) {
 		fmt.Printf("load map effects %s: %v\n", file, err)
 		return
 	}
-	f := &mapEffects{assets: NewAssets(parent.Arc), file: file, library: lib, failed: make(map[int]bool),
+	f := &mapEffects{assets: parent.fork(), file: file, library: lib, failed: make(map[int]bool),
 		radii: effectSequenceBounds(parent, lib, w.WLD.Effects)}
 	f.setPlacements(w.WLD.Effects)
 	w.mapFX = f

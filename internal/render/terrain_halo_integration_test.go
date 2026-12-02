@@ -14,7 +14,7 @@ import (
 
 func TestTerrainHaloMovesWithFeetGL(t *testing.T) {
 	if os.Getenv("SHAIYA_TEST_RENDER") != "1" {
-		t.Skip("requires GL")
+		t.Skip("requires a local OpenGL context")
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()

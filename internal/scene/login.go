@@ -29,7 +29,7 @@ func LoadLoginScene(a *Assets) (*LoginScene, error) {
 	s.smoke, _ = a.SMOD("Entity/Building/Logineffect_smoke01a.SMOD")
 	s.rock, _ = a.SMOD("Entity/Building/Login_floatrock.SMOD")
 	// Unit quad in XY; uv (0,1) at (-1,-1) like the native quad helper.
-	s.quad = render.NewMesh([]render.Vertex{
+	s.quad = a.newMesh([]render.Vertex{
 		{Pos: render.V3{-1, -1, 0}, UV: [2]float32{0, 1}},
 		{Pos: render.V3{-1, 1, 0}, UV: [2]float32{0, 0}},
 		{Pos: render.V3{1, 1, 0}, UV: [2]float32{1, 0}},
@@ -38,7 +38,7 @@ func LoadLoginScene(a *Assets) (*LoginScene, error) {
 	// The sky plane ends 5000 below its centre; while the intro camera swings
 	// that edge crosses the screen and the black clear colour shows. Continue
 	// the bottom row of the texture downwards so no gap can appear.
-	s.skyBelow = render.NewMesh([]render.Vertex{
+	s.skyBelow = a.newMesh([]render.Vertex{
 		{Pos: render.V3{-1, -11, 0}, UV: [2]float32{0, 1}},
 		{Pos: render.V3{-1, -1, 0}, UV: [2]float32{0, 1}},
 		{Pos: render.V3{1, -1, 0}, UV: [2]float32{1, 1}},
@@ -63,6 +63,12 @@ func (s *LoginMotion) Advance(dt float64) {
 }
 
 func (s LoginMotion) SmokeTransform() render.M4 { return LoginSmokeWorld(s.smokeAngle) }
+
+func (s *LoginScene) Close() {
+	s.World.Close()
+	s.quad.Delete()
+	s.skyBelow.Delete()
+}
 
 func (s *LoginScene) Update(dt float64) {
 	s.World.Update(float32(dt))

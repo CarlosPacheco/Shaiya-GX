@@ -12,6 +12,10 @@ func (s *Scene3D) CaptureWaterBackground() {
 // CaptureWaterBackgroundRegion copies only where the water shader can sample.
 // The texture retains the full viewport size and screen-space coordinates.
 func (s *Scene3D) CaptureWaterBackgroundRegion(region ScreenRegion) {
+	if s.UsesVulkan() {
+		s.captureVulkanWaterBackground(region)
+		return
+	}
 	var viewport [4]int32
 	gl.GetIntegerv(gl.VIEWPORT, &viewport[0])
 	w, h := int(viewport[2]), int(viewport[3])
@@ -66,6 +70,25 @@ func (s *Scene3D) CaptureWaterBackgroundRegion(region ScreenRegion) {
 	if read != draw {
 		gl.BindFramebuffer(gl.READ_FRAMEBUFFER, uint32(read))
 	}
+}
+
+func (s *Scene3D) captureVulkanWaterBackground(region ScreenRegion) {
+	frame := s.vulkanFrame
+	w, h := frame.SceneSize()
+	x, y, width, height := region.Pixels(int32(w), int32(h))
+	if width == 0 || height == 0 {
+		return
+	}
+	if s.waterBackground == nil || s.waterBackground.W != w || s.waterBackground.H != h {
+		s.ReleaseWaterBackground()
+		image, err := frame.NewSceneColorTexture()
+		if err != nil {
+			frame.RecordError(err)
+			return
+		}
+		s.waterBackground = &Texture{W: w, H: h, vulkan: image}
+	}
+	frame.CopySceneColor(s.waterBackground.vulkan, x, y, width, height)
 }
 
 func (s *Scene3D) ReleaseWaterBackground() {

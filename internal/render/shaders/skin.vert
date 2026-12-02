@@ -10,7 +10,8 @@
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 nrm;
 layout(location=2) in vec2 uv;
-layout(location=3) in vec3 skin; // weight, bone0, bone1
+layout(location=3) in vec3 weights;
+layout(location=4) in uvec3 boneIndices;
 #if defined(GX_SKIN_CROWD) || defined(SKIN_CROWD)
 struct CrowdInstance { mat4 model; mat4 modelView; mat4 modelViewProj; ivec4 palette; };
 #endif
@@ -117,23 +118,13 @@ void main() {
 	vEffectColor = vec4(instanceFade, 1.0, 1.0, actorOpacity);
 	if (count > 0) {
 		p = vec4(0.0); n = vec3(0.0);
-		if (skin.x > 0.0) {
-			mat4 b = skinBone(clamp(int(skin.y), 0, count-1), base);
-			p += skin.x * (b * vec4(pos, 1.0));
-			n += skin.x * (b * vec4(nrm, 0.0)).xyz;
-		}
-		if (skin.x < 1.0) {
-			mat4 b = skinBone(clamp(int(skin.z), 0, count-1), base);
-#ifdef GX_VULKAN
-			// Match the fused complementary weight used by the reference shader.
-			vec4 otherPosition = b * vec4(pos, 1.0);
-			vec3 otherNormal = (b * vec4(nrm, 0.0)).xyz;
-			p += fma(vec4(-skin.x), otherPosition, otherPosition);
-			n += fma(vec3(-skin.x), otherNormal, otherNormal);
-#else
-			p += (1.0-skin.x) * (b * vec4(pos, 1.0));
-			n += (1.0-skin.x) * (b * vec4(nrm, 0.0)).xyz;
-#endif
+		for (int i = 0; i < 3; i++) {
+			float weight = weights[i];
+			if (weight > 0.0) {
+				mat4 bone = skinBone(clamp(int(boneIndices[i]), 0, count-1), base);
+				p += weight * (bone * vec4(pos, 1.0));
+				n += weight * (bone * vec4(nrm, 0.0)).xyz;
+			}
 		}
 	}
 	vec4 local = vec4(p.xyz, 1.0);

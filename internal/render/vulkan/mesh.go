@@ -9,7 +9,7 @@ import (
 )
 
 const meshStride = 40 // position float3, normal float3, UV float2, UV2 float2
-const skinStride = 44 // position float3, normal float3, UV float2, skin float3
+const skinStride = 48 // position, normal, UV, three weights and three byte bone indices
 
 // Mesh owns GPU buffers for the shared GX triangle-list vertex layout.
 type Mesh struct {

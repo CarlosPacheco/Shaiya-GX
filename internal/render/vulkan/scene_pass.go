@@ -376,6 +376,9 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			{Location: 3, Format: lastFormat, Offset: 32},
 		},
 	}
+	if key.skinned {
+		input.PVertexAttributeDescriptions = append(input.PVertexAttributeDescriptions, vk.VertexInputAttributeDescription{Location: 4, Format: vk.FORMAT_R8G8B8A8_UINT, Offset: 44})
+	}
 	if key.instanced && !key.skinned {
 		vertex = shaders.SceneInstancedVertexSPIRV
 		if !p.device.clip {

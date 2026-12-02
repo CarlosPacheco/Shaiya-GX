@@ -54,7 +54,7 @@ func uploadVani(a *Assets, file string, parsed *world.VANI) (*vaniAsset, error) 
 				for j, src := range frame {
 					vertices[j] = render.Vertex{Pos: render.V3(src.Pos), Normal: render.V3(src.Normal), UV: src.UV}
 				}
-				part.frameMeshes[f] = render.NewMesh(vertices, indices)
+				part.frameMeshes[f] = a.newMesh(vertices, indices)
 			}
 			part.mesh = part.frameMeshes[0]
 		}

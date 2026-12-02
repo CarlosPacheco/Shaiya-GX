@@ -80,6 +80,7 @@ type Frame struct {
 	palettes                   []skinPalette
 	device                     *Device
 	target                     *offscreen
+	scaled                     *offscreen
 	pass                       *spritePass
 	fallback                   *SpriteTexture
 	sampler, repeatSampler     vk.Sampler
@@ -190,6 +191,9 @@ func (f *Frame) Close() {
 		vk.DestroySampler(f.device.logical, f.repeatSampler, nil)
 	}
 	f.fallback.Close()
+	if f.scaled != nil {
+		f.scaled.close()
+	}
 	if f.target != nil {
 		f.target.close()
 	}
@@ -299,6 +303,52 @@ func (f *Frame) Device() *Device { return f.device }
 
 func (f *Frame) Size() (int, int) { return int(f.target.width), int(f.target.height) }
 
+// SetSceneSize keeps UI at full resolution while rendering the 3D scene
+// into a smaller attachment when the Details setting requests it.
+func (f *Frame) SetSceneSize(w, h int) error {
+	if f.pending != nil {
+		if err := f.pending.wait(); err != nil {
+			return err
+		}
+	}
+	if width, height := f.Size(); w == width && h == height {
+		if f.scaled != nil {
+			f.scaled.close()
+			f.scaled = nil
+		}
+		return nil
+	}
+	if f.scaled != nil && f.scaled.width == uint32(w) && f.scaled.height == uint32(h) {
+		return nil
+	}
+	const blit = vk.FORMAT_FEATURE_BLIT_SRC_BIT | vk.FORMAT_FEATURE_BLIT_DST_BIT
+	features := vk.GetPhysicalDeviceFormatProperties(f.device.physical, f.target.depthFormat).OptimalTilingFeatures
+	if features&blit != blit {
+		return nil
+	} // this adapter renders the scene at full resolution
+	next, err := f.device.newOffscreenSamples(uint32(w), uint32(h), vk.SAMPLE_COUNT_1_BIT, f.target.depthFormat == vk.FORMAT_X8_D24_UNORM_PACK32)
+	if err != nil {
+		return err
+	}
+	if f.scaled != nil {
+		f.scaled.close()
+	}
+	f.scaled = next
+	return nil
+}
+
+func (f *Frame) sceneTarget() *offscreen {
+	if f.scaled != nil {
+		return f.scaled
+	}
+	return f.target
+}
+
+func (f *Frame) SceneSize() (int, int) {
+	target := f.sceneTarget()
+	return int(target.width), int(target.height)
+}
+
 func (f *Frame) SupportedMSAASamples() []int {
 	counts := f.device.sampleCounts(f.target.depthFormat)
 	var supported []int
@@ -312,7 +362,7 @@ func (f *Frame) SupportedMSAASamples() []int {
 
 func (f *Frame) SetMSAA(samples int) error {
 	samples = max(1, samples)
-	return f.target.setSamples(vk.SampleCountFlagBits(samples))
+	return f.sceneTarget().setSamples(vk.SampleCountFlagBits(samples))
 }
 
 func (f *Frame) SetFXAA(enabled bool) { f.fxaa = enabled }
@@ -882,7 +932,7 @@ func (f *Frame) prepare() error {
 		for i := range f.meshes {
 			f.meshes[i].samples = vk.SAMPLE_COUNT_1_BIT
 			if i < sceneEnd {
-				f.meshes[i].samples = f.target.samples
+				f.meshes[i].samples = f.sceneTarget().samples
 			}
 		}
 		if f.scene == nil {
@@ -953,8 +1003,9 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 	if f.background != nil {
 		clear = *f.background
 	}
-	f.target.beginWithColor(cmd, clear, f.depth, f.textureTarget != nil)
-	viewport(cmd, f.target.width, f.target.height)
+	sceneTarget := f.sceneTarget()
+	sceneTarget.beginWithColor(cmd, clear, f.depth, f.textureTarget != nil)
+	viewport(cmd, sceneTarget.width, sceneTarget.height)
 	if len(f.meshes) != 0 {
 		if f.sceneScissor.Extent.Width != 0 && f.sceneScissor.Extent.Height != 0 {
 			vk.CmdSetScissor(cmd, 0, []vk.Rect2D{f.sceneScissor})
@@ -965,15 +1016,19 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 		if copy.before > first {
 			f.scene.draw(cmd, f.meshes[first:copy.before], first)
 		}
-		copy.record(cmd, f.target)
+		copy.record(cmd, sceneTarget)
 		first = copy.before
 	}
 	end := f.sceneEnd()
 	if end > first {
 		f.scene.draw(cmd, f.meshes[first:end], first)
 	}
-	if f.target.samples != vk.SAMPLE_COUNT_1_BIT {
-		f.target.endMultisample(cmd)
+	if sceneTarget.samples != vk.SAMPLE_COUNT_1_BIT {
+		sceneTarget.endMultisample(cmd)
+	}
+	if sceneTarget != f.target {
+		vk.CmdEndRendering(cmd)
+		f.target.upscale(cmd, sceneTarget)
 	}
 	if f.fxaa {
 		f.post.antialias(cmd)

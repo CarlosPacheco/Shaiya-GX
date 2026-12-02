@@ -3,6 +3,7 @@
 package app
 
 import (
+	"math"
 	"os"
 	"runtime"
 	"testing"
@@ -14,9 +15,9 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/testworld"
-	"math"
 )
 
 func TestGroundModelPickupAgainstRapture(t *testing.T) {
@@ -226,12 +227,73 @@ func TestNativeGroundPickupAreaGL(t *testing.T) {
 	if err = render.Init(true); err != nil {
 		t.Fatal(err)
 	}
+	gl.Viewport(0, 0, 256, 256)
+	gl.DepthMask(true)
+	gl.DepthFunc(gl.LEQUAL)
+	defer gl.ClearDepth(1)
+	testNativeGroundPickupArea(t, Config{}, func(a *App, occluded bool) {
+		depth := 1.0
+		if occluded {
+			depth = 0
+		}
+		gl.ClearDepth(depth)
+		gl.Clear(gl.DEPTH_BUFFER_BIT)
+		a.sprites.CaptureNameDepth(256, 256)
+	})
+}
+
+func TestNativeGroundPickupAreaVulkan(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" || os.Getenv("SHAIYA_DATA") == "" {
+		t.Skip("requires Vulkan and original assets")
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+	frame, err := device.NewFrame(256, 256, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer frame.Close()
+	wall, err := render.NewVulkanMesh(device, []render.Vertex{
+		{Pos: render.V3{-.75, -.75, .75}},
+		{Pos: render.V3{0, .75, .75}},
+		{Pos: render.V3{.75, -.75, .75}},
+	}, []uint32{0, 1, 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer wall.Delete()
+	geometry := render.NewVulkanScene3D(frame)
+	geometry.View, geometry.Proj = render.Identity(), render.Identity()
+	geometry.SetReverseDepth(true)
+	testNativeGroundPickupArea(t, Config{VulkanFrame: frame}, func(a *App, occluded bool) {
+		frame.Reset()
+		frame.SetDepthClear(0)
+		if occluded {
+			geometry.Begin()
+			geometry.DrawModel(wall, nil, render.Identity(), -1, false)
+			geometry.End()
+		}
+		a.sprites.CaptureNameDepth(256, 256)
+		if err := frame.Render([4]float32{0, 0, 0, 1}); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
+func testNativeGroundPickupArea(t *testing.T, cfg Config, captureDepth func(*App, bool)) {
+	t.Helper()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	arc, err := archive.Open(os.Getenv("SHAIYA_DATA"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer arc.Close()
-	a, err := New(Config{}, arc)
+	a, err := New(cfg, arc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,20 +319,12 @@ func TestNativeGroundPickupAreaGL(t *testing.T) {
 	if _, hit := model.RayIntersection(origin, direction); hit {
 		t.Fatal("fixture unexpectedly hits model")
 	}
-	gl.Viewport(0, 0, 256, 256)
-	gl.DepthMask(true)
-	gl.DepthFunc(gl.LEQUAL)
-	gl.ClearDepth(1)
-	gl.Clear(gl.DEPTH_BUFFER_BIT)
-	a.sprites.CaptureNameDepth(256, 256)
+	captureDepth(a, false)
 	if got := a.pickGroundModel(in, 256, 256); got != 42 {
 		t.Fatalf("native area did not select item: %d", got)
 	}
-	gl.ClearDepth(0)
-	gl.Clear(gl.DEPTH_BUFFER_BIT)
-	a.sprites.CaptureNameDepth(256, 256)
+	captureDepth(a, true)
 	if got := a.pickGroundModel(in, 256, 256); got != 0 {
 		t.Fatal("picked item through occluder")
 	}
-	gl.ClearDepth(1)
 }

@@ -59,27 +59,25 @@ package gl
 // typedef void (APIENTRY *GLDEBUGPROCARB)(GLenum source,GLenum type,GLuint id,GLenum severity,GLsizei length,const GLchar *message,const void *userParam);
 // typedef void (APIENTRY *GLDEBUGPROCKHR)(GLenum source,GLenum type,GLuint id,GLenum severity,GLsizei length,const GLchar *message,const void *userParam);
 // typedef void (APIENTRY *GLVULKANPROCNV)(void);
-// extern void glowDebugCallback_glcore33(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message, const void* userParam);
+// extern void glowDebugCallback_glcore45(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message, const void* userParam);
 // static void APIENTRY glowCDebugCallback(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message, const void* userParam) {
-//   glowDebugCallback_glcore33(source, type, id, severity, length, message, userParam);
+//   glowDebugCallback_glcore45(source, type, id, severity, length, message, userParam);
 // }
 // typedef void  (APIENTRYP GPACTIVETEXTURE)(GLenum  texture);
 // typedef void  (APIENTRYP GPATTACHSHADER)(GLuint  program, GLuint  shader);
-// typedef void  (APIENTRYP GPBEGINQUERY)(GLenum  target, GLuint  id);
 // typedef void  (APIENTRYP GPBINDBUFFER)(GLenum  target, GLuint  buffer);
 // typedef void  (APIENTRYP GPBINDBUFFERBASE)(GLenum  target, GLuint  index, GLuint  buffer);
 // typedef void  (APIENTRYP GPBINDFRAMEBUFFER)(GLenum  target, GLuint  framebuffer);
-// typedef void  (APIENTRYP GPBINDRENDERBUFFER)(GLenum  target, GLuint  renderbuffer);
 // typedef void  (APIENTRYP GPBINDTEXTURE)(GLenum  target, GLuint  texture);
+// typedef void  (APIENTRYP GPBINDTEXTUREUNIT)(GLuint  unit, GLuint  texture);
+// typedef void  (APIENTRYP GPBINDTEXTURES)(GLuint  first, GLsizei  count, const GLuint * textures);
 // typedef void  (APIENTRYP GPBINDVERTEXARRAY)(GLuint  array);
 // typedef void  (APIENTRYP GPBLENDEQUATION)(GLenum  mode);
 // typedef void  (APIENTRYP GPBLENDEQUATIONSEPARATE)(GLenum  modeRGB, GLenum  modeAlpha);
 // typedef void  (APIENTRYP GPBLENDFUNC)(GLenum  sfactor, GLenum  dfactor);
 // typedef void  (APIENTRYP GPBLENDFUNCSEPARATE)(GLenum  sfactorRGB, GLenum  dfactorRGB, GLenum  sfactorAlpha, GLenum  dfactorAlpha);
-// typedef void  (APIENTRYP GPBLITFRAMEBUFFER)(GLint  srcX0, GLint  srcY0, GLint  srcX1, GLint  srcY1, GLint  dstX0, GLint  dstY0, GLint  dstX1, GLint  dstY1, GLbitfield  mask, GLenum  filter);
-// typedef void  (APIENTRYP GPBUFFERDATA)(GLenum  target, GLsizeiptr  size, const void * data, GLenum  usage);
-// typedef void  (APIENTRYP GPBUFFERSUBDATA)(GLenum  target, GLintptr  offset, GLsizeiptr  size, const void * data);
-// typedef GLenum  (APIENTRYP GPCHECKFRAMEBUFFERSTATUS)(GLenum  target);
+// typedef void  (APIENTRYP GPBLITNAMEDFRAMEBUFFER)(GLuint  readFramebuffer, GLuint  drawFramebuffer, GLint  srcX0, GLint  srcY0, GLint  srcX1, GLint  srcY1, GLint  dstX0, GLint  dstY0, GLint  dstX1, GLint  dstY1, GLbitfield  mask, GLenum  filter);
+// typedef GLenum  (APIENTRYP GPCHECKNAMEDFRAMEBUFFERSTATUS)(GLuint  framebuffer, GLenum  target);
 // typedef void  (APIENTRYP GPCLEAR)(GLbitfield  mask);
 // typedef void  (APIENTRYP GPCLEARBUFFERFV)(GLenum  buffer, GLint  drawbuffer, const GLfloat * value);
 // typedef void  (APIENTRYP GPCLEARCOLOR)(GLfloat  red, GLfloat  green, GLfloat  blue, GLfloat  alpha);
@@ -88,11 +86,17 @@ package gl
 // typedef void  (APIENTRYP GPCLIPCONTROL)(GLenum  origin, GLenum  depth);
 // typedef void  (APIENTRYP GPCOLORMASK)(GLboolean  red, GLboolean  green, GLboolean  blue, GLboolean  alpha);
 // typedef void  (APIENTRYP GPCOMPILESHADER)(GLuint  shader);
-// typedef void  (APIENTRYP GPCOMPRESSEDTEXIMAGE2D)(GLenum  target, GLint  level, GLenum  internalformat, GLsizei  width, GLsizei  height, GLint  border, GLsizei  imageSize, const void * data);
-// typedef void  (APIENTRYP GPCOPYBUFFERSUBDATA)(GLenum  readTarget, GLenum  writeTarget, GLintptr  readOffset, GLintptr  writeOffset, GLsizeiptr  size);
-// typedef void  (APIENTRYP GPCOPYTEXSUBIMAGE2D)(GLenum  target, GLint  level, GLint  xoffset, GLint  yoffset, GLint  x, GLint  y, GLsizei  width, GLsizei  height);
+// typedef void  (APIENTRYP GPCOMPRESSEDTEXTURESUBIMAGE2D)(GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLsizei  width, GLsizei  height, GLenum  format, GLsizei  imageSize, const void * data);
+// typedef void  (APIENTRYP GPCOPYNAMEDBUFFERSUBDATA)(GLuint  readBuffer, GLuint  writeBuffer, GLintptr  readOffset, GLintptr  writeOffset, GLsizeiptr  size);
+// typedef void  (APIENTRYP GPCOPYTEXTURESUBIMAGE2D)(GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLint  x, GLint  y, GLsizei  width, GLsizei  height);
+// typedef void  (APIENTRYP GPCREATEBUFFERS)(GLsizei  n, GLuint * buffers);
+// typedef void  (APIENTRYP GPCREATEFRAMEBUFFERS)(GLsizei  n, GLuint * framebuffers);
 // typedef GLuint  (APIENTRYP GPCREATEPROGRAM)();
+// typedef void  (APIENTRYP GPCREATEQUERIES)(GLenum  target, GLsizei  n, GLuint * ids);
+// typedef void  (APIENTRYP GPCREATERENDERBUFFERS)(GLsizei  n, GLuint * renderbuffers);
 // typedef GLuint  (APIENTRYP GPCREATESHADER)(GLenum  type);
+// typedef void  (APIENTRYP GPCREATETEXTURES)(GLenum  target, GLsizei  n, GLuint * textures);
+// typedef void  (APIENTRYP GPCREATEVERTEXARRAYS)(GLsizei  n, GLuint * arrays);
 // typedef void  (APIENTRYP GPCULLFACE)(GLenum  mode);
 // typedef void  (APIENTRYP GPDEBUGMESSAGECALLBACK)(GLDEBUGPROC  callback, const void * userParam);
 // typedef void  (APIENTRYP GPDELETEBUFFERS)(GLsizei  n, const GLuint * buffers);
@@ -107,34 +111,29 @@ package gl
 // typedef void  (APIENTRYP GPDEPTHFUNC)(GLenum  func);
 // typedef void  (APIENTRYP GPDEPTHMASK)(GLboolean  flag);
 // typedef void  (APIENTRYP GPDISABLE)(GLenum  cap);
+// typedef void  (APIENTRYP GPDISPATCHCOMPUTE)(GLuint  num_groups_x, GLuint  num_groups_y, GLuint  num_groups_z);
 // typedef void  (APIENTRYP GPDRAWARRAYS)(GLenum  mode, GLint  first, GLsizei  count);
-// typedef void  (APIENTRYP GPDRAWBUFFER)(GLenum  buf);
 // typedef void  (APIENTRYP GPDRAWELEMENTS)(GLenum  mode, GLsizei  count, GLenum  type, const void * indices);
 // typedef void  (APIENTRYP GPDRAWELEMENTSINSTANCED)(GLenum  mode, GLsizei  count, GLenum  type, const void * indices, GLsizei  instancecount);
+// typedef void  (APIENTRYP GPDRAWELEMENTSINSTANCEDBASEINSTANCE)(GLenum  mode, GLsizei  count, GLenum  type, const void * indices, GLsizei  instancecount, GLuint  baseinstance);
 // typedef void  (APIENTRYP GPENABLE)(GLenum  cap);
-// typedef void  (APIENTRYP GPENABLEVERTEXATTRIBARRAY)(GLuint  index);
-// typedef void  (APIENTRYP GPENDQUERY)(GLenum  target);
+// typedef void  (APIENTRYP GPENABLEVERTEXARRAYATTRIB)(GLuint  vaobj, GLuint  index);
 // typedef GLsync  (APIENTRYP GPFENCESYNC)(GLenum  condition, GLbitfield  flags);
 // typedef void  (APIENTRYP GPFINISH)();
 // typedef void  (APIENTRYP GPFLUSH)();
-// typedef void  (APIENTRYP GPFRAMEBUFFERRENDERBUFFER)(GLenum  target, GLenum  attachment, GLenum  renderbuffertarget, GLuint  renderbuffer);
-// typedef void  (APIENTRYP GPFRAMEBUFFERTEXTURE2D)(GLenum  target, GLenum  attachment, GLenum  textarget, GLuint  texture, GLint  level);
 // typedef void  (APIENTRYP GPFRONTFACE)(GLenum  mode);
-// typedef void  (APIENTRYP GPGENBUFFERS)(GLsizei  n, GLuint * buffers);
-// typedef void  (APIENTRYP GPGENFRAMEBUFFERS)(GLsizei  n, GLuint * framebuffers);
-// typedef void  (APIENTRYP GPGENQUERIES)(GLsizei  n, GLuint * ids);
-// typedef void  (APIENTRYP GPGENRENDERBUFFERS)(GLsizei  n, GLuint * renderbuffers);
 // typedef void  (APIENTRYP GPGENTEXTURES)(GLsizei  n, GLuint * textures);
-// typedef void  (APIENTRYP GPGENVERTEXARRAYS)(GLsizei  n, GLuint * arrays);
-// typedef void  (APIENTRYP GPGENERATEMIPMAP)(GLenum  target);
+// typedef void  (APIENTRYP GPGENERATETEXTUREMIPMAP)(GLuint  texture);
 // typedef void  (APIENTRYP GPGETBOOLEANV)(GLenum  pname, GLboolean * data);
-// typedef void  (APIENTRYP GPGETBUFFERPARAMETERI64V)(GLenum  target, GLenum  pname, GLint64 * params);
-// typedef void  (APIENTRYP GPGETBUFFERSUBDATA)(GLenum  target, GLintptr  offset, GLsizeiptr  size, void * data);
-// typedef void  (APIENTRYP GPGETCOMPRESSEDTEXIMAGE)(GLenum  target, GLint  level, void * img);
+// typedef void  (APIENTRYP GPGETCOMPRESSEDTEXTUREIMAGE)(GLuint  texture, GLint  level, GLsizei  bufSize, void * pixels);
 // typedef void  (APIENTRYP GPGETDOUBLEV)(GLenum  pname, GLdouble * data);
 // typedef GLenum  (APIENTRYP GPGETERROR)();
 // typedef void  (APIENTRYP GPGETFLOATV)(GLenum  pname, GLfloat * data);
 // typedef void  (APIENTRYP GPGETINTEGERV)(GLenum  pname, GLint * data);
+// typedef void  (APIENTRYP GPGETINTERNALFORMATIV)(GLenum  target, GLenum  internalformat, GLenum  pname, GLsizei  count, GLint * params);
+// typedef void  (APIENTRYP GPGETNAMEDBUFFERPARAMETERI64V)(GLuint  buffer, GLenum  pname, GLint64 * params);
+// typedef void  (APIENTRYP GPGETNAMEDBUFFERSUBDATA)(GLuint  buffer, GLintptr  offset, GLsizeiptr  size, void * data);
+// typedef void  (APIENTRYP GPGETNAMEDFRAMEBUFFERPARAMETERIV)(GLuint  framebuffer, GLenum  pname, GLint * param);
 // typedef void  (APIENTRYP GPGETPROGRAMINFOLOG)(GLuint  program, GLsizei  bufSize, GLsizei * length, GLchar * infoLog);
 // typedef void  (APIENTRYP GPGETPROGRAMIV)(GLuint  program, GLenum  pname, GLint * params);
 // typedef void  (APIENTRYP GPGETQUERYOBJECTIV)(GLuint  id, GLenum  pname, GLint * params);
@@ -144,32 +143,44 @@ package gl
 // typedef const GLubyte * (APIENTRYP GPGETSTRING)(GLenum  name);
 // typedef const GLubyte * (APIENTRYP GPGETSTRINGI)(GLenum  name, GLuint  index);
 // typedef void  (APIENTRYP GPGETTEXIMAGE)(GLenum  target, GLint  level, GLenum  format, GLenum  type, void * pixels);
-// typedef void  (APIENTRYP GPGETTEXLEVELPARAMETERIV)(GLenum  target, GLint  level, GLenum  pname, GLint * params);
 // typedef void  (APIENTRYP GPGETTEXPARAMETERIV)(GLenum  target, GLenum  pname, GLint * params);
+// typedef GLuint64  (APIENTRYP GPGETTEXTUREHANDLEARB)(GLuint  texture);
+// typedef void  (APIENTRYP GPGETTEXTUREIMAGE)(GLuint  texture, GLint  level, GLenum  format, GLenum  type, GLsizei  bufSize, void * pixels);
+// typedef void  (APIENTRYP GPGETTEXTURELEVELPARAMETERIV)(GLuint  texture, GLint  level, GLenum  pname, GLint * params);
+// typedef void  (APIENTRYP GPGETTEXTUREPARAMETERIV)(GLuint  texture, GLenum  pname, GLint * params);
+// typedef void  (APIENTRYP GPGETTEXTURESUBIMAGE)(GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLint  zoffset, GLsizei  width, GLsizei  height, GLsizei  depth, GLenum  format, GLenum  type, GLsizei  bufSize, void * pixels);
 // typedef GLint  (APIENTRYP GPGETUNIFORMLOCATION)(GLuint  program, const GLchar * name);
 // typedef GLboolean  (APIENTRYP GPISENABLED)(GLenum  cap);
 // typedef GLboolean  (APIENTRYP GPISFRAMEBUFFER)(GLuint  framebuffer);
 // typedef GLboolean  (APIENTRYP GPISRENDERBUFFER)(GLuint  renderbuffer);
 // typedef GLboolean  (APIENTRYP GPISTEXTURE)(GLuint  texture);
+// typedef GLboolean  (APIENTRYP GPISTEXTUREHANDLERESIDENTARB)(GLuint64  handle);
 // typedef void  (APIENTRYP GPLINKPROGRAM)(GLuint  program);
-// typedef void  (APIENTRYP GPMULTIDRAWELEMENTS)(GLenum  mode, const GLsizei * count, GLenum  type, const void *const* indices, GLsizei  drawcount);
-// typedef void  (APIENTRYP GPMULTIDRAWELEMENTSBASEVERTEX)(GLenum  mode, const GLsizei * count, GLenum  type, const void *const* indices, GLsizei  drawcount, const GLint * basevertex);
+// typedef void  (APIENTRYP GPMAKETEXTUREHANDLENONRESIDENTARB)(GLuint64  handle);
+// typedef void  (APIENTRYP GPMAKETEXTUREHANDLERESIDENTARB)(GLuint64  handle);
+// typedef void  (APIENTRYP GPMEMORYBARRIER)(GLbitfield  barriers);
+// typedef void  (APIENTRYP GPMULTIDRAWELEMENTSINDIRECT)(GLenum  mode, GLenum  type, const void * indirect, GLsizei  drawcount, GLsizei  stride);
+// typedef void  (APIENTRYP GPNAMEDBUFFERDATA)(GLuint  buffer, GLsizeiptr  size, const void * data, GLenum  usage);
+// typedef void  (APIENTRYP GPNAMEDBUFFERSTORAGE)(GLuint  buffer, GLsizeiptr  size, const void * data, GLbitfield  flags);
+// typedef void  (APIENTRYP GPNAMEDBUFFERSUBDATA)(GLuint  buffer, GLintptr  offset, GLsizeiptr  size, const void * data);
+// typedef void  (APIENTRYP GPNAMEDFRAMEBUFFERRENDERBUFFER)(GLuint  framebuffer, GLenum  attachment, GLenum  renderbuffertarget, GLuint  renderbuffer);
+// typedef void  (APIENTRYP GPNAMEDFRAMEBUFFERTEXTURE)(GLuint  framebuffer, GLenum  attachment, GLuint  texture, GLint  level);
+// typedef void  (APIENTRYP GPNAMEDRENDERBUFFERSTORAGE)(GLuint  renderbuffer, GLenum  internalformat, GLsizei  width, GLsizei  height);
+// typedef void  (APIENTRYP GPNAMEDRENDERBUFFERSTORAGEMULTISAMPLE)(GLuint  renderbuffer, GLsizei  samples, GLenum  internalformat, GLsizei  width, GLsizei  height);
 // typedef void  (APIENTRYP GPPIXELSTOREI)(GLenum  pname, GLint  param);
 // typedef void  (APIENTRYP GPPOLYGONOFFSET)(GLfloat  factor, GLfloat  units);
+// typedef void  (APIENTRYP GPPROGRAMUNIFORM1I)(GLuint  program, GLint  location, GLint  v0);
 // typedef void  (APIENTRYP GPQUERYCOUNTER)(GLuint  id, GLenum  target);
-// typedef void  (APIENTRYP GPREADBUFFER)(GLenum  src);
 // typedef void  (APIENTRYP GPREADPIXELS)(GLint  x, GLint  y, GLsizei  width, GLsizei  height, GLenum  format, GLenum  type, void * pixels);
-// typedef void  (APIENTRYP GPRENDERBUFFERSTORAGE)(GLenum  target, GLenum  internalformat, GLsizei  width, GLsizei  height);
-// typedef void  (APIENTRYP GPRENDERBUFFERSTORAGEMULTISAMPLE)(GLenum  target, GLsizei  samples, GLenum  internalformat, GLsizei  width, GLsizei  height);
 // typedef void  (APIENTRYP GPSCISSOR)(GLint  x, GLint  y, GLsizei  width, GLsizei  height);
 // typedef void  (APIENTRYP GPSHADERSOURCE)(GLuint  shader, GLsizei  count, const GLchar *const* string, const GLint * length);
-// typedef void  (APIENTRYP GPTEXBUFFER)(GLenum  target, GLenum  internalformat, GLuint  buffer);
-// typedef void  (APIENTRYP GPTEXIMAGE2D)(GLenum  target, GLint  level, GLint  internalformat, GLsizei  width, GLsizei  height, GLint  border, GLenum  format, GLenum  type, const void * pixels);
-// typedef void  (APIENTRYP GPTEXPARAMETERI)(GLenum  target, GLenum  pname, GLint  param);
-// typedef void  (APIENTRYP GPTEXSUBIMAGE2D)(GLenum  target, GLint  level, GLint  xoffset, GLint  yoffset, GLsizei  width, GLsizei  height, GLenum  format, GLenum  type, const void * pixels);
+// typedef void  (APIENTRYP GPTEXTUREPARAMETERI)(GLuint  texture, GLenum  pname, GLint  param);
+// typedef void  (APIENTRYP GPTEXTURESTORAGE2D)(GLuint  texture, GLsizei  levels, GLenum  internalformat, GLsizei  width, GLsizei  height);
+// typedef void  (APIENTRYP GPTEXTURESUBIMAGE2D)(GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLsizei  width, GLsizei  height, GLenum  format, GLenum  type, const void * pixels);
+// typedef void  (APIENTRYP GPTEXTUREVIEW)(GLuint  texture, GLenum  target, GLuint  origtexture, GLenum  internalformat, GLuint  minlevel, GLuint  numlevels, GLuint  minlayer, GLuint  numlayers);
 // typedef void  (APIENTRYP GPUNIFORM1F)(GLint  location, GLfloat  v0);
+// typedef void  (APIENTRYP GPUNIFORM1FV)(GLint  location, GLsizei  count, const GLfloat * value);
 // typedef void  (APIENTRYP GPUNIFORM1I)(GLint  location, GLint  v0);
-// typedef void  (APIENTRYP GPUNIFORM1IV)(GLint  location, GLsizei  count, const GLint * value);
 // typedef void  (APIENTRYP GPUNIFORM1UI)(GLint  location, GLuint  v0);
 // typedef void  (APIENTRYP GPUNIFORM1UIV)(GLint  location, GLsizei  count, const GLuint * value);
 // typedef void  (APIENTRYP GPUNIFORM2F)(GLint  location, GLfloat  v0, GLfloat  v1);
@@ -179,18 +190,18 @@ package gl
 // typedef void  (APIENTRYP GPUNIFORM4FV)(GLint  location, GLsizei  count, const GLfloat * value);
 // typedef void  (APIENTRYP GPUNIFORMMATRIX4FV)(GLint  location, GLsizei  count, GLboolean  transpose, const GLfloat * value);
 // typedef void  (APIENTRYP GPUSEPROGRAM)(GLuint  program);
-// typedef void  (APIENTRYP GPVERTEXATTRIBDIVISOR)(GLuint  index, GLuint  divisor);
-// typedef void  (APIENTRYP GPVERTEXATTRIBIPOINTER)(GLuint  index, GLint  size, GLenum  type, GLsizei  stride, const void * pointer);
-// typedef void  (APIENTRYP GPVERTEXATTRIBPOINTER)(GLuint  index, GLint  size, GLenum  type, GLboolean  normalized, GLsizei  stride, const void * pointer);
+// typedef void  (APIENTRYP GPVERTEXARRAYATTRIBBINDING)(GLuint  vaobj, GLuint  attribindex, GLuint  bindingindex);
+// typedef void  (APIENTRYP GPVERTEXARRAYATTRIBFORMAT)(GLuint  vaobj, GLuint  attribindex, GLint  size, GLenum  type, GLboolean  normalized, GLuint  relativeoffset);
+// typedef void  (APIENTRYP GPVERTEXARRAYATTRIBIFORMAT)(GLuint  vaobj, GLuint  attribindex, GLint  size, GLenum  type, GLuint  relativeoffset);
+// typedef void  (APIENTRYP GPVERTEXARRAYBINDINGDIVISOR)(GLuint  vaobj, GLuint  bindingindex, GLuint  divisor);
+// typedef void  (APIENTRYP GPVERTEXARRAYELEMENTBUFFER)(GLuint  vaobj, GLuint  buffer);
+// typedef void  (APIENTRYP GPVERTEXARRAYVERTEXBUFFER)(GLuint  vaobj, GLuint  bindingindex, GLuint  buffer, GLintptr  offset, GLsizei  stride);
 // typedef void  (APIENTRYP GPVIEWPORT)(GLint  x, GLint  y, GLsizei  width, GLsizei  height);
 // static void  glowActiveTexture(GPACTIVETEXTURE fnptr, GLenum  texture) {
 //   (*fnptr)(texture);
 // }
 // static void  glowAttachShader(GPATTACHSHADER fnptr, GLuint  program, GLuint  shader) {
 //   (*fnptr)(program, shader);
-// }
-// static void  glowBeginQuery(GPBEGINQUERY fnptr, GLenum  target, GLuint  id) {
-//   (*fnptr)(target, id);
 // }
 // static void  glowBindBuffer(GPBINDBUFFER fnptr, GLenum  target, GLuint  buffer) {
 //   (*fnptr)(target, buffer);
@@ -201,11 +212,14 @@ package gl
 // static void  glowBindFramebuffer(GPBINDFRAMEBUFFER fnptr, GLenum  target, GLuint  framebuffer) {
 //   (*fnptr)(target, framebuffer);
 // }
-// static void  glowBindRenderbuffer(GPBINDRENDERBUFFER fnptr, GLenum  target, GLuint  renderbuffer) {
-//   (*fnptr)(target, renderbuffer);
-// }
 // static void  glowBindTexture(GPBINDTEXTURE fnptr, GLenum  target, GLuint  texture) {
 //   (*fnptr)(target, texture);
+// }
+// static void  glowBindTextureUnit(GPBINDTEXTUREUNIT fnptr, GLuint  unit, GLuint  texture) {
+//   (*fnptr)(unit, texture);
+// }
+// static void  glowBindTextures(GPBINDTEXTURES fnptr, GLuint  first, GLsizei  count, const GLuint * textures) {
+//   (*fnptr)(first, count, textures);
 // }
 // static void  glowBindVertexArray(GPBINDVERTEXARRAY fnptr, GLuint  array) {
 //   (*fnptr)(array);
@@ -222,17 +236,11 @@ package gl
 // static void  glowBlendFuncSeparate(GPBLENDFUNCSEPARATE fnptr, GLenum  sfactorRGB, GLenum  dfactorRGB, GLenum  sfactorAlpha, GLenum  dfactorAlpha) {
 //   (*fnptr)(sfactorRGB, dfactorRGB, sfactorAlpha, dfactorAlpha);
 // }
-// static void  glowBlitFramebuffer(GPBLITFRAMEBUFFER fnptr, GLint  srcX0, GLint  srcY0, GLint  srcX1, GLint  srcY1, GLint  dstX0, GLint  dstY0, GLint  dstX1, GLint  dstY1, GLbitfield  mask, GLenum  filter) {
-//   (*fnptr)(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
+// static void  glowBlitNamedFramebuffer(GPBLITNAMEDFRAMEBUFFER fnptr, GLuint  readFramebuffer, GLuint  drawFramebuffer, GLint  srcX0, GLint  srcY0, GLint  srcX1, GLint  srcY1, GLint  dstX0, GLint  dstY0, GLint  dstX1, GLint  dstY1, GLbitfield  mask, GLenum  filter) {
+//   (*fnptr)(readFramebuffer, drawFramebuffer, srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
 // }
-// static void  glowBufferData(GPBUFFERDATA fnptr, GLenum  target, GLsizeiptr  size, const void * data, GLenum  usage) {
-//   (*fnptr)(target, size, data, usage);
-// }
-// static void  glowBufferSubData(GPBUFFERSUBDATA fnptr, GLenum  target, GLintptr  offset, GLsizeiptr  size, const void * data) {
-//   (*fnptr)(target, offset, size, data);
-// }
-// static GLenum  glowCheckFramebufferStatus(GPCHECKFRAMEBUFFERSTATUS fnptr, GLenum  target) {
-//   return (*fnptr)(target);
+// static GLenum  glowCheckNamedFramebufferStatus(GPCHECKNAMEDFRAMEBUFFERSTATUS fnptr, GLuint  framebuffer, GLenum  target) {
+//   return (*fnptr)(framebuffer, target);
 // }
 // static void  glowClear(GPCLEAR fnptr, GLbitfield  mask) {
 //   (*fnptr)(mask);
@@ -258,20 +266,38 @@ package gl
 // static void  glowCompileShader(GPCOMPILESHADER fnptr, GLuint  shader) {
 //   (*fnptr)(shader);
 // }
-// static void  glowCompressedTexImage2D(GPCOMPRESSEDTEXIMAGE2D fnptr, GLenum  target, GLint  level, GLenum  internalformat, GLsizei  width, GLsizei  height, GLint  border, GLsizei  imageSize, const void * data) {
-//   (*fnptr)(target, level, internalformat, width, height, border, imageSize, data);
+// static void  glowCompressedTextureSubImage2D(GPCOMPRESSEDTEXTURESUBIMAGE2D fnptr, GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLsizei  width, GLsizei  height, GLenum  format, GLsizei  imageSize, const void * data) {
+//   (*fnptr)(texture, level, xoffset, yoffset, width, height, format, imageSize, data);
 // }
-// static void  glowCopyBufferSubData(GPCOPYBUFFERSUBDATA fnptr, GLenum  readTarget, GLenum  writeTarget, GLintptr  readOffset, GLintptr  writeOffset, GLsizeiptr  size) {
-//   (*fnptr)(readTarget, writeTarget, readOffset, writeOffset, size);
+// static void  glowCopyNamedBufferSubData(GPCOPYNAMEDBUFFERSUBDATA fnptr, GLuint  readBuffer, GLuint  writeBuffer, GLintptr  readOffset, GLintptr  writeOffset, GLsizeiptr  size) {
+//   (*fnptr)(readBuffer, writeBuffer, readOffset, writeOffset, size);
 // }
-// static void  glowCopyTexSubImage2D(GPCOPYTEXSUBIMAGE2D fnptr, GLenum  target, GLint  level, GLint  xoffset, GLint  yoffset, GLint  x, GLint  y, GLsizei  width, GLsizei  height) {
-//   (*fnptr)(target, level, xoffset, yoffset, x, y, width, height);
+// static void  glowCopyTextureSubImage2D(GPCOPYTEXTURESUBIMAGE2D fnptr, GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLint  x, GLint  y, GLsizei  width, GLsizei  height) {
+//   (*fnptr)(texture, level, xoffset, yoffset, x, y, width, height);
+// }
+// static void  glowCreateBuffers(GPCREATEBUFFERS fnptr, GLsizei  n, GLuint * buffers) {
+//   (*fnptr)(n, buffers);
+// }
+// static void  glowCreateFramebuffers(GPCREATEFRAMEBUFFERS fnptr, GLsizei  n, GLuint * framebuffers) {
+//   (*fnptr)(n, framebuffers);
 // }
 // static GLuint  glowCreateProgram(GPCREATEPROGRAM fnptr) {
 //   return (*fnptr)();
 // }
+// static void  glowCreateQueries(GPCREATEQUERIES fnptr, GLenum  target, GLsizei  n, GLuint * ids) {
+//   (*fnptr)(target, n, ids);
+// }
+// static void  glowCreateRenderbuffers(GPCREATERENDERBUFFERS fnptr, GLsizei  n, GLuint * renderbuffers) {
+//   (*fnptr)(n, renderbuffers);
+// }
 // static GLuint  glowCreateShader(GPCREATESHADER fnptr, GLenum  type) {
 //   return (*fnptr)(type);
+// }
+// static void  glowCreateTextures(GPCREATETEXTURES fnptr, GLenum  target, GLsizei  n, GLuint * textures) {
+//   (*fnptr)(target, n, textures);
+// }
+// static void  glowCreateVertexArrays(GPCREATEVERTEXARRAYS fnptr, GLsizei  n, GLuint * arrays) {
+//   (*fnptr)(n, arrays);
 // }
 // static void  glowCullFace(GPCULLFACE fnptr, GLenum  mode) {
 //   (*fnptr)(mode);
@@ -315,11 +341,11 @@ package gl
 // static void  glowDisable(GPDISABLE fnptr, GLenum  cap) {
 //   (*fnptr)(cap);
 // }
+// static void  glowDispatchCompute(GPDISPATCHCOMPUTE fnptr, GLuint  num_groups_x, GLuint  num_groups_y, GLuint  num_groups_z) {
+//   (*fnptr)(num_groups_x, num_groups_y, num_groups_z);
+// }
 // static void  glowDrawArrays(GPDRAWARRAYS fnptr, GLenum  mode, GLint  first, GLsizei  count) {
 //   (*fnptr)(mode, first, count);
-// }
-// static void  glowDrawBuffer(GPDRAWBUFFER fnptr, GLenum  buf) {
-//   (*fnptr)(buf);
 // }
 // static void  glowDrawElements(GPDRAWELEMENTS fnptr, GLenum  mode, GLsizei  count, GLenum  type, const void * indices) {
 //   (*fnptr)(mode, count, type, indices);
@@ -330,17 +356,14 @@ package gl
 // static void  glowDrawElementsInstanced(GPDRAWELEMENTSINSTANCED fnptr, GLenum  mode, GLsizei  count, GLenum  type, const void * indices, GLsizei  instancecount) {
 //   (*fnptr)(mode, count, type, indices, instancecount);
 // }
-// static void  glowDrawElementsInstancedWithOffset(GPDRAWELEMENTSINSTANCED fnptr, GLenum  mode, GLsizei  count, GLenum  type, uintptr_t indices, GLsizei  instancecount) {
-//   (*fnptr)(mode, count, type, (const void *)(indices), instancecount);
+// static void  glowDrawElementsInstancedBaseInstance(GPDRAWELEMENTSINSTANCEDBASEINSTANCE fnptr, GLenum  mode, GLsizei  count, GLenum  type, const void * indices, GLsizei  instancecount, GLuint  baseinstance) {
+//   (*fnptr)(mode, count, type, indices, instancecount, baseinstance);
 // }
 // static void  glowEnable(GPENABLE fnptr, GLenum  cap) {
 //   (*fnptr)(cap);
 // }
-// static void  glowEnableVertexAttribArray(GPENABLEVERTEXATTRIBARRAY fnptr, GLuint  index) {
-//   (*fnptr)(index);
-// }
-// static void  glowEndQuery(GPENDQUERY fnptr, GLenum  target) {
-//   (*fnptr)(target);
+// static void  glowEnableVertexArrayAttrib(GPENABLEVERTEXARRAYATTRIB fnptr, GLuint  vaobj, GLuint  index) {
+//   (*fnptr)(vaobj, index);
 // }
 // static GLsync  glowFenceSync(GPFENCESYNC fnptr, GLenum  condition, GLbitfield  flags) {
 //   return (*fnptr)(condition, flags);
@@ -351,47 +374,20 @@ package gl
 // static void  glowFlush(GPFLUSH fnptr) {
 //   (*fnptr)();
 // }
-// static void  glowFramebufferRenderbuffer(GPFRAMEBUFFERRENDERBUFFER fnptr, GLenum  target, GLenum  attachment, GLenum  renderbuffertarget, GLuint  renderbuffer) {
-//   (*fnptr)(target, attachment, renderbuffertarget, renderbuffer);
-// }
-// static void  glowFramebufferTexture2D(GPFRAMEBUFFERTEXTURE2D fnptr, GLenum  target, GLenum  attachment, GLenum  textarget, GLuint  texture, GLint  level) {
-//   (*fnptr)(target, attachment, textarget, texture, level);
-// }
 // static void  glowFrontFace(GPFRONTFACE fnptr, GLenum  mode) {
 //   (*fnptr)(mode);
-// }
-// static void  glowGenBuffers(GPGENBUFFERS fnptr, GLsizei  n, GLuint * buffers) {
-//   (*fnptr)(n, buffers);
-// }
-// static void  glowGenFramebuffers(GPGENFRAMEBUFFERS fnptr, GLsizei  n, GLuint * framebuffers) {
-//   (*fnptr)(n, framebuffers);
-// }
-// static void  glowGenQueries(GPGENQUERIES fnptr, GLsizei  n, GLuint * ids) {
-//   (*fnptr)(n, ids);
-// }
-// static void  glowGenRenderbuffers(GPGENRENDERBUFFERS fnptr, GLsizei  n, GLuint * renderbuffers) {
-//   (*fnptr)(n, renderbuffers);
 // }
 // static void  glowGenTextures(GPGENTEXTURES fnptr, GLsizei  n, GLuint * textures) {
 //   (*fnptr)(n, textures);
 // }
-// static void  glowGenVertexArrays(GPGENVERTEXARRAYS fnptr, GLsizei  n, GLuint * arrays) {
-//   (*fnptr)(n, arrays);
-// }
-// static void  glowGenerateMipmap(GPGENERATEMIPMAP fnptr, GLenum  target) {
-//   (*fnptr)(target);
+// static void  glowGenerateTextureMipmap(GPGENERATETEXTUREMIPMAP fnptr, GLuint  texture) {
+//   (*fnptr)(texture);
 // }
 // static void  glowGetBooleanv(GPGETBOOLEANV fnptr, GLenum  pname, GLboolean * data) {
 //   (*fnptr)(pname, data);
 // }
-// static void  glowGetBufferParameteri64v(GPGETBUFFERPARAMETERI64V fnptr, GLenum  target, GLenum  pname, GLint64 * params) {
-//   (*fnptr)(target, pname, params);
-// }
-// static void  glowGetBufferSubData(GPGETBUFFERSUBDATA fnptr, GLenum  target, GLintptr  offset, GLsizeiptr  size, void * data) {
-//   (*fnptr)(target, offset, size, data);
-// }
-// static void  glowGetCompressedTexImage(GPGETCOMPRESSEDTEXIMAGE fnptr, GLenum  target, GLint  level, void * img) {
-//   (*fnptr)(target, level, img);
+// static void  glowGetCompressedTextureImage(GPGETCOMPRESSEDTEXTUREIMAGE fnptr, GLuint  texture, GLint  level, GLsizei  bufSize, void * pixels) {
+//   (*fnptr)(texture, level, bufSize, pixels);
 // }
 // static void  glowGetDoublev(GPGETDOUBLEV fnptr, GLenum  pname, GLdouble * data) {
 //   (*fnptr)(pname, data);
@@ -404,6 +400,18 @@ package gl
 // }
 // static void  glowGetIntegerv(GPGETINTEGERV fnptr, GLenum  pname, GLint * data) {
 //   (*fnptr)(pname, data);
+// }
+// static void  glowGetInternalformativ(GPGETINTERNALFORMATIV fnptr, GLenum  target, GLenum  internalformat, GLenum  pname, GLsizei  count, GLint * params) {
+//   (*fnptr)(target, internalformat, pname, count, params);
+// }
+// static void  glowGetNamedBufferParameteri64v(GPGETNAMEDBUFFERPARAMETERI64V fnptr, GLuint  buffer, GLenum  pname, GLint64 * params) {
+//   (*fnptr)(buffer, pname, params);
+// }
+// static void  glowGetNamedBufferSubData(GPGETNAMEDBUFFERSUBDATA fnptr, GLuint  buffer, GLintptr  offset, GLsizeiptr  size, void * data) {
+//   (*fnptr)(buffer, offset, size, data);
+// }
+// static void  glowGetNamedFramebufferParameteriv(GPGETNAMEDFRAMEBUFFERPARAMETERIV fnptr, GLuint  framebuffer, GLenum  pname, GLint * param) {
+//   (*fnptr)(framebuffer, pname, param);
 // }
 // static void  glowGetProgramInfoLog(GPGETPROGRAMINFOLOG fnptr, GLuint  program, GLsizei  bufSize, GLsizei * length, GLchar * infoLog) {
 //   (*fnptr)(program, bufSize, length, infoLog);
@@ -432,11 +440,23 @@ package gl
 // static void  glowGetTexImage(GPGETTEXIMAGE fnptr, GLenum  target, GLint  level, GLenum  format, GLenum  type, void * pixels) {
 //   (*fnptr)(target, level, format, type, pixels);
 // }
-// static void  glowGetTexLevelParameteriv(GPGETTEXLEVELPARAMETERIV fnptr, GLenum  target, GLint  level, GLenum  pname, GLint * params) {
-//   (*fnptr)(target, level, pname, params);
-// }
 // static void  glowGetTexParameteriv(GPGETTEXPARAMETERIV fnptr, GLenum  target, GLenum  pname, GLint * params) {
 //   (*fnptr)(target, pname, params);
+// }
+// static GLuint64  glowGetTextureHandleARB(GPGETTEXTUREHANDLEARB fnptr, GLuint  texture) {
+//   return (*fnptr)(texture);
+// }
+// static void  glowGetTextureImage(GPGETTEXTUREIMAGE fnptr, GLuint  texture, GLint  level, GLenum  format, GLenum  type, GLsizei  bufSize, void * pixels) {
+//   (*fnptr)(texture, level, format, type, bufSize, pixels);
+// }
+// static void  glowGetTextureLevelParameteriv(GPGETTEXTURELEVELPARAMETERIV fnptr, GLuint  texture, GLint  level, GLenum  pname, GLint * params) {
+//   (*fnptr)(texture, level, pname, params);
+// }
+// static void  glowGetTextureParameteriv(GPGETTEXTUREPARAMETERIV fnptr, GLuint  texture, GLenum  pname, GLint * params) {
+//   (*fnptr)(texture, pname, params);
+// }
+// static void  glowGetTextureSubImage(GPGETTEXTURESUBIMAGE fnptr, GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLint  zoffset, GLsizei  width, GLsizei  height, GLsizei  depth, GLenum  format, GLenum  type, GLsizei  bufSize, void * pixels) {
+//   (*fnptr)(texture, level, xoffset, yoffset, zoffset, width, height, depth, format, type, bufSize, pixels);
 // }
 // static GLint  glowGetUniformLocation(GPGETUNIFORMLOCATION fnptr, GLuint  program, const GLchar * name) {
 //   return (*fnptr)(program, name);
@@ -453,20 +473,47 @@ package gl
 // static GLboolean  glowIsTexture(GPISTEXTURE fnptr, GLuint  texture) {
 //   return (*fnptr)(texture);
 // }
+// static GLboolean  glowIsTextureHandleResidentARB(GPISTEXTUREHANDLERESIDENTARB fnptr, GLuint64  handle) {
+//   return (*fnptr)(handle);
+// }
 // static void  glowLinkProgram(GPLINKPROGRAM fnptr, GLuint  program) {
 //   (*fnptr)(program);
 // }
-// static void  glowMultiDrawElements(GPMULTIDRAWELEMENTS fnptr, GLenum  mode, const GLsizei * count, GLenum  type, const void *const* indices, GLsizei  drawcount) {
-//   (*fnptr)(mode, count, type, indices, drawcount);
+// static void  glowMakeTextureHandleNonResidentARB(GPMAKETEXTUREHANDLENONRESIDENTARB fnptr, GLuint64  handle) {
+//   (*fnptr)(handle);
 // }
-// static void  glowMultiDrawElementsWithOffsets(GPMULTIDRAWELEMENTS fnptr, GLenum  mode, const GLsizei * count, GLenum  type, const uintptr_t * indices, GLsizei  drawcount) {
-//   (*fnptr)(mode, count, type, (const void *const*)(indices), drawcount);
+// static void  glowMakeTextureHandleResidentARB(GPMAKETEXTUREHANDLERESIDENTARB fnptr, GLuint64  handle) {
+//   (*fnptr)(handle);
 // }
-// static void  glowMultiDrawElementsBaseVertex(GPMULTIDRAWELEMENTSBASEVERTEX fnptr, GLenum  mode, const GLsizei * count, GLenum  type, const void *const* indices, GLsizei  drawcount, const GLint * basevertex) {
-//   (*fnptr)(mode, count, type, indices, drawcount, basevertex);
+// static void  glowMemoryBarrier(GPMEMORYBARRIER fnptr, GLbitfield  barriers) {
+//   (*fnptr)(barriers);
 // }
-// static void  glowMultiDrawElementsBaseVertexWithOffsets(GPMULTIDRAWELEMENTSBASEVERTEX fnptr, GLenum  mode, const GLsizei * count, GLenum  type, const uintptr_t * indices, GLsizei  drawcount, const GLint * basevertex) {
-//   (*fnptr)(mode, count, type, (const void *const*)(indices), drawcount, basevertex);
+// static void  glowMultiDrawElementsIndirect(GPMULTIDRAWELEMENTSINDIRECT fnptr, GLenum  mode, GLenum  type, const void * indirect, GLsizei  drawcount, GLsizei  stride) {
+//   (*fnptr)(mode, type, indirect, drawcount, stride);
+// }
+// static void  glowMultiDrawElementsIndirectWithOffset(GPMULTIDRAWELEMENTSINDIRECT fnptr, GLenum  mode, GLenum  type, uintptr_t indirect, GLsizei  drawcount, GLsizei  stride) {
+//   (*fnptr)(mode, type, (const void *)(indirect), drawcount, stride);
+// }
+// static void  glowNamedBufferData(GPNAMEDBUFFERDATA fnptr, GLuint  buffer, GLsizeiptr  size, const void * data, GLenum  usage) {
+//   (*fnptr)(buffer, size, data, usage);
+// }
+// static void  glowNamedBufferStorage(GPNAMEDBUFFERSTORAGE fnptr, GLuint  buffer, GLsizeiptr  size, const void * data, GLbitfield  flags) {
+//   (*fnptr)(buffer, size, data, flags);
+// }
+// static void  glowNamedBufferSubData(GPNAMEDBUFFERSUBDATA fnptr, GLuint  buffer, GLintptr  offset, GLsizeiptr  size, const void * data) {
+//   (*fnptr)(buffer, offset, size, data);
+// }
+// static void  glowNamedFramebufferRenderbuffer(GPNAMEDFRAMEBUFFERRENDERBUFFER fnptr, GLuint  framebuffer, GLenum  attachment, GLenum  renderbuffertarget, GLuint  renderbuffer) {
+//   (*fnptr)(framebuffer, attachment, renderbuffertarget, renderbuffer);
+// }
+// static void  glowNamedFramebufferTexture(GPNAMEDFRAMEBUFFERTEXTURE fnptr, GLuint  framebuffer, GLenum  attachment, GLuint  texture, GLint  level) {
+//   (*fnptr)(framebuffer, attachment, texture, level);
+// }
+// static void  glowNamedRenderbufferStorage(GPNAMEDRENDERBUFFERSTORAGE fnptr, GLuint  renderbuffer, GLenum  internalformat, GLsizei  width, GLsizei  height) {
+//   (*fnptr)(renderbuffer, internalformat, width, height);
+// }
+// static void  glowNamedRenderbufferStorageMultisample(GPNAMEDRENDERBUFFERSTORAGEMULTISAMPLE fnptr, GLuint  renderbuffer, GLsizei  samples, GLenum  internalformat, GLsizei  width, GLsizei  height) {
+//   (*fnptr)(renderbuffer, samples, internalformat, width, height);
 // }
 // static void  glowPixelStorei(GPPIXELSTOREI fnptr, GLenum  pname, GLint  param) {
 //   (*fnptr)(pname, param);
@@ -474,20 +521,14 @@ package gl
 // static void  glowPolygonOffset(GPPOLYGONOFFSET fnptr, GLfloat  factor, GLfloat  units) {
 //   (*fnptr)(factor, units);
 // }
+// static void  glowProgramUniform1i(GPPROGRAMUNIFORM1I fnptr, GLuint  program, GLint  location, GLint  v0) {
+//   (*fnptr)(program, location, v0);
+// }
 // static void  glowQueryCounter(GPQUERYCOUNTER fnptr, GLuint  id, GLenum  target) {
 //   (*fnptr)(id, target);
 // }
-// static void  glowReadBuffer(GPREADBUFFER fnptr, GLenum  src) {
-//   (*fnptr)(src);
-// }
 // static void  glowReadPixels(GPREADPIXELS fnptr, GLint  x, GLint  y, GLsizei  width, GLsizei  height, GLenum  format, GLenum  type, void * pixels) {
 //   (*fnptr)(x, y, width, height, format, type, pixels);
-// }
-// static void  glowRenderbufferStorage(GPRENDERBUFFERSTORAGE fnptr, GLenum  target, GLenum  internalformat, GLsizei  width, GLsizei  height) {
-//   (*fnptr)(target, internalformat, width, height);
-// }
-// static void  glowRenderbufferStorageMultisample(GPRENDERBUFFERSTORAGEMULTISAMPLE fnptr, GLenum  target, GLsizei  samples, GLenum  internalformat, GLsizei  width, GLsizei  height) {
-//   (*fnptr)(target, samples, internalformat, width, height);
 // }
 // static void  glowScissor(GPSCISSOR fnptr, GLint  x, GLint  y, GLsizei  width, GLsizei  height) {
 //   (*fnptr)(x, y, width, height);
@@ -495,26 +536,26 @@ package gl
 // static void  glowShaderSource(GPSHADERSOURCE fnptr, GLuint  shader, GLsizei  count, const GLchar *const* string, const GLint * length) {
 //   (*fnptr)(shader, count, string, length);
 // }
-// static void  glowTexBuffer(GPTEXBUFFER fnptr, GLenum  target, GLenum  internalformat, GLuint  buffer) {
-//   (*fnptr)(target, internalformat, buffer);
+// static void  glowTextureParameteri(GPTEXTUREPARAMETERI fnptr, GLuint  texture, GLenum  pname, GLint  param) {
+//   (*fnptr)(texture, pname, param);
 // }
-// static void  glowTexImage2D(GPTEXIMAGE2D fnptr, GLenum  target, GLint  level, GLint  internalformat, GLsizei  width, GLsizei  height, GLint  border, GLenum  format, GLenum  type, const void * pixels) {
-//   (*fnptr)(target, level, internalformat, width, height, border, format, type, pixels);
+// static void  glowTextureStorage2D(GPTEXTURESTORAGE2D fnptr, GLuint  texture, GLsizei  levels, GLenum  internalformat, GLsizei  width, GLsizei  height) {
+//   (*fnptr)(texture, levels, internalformat, width, height);
 // }
-// static void  glowTexParameteri(GPTEXPARAMETERI fnptr, GLenum  target, GLenum  pname, GLint  param) {
-//   (*fnptr)(target, pname, param);
+// static void  glowTextureSubImage2D(GPTEXTURESUBIMAGE2D fnptr, GLuint  texture, GLint  level, GLint  xoffset, GLint  yoffset, GLsizei  width, GLsizei  height, GLenum  format, GLenum  type, const void * pixels) {
+//   (*fnptr)(texture, level, xoffset, yoffset, width, height, format, type, pixels);
 // }
-// static void  glowTexSubImage2D(GPTEXSUBIMAGE2D fnptr, GLenum  target, GLint  level, GLint  xoffset, GLint  yoffset, GLsizei  width, GLsizei  height, GLenum  format, GLenum  type, const void * pixels) {
-//   (*fnptr)(target, level, xoffset, yoffset, width, height, format, type, pixels);
+// static void  glowTextureView(GPTEXTUREVIEW fnptr, GLuint  texture, GLenum  target, GLuint  origtexture, GLenum  internalformat, GLuint  minlevel, GLuint  numlevels, GLuint  minlayer, GLuint  numlayers) {
+//   (*fnptr)(texture, target, origtexture, internalformat, minlevel, numlevels, minlayer, numlayers);
 // }
 // static void  glowUniform1f(GPUNIFORM1F fnptr, GLint  location, GLfloat  v0) {
 //   (*fnptr)(location, v0);
 // }
+// static void  glowUniform1fv(GPUNIFORM1FV fnptr, GLint  location, GLsizei  count, const GLfloat * value) {
+//   (*fnptr)(location, count, value);
+// }
 // static void  glowUniform1i(GPUNIFORM1I fnptr, GLint  location, GLint  v0) {
 //   (*fnptr)(location, v0);
-// }
-// static void  glowUniform1iv(GPUNIFORM1IV fnptr, GLint  location, GLsizei  count, const GLint * value) {
-//   (*fnptr)(location, count, value);
 // }
 // static void  glowUniform1ui(GPUNIFORM1UI fnptr, GLint  location, GLuint  v0) {
 //   (*fnptr)(location, v0);
@@ -543,34 +584,26 @@ package gl
 // static void  glowUseProgram(GPUSEPROGRAM fnptr, GLuint  program) {
 //   (*fnptr)(program);
 // }
-// static void  glowVertexAttribDivisor(GPVERTEXATTRIBDIVISOR fnptr, GLuint  index, GLuint  divisor) {
-//   (*fnptr)(index, divisor);
+// static void  glowVertexArrayAttribBinding(GPVERTEXARRAYATTRIBBINDING fnptr, GLuint  vaobj, GLuint  attribindex, GLuint  bindingindex) {
+//   (*fnptr)(vaobj, attribindex, bindingindex);
 // }
-// static void  glowVertexAttribIPointer(GPVERTEXATTRIBIPOINTER fnptr, GLuint  index, GLint  size, GLenum  type, GLsizei  stride, const void * pointer) {
-//   (*fnptr)(index, size, type, stride, pointer);
+// static void  glowVertexArrayAttribFormat(GPVERTEXARRAYATTRIBFORMAT fnptr, GLuint  vaobj, GLuint  attribindex, GLint  size, GLenum  type, GLboolean  normalized, GLuint  relativeoffset) {
+//   (*fnptr)(vaobj, attribindex, size, type, normalized, relativeoffset);
 // }
-// static void  glowVertexAttribIPointerWithOffset(GPVERTEXATTRIBIPOINTER fnptr, GLuint  index, GLint  size, GLenum  type, GLsizei  stride, uintptr_t offset) {
-//   (*fnptr)(index, size, type, stride, (const void *)(offset));
+// static void  glowVertexArrayAttribIFormat(GPVERTEXARRAYATTRIBIFORMAT fnptr, GLuint  vaobj, GLuint  attribindex, GLint  size, GLenum  type, GLuint  relativeoffset) {
+//   (*fnptr)(vaobj, attribindex, size, type, relativeoffset);
 // }
-// static void  glowVertexAttribPointer(GPVERTEXATTRIBPOINTER fnptr, GLuint  index, GLint  size, GLenum  type, GLboolean  normalized, GLsizei  stride, const void * pointer) {
-//   (*fnptr)(index, size, type, normalized, stride, pointer);
+// static void  glowVertexArrayBindingDivisor(GPVERTEXARRAYBINDINGDIVISOR fnptr, GLuint  vaobj, GLuint  bindingindex, GLuint  divisor) {
+//   (*fnptr)(vaobj, bindingindex, divisor);
 // }
-// static void  glowVertexAttribPointerWithOffset(GPVERTEXATTRIBPOINTER fnptr, GLuint  index, GLint  size, GLenum  type, GLboolean  normalized, GLsizei  stride, uintptr_t offset) {
-//   (*fnptr)(index, size, type, normalized, stride, (const void *)(offset));
+// static void  glowVertexArrayElementBuffer(GPVERTEXARRAYELEMENTBUFFER fnptr, GLuint  vaobj, GLuint  buffer) {
+//   (*fnptr)(vaobj, buffer);
+// }
+// static void  glowVertexArrayVertexBuffer(GPVERTEXARRAYVERTEXBUFFER fnptr, GLuint  vaobj, GLuint  bindingindex, GLuint  buffer, GLintptr  offset, GLsizei  stride) {
+//   (*fnptr)(vaobj, bindingindex, buffer, offset, stride);
 // }
 // static void  glowViewport(GPVIEWPORT fnptr, GLint  x, GLint  y, GLsizei  width, GLsizei  height) {
 //   (*fnptr)(x, y, width, height);
-// }
-// static void glowDrawIndexedPlacement(GPUNIFORM1I uniform, GPBINDVERTEXARRAY bind, GPDRAWELEMENTS draw,
-//                                      GPDRAWELEMENTSINSTANCED instanced, GLint uniformLocation, GLint first,
-//                                      GLuint vao, GLenum kind, GLsizei count, GLsizei instances) {
-//   uniform(uniformLocation, first);
-//   bind(vao);
-//   if (instances == 1) {
-//     draw(0x0004, count, kind, NULL); // GL_TRIANGLES
-//   } else {
-//     instanced(0x0004, count, kind, NULL, instances);
-//   }
 // }
 import "C"
 import (
@@ -579,278 +612,284 @@ import (
 )
 
 const (
-	ACTIVE_TEXTURE                = 0x84E0
-	ALREADY_SIGNALED              = 0x911A
-	ALWAYS                        = 0x0207
-	ARRAY_BUFFER                  = 0x8892
-	ARRAY_BUFFER_BINDING          = 0x8894
-	BACK                          = 0x0405
-	BLEND                         = 0x0BE2
-	BLEND_DST_ALPHA               = 0x80CA
-	BLEND_DST_RGB                 = 0x80C8
-	BLEND_EQUATION_ALPHA          = 0x883D
-	BLEND_EQUATION_RGB            = 0x8009
-	BLEND_SRC_ALPHA               = 0x80CB
-	BLEND_SRC_RGB                 = 0x80C9
-	BUFFER_SIZE                   = 0x8764
-	CCW                           = 0x0901
-	CLAMP_TO_EDGE                 = 0x812F
-	CLIP_DISTANCE0                = 0x3000
-	COLOR                         = 0x1800
-	COLOR_ATTACHMENT0             = 0x8CE0
-	COLOR_BUFFER_BIT              = 0x00004000
-	COLOR_CLEAR_VALUE             = 0x0C22
-	COLOR_WRITEMASK               = 0x0C23
-	COMPILE_STATUS                = 0x8B81
-	COMPRESSED_RGBA_S3TC_DXT1_EXT = 0x83F1
-	COMPRESSED_RGBA_S3TC_DXT3_EXT = 0x83F2
-	COMPRESSED_RGBA_S3TC_DXT5_EXT = 0x83F3
-	CONDITION_SATISFIED           = 0x911C
-	CONTEXT_FLAGS                 = 0x821E
-	CONTEXT_PROFILE_MASK          = 0x9126
-	COPY_READ_BUFFER              = 0x8F36
-	COPY_WRITE_BUFFER             = 0x8F37
-	CULL_FACE                     = 0x0B44
-	CURRENT_PROGRAM               = 0x8B8D
-	CW                            = 0x0900
-	DEBUG_OUTPUT                  = 0x92E0
-	DEBUG_OUTPUT_SYNCHRONOUS      = 0x8242
-	DEBUG_SEVERITY_NOTIFICATION   = 0x826B
-	DEPTH_ATTACHMENT              = 0x8D00
-	DEPTH_BUFFER_BIT              = 0x00000100
-	DEPTH_CLEAR_VALUE             = 0x0B73
-	DEPTH_COMPONENT               = 0x1902
-	DEPTH_COMPONENT24             = 0x81A6
-	DEPTH_COMPONENT32F            = 0x8CAC
-	DEPTH_FUNC                    = 0x0B74
-	DEPTH_TEST                    = 0x0B71
-	DEPTH_WRITEMASK               = 0x0B72
-	DRAW_FRAMEBUFFER              = 0x8CA9
-	DRAW_FRAMEBUFFER_BINDING      = 0x8CA6
-	DST_ALPHA                     = 0x0304
-	DST_COLOR                     = 0x0306
-	DYNAMIC_DRAW                  = 0x88E8
-	ELEMENT_ARRAY_BUFFER          = 0x8893
-	EQUAL                         = 0x0202
-	EXTENSIONS                    = 0x1F03
-	FALSE                         = 0
-	FLOAT                         = 0x1406
-	FRAGMENT_SHADER               = 0x8B30
-	FRAMEBUFFER                   = 0x8D40
-	FRAMEBUFFER_COMPLETE          = 0x8CD5
-	FRONT                         = 0x0404
-	FRONT_FACE                    = 0x0B46
-	FUNC_ADD                      = 0x8006
-	FUNC_REVERSE_SUBTRACT         = 0x800B
-	GEQUAL                        = 0x0206
-	INFO_LOG_LENGTH               = 0x8B84
-	INT                           = 0x1404
-	LEQUAL                        = 0x0203
-	LESS                          = 0x0201
-	LINEAR                        = 0x2601
-	LINEAR_MIPMAP_LINEAR          = 0x2703
-	LINEAR_MIPMAP_NEAREST         = 0x2701
-	LINES                         = 0x0001
-	LINK_STATUS                   = 0x8B82
-	LOWER_LEFT                    = 0x8CA1
-	MAJOR_VERSION                 = 0x821B
-	MAX_SAMPLES                   = 0x8D57
-	MAX_TEXTURE_BUFFER_SIZE       = 0x8C2B
-	MAX_TEXTURE_SIZE              = 0x0D33
-	MINOR_VERSION                 = 0x821C
-	NEAREST                       = 0x2600
-	NONE                          = 0
-	NO_ERROR                      = 0
-	NUM_EXTENSIONS                = 0x821D
-	ONE                           = 1
-	ONE_MINUS_DST_ALPHA           = 0x0305
-	ONE_MINUS_DST_COLOR           = 0x0307
-	ONE_MINUS_SRC_ALPHA           = 0x0303
-	ONE_MINUS_SRC_COLOR           = 0x0301
-	PACK_ALIGNMENT                = 0x0D05
-	PIXEL_PACK_BUFFER             = 0x88EB
-	PIXEL_PACK_BUFFER_BINDING     = 0x88ED
-	POLYGON_OFFSET_FILL           = 0x8037
-	QUERY_RESULT                  = 0x8866
-	QUERY_RESULT_AVAILABLE        = 0x8867
-	R8UI                          = 0x8232
-	READ_FRAMEBUFFER              = 0x8CA8
-	READ_FRAMEBUFFER_BINDING      = 0x8CAA
-	RED_INTEGER                   = 0x8D94
-	RENDERBUFFER                  = 0x8D41
-	RENDERBUFFER_BINDING          = 0x8CA7
-	RENDERER                      = 0x1F01
-	REPEAT                        = 0x2901
-	RGBA                          = 0x1908
-	RGBA32F                       = 0x8814
-	RGBA32I                       = 0x8D82
-	RGBA32UI                      = 0x8D70
-	RGBA8                         = 0x8058
-	RGBA_INTEGER                  = 0x8D99
-	SAMPLES                       = 0x80A9
-	SCISSOR_BOX                   = 0x0C10
-	SCISSOR_TEST                  = 0x0C11
-	SHADING_LANGUAGE_VERSION      = 0x8B8C
-	SRC_ALPHA                     = 0x0302
-	SRC_ALPHA_SATURATE            = 0x0308
-	SRC_COLOR                     = 0x0300
-	STATIC_DRAW                   = 0x88E4
-	STREAM_DRAW                   = 0x88E0
-	STREAM_READ                   = 0x88E1
-	SYNC_FLUSH_COMMANDS_BIT       = 0x00000001
-	SYNC_GPU_COMMANDS_COMPLETE    = 0x9117
-	TEXTURE0                      = 0x84C0
-	TEXTURE_2D                    = 0x0DE1
-	TEXTURE_BASE_LEVEL            = 0x813C
-	TEXTURE_BINDING_2D            = 0x8069
-	TEXTURE_BUFFER                = 0x8C2A
-	TEXTURE_INTERNAL_FORMAT       = 0x1003
-	TEXTURE_MAG_FILTER            = 0x2800
-	TEXTURE_MAX_LEVEL             = 0x813D
-	TEXTURE_MIN_FILTER            = 0x2801
-	TEXTURE_WRAP_S                = 0x2802
-	TEXTURE_WRAP_T                = 0x2803
-	TIMEOUT_EXPIRED               = 0x911B
-	TIMESTAMP                     = 0x8E28
-	TIME_ELAPSED                  = 0x88BF
-	TRIANGLES                     = 0x0004
-	TRUE                          = 1
-	UNIFORM_BUFFER                = 0x8A11
-	UNPACK_ALIGNMENT              = 0x0CF5
-	UNSIGNED_BYTE                 = 0x1401
-	UNSIGNED_INT                  = 0x1405
-	UNSIGNED_SHORT                = 0x1403
-	VENDOR                        = 0x1F00
-	VERSION                       = 0x1F02
-	VERTEX_ARRAY_BINDING          = 0x85B5
-	VERTEX_SHADER                 = 0x8B31
-	VIEWPORT                      = 0x0BA2
-	WAIT_FAILED                   = 0x911D
-	ZERO                          = 0
-	ZERO_TO_ONE                   = 0x935F
+	ACTIVE_TEXTURE                     = 0x84E0
+	ALREADY_SIGNALED                   = 0x911A
+	ALWAYS                             = 0x0207
+	BACK                               = 0x0405
+	BLEND                              = 0x0BE2
+	BLEND_DST_ALPHA                    = 0x80CA
+	BLEND_DST_RGB                      = 0x80C8
+	BLEND_EQUATION_ALPHA               = 0x883D
+	BLEND_EQUATION_RGB                 = 0x8009
+	BLEND_SRC_ALPHA                    = 0x80CB
+	BLEND_SRC_RGB                      = 0x80C9
+	BUFFER_SIZE                        = 0x8764
+	CCW                                = 0x0901
+	CLAMP_TO_EDGE                      = 0x812F
+	CLIP_DISTANCE0                     = 0x3000
+	COLOR                              = 0x1800
+	COLOR_ATTACHMENT0                  = 0x8CE0
+	COLOR_BUFFER_BIT                   = 0x00004000
+	COLOR_CLEAR_VALUE                  = 0x0C22
+	COLOR_WRITEMASK                    = 0x0C23
+	COMPILE_STATUS                     = 0x8B81
+	COMPRESSED_RGBA_S3TC_DXT1_EXT      = 0x83F1
+	COMPRESSED_RGBA_S3TC_DXT3_EXT      = 0x83F2
+	COMPRESSED_RGBA_S3TC_DXT5_EXT      = 0x83F3
+	COMPUTE_SHADER                     = 0x91B9
+	CONDITION_SATISFIED                = 0x911C
+	CONTEXT_FLAGS                      = 0x821E
+	CONTEXT_PROFILE_MASK               = 0x9126
+	CULL_FACE                          = 0x0B44
+	CURRENT_PROGRAM                    = 0x8B8D
+	CW                                 = 0x0900
+	DEBUG_OUTPUT                       = 0x92E0
+	DEBUG_OUTPUT_SYNCHRONOUS           = 0x8242
+	DEBUG_SEVERITY_NOTIFICATION        = 0x826B
+	DEPTH_ATTACHMENT                   = 0x8D00
+	DEPTH_BUFFER_BIT                   = 0x00000100
+	DEPTH_CLEAR_VALUE                  = 0x0B73
+	DEPTH_COMPONENT                    = 0x1902
+	DEPTH_COMPONENT24                  = 0x81A6
+	DEPTH_COMPONENT32F                 = 0x8CAC
+	DEPTH_FUNC                         = 0x0B74
+	DEPTH_TEST                         = 0x0B71
+	DEPTH_WRITEMASK                    = 0x0B72
+	DRAW_FRAMEBUFFER                   = 0x8CA9
+	DRAW_FRAMEBUFFER_BINDING           = 0x8CA6
+	DRAW_INDIRECT_BUFFER               = 0x8F3F
+	DST_ALPHA                          = 0x0304
+	DST_COLOR                          = 0x0306
+	DYNAMIC_STORAGE_BIT                = 0x0100
+	EQUAL                              = 0x0202
+	EXTENSIONS                         = 0x1F03
+	FALSE                              = 0
+	FLOAT                              = 0x1406
+	FRAGMENT_SHADER                    = 0x8B30
+	FRAMEBUFFER                        = 0x8D40
+	FRAMEBUFFER_COMPLETE               = 0x8CD5
+	FRONT                              = 0x0404
+	FRONT_FACE                         = 0x0B46
+	FUNC_ADD                           = 0x8006
+	FUNC_REVERSE_SUBTRACT              = 0x800B
+	GEQUAL                             = 0x0206
+	INFO_LOG_LENGTH                    = 0x8B84
+	INTERNALFORMAT_SUPPORTED           = 0x826F
+	LEQUAL                             = 0x0203
+	LESS                               = 0x0201
+	LINEAR                             = 0x2601
+	LINEAR_MIPMAP_LINEAR               = 0x2703
+	LINEAR_MIPMAP_NEAREST              = 0x2701
+	LINES                              = 0x0001
+	LINK_STATUS                        = 0x8B82
+	LOWER_LEFT                         = 0x8CA1
+	MAJOR_VERSION                      = 0x821B
+	MAX_FRAGMENT_SHADER_STORAGE_BLOCKS = 0x90DA
+	MAX_SAMPLES                        = 0x8D57
+	MAX_VERTEX_SHADER_STORAGE_BLOCKS   = 0x90D6
+	MINOR_VERSION                      = 0x821C
+	NEAREST                            = 0x2600
+	NO_ERROR                           = 0
+	NUM_EXTENSIONS                     = 0x821D
+	NUM_SAMPLE_COUNTS                  = 0x9380
+	ONE                                = 1
+	ONE_MINUS_DST_ALPHA                = 0x0305
+	ONE_MINUS_DST_COLOR                = 0x0307
+	ONE_MINUS_SRC_ALPHA                = 0x0303
+	ONE_MINUS_SRC_COLOR                = 0x0301
+	PACK_ALIGNMENT                     = 0x0D05
+	PIXEL_PACK_BUFFER                  = 0x88EB
+	PIXEL_PACK_BUFFER_BINDING          = 0x88ED
+	POLYGON_OFFSET_FILL                = 0x8037
+	QUERY_RESULT                       = 0x8866
+	QUERY_RESULT_AVAILABLE             = 0x8867
+	R8UI                               = 0x8232
+	READ_FRAMEBUFFER                   = 0x8CA8
+	READ_FRAMEBUFFER_BINDING           = 0x8CAA
+	RED_INTEGER                        = 0x8D94
+	RENDERBUFFER                       = 0x8D41
+	RENDERER                           = 0x1F01
+	REPEAT                             = 0x2901
+	RGBA                               = 0x1908
+	RGBA8                              = 0x8058
+	SAMPLES                            = 0x80A9
+	SCISSOR_BOX                        = 0x0C10
+	SCISSOR_TEST                       = 0x0C11
+	SHADER_STORAGE_BARRIER_BIT         = 0x00002000
+	SHADER_STORAGE_BUFFER              = 0x90D2
+	SHADING_LANGUAGE_VERSION           = 0x8B8C
+	SRC_ALPHA                          = 0x0302
+	SRC_ALPHA_SATURATE                 = 0x0308
+	SRC_COLOR                          = 0x0300
+	STREAM_DRAW                        = 0x88E0
+	STREAM_READ                        = 0x88E1
+	SYNC_FLUSH_COMMANDS_BIT            = 0x00000001
+	SYNC_GPU_COMMANDS_COMPLETE         = 0x9117
+	TEXTURE0                           = 0x84C0
+	TEXTURE_2D                         = 0x0DE1
+	TEXTURE_BASE_LEVEL                 = 0x813C
+	TEXTURE_BINDING_2D                 = 0x8069
+	TEXTURE_IMMUTABLE_LEVELS           = 0x82DF
+	TEXTURE_INTERNAL_FORMAT            = 0x1003
+	TEXTURE_MAG_FILTER                 = 0x2800
+	TEXTURE_MAX_LEVEL                  = 0x813D
+	TEXTURE_MIN_FILTER                 = 0x2801
+	TEXTURE_WRAP_S                     = 0x2802
+	TEXTURE_WRAP_T                     = 0x2803
+	TIMEOUT_EXPIRED                    = 0x911B
+	TIMESTAMP                          = 0x8E28
+	TRIANGLES                          = 0x0004
+	TRUE                               = 1
+	UNIFORM_BUFFER                     = 0x8A11
+	UNPACK_ALIGNMENT                   = 0x0CF5
+	UNSIGNED_BYTE                      = 0x1401
+	UNSIGNED_INT                       = 0x1405
+	UNSIGNED_SHORT                     = 0x1403
+	VENDOR                             = 0x1F00
+	VERSION                            = 0x1F02
+	VERTEX_ARRAY_BINDING               = 0x85B5
+	VERTEX_SHADER                      = 0x8B31
+	VIEWPORT                           = 0x0BA2
+	WAIT_FAILED                        = 0x911D
+	ZERO                               = 0
+	ZERO_TO_ONE                        = 0x935F
 )
 
 var (
-	gpActiveTexture                  C.GPACTIVETEXTURE
-	gpAttachShader                   C.GPATTACHSHADER
-	gpBeginQuery                     C.GPBEGINQUERY
-	gpBindBuffer                     C.GPBINDBUFFER
-	gpBindBufferBase                 C.GPBINDBUFFERBASE
-	gpBindFramebuffer                C.GPBINDFRAMEBUFFER
-	gpBindRenderbuffer               C.GPBINDRENDERBUFFER
-	gpBindTexture                    C.GPBINDTEXTURE
-	gpBindVertexArray                C.GPBINDVERTEXARRAY
-	gpBlendEquation                  C.GPBLENDEQUATION
-	gpBlendEquationSeparate          C.GPBLENDEQUATIONSEPARATE
-	gpBlendFunc                      C.GPBLENDFUNC
-	gpBlendFuncSeparate              C.GPBLENDFUNCSEPARATE
-	gpBlitFramebuffer                C.GPBLITFRAMEBUFFER
-	gpBufferData                     C.GPBUFFERDATA
-	gpBufferSubData                  C.GPBUFFERSUBDATA
-	gpCheckFramebufferStatus         C.GPCHECKFRAMEBUFFERSTATUS
-	gpClear                          C.GPCLEAR
-	gpClearBufferfv                  C.GPCLEARBUFFERFV
-	gpClearColor                     C.GPCLEARCOLOR
-	gpClearDepth                     C.GPCLEARDEPTH
-	gpClientWaitSync                 C.GPCLIENTWAITSYNC
-	gpClipControl                    C.GPCLIPCONTROL
-	gpColorMask                      C.GPCOLORMASK
-	gpCompileShader                  C.GPCOMPILESHADER
-	gpCompressedTexImage2D           C.GPCOMPRESSEDTEXIMAGE2D
-	gpCopyBufferSubData              C.GPCOPYBUFFERSUBDATA
-	gpCopyTexSubImage2D              C.GPCOPYTEXSUBIMAGE2D
-	gpCreateProgram                  C.GPCREATEPROGRAM
-	gpCreateShader                   C.GPCREATESHADER
-	gpCullFace                       C.GPCULLFACE
-	gpDebugMessageCallback           C.GPDEBUGMESSAGECALLBACK
-	gpDeleteBuffers                  C.GPDELETEBUFFERS
-	gpDeleteFramebuffers             C.GPDELETEFRAMEBUFFERS
-	gpDeleteProgram                  C.GPDELETEPROGRAM
-	gpDeleteQueries                  C.GPDELETEQUERIES
-	gpDeleteRenderbuffers            C.GPDELETERENDERBUFFERS
-	gpDeleteShader                   C.GPDELETESHADER
-	gpDeleteSync                     C.GPDELETESYNC
-	gpDeleteTextures                 C.GPDELETETEXTURES
-	gpDeleteVertexArrays             C.GPDELETEVERTEXARRAYS
-	gpDepthFunc                      C.GPDEPTHFUNC
-	gpDepthMask                      C.GPDEPTHMASK
-	gpDisable                        C.GPDISABLE
-	gpDrawArrays                     C.GPDRAWARRAYS
-	gpDrawBuffer                     C.GPDRAWBUFFER
-	gpDrawElements                   C.GPDRAWELEMENTS
-	gpDrawElementsInstanced          C.GPDRAWELEMENTSINSTANCED
-	gpEnable                         C.GPENABLE
-	gpEnableVertexAttribArray        C.GPENABLEVERTEXATTRIBARRAY
-	gpEndQuery                       C.GPENDQUERY
-	gpFenceSync                      C.GPFENCESYNC
-	gpFinish                         C.GPFINISH
-	gpFlush                          C.GPFLUSH
-	gpFramebufferRenderbuffer        C.GPFRAMEBUFFERRENDERBUFFER
-	gpFramebufferTexture2D           C.GPFRAMEBUFFERTEXTURE2D
-	gpFrontFace                      C.GPFRONTFACE
-	gpGenBuffers                     C.GPGENBUFFERS
-	gpGenFramebuffers                C.GPGENFRAMEBUFFERS
-	gpGenQueries                     C.GPGENQUERIES
-	gpGenRenderbuffers               C.GPGENRENDERBUFFERS
-	gpGenTextures                    C.GPGENTEXTURES
-	gpGenVertexArrays                C.GPGENVERTEXARRAYS
-	gpGenerateMipmap                 C.GPGENERATEMIPMAP
-	gpGetBooleanv                    C.GPGETBOOLEANV
-	gpGetBufferParameteri64v         C.GPGETBUFFERPARAMETERI64V
-	gpGetBufferSubData               C.GPGETBUFFERSUBDATA
-	gpGetCompressedTexImage          C.GPGETCOMPRESSEDTEXIMAGE
-	gpGetDoublev                     C.GPGETDOUBLEV
-	gpGetError                       C.GPGETERROR
-	gpGetFloatv                      C.GPGETFLOATV
-	gpGetIntegerv                    C.GPGETINTEGERV
-	gpGetProgramInfoLog              C.GPGETPROGRAMINFOLOG
-	gpGetProgramiv                   C.GPGETPROGRAMIV
-	gpGetQueryObjectiv               C.GPGETQUERYOBJECTIV
-	gpGetQueryObjectui64v            C.GPGETQUERYOBJECTUI64V
-	gpGetShaderInfoLog               C.GPGETSHADERINFOLOG
-	gpGetShaderiv                    C.GPGETSHADERIV
-	gpGetString                      C.GPGETSTRING
-	gpGetStringi                     C.GPGETSTRINGI
-	gpGetTexImage                    C.GPGETTEXIMAGE
-	gpGetTexLevelParameteriv         C.GPGETTEXLEVELPARAMETERIV
-	gpGetTexParameteriv              C.GPGETTEXPARAMETERIV
-	gpGetUniformLocation             C.GPGETUNIFORMLOCATION
-	gpIsEnabled                      C.GPISENABLED
-	gpIsFramebuffer                  C.GPISFRAMEBUFFER
-	gpIsRenderbuffer                 C.GPISRENDERBUFFER
-	gpIsTexture                      C.GPISTEXTURE
-	gpLinkProgram                    C.GPLINKPROGRAM
-	gpMultiDrawElements              C.GPMULTIDRAWELEMENTS
-	gpMultiDrawElementsBaseVertex    C.GPMULTIDRAWELEMENTSBASEVERTEX
-	gpPixelStorei                    C.GPPIXELSTOREI
-	gpPolygonOffset                  C.GPPOLYGONOFFSET
-	gpQueryCounter                   C.GPQUERYCOUNTER
-	gpReadBuffer                     C.GPREADBUFFER
-	gpReadPixels                     C.GPREADPIXELS
-	gpRenderbufferStorage            C.GPRENDERBUFFERSTORAGE
-	gpRenderbufferStorageMultisample C.GPRENDERBUFFERSTORAGEMULTISAMPLE
-	gpScissor                        C.GPSCISSOR
-	gpShaderSource                   C.GPSHADERSOURCE
-	gpTexBuffer                      C.GPTEXBUFFER
-	gpTexImage2D                     C.GPTEXIMAGE2D
-	gpTexParameteri                  C.GPTEXPARAMETERI
-	gpTexSubImage2D                  C.GPTEXSUBIMAGE2D
-	gpUniform1f                      C.GPUNIFORM1F
-	gpUniform1i                      C.GPUNIFORM1I
-	gpUniform1iv                     C.GPUNIFORM1IV
-	gpUniform1ui                     C.GPUNIFORM1UI
-	gpUniform1uiv                    C.GPUNIFORM1UIV
-	gpUniform2f                      C.GPUNIFORM2F
-	gpUniform3f                      C.GPUNIFORM3F
-	gpUniform3fv                     C.GPUNIFORM3FV
-	gpUniform4f                      C.GPUNIFORM4F
-	gpUniform4fv                     C.GPUNIFORM4FV
-	gpUniformMatrix4fv               C.GPUNIFORMMATRIX4FV
-	gpUseProgram                     C.GPUSEPROGRAM
-	gpVertexAttribDivisor            C.GPVERTEXATTRIBDIVISOR
-	gpVertexAttribIPointer           C.GPVERTEXATTRIBIPOINTER
-	gpVertexAttribPointer            C.GPVERTEXATTRIBPOINTER
-	gpViewport                       C.GPVIEWPORT
+	gpActiveTexture                       C.GPACTIVETEXTURE
+	gpAttachShader                        C.GPATTACHSHADER
+	gpBindBuffer                          C.GPBINDBUFFER
+	gpBindBufferBase                      C.GPBINDBUFFERBASE
+	gpBindFramebuffer                     C.GPBINDFRAMEBUFFER
+	gpBindTexture                         C.GPBINDTEXTURE
+	gpBindTextureUnit                     C.GPBINDTEXTUREUNIT
+	gpBindTextures                        C.GPBINDTEXTURES
+	gpBindVertexArray                     C.GPBINDVERTEXARRAY
+	gpBlendEquation                       C.GPBLENDEQUATION
+	gpBlendEquationSeparate               C.GPBLENDEQUATIONSEPARATE
+	gpBlendFunc                           C.GPBLENDFUNC
+	gpBlendFuncSeparate                   C.GPBLENDFUNCSEPARATE
+	gpBlitNamedFramebuffer                C.GPBLITNAMEDFRAMEBUFFER
+	gpCheckNamedFramebufferStatus         C.GPCHECKNAMEDFRAMEBUFFERSTATUS
+	gpClear                               C.GPCLEAR
+	gpClearBufferfv                       C.GPCLEARBUFFERFV
+	gpClearColor                          C.GPCLEARCOLOR
+	gpClearDepth                          C.GPCLEARDEPTH
+	gpClientWaitSync                      C.GPCLIENTWAITSYNC
+	gpClipControl                         C.GPCLIPCONTROL
+	gpColorMask                           C.GPCOLORMASK
+	gpCompileShader                       C.GPCOMPILESHADER
+	gpCompressedTextureSubImage2D         C.GPCOMPRESSEDTEXTURESUBIMAGE2D
+	gpCopyNamedBufferSubData              C.GPCOPYNAMEDBUFFERSUBDATA
+	gpCopyTextureSubImage2D               C.GPCOPYTEXTURESUBIMAGE2D
+	gpCreateBuffers                       C.GPCREATEBUFFERS
+	gpCreateFramebuffers                  C.GPCREATEFRAMEBUFFERS
+	gpCreateProgram                       C.GPCREATEPROGRAM
+	gpCreateQueries                       C.GPCREATEQUERIES
+	gpCreateRenderbuffers                 C.GPCREATERENDERBUFFERS
+	gpCreateShader                        C.GPCREATESHADER
+	gpCreateTextures                      C.GPCREATETEXTURES
+	gpCreateVertexArrays                  C.GPCREATEVERTEXARRAYS
+	gpCullFace                            C.GPCULLFACE
+	gpDebugMessageCallback                C.GPDEBUGMESSAGECALLBACK
+	gpDeleteBuffers                       C.GPDELETEBUFFERS
+	gpDeleteFramebuffers                  C.GPDELETEFRAMEBUFFERS
+	gpDeleteProgram                       C.GPDELETEPROGRAM
+	gpDeleteQueries                       C.GPDELETEQUERIES
+	gpDeleteRenderbuffers                 C.GPDELETERENDERBUFFERS
+	gpDeleteShader                        C.GPDELETESHADER
+	gpDeleteSync                          C.GPDELETESYNC
+	gpDeleteTextures                      C.GPDELETETEXTURES
+	gpDeleteVertexArrays                  C.GPDELETEVERTEXARRAYS
+	gpDepthFunc                           C.GPDEPTHFUNC
+	gpDepthMask                           C.GPDEPTHMASK
+	gpDisable                             C.GPDISABLE
+	gpDispatchCompute                     C.GPDISPATCHCOMPUTE
+	gpDrawArrays                          C.GPDRAWARRAYS
+	gpDrawElements                        C.GPDRAWELEMENTS
+	gpDrawElementsInstanced               C.GPDRAWELEMENTSINSTANCED
+	gpDrawElementsInstancedBaseInstance   C.GPDRAWELEMENTSINSTANCEDBASEINSTANCE
+	gpEnable                              C.GPENABLE
+	gpEnableVertexArrayAttrib             C.GPENABLEVERTEXARRAYATTRIB
+	gpFenceSync                           C.GPFENCESYNC
+	gpFinish                              C.GPFINISH
+	gpFlush                               C.GPFLUSH
+	gpFrontFace                           C.GPFRONTFACE
+	gpGenTextures                         C.GPGENTEXTURES
+	gpGenerateTextureMipmap               C.GPGENERATETEXTUREMIPMAP
+	gpGetBooleanv                         C.GPGETBOOLEANV
+	gpGetCompressedTextureImage           C.GPGETCOMPRESSEDTEXTUREIMAGE
+	gpGetDoublev                          C.GPGETDOUBLEV
+	gpGetError                            C.GPGETERROR
+	gpGetFloatv                           C.GPGETFLOATV
+	gpGetIntegerv                         C.GPGETINTEGERV
+	gpGetInternalformativ                 C.GPGETINTERNALFORMATIV
+	gpGetNamedBufferParameteri64v         C.GPGETNAMEDBUFFERPARAMETERI64V
+	gpGetNamedBufferSubData               C.GPGETNAMEDBUFFERSUBDATA
+	gpGetNamedFramebufferParameteriv      C.GPGETNAMEDFRAMEBUFFERPARAMETERIV
+	gpGetProgramInfoLog                   C.GPGETPROGRAMINFOLOG
+	gpGetProgramiv                        C.GPGETPROGRAMIV
+	gpGetQueryObjectiv                    C.GPGETQUERYOBJECTIV
+	gpGetQueryObjectui64v                 C.GPGETQUERYOBJECTUI64V
+	gpGetShaderInfoLog                    C.GPGETSHADERINFOLOG
+	gpGetShaderiv                         C.GPGETSHADERIV
+	gpGetString                           C.GPGETSTRING
+	gpGetStringi                          C.GPGETSTRINGI
+	gpGetTexImage                         C.GPGETTEXIMAGE
+	gpGetTexParameteriv                   C.GPGETTEXPARAMETERIV
+	gpGetTextureHandleARB                 C.GPGETTEXTUREHANDLEARB
+	gpGetTextureImage                     C.GPGETTEXTUREIMAGE
+	gpGetTextureLevelParameteriv          C.GPGETTEXTURELEVELPARAMETERIV
+	gpGetTextureParameteriv               C.GPGETTEXTUREPARAMETERIV
+	gpGetTextureSubImage                  C.GPGETTEXTURESUBIMAGE
+	gpGetUniformLocation                  C.GPGETUNIFORMLOCATION
+	gpIsEnabled                           C.GPISENABLED
+	gpIsFramebuffer                       C.GPISFRAMEBUFFER
+	gpIsRenderbuffer                      C.GPISRENDERBUFFER
+	gpIsTexture                           C.GPISTEXTURE
+	gpIsTextureHandleResidentARB          C.GPISTEXTUREHANDLERESIDENTARB
+	gpLinkProgram                         C.GPLINKPROGRAM
+	gpMakeTextureHandleNonResidentARB     C.GPMAKETEXTUREHANDLENONRESIDENTARB
+	gpMakeTextureHandleResidentARB        C.GPMAKETEXTUREHANDLERESIDENTARB
+	gpMemoryBarrier                       C.GPMEMORYBARRIER
+	gpMultiDrawElementsIndirect           C.GPMULTIDRAWELEMENTSINDIRECT
+	gpNamedBufferData                     C.GPNAMEDBUFFERDATA
+	gpNamedBufferStorage                  C.GPNAMEDBUFFERSTORAGE
+	gpNamedBufferSubData                  C.GPNAMEDBUFFERSUBDATA
+	gpNamedFramebufferRenderbuffer        C.GPNAMEDFRAMEBUFFERRENDERBUFFER
+	gpNamedFramebufferTexture             C.GPNAMEDFRAMEBUFFERTEXTURE
+	gpNamedRenderbufferStorage            C.GPNAMEDRENDERBUFFERSTORAGE
+	gpNamedRenderbufferStorageMultisample C.GPNAMEDRENDERBUFFERSTORAGEMULTISAMPLE
+	gpPixelStorei                         C.GPPIXELSTOREI
+	gpPolygonOffset                       C.GPPOLYGONOFFSET
+	gpProgramUniform1i                    C.GPPROGRAMUNIFORM1I
+	gpQueryCounter                        C.GPQUERYCOUNTER
+	gpReadPixels                          C.GPREADPIXELS
+	gpScissor                             C.GPSCISSOR
+	gpShaderSource                        C.GPSHADERSOURCE
+	gpTextureParameteri                   C.GPTEXTUREPARAMETERI
+	gpTextureStorage2D                    C.GPTEXTURESTORAGE2D
+	gpTextureSubImage2D                   C.GPTEXTURESUBIMAGE2D
+	gpTextureView                         C.GPTEXTUREVIEW
+	gpUniform1f                           C.GPUNIFORM1F
+	gpUniform1fv                          C.GPUNIFORM1FV
+	gpUniform1i                           C.GPUNIFORM1I
+	gpUniform1ui                          C.GPUNIFORM1UI
+	gpUniform1uiv                         C.GPUNIFORM1UIV
+	gpUniform2f                           C.GPUNIFORM2F
+	gpUniform3f                           C.GPUNIFORM3F
+	gpUniform3fv                          C.GPUNIFORM3FV
+	gpUniform4f                           C.GPUNIFORM4F
+	gpUniform4fv                          C.GPUNIFORM4FV
+	gpUniformMatrix4fv                    C.GPUNIFORMMATRIX4FV
+	gpUseProgram                          C.GPUSEPROGRAM
+	gpVertexArrayAttribBinding            C.GPVERTEXARRAYATTRIBBINDING
+	gpVertexArrayAttribFormat             C.GPVERTEXARRAYATTRIBFORMAT
+	gpVertexArrayAttribIFormat            C.GPVERTEXARRAYATTRIBIFORMAT
+	gpVertexArrayBindingDivisor           C.GPVERTEXARRAYBINDINGDIVISOR
+	gpVertexArrayElementBuffer            C.GPVERTEXARRAYELEMENTBUFFER
+	gpVertexArrayVertexBuffer             C.GPVERTEXARRAYVERTEXBUFFER
+	gpViewport                            C.GPVIEWPORT
 )
 
 // Helper functions
@@ -871,11 +910,6 @@ func AttachShader(program uint32, shader uint32) {
 	C.glowAttachShader(gpAttachShader, (C.GLuint)(program), (C.GLuint)(shader))
 }
 
-// delimit the boundaries of a query object
-func BeginQuery(target uint32, id uint32) {
-	C.glowBeginQuery(gpBeginQuery, (C.GLenum)(target), (C.GLuint)(id))
-}
-
 // bind a named buffer object
 func BindBuffer(target uint32, buffer uint32) {
 	C.glowBindBuffer(gpBindBuffer, (C.GLenum)(target), (C.GLuint)(buffer))
@@ -891,14 +925,19 @@ func BindFramebuffer(target uint32, framebuffer uint32) {
 	C.glowBindFramebuffer(gpBindFramebuffer, (C.GLenum)(target), (C.GLuint)(framebuffer))
 }
 
-// bind a renderbuffer to a renderbuffer target
-func BindRenderbuffer(target uint32, renderbuffer uint32) {
-	C.glowBindRenderbuffer(gpBindRenderbuffer, (C.GLenum)(target), (C.GLuint)(renderbuffer))
-}
-
 // bind a named texture to a texturing target
 func BindTexture(target uint32, texture uint32) {
 	C.glowBindTexture(gpBindTexture, (C.GLenum)(target), (C.GLuint)(texture))
+}
+
+// bind an existing texture object to the specified texture unit
+func BindTextureUnit(unit uint32, texture uint32) {
+	C.glowBindTextureUnit(gpBindTextureUnit, (C.GLuint)(unit), (C.GLuint)(texture))
+}
+
+// bind one or more named textures to a sequence of consecutive texture units
+func BindTextures(first uint32, count int32, textures *uint32) {
+	C.glowBindTextures(gpBindTextures, (C.GLuint)(first), (C.GLsizei)(count), (*C.GLuint)(unsafe.Pointer(textures)))
 }
 
 // bind a vertex array object
@@ -927,23 +966,13 @@ func BlendFuncSeparate(sfactorRGB uint32, dfactorRGB uint32, sfactorAlpha uint32
 }
 
 // copy a block of pixels from one framebuffer object to another
-func BlitFramebuffer(srcX0 int32, srcY0 int32, srcX1 int32, srcY1 int32, dstX0 int32, dstY0 int32, dstX1 int32, dstY1 int32, mask uint32, filter uint32) {
-	C.glowBlitFramebuffer(gpBlitFramebuffer, (C.GLint)(srcX0), (C.GLint)(srcY0), (C.GLint)(srcX1), (C.GLint)(srcY1), (C.GLint)(dstX0), (C.GLint)(dstY0), (C.GLint)(dstX1), (C.GLint)(dstY1), (C.GLbitfield)(mask), (C.GLenum)(filter))
-}
-
-// creates and initializes a buffer object's data     store
-func BufferData(target uint32, size int, data unsafe.Pointer, usage uint32) {
-	C.glowBufferData(gpBufferData, (C.GLenum)(target), (C.GLsizeiptr)(size), data, (C.GLenum)(usage))
-}
-
-// updates a subset of a buffer object's data store
-func BufferSubData(target uint32, offset int, size int, data unsafe.Pointer) {
-	C.glowBufferSubData(gpBufferSubData, (C.GLenum)(target), (C.GLintptr)(offset), (C.GLsizeiptr)(size), data)
+func BlitNamedFramebuffer(readFramebuffer uint32, drawFramebuffer uint32, srcX0 int32, srcY0 int32, srcX1 int32, srcY1 int32, dstX0 int32, dstY0 int32, dstX1 int32, dstY1 int32, mask uint32, filter uint32) {
+	C.glowBlitNamedFramebuffer(gpBlitNamedFramebuffer, (C.GLuint)(readFramebuffer), (C.GLuint)(drawFramebuffer), (C.GLint)(srcX0), (C.GLint)(srcY0), (C.GLint)(srcX1), (C.GLint)(srcY1), (C.GLint)(dstX0), (C.GLint)(dstY0), (C.GLint)(dstX1), (C.GLint)(dstY1), (C.GLbitfield)(mask), (C.GLenum)(filter))
 }
 
 // check the completeness status of a framebuffer
-func CheckFramebufferStatus(target uint32) uint32 {
-	ret := C.glowCheckFramebufferStatus(gpCheckFramebufferStatus, (C.GLenum)(target))
+func CheckNamedFramebufferStatus(framebuffer uint32, target uint32) uint32 {
+	ret := C.glowCheckNamedFramebufferStatus(gpCheckNamedFramebufferStatus, (C.GLuint)(framebuffer), (C.GLenum)(target))
 	return (uint32)(ret)
 }
 
@@ -984,19 +1013,29 @@ func CompileShader(shader uint32) {
 	C.glowCompileShader(gpCompileShader, (C.GLuint)(shader))
 }
 
-// specify a two-dimensional texture image in a compressed format
-func CompressedTexImage2D(target uint32, level int32, internalformat uint32, width int32, height int32, border int32, imageSize int32, data unsafe.Pointer) {
-	C.glowCompressedTexImage2D(gpCompressedTexImage2D, (C.GLenum)(target), (C.GLint)(level), (C.GLenum)(internalformat), (C.GLsizei)(width), (C.GLsizei)(height), (C.GLint)(border), (C.GLsizei)(imageSize), data)
+// specify a two-dimensional texture subimage in a compressed format
+func CompressedTextureSubImage2D(texture uint32, level int32, xoffset int32, yoffset int32, width int32, height int32, format uint32, imageSize int32, data unsafe.Pointer) {
+	C.glowCompressedTextureSubImage2D(gpCompressedTextureSubImage2D, (C.GLuint)(texture), (C.GLint)(level), (C.GLint)(xoffset), (C.GLint)(yoffset), (C.GLsizei)(width), (C.GLsizei)(height), (C.GLenum)(format), (C.GLsizei)(imageSize), data)
 }
 
 // copy all or part of the data store of a buffer object to the data store of another buffer object
-func CopyBufferSubData(readTarget uint32, writeTarget uint32, readOffset int, writeOffset int, size int) {
-	C.glowCopyBufferSubData(gpCopyBufferSubData, (C.GLenum)(readTarget), (C.GLenum)(writeTarget), (C.GLintptr)(readOffset), (C.GLintptr)(writeOffset), (C.GLsizeiptr)(size))
+func CopyNamedBufferSubData(readBuffer uint32, writeBuffer uint32, readOffset int, writeOffset int, size int) {
+	C.glowCopyNamedBufferSubData(gpCopyNamedBufferSubData, (C.GLuint)(readBuffer), (C.GLuint)(writeBuffer), (C.GLintptr)(readOffset), (C.GLintptr)(writeOffset), (C.GLsizeiptr)(size))
 }
 
 // copy a two-dimensional texture subimage
-func CopyTexSubImage2D(target uint32, level int32, xoffset int32, yoffset int32, x int32, y int32, width int32, height int32) {
-	C.glowCopyTexSubImage2D(gpCopyTexSubImage2D, (C.GLenum)(target), (C.GLint)(level), (C.GLint)(xoffset), (C.GLint)(yoffset), (C.GLint)(x), (C.GLint)(y), (C.GLsizei)(width), (C.GLsizei)(height))
+func CopyTextureSubImage2D(texture uint32, level int32, xoffset int32, yoffset int32, x int32, y int32, width int32, height int32) {
+	C.glowCopyTextureSubImage2D(gpCopyTextureSubImage2D, (C.GLuint)(texture), (C.GLint)(level), (C.GLint)(xoffset), (C.GLint)(yoffset), (C.GLint)(x), (C.GLint)(y), (C.GLsizei)(width), (C.GLsizei)(height))
+}
+
+// create buffer objects
+func CreateBuffers(n int32, buffers *uint32) {
+	C.glowCreateBuffers(gpCreateBuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(buffers)))
+}
+
+// create framebuffer objects
+func CreateFramebuffers(n int32, framebuffers *uint32) {
+	C.glowCreateFramebuffers(gpCreateFramebuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(framebuffers)))
 }
 
 // Creates a program object
@@ -1005,10 +1044,30 @@ func CreateProgram() uint32 {
 	return (uint32)(ret)
 }
 
+// create query objects
+func CreateQueries(target uint32, n int32, ids *uint32) {
+	C.glowCreateQueries(gpCreateQueries, (C.GLenum)(target), (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(ids)))
+}
+
+// create renderbuffer objects
+func CreateRenderbuffers(n int32, renderbuffers *uint32) {
+	C.glowCreateRenderbuffers(gpCreateRenderbuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(renderbuffers)))
+}
+
 // Creates a shader object
 func CreateShader(xtype uint32) uint32 {
 	ret := C.glowCreateShader(gpCreateShader, (C.GLenum)(xtype))
 	return (uint32)(ret)
+}
+
+// create texture objects
+func CreateTextures(target uint32, n int32, textures *uint32) {
+	C.glowCreateTextures(gpCreateTextures, (C.GLenum)(target), (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(textures)))
+}
+
+// create vertex array objects
+func CreateVertexArrays(n int32, arrays *uint32) {
+	C.glowCreateVertexArrays(gpCreateVertexArrays, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(arrays)))
 }
 
 // specify whether front- or back-facing facets can be culled
@@ -1063,7 +1122,7 @@ func DeleteTextures(n int32, textures *uint32) {
 }
 
 // delete vertex array objects
-func deleteVertexArrays(n int32, arrays *uint32) {
+func DeleteVertexArrays(n int32, arrays *uint32) {
 	C.glowDeleteVertexArrays(gpDeleteVertexArrays, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(arrays)))
 }
 
@@ -1080,14 +1139,14 @@ func Disable(cap uint32) {
 	C.glowDisable(gpDisable, (C.GLenum)(cap))
 }
 
+// launch one or more compute work groups
+func DispatchCompute(num_groups_x uint32, num_groups_y uint32, num_groups_z uint32) {
+	C.glowDispatchCompute(gpDispatchCompute, (C.GLuint)(num_groups_x), (C.GLuint)(num_groups_y), (C.GLuint)(num_groups_z))
+}
+
 // render primitives from array data
 func DrawArrays(mode uint32, first int32, count int32) {
 	C.glowDrawArrays(gpDrawArrays, (C.GLenum)(mode), (C.GLint)(first), (C.GLsizei)(count))
-}
-
-// specify which color buffers are to be drawn into
-func DrawBuffer(buf uint32) {
-	C.glowDrawBuffer(gpDrawBuffer, (C.GLenum)(buf))
 }
 
 // render primitives from array data
@@ -1102,8 +1161,10 @@ func DrawElementsWithOffset(mode uint32, count int32, xtype uint32, indices uint
 func DrawElementsInstanced(mode uint32, count int32, xtype uint32, indices unsafe.Pointer, instancecount int32) {
 	C.glowDrawElementsInstanced(gpDrawElementsInstanced, (C.GLenum)(mode), (C.GLsizei)(count), (C.GLenum)(xtype), indices, (C.GLsizei)(instancecount))
 }
-func DrawElementsInstancedWithOffset(mode uint32, count int32, xtype uint32, indices uintptr, instancecount int32) {
-	C.glowDrawElementsInstancedWithOffset(gpDrawElementsInstanced, (C.GLenum)(mode), (C.GLsizei)(count), (C.GLenum)(xtype), (C.uintptr_t)(indices), (C.GLsizei)(instancecount))
+
+// draw multiple instances of a set of elements with offset applied to instanced attributes
+func DrawElementsInstancedBaseInstance(mode uint32, count int32, xtype uint32, indices unsafe.Pointer, instancecount int32, baseinstance uint32) {
+	C.glowDrawElementsInstancedBaseInstance(gpDrawElementsInstancedBaseInstance, (C.GLenum)(mode), (C.GLsizei)(count), (C.GLenum)(xtype), indices, (C.GLsizei)(instancecount), (C.GLuint)(baseinstance))
 }
 
 // enable or disable server-side GL capabilities
@@ -1112,11 +1173,8 @@ func Enable(cap uint32) {
 }
 
 // Enable or disable a generic vertex attribute     array
-func EnableVertexAttribArray(index uint32) {
-	C.glowEnableVertexAttribArray(gpEnableVertexAttribArray, (C.GLuint)(index))
-}
-func EndQuery(target uint32) {
-	C.glowEndQuery(gpEndQuery, (C.GLenum)(target))
+func EnableVertexArrayAttrib(vaobj uint32, index uint32) {
+	C.glowEnableVertexArrayAttrib(gpEnableVertexArrayAttrib, (C.GLuint)(vaobj), (C.GLuint)(index))
 }
 
 // create a new sync object and insert it into the GL command stream
@@ -1135,39 +1193,9 @@ func Flush() {
 	C.glowFlush(gpFlush)
 }
 
-// attach a renderbuffer as a logical buffer of a framebuffer object
-func FramebufferRenderbuffer(target uint32, attachment uint32, renderbuffertarget uint32, renderbuffer uint32) {
-	C.glowFramebufferRenderbuffer(gpFramebufferRenderbuffer, (C.GLenum)(target), (C.GLenum)(attachment), (C.GLenum)(renderbuffertarget), (C.GLuint)(renderbuffer))
-}
-
-// attach a level of a texture object as a logical buffer to the currently bound framebuffer object
-func FramebufferTexture2D(target uint32, attachment uint32, textarget uint32, texture uint32, level int32) {
-	C.glowFramebufferTexture2D(gpFramebufferTexture2D, (C.GLenum)(target), (C.GLenum)(attachment), (C.GLenum)(textarget), (C.GLuint)(texture), (C.GLint)(level))
-}
-
 // define front- and back-facing polygons
 func FrontFace(mode uint32) {
 	C.glowFrontFace(gpFrontFace, (C.GLenum)(mode))
-}
-
-// generate buffer object names
-func GenBuffers(n int32, buffers *uint32) {
-	C.glowGenBuffers(gpGenBuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(buffers)))
-}
-
-// generate framebuffer object names
-func GenFramebuffers(n int32, framebuffers *uint32) {
-	C.glowGenFramebuffers(gpGenFramebuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(framebuffers)))
-}
-
-// generate query object names
-func GenQueries(n int32, ids *uint32) {
-	C.glowGenQueries(gpGenQueries, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(ids)))
-}
-
-// generate renderbuffer object names
-func GenRenderbuffers(n int32, renderbuffers *uint32) {
-	C.glowGenRenderbuffers(gpGenRenderbuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(renderbuffers)))
 }
 
 // generate texture names
@@ -1175,32 +1203,17 @@ func GenTextures(n int32, textures *uint32) {
 	C.glowGenTextures(gpGenTextures, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(textures)))
 }
 
-// generate vertex array object names
-func GenVertexArrays(n int32, arrays *uint32) {
-	C.glowGenVertexArrays(gpGenVertexArrays, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(arrays)))
-}
-
 // generate mipmaps for a specified texture object
-func GenerateMipmap(target uint32) {
-	C.glowGenerateMipmap(gpGenerateMipmap, (C.GLenum)(target))
+func GenerateTextureMipmap(texture uint32) {
+	C.glowGenerateTextureMipmap(gpGenerateTextureMipmap, (C.GLuint)(texture))
 }
 func GetBooleanv(pname uint32, data *bool) {
 	C.glowGetBooleanv(gpGetBooleanv, (C.GLenum)(pname), (*C.GLboolean)(unsafe.Pointer(data)))
 }
 
-// return parameters of a buffer object
-func GetBufferParameteri64v(target uint32, pname uint32, params *int64) {
-	C.glowGetBufferParameteri64v(gpGetBufferParameteri64v, (C.GLenum)(target), (C.GLenum)(pname), (*C.GLint64)(unsafe.Pointer(params)))
-}
-
-// returns a subset of a buffer object's data store
-func GetBufferSubData(target uint32, offset int, size int, data unsafe.Pointer) {
-	C.glowGetBufferSubData(gpGetBufferSubData, (C.GLenum)(target), (C.GLintptr)(offset), (C.GLsizeiptr)(size), data)
-}
-
 // return a compressed texture image
-func GetCompressedTexImage(target uint32, level int32, img unsafe.Pointer) {
-	C.glowGetCompressedTexImage(gpGetCompressedTexImage, (C.GLenum)(target), (C.GLint)(level), img)
+func GetCompressedTextureImage(texture uint32, level int32, bufSize int32, pixels unsafe.Pointer) {
+	C.glowGetCompressedTextureImage(gpGetCompressedTextureImage, (C.GLuint)(texture), (C.GLint)(level), (C.GLsizei)(bufSize), pixels)
 }
 func GetDoublev(pname uint32, data *float64) {
 	C.glowGetDoublev(gpGetDoublev, (C.GLenum)(pname), (*C.GLdouble)(unsafe.Pointer(data)))
@@ -1216,6 +1229,26 @@ func GetFloatv(pname uint32, data *float32) {
 }
 func GetIntegerv(pname uint32, data *int32) {
 	C.glowGetIntegerv(gpGetIntegerv, (C.GLenum)(pname), (*C.GLint)(unsafe.Pointer(data)))
+}
+
+// retrieve information about implementation-dependent support for internal formats
+func GetInternalformativ(target uint32, internalformat uint32, pname uint32, count int32, params *int32) {
+	C.glowGetInternalformativ(gpGetInternalformativ, (C.GLenum)(target), (C.GLenum)(internalformat), (C.GLenum)(pname), (C.GLsizei)(count), (*C.GLint)(unsafe.Pointer(params)))
+}
+
+// return parameters of a buffer object
+func GetNamedBufferParameteri64v(buffer uint32, pname uint32, params *int64) {
+	C.glowGetNamedBufferParameteri64v(gpGetNamedBufferParameteri64v, (C.GLuint)(buffer), (C.GLenum)(pname), (*C.GLint64)(unsafe.Pointer(params)))
+}
+
+// returns a subset of a buffer object's data store
+func GetNamedBufferSubData(buffer uint32, offset int, size int, data unsafe.Pointer) {
+	C.glowGetNamedBufferSubData(gpGetNamedBufferSubData, (C.GLuint)(buffer), (C.GLintptr)(offset), (C.GLsizeiptr)(size), data)
+}
+
+// query a named parameter of a framebuffer object
+func GetNamedFramebufferParameteriv(framebuffer uint32, pname uint32, param *int32) {
+	C.glowGetNamedFramebufferParameteriv(gpGetNamedFramebufferParameteriv, (C.GLuint)(framebuffer), (C.GLenum)(pname), (*C.GLint)(unsafe.Pointer(param)))
 }
 
 // Returns the information log for a program object
@@ -1258,11 +1291,28 @@ func GetStringi(name uint32, index uint32) *uint8 {
 func GetTexImage(target uint32, level int32, format uint32, xtype uint32, pixels unsafe.Pointer) {
 	C.glowGetTexImage(gpGetTexImage, (C.GLenum)(target), (C.GLint)(level), (C.GLenum)(format), (C.GLenum)(xtype), pixels)
 }
-func GetTexLevelParameteriv(target uint32, level int32, pname uint32, params *int32) {
-	C.glowGetTexLevelParameteriv(gpGetTexLevelParameteriv, (C.GLenum)(target), (C.GLint)(level), (C.GLenum)(pname), (*C.GLint)(unsafe.Pointer(params)))
-}
 func GetTexParameteriv(target uint32, pname uint32, params *int32) {
 	C.glowGetTexParameteriv(gpGetTexParameteriv, (C.GLenum)(target), (C.GLenum)(pname), (*C.GLint)(unsafe.Pointer(params)))
+}
+func GetTextureHandleARB(texture uint32) uint64 {
+	ret := C.glowGetTextureHandleARB(gpGetTextureHandleARB, (C.GLuint)(texture))
+	return (uint64)(ret)
+}
+
+// return a texture image
+func GetTextureImage(texture uint32, level int32, format uint32, xtype uint32, bufSize int32, pixels unsafe.Pointer) {
+	C.glowGetTextureImage(gpGetTextureImage, (C.GLuint)(texture), (C.GLint)(level), (C.GLenum)(format), (C.GLenum)(xtype), (C.GLsizei)(bufSize), pixels)
+}
+func GetTextureLevelParameteriv(texture uint32, level int32, pname uint32, params *int32) {
+	C.glowGetTextureLevelParameteriv(gpGetTextureLevelParameteriv, (C.GLuint)(texture), (C.GLint)(level), (C.GLenum)(pname), (*C.GLint)(unsafe.Pointer(params)))
+}
+func GetTextureParameteriv(texture uint32, pname uint32, params *int32) {
+	C.glowGetTextureParameteriv(gpGetTextureParameteriv, (C.GLuint)(texture), (C.GLenum)(pname), (*C.GLint)(unsafe.Pointer(params)))
+}
+
+// retrieve a sub-region of a texture image from a texture     object
+func GetTextureSubImage(texture uint32, level int32, xoffset int32, yoffset int32, zoffset int32, width int32, height int32, depth int32, format uint32, xtype uint32, bufSize int32, pixels unsafe.Pointer) {
+	C.glowGetTextureSubImage(gpGetTextureSubImage, (C.GLuint)(texture), (C.GLint)(level), (C.GLint)(xoffset), (C.GLint)(yoffset), (C.GLint)(zoffset), (C.GLsizei)(width), (C.GLsizei)(height), (C.GLsizei)(depth), (C.GLenum)(format), (C.GLenum)(xtype), (C.GLsizei)(bufSize), pixels)
 }
 
 // Returns the location of a uniform variable
@@ -1292,26 +1342,66 @@ func IsTexture(texture uint32) bool {
 	ret := C.glowIsTexture(gpIsTexture, (C.GLuint)(texture))
 	return ret == TRUE
 }
+func IsTextureHandleResidentARB(handle uint64) bool {
+	ret := C.glowIsTextureHandleResidentARB(gpIsTextureHandleResidentARB, (C.GLuint64)(handle))
+	return ret == TRUE
+}
 
 // Links a program object
 func LinkProgram(program uint32) {
 	C.glowLinkProgram(gpLinkProgram, (C.GLuint)(program))
 }
-
-// render multiple sets of primitives by specifying indices of array data elements
-func MultiDrawElements(mode uint32, count *int32, xtype uint32, indices *unsafe.Pointer, drawcount int32) {
-	C.glowMultiDrawElements(gpMultiDrawElements, (C.GLenum)(mode), (*C.GLsizei)(unsafe.Pointer(count)), (C.GLenum)(xtype), indices, (C.GLsizei)(drawcount))
+func MakeTextureHandleNonResidentARB(handle uint64) {
+	C.glowMakeTextureHandleNonResidentARB(gpMakeTextureHandleNonResidentARB, (C.GLuint64)(handle))
 }
-func MultiDrawElementsWithOffsets(mode uint32, count *int32, xtype uint32, indices *uintptr, drawcount int32) {
-	C.glowMultiDrawElementsWithOffsets(gpMultiDrawElements, (C.GLenum)(mode), (*C.GLsizei)(unsafe.Pointer(count)), (C.GLenum)(xtype), (*C.uintptr_t)(unsafe.Pointer(indices)), (C.GLsizei)(drawcount))
+func MakeTextureHandleResidentARB(handle uint64) {
+	C.glowMakeTextureHandleResidentARB(gpMakeTextureHandleResidentARB, (C.GLuint64)(handle))
 }
 
-// render multiple sets of primitives by specifying indices of array data elements and an index to apply to each index
-func MultiDrawElementsBaseVertex(mode uint32, count *int32, xtype uint32, indices *unsafe.Pointer, drawcount int32, basevertex *int32) {
-	C.glowMultiDrawElementsBaseVertex(gpMultiDrawElementsBaseVertex, (C.GLenum)(mode), (*C.GLsizei)(unsafe.Pointer(count)), (C.GLenum)(xtype), indices, (C.GLsizei)(drawcount), (*C.GLint)(unsafe.Pointer(basevertex)))
+// defines a barrier ordering memory transactions
+func MemoryBarrier(barriers uint32) {
+	C.glowMemoryBarrier(gpMemoryBarrier, (C.GLbitfield)(barriers))
 }
-func MultiDrawElementsBaseVertexWithOffsets(mode uint32, count *int32, xtype uint32, indices *uintptr, drawcount int32, basevertex *int32) {
-	C.glowMultiDrawElementsBaseVertexWithOffsets(gpMultiDrawElementsBaseVertex, (C.GLenum)(mode), (*C.GLsizei)(unsafe.Pointer(count)), (C.GLenum)(xtype), (*C.uintptr_t)(unsafe.Pointer(indices)), (C.GLsizei)(drawcount), (*C.GLint)(unsafe.Pointer(basevertex)))
+
+// render indexed primitives from array data, taking parameters from memory
+func MultiDrawElementsIndirect(mode uint32, xtype uint32, indirect unsafe.Pointer, drawcount int32, stride int32) {
+	C.glowMultiDrawElementsIndirect(gpMultiDrawElementsIndirect, (C.GLenum)(mode), (C.GLenum)(xtype), indirect, (C.GLsizei)(drawcount), (C.GLsizei)(stride))
+}
+func MultiDrawElementsIndirectWithOffset(mode uint32, xtype uint32, indirect uintptr, drawcount int32, stride int32) {
+	C.glowMultiDrawElementsIndirectWithOffset(gpMultiDrawElementsIndirect, (C.GLenum)(mode), (C.GLenum)(xtype), (C.uintptr_t)(indirect), (C.GLsizei)(drawcount), (C.GLsizei)(stride))
+}
+
+// creates and initializes a buffer object's data     store
+func NamedBufferData(buffer uint32, size int, data unsafe.Pointer, usage uint32) {
+	C.glowNamedBufferData(gpNamedBufferData, (C.GLuint)(buffer), (C.GLsizeiptr)(size), data, (C.GLenum)(usage))
+}
+
+// creates and initializes a buffer object's immutable data     store
+func NamedBufferStorage(buffer uint32, size int, data unsafe.Pointer, flags uint32) {
+	C.glowNamedBufferStorage(gpNamedBufferStorage, (C.GLuint)(buffer), (C.GLsizeiptr)(size), data, (C.GLbitfield)(flags))
+}
+
+// updates a subset of a buffer object's data store
+func NamedBufferSubData(buffer uint32, offset int, size int, data unsafe.Pointer) {
+	C.glowNamedBufferSubData(gpNamedBufferSubData, (C.GLuint)(buffer), (C.GLintptr)(offset), (C.GLsizeiptr)(size), data)
+}
+
+// attach a renderbuffer as a logical buffer of a framebuffer object
+func NamedFramebufferRenderbuffer(framebuffer uint32, attachment uint32, renderbuffertarget uint32, renderbuffer uint32) {
+	C.glowNamedFramebufferRenderbuffer(gpNamedFramebufferRenderbuffer, (C.GLuint)(framebuffer), (C.GLenum)(attachment), (C.GLenum)(renderbuffertarget), (C.GLuint)(renderbuffer))
+}
+func NamedFramebufferTexture(framebuffer uint32, attachment uint32, texture uint32, level int32) {
+	C.glowNamedFramebufferTexture(gpNamedFramebufferTexture, (C.GLuint)(framebuffer), (C.GLenum)(attachment), (C.GLuint)(texture), (C.GLint)(level))
+}
+
+// establish data storage, format and dimensions of a     renderbuffer object's image
+func NamedRenderbufferStorage(renderbuffer uint32, internalformat uint32, width int32, height int32) {
+	C.glowNamedRenderbufferStorage(gpNamedRenderbufferStorage, (C.GLuint)(renderbuffer), (C.GLenum)(internalformat), (C.GLsizei)(width), (C.GLsizei)(height))
+}
+
+// establish data storage, format, dimensions and sample count of     a renderbuffer object's image
+func NamedRenderbufferStorageMultisample(renderbuffer uint32, samples int32, internalformat uint32, width int32, height int32) {
+	C.glowNamedRenderbufferStorageMultisample(gpNamedRenderbufferStorageMultisample, (C.GLuint)(renderbuffer), (C.GLsizei)(samples), (C.GLenum)(internalformat), (C.GLsizei)(width), (C.GLsizei)(height))
 }
 
 // set pixel storage modes
@@ -1324,29 +1414,19 @@ func PolygonOffset(factor float32, units float32) {
 	C.glowPolygonOffset(gpPolygonOffset, (C.GLfloat)(factor), (C.GLfloat)(units))
 }
 
+// Specify the value of a uniform variable for a specified program object
+func ProgramUniform1i(program uint32, location int32, v0 int32) {
+	C.glowProgramUniform1i(gpProgramUniform1i, (C.GLuint)(program), (C.GLint)(location), (C.GLint)(v0))
+}
+
 // record the GL time into a query object after all previous commands have reached the GL server but have not yet necessarily executed.
 func QueryCounter(id uint32, target uint32) {
 	C.glowQueryCounter(gpQueryCounter, (C.GLuint)(id), (C.GLenum)(target))
 }
 
-// select a color buffer source for pixels
-func ReadBuffer(src uint32) {
-	C.glowReadBuffer(gpReadBuffer, (C.GLenum)(src))
-}
-
 // read a block of pixels from the frame buffer
 func ReadPixels(x int32, y int32, width int32, height int32, format uint32, xtype uint32, pixels unsafe.Pointer) {
 	C.glowReadPixels(gpReadPixels, (C.GLint)(x), (C.GLint)(y), (C.GLsizei)(width), (C.GLsizei)(height), (C.GLenum)(format), (C.GLenum)(xtype), pixels)
-}
-
-// establish data storage, format and dimensions of a     renderbuffer object's image
-func RenderbufferStorage(target uint32, internalformat uint32, width int32, height int32) {
-	C.glowRenderbufferStorage(gpRenderbufferStorage, (C.GLenum)(target), (C.GLenum)(internalformat), (C.GLsizei)(width), (C.GLsizei)(height))
-}
-
-// establish data storage, format, dimensions and sample count of     a renderbuffer object's image
-func RenderbufferStorageMultisample(target uint32, samples int32, internalformat uint32, width int32, height int32) {
-	C.glowRenderbufferStorageMultisample(gpRenderbufferStorageMultisample, (C.GLenum)(target), (C.GLsizei)(samples), (C.GLenum)(internalformat), (C.GLsizei)(width), (C.GLsizei)(height))
 }
 
 // define the scissor box
@@ -1358,23 +1438,23 @@ func Scissor(x int32, y int32, width int32, height int32) {
 func ShaderSource(shader uint32, count int32, xstring **uint8, length *int32) {
 	C.glowShaderSource(gpShaderSource, (C.GLuint)(shader), (C.GLsizei)(count), (**C.GLchar)(unsafe.Pointer(xstring)), (*C.GLint)(unsafe.Pointer(length)))
 }
-
-// attach a buffer object's data store to a buffer texture object
-func TexBuffer(target uint32, internalformat uint32, buffer uint32) {
-	C.glowTexBuffer(gpTexBuffer, (C.GLenum)(target), (C.GLenum)(internalformat), (C.GLuint)(buffer))
+func TextureParameteri(texture uint32, pname uint32, param int32) {
+	C.glowTextureParameteri(gpTextureParameteri, (C.GLuint)(texture), (C.GLenum)(pname), (C.GLint)(param))
 }
 
-// specify a two-dimensional texture image
-func TexImage2D(target uint32, level int32, internalformat int32, width int32, height int32, border int32, format uint32, xtype uint32, pixels unsafe.Pointer) {
-	C.glowTexImage2D(gpTexImage2D, (C.GLenum)(target), (C.GLint)(level), (C.GLint)(internalformat), (C.GLsizei)(width), (C.GLsizei)(height), (C.GLint)(border), (C.GLenum)(format), (C.GLenum)(xtype), pixels)
-}
-func TexParameteri(target uint32, pname uint32, param int32) {
-	C.glowTexParameteri(gpTexParameteri, (C.GLenum)(target), (C.GLenum)(pname), (C.GLint)(param))
+// simultaneously specify storage for all levels of a two-dimensional or one-dimensional array texture
+func TextureStorage2D(texture uint32, levels int32, internalformat uint32, width int32, height int32) {
+	C.glowTextureStorage2D(gpTextureStorage2D, (C.GLuint)(texture), (C.GLsizei)(levels), (C.GLenum)(internalformat), (C.GLsizei)(width), (C.GLsizei)(height))
 }
 
 // specify a two-dimensional texture subimage
-func TexSubImage2D(target uint32, level int32, xoffset int32, yoffset int32, width int32, height int32, format uint32, xtype uint32, pixels unsafe.Pointer) {
-	C.glowTexSubImage2D(gpTexSubImage2D, (C.GLenum)(target), (C.GLint)(level), (C.GLint)(xoffset), (C.GLint)(yoffset), (C.GLsizei)(width), (C.GLsizei)(height), (C.GLenum)(format), (C.GLenum)(xtype), pixels)
+func TextureSubImage2D(texture uint32, level int32, xoffset int32, yoffset int32, width int32, height int32, format uint32, xtype uint32, pixels unsafe.Pointer) {
+	C.glowTextureSubImage2D(gpTextureSubImage2D, (C.GLuint)(texture), (C.GLint)(level), (C.GLint)(xoffset), (C.GLint)(yoffset), (C.GLsizei)(width), (C.GLsizei)(height), (C.GLenum)(format), (C.GLenum)(xtype), pixels)
+}
+
+// initialize a texture as a data alias of another texture's data store
+func TextureView(texture uint32, target uint32, origtexture uint32, internalformat uint32, minlevel uint32, numlevels uint32, minlayer uint32, numlayers uint32) {
+	C.glowTextureView(gpTextureView, (C.GLuint)(texture), (C.GLenum)(target), (C.GLuint)(origtexture), (C.GLenum)(internalformat), (C.GLuint)(minlevel), (C.GLuint)(numlevels), (C.GLuint)(minlayer), (C.GLuint)(numlayers))
 }
 
 // Specify the value of a uniform variable for the current program object
@@ -1383,13 +1463,13 @@ func Uniform1f(location int32, v0 float32) {
 }
 
 // Specify the value of a uniform variable for the current program object
-func Uniform1i(location int32, v0 int32) {
-	C.glowUniform1i(gpUniform1i, (C.GLint)(location), (C.GLint)(v0))
+func Uniform1fv(location int32, count int32, value *float32) {
+	C.glowUniform1fv(gpUniform1fv, (C.GLint)(location), (C.GLsizei)(count), (*C.GLfloat)(unsafe.Pointer(value)))
 }
 
 // Specify the value of a uniform variable for the current program object
-func Uniform1iv(location int32, count int32, value *int32) {
-	C.glowUniform1iv(gpUniform1iv, (C.GLint)(location), (C.GLsizei)(count), (*C.GLint)(unsafe.Pointer(value)))
+func Uniform1i(location int32, v0 int32) {
+	C.glowUniform1i(gpUniform1i, (C.GLint)(location), (C.GLint)(v0))
 }
 
 // Specify the value of a uniform variable for the current program object
@@ -1436,24 +1516,31 @@ func UniformMatrix4fv(location int32, count int32, transpose bool, value *float3
 func UseProgram(program uint32) {
 	C.glowUseProgram(gpUseProgram, (C.GLuint)(program))
 }
-
-// modify the rate at which generic vertex attributes advance during instanced rendering
-func VertexAttribDivisor(index uint32, divisor uint32) {
-	C.glowVertexAttribDivisor(gpVertexAttribDivisor, (C.GLuint)(index), (C.GLuint)(divisor))
-}
-func VertexAttribIPointer(index uint32, size int32, xtype uint32, stride int32, pointer unsafe.Pointer) {
-	C.glowVertexAttribIPointer(gpVertexAttribIPointer, (C.GLuint)(index), (C.GLint)(size), (C.GLenum)(xtype), (C.GLsizei)(stride), pointer)
-}
-func VertexAttribIPointerWithOffset(index uint32, size int32, xtype uint32, stride int32, offset uintptr) {
-	C.glowVertexAttribIPointerWithOffset(gpVertexAttribIPointer, (C.GLuint)(index), (C.GLint)(size), (C.GLenum)(xtype), (C.GLsizei)(stride), (C.uintptr_t)(offset))
+func VertexArrayAttribBinding(vaobj uint32, attribindex uint32, bindingindex uint32) {
+	C.glowVertexArrayAttribBinding(gpVertexArrayAttribBinding, (C.GLuint)(vaobj), (C.GLuint)(attribindex), (C.GLuint)(bindingindex))
 }
 
-// define an array of generic vertex attribute data
-func VertexAttribPointer(index uint32, size int32, xtype uint32, normalized bool, stride int32, pointer unsafe.Pointer) {
-	C.glowVertexAttribPointer(gpVertexAttribPointer, (C.GLuint)(index), (C.GLint)(size), (C.GLenum)(xtype), (C.GLboolean)(boolToInt(normalized)), (C.GLsizei)(stride), pointer)
+// specify the organization of vertex arrays
+func VertexArrayAttribFormat(vaobj uint32, attribindex uint32, size int32, xtype uint32, normalized bool, relativeoffset uint32) {
+	C.glowVertexArrayAttribFormat(gpVertexArrayAttribFormat, (C.GLuint)(vaobj), (C.GLuint)(attribindex), (C.GLint)(size), (C.GLenum)(xtype), (C.GLboolean)(boolToInt(normalized)), (C.GLuint)(relativeoffset))
 }
-func VertexAttribPointerWithOffset(index uint32, size int32, xtype uint32, normalized bool, stride int32, offset uintptr) {
-	C.glowVertexAttribPointerWithOffset(gpVertexAttribPointer, (C.GLuint)(index), (C.GLint)(size), (C.GLenum)(xtype), (C.GLboolean)(boolToInt(normalized)), (C.GLsizei)(stride), (C.uintptr_t)(offset))
+func VertexArrayAttribIFormat(vaobj uint32, attribindex uint32, size int32, xtype uint32, relativeoffset uint32) {
+	C.glowVertexArrayAttribIFormat(gpVertexArrayAttribIFormat, (C.GLuint)(vaobj), (C.GLuint)(attribindex), (C.GLint)(size), (C.GLenum)(xtype), (C.GLuint)(relativeoffset))
+}
+
+// modify the rate at which generic vertex attributes     advance
+func VertexArrayBindingDivisor(vaobj uint32, bindingindex uint32, divisor uint32) {
+	C.glowVertexArrayBindingDivisor(gpVertexArrayBindingDivisor, (C.GLuint)(vaobj), (C.GLuint)(bindingindex), (C.GLuint)(divisor))
+}
+
+// configures element array buffer binding of a vertex array object
+func VertexArrayElementBuffer(vaobj uint32, buffer uint32) {
+	C.glowVertexArrayElementBuffer(gpVertexArrayElementBuffer, (C.GLuint)(vaobj), (C.GLuint)(buffer))
+}
+
+// bind a buffer to a vertex buffer bind point
+func VertexArrayVertexBuffer(vaobj uint32, bindingindex uint32, buffer uint32, offset int, stride int32) {
+	C.glowVertexArrayVertexBuffer(gpVertexArrayVertexBuffer, (C.GLuint)(vaobj), (C.GLuint)(bindingindex), (C.GLuint)(buffer), (C.GLintptr)(offset), (C.GLsizei)(stride))
 }
 
 // set the viewport
@@ -1461,34 +1548,10 @@ func Viewport(x int32, y int32, width int32, height int32) {
 	C.glowViewport(gpViewport, (C.GLint)(x), (C.GLint)(y), (C.GLsizei)(width), (C.GLsizei)(height))
 }
 
-// Init initializes the OpenGL bindings by loading the function pointers (for
-// each OpenGL function) from the active OpenGL context.
-//
-// It must be called under the presence of an active OpenGL context, e.g.,
-// always after calling window.MakeContextCurrent() and always before calling
-// any OpenGL functions exported by this package.
-//
-// On Windows, Init loads pointers that are context-specific (and hence you
-// must re-init if switching between OpenGL contexts, although not calling Init
-// again after switching between OpenGL contexts may work if the contexts belong
-// to the same graphics driver/device).
-//
-// On macOS and the other POSIX systems, the behavior is different, but code
-// written compatible with the Windows behavior is compatible with macOS and the
-// other POSIX systems. That is, always Init under an active OpenGL context, and
-// always re-init after switching graphics contexts.
-//
-// For information about caveats of Init, you should read the "Platform Specific
-// Function Retrieval" section of https://www.opengl.org/wiki/Load_OpenGL_Functions.
-func Init() error {
-	return InitWithProcAddrFunc(getProcAddress)
-}
-
 // InitWithProcAddrFunc intializes the package using the specified OpenGL
 // function pointer loading function. For more cases Init should be used
 // instead.
 func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
-	vertexLayouts = make(map[uint32]*vertexLayout)
 	gpActiveTexture = (C.GPACTIVETEXTURE)(getProcAddr("glActiveTexture"))
 	if gpActiveTexture == nil {
 		return errors.New("glActiveTexture")
@@ -1496,10 +1559,6 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	gpAttachShader = (C.GPATTACHSHADER)(getProcAddr("glAttachShader"))
 	if gpAttachShader == nil {
 		return errors.New("glAttachShader")
-	}
-	gpBeginQuery = (C.GPBEGINQUERY)(getProcAddr("glBeginQuery"))
-	if gpBeginQuery == nil {
-		return errors.New("glBeginQuery")
 	}
 	gpBindBuffer = (C.GPBINDBUFFER)(getProcAddr("glBindBuffer"))
 	if gpBindBuffer == nil {
@@ -1513,13 +1572,17 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpBindFramebuffer == nil {
 		return errors.New("glBindFramebuffer")
 	}
-	gpBindRenderbuffer = (C.GPBINDRENDERBUFFER)(getProcAddr("glBindRenderbuffer"))
-	if gpBindRenderbuffer == nil {
-		return errors.New("glBindRenderbuffer")
-	}
 	gpBindTexture = (C.GPBINDTEXTURE)(getProcAddr("glBindTexture"))
 	if gpBindTexture == nil {
 		return errors.New("glBindTexture")
+	}
+	gpBindTextureUnit = (C.GPBINDTEXTUREUNIT)(getProcAddr("glBindTextureUnit"))
+	if gpBindTextureUnit == nil {
+		return errors.New("glBindTextureUnit")
+	}
+	gpBindTextures = (C.GPBINDTEXTURES)(getProcAddr("glBindTextures"))
+	if gpBindTextures == nil {
+		return errors.New("glBindTextures")
 	}
 	gpBindVertexArray = (C.GPBINDVERTEXARRAY)(getProcAddr("glBindVertexArray"))
 	if gpBindVertexArray == nil {
@@ -1541,21 +1604,13 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpBlendFuncSeparate == nil {
 		return errors.New("glBlendFuncSeparate")
 	}
-	gpBlitFramebuffer = (C.GPBLITFRAMEBUFFER)(getProcAddr("glBlitFramebuffer"))
-	if gpBlitFramebuffer == nil {
-		return errors.New("glBlitFramebuffer")
+	gpBlitNamedFramebuffer = (C.GPBLITNAMEDFRAMEBUFFER)(getProcAddr("glBlitNamedFramebuffer"))
+	if gpBlitNamedFramebuffer == nil {
+		return errors.New("glBlitNamedFramebuffer")
 	}
-	gpBufferData = (C.GPBUFFERDATA)(getProcAddr("glBufferData"))
-	if gpBufferData == nil {
-		return errors.New("glBufferData")
-	}
-	gpBufferSubData = (C.GPBUFFERSUBDATA)(getProcAddr("glBufferSubData"))
-	if gpBufferSubData == nil {
-		return errors.New("glBufferSubData")
-	}
-	gpCheckFramebufferStatus = (C.GPCHECKFRAMEBUFFERSTATUS)(getProcAddr("glCheckFramebufferStatus"))
-	if gpCheckFramebufferStatus == nil {
-		return errors.New("glCheckFramebufferStatus")
+	gpCheckNamedFramebufferStatus = (C.GPCHECKNAMEDFRAMEBUFFERSTATUS)(getProcAddr("glCheckNamedFramebufferStatus"))
+	if gpCheckNamedFramebufferStatus == nil {
+		return errors.New("glCheckNamedFramebufferStatus")
 	}
 	gpClear = (C.GPCLEAR)(getProcAddr("glClear"))
 	if gpClear == nil {
@@ -1577,6 +1632,10 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpClientWaitSync == nil {
 		return errors.New("glClientWaitSync")
 	}
+	gpClipControl = (C.GPCLIPCONTROL)(getProcAddr("glClipControl"))
+	if gpClipControl == nil {
+		return errors.New("glClipControl")
+	}
 	gpColorMask = (C.GPCOLORMASK)(getProcAddr("glColorMask"))
 	if gpColorMask == nil {
 		return errors.New("glColorMask")
@@ -1585,29 +1644,57 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpCompileShader == nil {
 		return errors.New("glCompileShader")
 	}
-	gpCompressedTexImage2D = (C.GPCOMPRESSEDTEXIMAGE2D)(getProcAddr("glCompressedTexImage2D"))
-	if gpCompressedTexImage2D == nil {
-		return errors.New("glCompressedTexImage2D")
+	gpCompressedTextureSubImage2D = (C.GPCOMPRESSEDTEXTURESUBIMAGE2D)(getProcAddr("glCompressedTextureSubImage2D"))
+	if gpCompressedTextureSubImage2D == nil {
+		return errors.New("glCompressedTextureSubImage2D")
 	}
-	gpCopyBufferSubData = (C.GPCOPYBUFFERSUBDATA)(getProcAddr("glCopyBufferSubData"))
-	if gpCopyBufferSubData == nil {
-		return errors.New("glCopyBufferSubData")
+	gpCopyNamedBufferSubData = (C.GPCOPYNAMEDBUFFERSUBDATA)(getProcAddr("glCopyNamedBufferSubData"))
+	if gpCopyNamedBufferSubData == nil {
+		return errors.New("glCopyNamedBufferSubData")
 	}
-	gpCopyTexSubImage2D = (C.GPCOPYTEXSUBIMAGE2D)(getProcAddr("glCopyTexSubImage2D"))
-	if gpCopyTexSubImage2D == nil {
-		return errors.New("glCopyTexSubImage2D")
+	gpCopyTextureSubImage2D = (C.GPCOPYTEXTURESUBIMAGE2D)(getProcAddr("glCopyTextureSubImage2D"))
+	if gpCopyTextureSubImage2D == nil {
+		return errors.New("glCopyTextureSubImage2D")
+	}
+	gpCreateBuffers = (C.GPCREATEBUFFERS)(getProcAddr("glCreateBuffers"))
+	if gpCreateBuffers == nil {
+		return errors.New("glCreateBuffers")
+	}
+	gpCreateFramebuffers = (C.GPCREATEFRAMEBUFFERS)(getProcAddr("glCreateFramebuffers"))
+	if gpCreateFramebuffers == nil {
+		return errors.New("glCreateFramebuffers")
 	}
 	gpCreateProgram = (C.GPCREATEPROGRAM)(getProcAddr("glCreateProgram"))
 	if gpCreateProgram == nil {
 		return errors.New("glCreateProgram")
 	}
+	gpCreateQueries = (C.GPCREATEQUERIES)(getProcAddr("glCreateQueries"))
+	if gpCreateQueries == nil {
+		return errors.New("glCreateQueries")
+	}
+	gpCreateRenderbuffers = (C.GPCREATERENDERBUFFERS)(getProcAddr("glCreateRenderbuffers"))
+	if gpCreateRenderbuffers == nil {
+		return errors.New("glCreateRenderbuffers")
+	}
 	gpCreateShader = (C.GPCREATESHADER)(getProcAddr("glCreateShader"))
 	if gpCreateShader == nil {
 		return errors.New("glCreateShader")
 	}
+	gpCreateTextures = (C.GPCREATETEXTURES)(getProcAddr("glCreateTextures"))
+	if gpCreateTextures == nil {
+		return errors.New("glCreateTextures")
+	}
+	gpCreateVertexArrays = (C.GPCREATEVERTEXARRAYS)(getProcAddr("glCreateVertexArrays"))
+	if gpCreateVertexArrays == nil {
+		return errors.New("glCreateVertexArrays")
+	}
 	gpCullFace = (C.GPCULLFACE)(getProcAddr("glCullFace"))
 	if gpCullFace == nil {
 		return errors.New("glCullFace")
+	}
+	gpDebugMessageCallback = (C.GPDEBUGMESSAGECALLBACK)(getProcAddr("glDebugMessageCallback"))
+	if gpDebugMessageCallback == nil {
+		return errors.New("glDebugMessageCallback")
 	}
 	gpDeleteBuffers = (C.GPDELETEBUFFERS)(getProcAddr("glDeleteBuffers"))
 	if gpDeleteBuffers == nil {
@@ -1657,13 +1744,13 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpDisable == nil {
 		return errors.New("glDisable")
 	}
+	gpDispatchCompute = (C.GPDISPATCHCOMPUTE)(getProcAddr("glDispatchCompute"))
+	if gpDispatchCompute == nil {
+		return errors.New("glDispatchCompute")
+	}
 	gpDrawArrays = (C.GPDRAWARRAYS)(getProcAddr("glDrawArrays"))
 	if gpDrawArrays == nil {
 		return errors.New("glDrawArrays")
-	}
-	gpDrawBuffer = (C.GPDRAWBUFFER)(getProcAddr("glDrawBuffer"))
-	if gpDrawBuffer == nil {
-		return errors.New("glDrawBuffer")
 	}
 	gpDrawElements = (C.GPDRAWELEMENTS)(getProcAddr("glDrawElements"))
 	if gpDrawElements == nil {
@@ -1673,17 +1760,17 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpDrawElementsInstanced == nil {
 		return errors.New("glDrawElementsInstanced")
 	}
+	gpDrawElementsInstancedBaseInstance = (C.GPDRAWELEMENTSINSTANCEDBASEINSTANCE)(getProcAddr("glDrawElementsInstancedBaseInstance"))
+	if gpDrawElementsInstancedBaseInstance == nil {
+		return errors.New("glDrawElementsInstancedBaseInstance")
+	}
 	gpEnable = (C.GPENABLE)(getProcAddr("glEnable"))
 	if gpEnable == nil {
 		return errors.New("glEnable")
 	}
-	gpEnableVertexAttribArray = (C.GPENABLEVERTEXATTRIBARRAY)(getProcAddr("glEnableVertexAttribArray"))
-	if gpEnableVertexAttribArray == nil {
-		return errors.New("glEnableVertexAttribArray")
-	}
-	gpEndQuery = (C.GPENDQUERY)(getProcAddr("glEndQuery"))
-	if gpEndQuery == nil {
-		return errors.New("glEndQuery")
+	gpEnableVertexArrayAttrib = (C.GPENABLEVERTEXARRAYATTRIB)(getProcAddr("glEnableVertexArrayAttrib"))
+	if gpEnableVertexArrayAttrib == nil {
+		return errors.New("glEnableVertexArrayAttrib")
 	}
 	gpFenceSync = (C.GPFENCESYNC)(getProcAddr("glFenceSync"))
 	if gpFenceSync == nil {
@@ -1697,61 +1784,25 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpFlush == nil {
 		return errors.New("glFlush")
 	}
-	gpFramebufferRenderbuffer = (C.GPFRAMEBUFFERRENDERBUFFER)(getProcAddr("glFramebufferRenderbuffer"))
-	if gpFramebufferRenderbuffer == nil {
-		return errors.New("glFramebufferRenderbuffer")
-	}
-	gpFramebufferTexture2D = (C.GPFRAMEBUFFERTEXTURE2D)(getProcAddr("glFramebufferTexture2D"))
-	if gpFramebufferTexture2D == nil {
-		return errors.New("glFramebufferTexture2D")
-	}
 	gpFrontFace = (C.GPFRONTFACE)(getProcAddr("glFrontFace"))
 	if gpFrontFace == nil {
 		return errors.New("glFrontFace")
-	}
-	gpGenBuffers = (C.GPGENBUFFERS)(getProcAddr("glGenBuffers"))
-	if gpGenBuffers == nil {
-		return errors.New("glGenBuffers")
-	}
-	gpGenFramebuffers = (C.GPGENFRAMEBUFFERS)(getProcAddr("glGenFramebuffers"))
-	if gpGenFramebuffers == nil {
-		return errors.New("glGenFramebuffers")
-	}
-	gpGenQueries = (C.GPGENQUERIES)(getProcAddr("glGenQueries"))
-	if gpGenQueries == nil {
-		return errors.New("glGenQueries")
-	}
-	gpGenRenderbuffers = (C.GPGENRENDERBUFFERS)(getProcAddr("glGenRenderbuffers"))
-	if gpGenRenderbuffers == nil {
-		return errors.New("glGenRenderbuffers")
 	}
 	gpGenTextures = (C.GPGENTEXTURES)(getProcAddr("glGenTextures"))
 	if gpGenTextures == nil {
 		return errors.New("glGenTextures")
 	}
-	gpGenVertexArrays = (C.GPGENVERTEXARRAYS)(getProcAddr("glGenVertexArrays"))
-	if gpGenVertexArrays == nil {
-		return errors.New("glGenVertexArrays")
-	}
-	gpGenerateMipmap = (C.GPGENERATEMIPMAP)(getProcAddr("glGenerateMipmap"))
-	if gpGenerateMipmap == nil {
-		return errors.New("glGenerateMipmap")
+	gpGenerateTextureMipmap = (C.GPGENERATETEXTUREMIPMAP)(getProcAddr("glGenerateTextureMipmap"))
+	if gpGenerateTextureMipmap == nil {
+		return errors.New("glGenerateTextureMipmap")
 	}
 	gpGetBooleanv = (C.GPGETBOOLEANV)(getProcAddr("glGetBooleanv"))
 	if gpGetBooleanv == nil {
 		return errors.New("glGetBooleanv")
 	}
-	gpGetBufferParameteri64v = (C.GPGETBUFFERPARAMETERI64V)(getProcAddr("glGetBufferParameteri64v"))
-	if gpGetBufferParameteri64v == nil {
-		return errors.New("glGetBufferParameteri64v")
-	}
-	gpGetBufferSubData = (C.GPGETBUFFERSUBDATA)(getProcAddr("glGetBufferSubData"))
-	if gpGetBufferSubData == nil {
-		return errors.New("glGetBufferSubData")
-	}
-	gpGetCompressedTexImage = (C.GPGETCOMPRESSEDTEXIMAGE)(getProcAddr("glGetCompressedTexImage"))
-	if gpGetCompressedTexImage == nil {
-		return errors.New("glGetCompressedTexImage")
+	gpGetCompressedTextureImage = (C.GPGETCOMPRESSEDTEXTUREIMAGE)(getProcAddr("glGetCompressedTextureImage"))
+	if gpGetCompressedTextureImage == nil {
+		return errors.New("glGetCompressedTextureImage")
 	}
 	gpGetDoublev = (C.GPGETDOUBLEV)(getProcAddr("glGetDoublev"))
 	if gpGetDoublev == nil {
@@ -1768,6 +1819,22 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	gpGetIntegerv = (C.GPGETINTEGERV)(getProcAddr("glGetIntegerv"))
 	if gpGetIntegerv == nil {
 		return errors.New("glGetIntegerv")
+	}
+	gpGetInternalformativ = (C.GPGETINTERNALFORMATIV)(getProcAddr("glGetInternalformativ"))
+	if gpGetInternalformativ == nil {
+		return errors.New("glGetInternalformativ")
+	}
+	gpGetNamedBufferParameteri64v = (C.GPGETNAMEDBUFFERPARAMETERI64V)(getProcAddr("glGetNamedBufferParameteri64v"))
+	if gpGetNamedBufferParameteri64v == nil {
+		return errors.New("glGetNamedBufferParameteri64v")
+	}
+	gpGetNamedBufferSubData = (C.GPGETNAMEDBUFFERSUBDATA)(getProcAddr("glGetNamedBufferSubData"))
+	if gpGetNamedBufferSubData == nil {
+		return errors.New("glGetNamedBufferSubData")
+	}
+	gpGetNamedFramebufferParameteriv = (C.GPGETNAMEDFRAMEBUFFERPARAMETERIV)(getProcAddr("glGetNamedFramebufferParameteriv"))
+	if gpGetNamedFramebufferParameteriv == nil {
+		return errors.New("glGetNamedFramebufferParameteriv")
 	}
 	gpGetProgramInfoLog = (C.GPGETPROGRAMINFOLOG)(getProcAddr("glGetProgramInfoLog"))
 	if gpGetProgramInfoLog == nil {
@@ -1805,13 +1872,26 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpGetTexImage == nil {
 		return errors.New("glGetTexImage")
 	}
-	gpGetTexLevelParameteriv = (C.GPGETTEXLEVELPARAMETERIV)(getProcAddr("glGetTexLevelParameteriv"))
-	if gpGetTexLevelParameteriv == nil {
-		return errors.New("glGetTexLevelParameteriv")
-	}
 	gpGetTexParameteriv = (C.GPGETTEXPARAMETERIV)(getProcAddr("glGetTexParameteriv"))
 	if gpGetTexParameteriv == nil {
 		return errors.New("glGetTexParameteriv")
+	}
+	gpGetTextureHandleARB = (C.GPGETTEXTUREHANDLEARB)(getProcAddr("glGetTextureHandleARB"))
+	gpGetTextureImage = (C.GPGETTEXTUREIMAGE)(getProcAddr("glGetTextureImage"))
+	if gpGetTextureImage == nil {
+		return errors.New("glGetTextureImage")
+	}
+	gpGetTextureLevelParameteriv = (C.GPGETTEXTURELEVELPARAMETERIV)(getProcAddr("glGetTextureLevelParameteriv"))
+	if gpGetTextureLevelParameteriv == nil {
+		return errors.New("glGetTextureLevelParameteriv")
+	}
+	gpGetTextureParameteriv = (C.GPGETTEXTUREPARAMETERIV)(getProcAddr("glGetTextureParameteriv"))
+	if gpGetTextureParameteriv == nil {
+		return errors.New("glGetTextureParameteriv")
+	}
+	gpGetTextureSubImage = (C.GPGETTEXTURESUBIMAGE)(getProcAddr("glGetTextureSubImage"))
+	if gpGetTextureSubImage == nil {
+		return errors.New("glGetTextureSubImage")
 	}
 	gpGetUniformLocation = (C.GPGETUNIFORMLOCATION)(getProcAddr("glGetUniformLocation"))
 	if gpGetUniformLocation == nil {
@@ -1833,17 +1913,48 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpIsTexture == nil {
 		return errors.New("glIsTexture")
 	}
+	gpIsTextureHandleResidentARB = (C.GPISTEXTUREHANDLERESIDENTARB)(getProcAddr("glIsTextureHandleResidentARB"))
 	gpLinkProgram = (C.GPLINKPROGRAM)(getProcAddr("glLinkProgram"))
 	if gpLinkProgram == nil {
 		return errors.New("glLinkProgram")
 	}
-	gpMultiDrawElements = (C.GPMULTIDRAWELEMENTS)(getProcAddr("glMultiDrawElements"))
-	if gpMultiDrawElements == nil {
-		return errors.New("glMultiDrawElements")
+	gpMakeTextureHandleNonResidentARB = (C.GPMAKETEXTUREHANDLENONRESIDENTARB)(getProcAddr("glMakeTextureHandleNonResidentARB"))
+	gpMakeTextureHandleResidentARB = (C.GPMAKETEXTUREHANDLERESIDENTARB)(getProcAddr("glMakeTextureHandleResidentARB"))
+	gpMemoryBarrier = (C.GPMEMORYBARRIER)(getProcAddr("glMemoryBarrier"))
+	if gpMemoryBarrier == nil {
+		return errors.New("glMemoryBarrier")
 	}
-	gpMultiDrawElementsBaseVertex = (C.GPMULTIDRAWELEMENTSBASEVERTEX)(getProcAddr("glMultiDrawElementsBaseVertex"))
-	if gpMultiDrawElementsBaseVertex == nil {
-		return errors.New("glMultiDrawElementsBaseVertex")
+	gpMultiDrawElementsIndirect = (C.GPMULTIDRAWELEMENTSINDIRECT)(getProcAddr("glMultiDrawElementsIndirect"))
+	if gpMultiDrawElementsIndirect == nil {
+		return errors.New("glMultiDrawElementsIndirect")
+	}
+	gpNamedBufferData = (C.GPNAMEDBUFFERDATA)(getProcAddr("glNamedBufferData"))
+	if gpNamedBufferData == nil {
+		return errors.New("glNamedBufferData")
+	}
+	gpNamedBufferStorage = (C.GPNAMEDBUFFERSTORAGE)(getProcAddr("glNamedBufferStorage"))
+	if gpNamedBufferStorage == nil {
+		return errors.New("glNamedBufferStorage")
+	}
+	gpNamedBufferSubData = (C.GPNAMEDBUFFERSUBDATA)(getProcAddr("glNamedBufferSubData"))
+	if gpNamedBufferSubData == nil {
+		return errors.New("glNamedBufferSubData")
+	}
+	gpNamedFramebufferRenderbuffer = (C.GPNAMEDFRAMEBUFFERRENDERBUFFER)(getProcAddr("glNamedFramebufferRenderbuffer"))
+	if gpNamedFramebufferRenderbuffer == nil {
+		return errors.New("glNamedFramebufferRenderbuffer")
+	}
+	gpNamedFramebufferTexture = (C.GPNAMEDFRAMEBUFFERTEXTURE)(getProcAddr("glNamedFramebufferTexture"))
+	if gpNamedFramebufferTexture == nil {
+		return errors.New("glNamedFramebufferTexture")
+	}
+	gpNamedRenderbufferStorage = (C.GPNAMEDRENDERBUFFERSTORAGE)(getProcAddr("glNamedRenderbufferStorage"))
+	if gpNamedRenderbufferStorage == nil {
+		return errors.New("glNamedRenderbufferStorage")
+	}
+	gpNamedRenderbufferStorageMultisample = (C.GPNAMEDRENDERBUFFERSTORAGEMULTISAMPLE)(getProcAddr("glNamedRenderbufferStorageMultisample"))
+	if gpNamedRenderbufferStorageMultisample == nil {
+		return errors.New("glNamedRenderbufferStorageMultisample")
 	}
 	gpPixelStorei = (C.GPPIXELSTOREI)(getProcAddr("glPixelStorei"))
 	if gpPixelStorei == nil {
@@ -1853,25 +1964,17 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpPolygonOffset == nil {
 		return errors.New("glPolygonOffset")
 	}
+	gpProgramUniform1i = (C.GPPROGRAMUNIFORM1I)(getProcAddr("glProgramUniform1i"))
+	if gpProgramUniform1i == nil {
+		return errors.New("glProgramUniform1i")
+	}
 	gpQueryCounter = (C.GPQUERYCOUNTER)(getProcAddr("glQueryCounter"))
 	if gpQueryCounter == nil {
 		return errors.New("glQueryCounter")
 	}
-	gpReadBuffer = (C.GPREADBUFFER)(getProcAddr("glReadBuffer"))
-	if gpReadBuffer == nil {
-		return errors.New("glReadBuffer")
-	}
 	gpReadPixels = (C.GPREADPIXELS)(getProcAddr("glReadPixels"))
 	if gpReadPixels == nil {
 		return errors.New("glReadPixels")
-	}
-	gpRenderbufferStorage = (C.GPRENDERBUFFERSTORAGE)(getProcAddr("glRenderbufferStorage"))
-	if gpRenderbufferStorage == nil {
-		return errors.New("glRenderbufferStorage")
-	}
-	gpRenderbufferStorageMultisample = (C.GPRENDERBUFFERSTORAGEMULTISAMPLE)(getProcAddr("glRenderbufferStorageMultisample"))
-	if gpRenderbufferStorageMultisample == nil {
-		return errors.New("glRenderbufferStorageMultisample")
 	}
 	gpScissor = (C.GPSCISSOR)(getProcAddr("glScissor"))
 	if gpScissor == nil {
@@ -1881,33 +1984,33 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpShaderSource == nil {
 		return errors.New("glShaderSource")
 	}
-	gpTexBuffer = (C.GPTEXBUFFER)(getProcAddr("glTexBuffer"))
-	if gpTexBuffer == nil {
-		return errors.New("glTexBuffer")
+	gpTextureParameteri = (C.GPTEXTUREPARAMETERI)(getProcAddr("glTextureParameteri"))
+	if gpTextureParameteri == nil {
+		return errors.New("glTextureParameteri")
 	}
-	gpTexImage2D = (C.GPTEXIMAGE2D)(getProcAddr("glTexImage2D"))
-	if gpTexImage2D == nil {
-		return errors.New("glTexImage2D")
+	gpTextureStorage2D = (C.GPTEXTURESTORAGE2D)(getProcAddr("glTextureStorage2D"))
+	if gpTextureStorage2D == nil {
+		return errors.New("glTextureStorage2D")
 	}
-	gpTexParameteri = (C.GPTEXPARAMETERI)(getProcAddr("glTexParameteri"))
-	if gpTexParameteri == nil {
-		return errors.New("glTexParameteri")
+	gpTextureSubImage2D = (C.GPTEXTURESUBIMAGE2D)(getProcAddr("glTextureSubImage2D"))
+	if gpTextureSubImage2D == nil {
+		return errors.New("glTextureSubImage2D")
 	}
-	gpTexSubImage2D = (C.GPTEXSUBIMAGE2D)(getProcAddr("glTexSubImage2D"))
-	if gpTexSubImage2D == nil {
-		return errors.New("glTexSubImage2D")
+	gpTextureView = (C.GPTEXTUREVIEW)(getProcAddr("glTextureView"))
+	if gpTextureView == nil {
+		return errors.New("glTextureView")
 	}
 	gpUniform1f = (C.GPUNIFORM1F)(getProcAddr("glUniform1f"))
 	if gpUniform1f == nil {
 		return errors.New("glUniform1f")
 	}
+	gpUniform1fv = (C.GPUNIFORM1FV)(getProcAddr("glUniform1fv"))
+	if gpUniform1fv == nil {
+		return errors.New("glUniform1fv")
+	}
 	gpUniform1i = (C.GPUNIFORM1I)(getProcAddr("glUniform1i"))
 	if gpUniform1i == nil {
 		return errors.New("glUniform1i")
-	}
-	gpUniform1iv = (C.GPUNIFORM1IV)(getProcAddr("glUniform1iv"))
-	if gpUniform1iv == nil {
-		return errors.New("glUniform1iv")
 	}
 	gpUniform1ui = (C.GPUNIFORM1UI)(getProcAddr("glUniform1ui"))
 	if gpUniform1ui == nil {
@@ -1945,39 +2048,33 @@ func InitWithProcAddrFunc(getProcAddr func(name string) unsafe.Pointer) error {
 	if gpUseProgram == nil {
 		return errors.New("glUseProgram")
 	}
-	gpVertexAttribDivisor = (C.GPVERTEXATTRIBDIVISOR)(getProcAddr("glVertexAttribDivisor"))
-	if gpVertexAttribDivisor == nil {
-		return errors.New("glVertexAttribDivisor")
+	gpVertexArrayAttribBinding = (C.GPVERTEXARRAYATTRIBBINDING)(getProcAddr("glVertexArrayAttribBinding"))
+	if gpVertexArrayAttribBinding == nil {
+		return errors.New("glVertexArrayAttribBinding")
 	}
-	gpVertexAttribIPointer = (C.GPVERTEXATTRIBIPOINTER)(getProcAddr("glVertexAttribIPointer"))
-	if gpVertexAttribIPointer == nil {
-		return errors.New("glVertexAttribIPointer")
+	gpVertexArrayAttribFormat = (C.GPVERTEXARRAYATTRIBFORMAT)(getProcAddr("glVertexArrayAttribFormat"))
+	if gpVertexArrayAttribFormat == nil {
+		return errors.New("glVertexArrayAttribFormat")
 	}
-	gpVertexAttribPointer = (C.GPVERTEXATTRIBPOINTER)(getProcAddr("glVertexAttribPointer"))
-	if gpVertexAttribPointer == nil {
-		return errors.New("glVertexAttribPointer")
+	gpVertexArrayAttribIFormat = (C.GPVERTEXARRAYATTRIBIFORMAT)(getProcAddr("glVertexArrayAttribIFormat"))
+	if gpVertexArrayAttribIFormat == nil {
+		return errors.New("glVertexArrayAttribIFormat")
+	}
+	gpVertexArrayBindingDivisor = (C.GPVERTEXARRAYBINDINGDIVISOR)(getProcAddr("glVertexArrayBindingDivisor"))
+	if gpVertexArrayBindingDivisor == nil {
+		return errors.New("glVertexArrayBindingDivisor")
+	}
+	gpVertexArrayElementBuffer = (C.GPVERTEXARRAYELEMENTBUFFER)(getProcAddr("glVertexArrayElementBuffer"))
+	if gpVertexArrayElementBuffer == nil {
+		return errors.New("glVertexArrayElementBuffer")
+	}
+	gpVertexArrayVertexBuffer = (C.GPVERTEXARRAYVERTEXBUFFER)(getProcAddr("glVertexArrayVertexBuffer"))
+	if gpVertexArrayVertexBuffer == nil {
+		return errors.New("glVertexArrayVertexBuffer")
 	}
 	gpViewport = (C.GPVIEWPORT)(getProcAddr("glViewport"))
 	if gpViewport == nil {
 		return errors.New("glViewport")
 	}
 	return nil
-}
-
-// LoadClipControlExtension is called only after the driver advertises GL_ARB_clip_control.
-func LoadClipControlExtension(resolve func(string) unsafe.Pointer) bool {
-	gpClipControl = C.GPCLIPCONTROL(resolve("glClipControl"))
-	return gpClipControl != nil
-}
-
-// LoadDebugExtension is called only when KHR_debug output is requested and available.
-func LoadDebugExtension(resolve func(string) unsafe.Pointer) bool {
-	gpDebugMessageCallback = C.GPDEBUGMESSAGECALLBACK(resolve("glDebugMessageCallback"))
-	return gpDebugMessageCallback != nil
-}
-
-// DrawIndexedPlacement selects the placement offset and draws a triangle mesh.
-func DrawIndexedPlacement(location, first int32, vao, kind uint32, count, instances int32) {
-	C.glowDrawIndexedPlacement(gpUniform1i, gpBindVertexArray, gpDrawElements, gpDrawElementsInstanced,
-		C.GLint(location), C.GLint(first), C.GLuint(vao), C.GLenum(kind), C.GLsizei(count), C.GLsizei(instances))
 }

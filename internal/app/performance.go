@@ -7,6 +7,7 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 type deviceGPUFrame struct {
@@ -17,6 +18,7 @@ type deviceGPUFrame struct {
 }
 
 type performanceHUD struct {
+	native                        *vulkan.Frame
 	meter                         *render.FrameMeter
 	updateCPU, drawCPU            time.Duration
 	elapsed, cpuTotal             float64
@@ -65,7 +67,9 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.cpuMS = p.cpuTotal / float64(p.frames)
 	var gpuTotal float64
 	var gpuSamples int
-	if p.hasDevice {
+	if p.native != nil {
+		gpuTotal, gpuSamples = p.native.TakeTimingSamples()
+	} else if p.hasDevice {
 		gpuTotal, gpuSamples = p.deviceGPUTotal, p.deviceGPUSamples
 		p.deviceGPUTotal, p.deviceGPUSamples = 0, 0
 	} else {
@@ -76,7 +80,9 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 		p.gpuMS = gpuTotal / float64(gpuSamples)
 	}
 	p.ram, _ = platform.ResidentBytes()
-	if p.hasDevice {
+	if p.native != nil {
+		p.vram, p.vramTotal = p.native.Device().GPUMemory()
+	} else if p.hasDevice {
 		p.vram, p.vramTotal = p.device.Bytes, p.device.Capacity
 	} else {
 		p.vram, p.vramTotal = render.GPUBytes(), render.GPUCapacity()

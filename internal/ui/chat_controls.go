@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"time"
-
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
@@ -296,7 +294,7 @@ func (c *ChatPanel) drawRecipient(s render.QuadDrawer, f *Font, blank *render.Te
 	if len(c.Recent) > 0 {
 		f.Draw(s, "▾", chatRecipientX+179, textY, white, 14)
 	}
-	if c.RecipientFocus && time.Now().UnixMilli()%1000 < 500 {
+	if c.RecipientFocus && c.caretVisible() {
 		cursor := min(len(runes), max(0, c.RecipientCaret.Position))
 		s.Draw(blank, float32(chatRecipientX+66+min(105, f.Width(string(runes[:cursor])))), float32(textY), 1, float32(f.Height), 0, 0, 1, 1, white)
 	}

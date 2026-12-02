@@ -3,7 +3,6 @@ package app
 import (
 	"log"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
@@ -18,7 +17,7 @@ func (a *App) drawMenuShadow(c *scene.Character, w *scene.World) {
 	if !a.menuShadowAttempted {
 		a.menuShadowAttempted = true
 		var err error
-		if a.menuShadow, err = render.NewShadowMap(); err != nil {
+		if a.menuShadow, err = a.scene3d.NewShadowMap(); err != nil {
 			log.Printf("menu shadow: %v", err)
 		}
 	}

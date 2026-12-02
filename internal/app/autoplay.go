@@ -17,6 +17,15 @@ type Autoplay struct {
 	wait           float64
 }
 
+// LoadingProgress reports visible-cell progress once the connected client has
+// reached a field. The autoplay watchdog uses it while the loading screen runs.
+func (p *Autoplay) LoadingProgress(a *App) (uint16, float32, bool) {
+	if p.step < 4 || !a.loading.active || !a.loading.started || a.wv == nil || a.wv.world == nil {
+		return 0, 0, false
+	}
+	return a.wv.mapID, a.wv.world.LoadProgress(), true
+}
+
 // Inject adds this frame's synthetic input; it returns true once in world.
 func (p *Autoplay) Inject(a *App, in *platform.Input, dt float64) bool {
 	p.wait -= dt

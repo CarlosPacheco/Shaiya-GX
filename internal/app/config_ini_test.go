@@ -66,27 +66,11 @@ func TestConfigINIIsCreatedWithDefaults(t *testing.T) {
 }
 
 func TestConfigINIIgnoresLegacyGraphicsAPI(t *testing.T) {
-	settings, err := decodeConfigINI([]byte("[GX]\nAPI=4\nVSYNC=FALSE\n"))
+	settings, err := decodeConfigINI([]byte("[GX]\nAPI=4\nGRAPHICS_API=D3D12\nVSYNC=FALSE\n"))
 	if err != nil || settings.VSync {
 		t.Fatalf("legacy API option blocked loading settings: %v", err)
 	}
-	if strings.Contains(string(encodeConfigINI(settings)), "\r\nAPI=") {
+	if encoded := string(encodeConfigINI(settings)); strings.Contains(encoded, "\r\nAPI=") || strings.Contains(encoded, "\r\nGRAPHICS_API=") {
 		t.Fatal("saving settings kept the retired API selector")
-	}
-}
-
-func TestConfigINIGraphicsAPIRoundTrip(t *testing.T) {
-	settings, err := decodeConfigINI([]byte("[GX]\nGRAPHICS_API=dx12\n"))
-	if err != nil || settings.GraphicsAPI != "D3D12" {
-		t.Fatalf("decoded %q, %v", settings.GraphicsAPI, err)
-	}
-	if !strings.Contains(string(encodeConfigINI(settings)), "GRAPHICS_API=D3D12\r\n") {
-		t.Fatal("saving settings dropped the graphics API")
-	}
-	if !strings.Contains(string(encodeConfigINI(ui.DefaultClientSettings())), "GRAPHICS_API=AUTO\r\n") {
-		t.Fatal("default settings do not list the graphics API")
-	}
-	if _, err := decodeConfigINI([]byte("[GX]\nGRAPHICS_API=GLIDE\n")); err == nil {
-		t.Fatal("unknown graphics API was accepted")
 	}
 }

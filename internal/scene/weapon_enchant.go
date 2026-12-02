@@ -70,7 +70,7 @@ func (a *Assets) weaponEnchantRecipe(record int32) *weaponEnchantRecipe {
 		r.layers = append(r.layers, weaponEnchantLayer{definition: d, texture: texture})
 	}
 	if a.effectTexture == nil && a.weaponQuad == nil {
-		a.weaponQuad = render.NewMesh([]render.Vertex{
+		a.weaponQuad = a.newMesh([]render.Vertex{
 			{Pos: render.V3{-.5, -.5, 0}, UV: [2]float32{0, 1}},
 			{Pos: render.V3{.5, -.5, 0}, UV: [2]float32{1, 1}},
 			{Pos: render.V3{.5, .5, 0}, UV: [2]float32{1, 0}},

@@ -14,7 +14,7 @@ func (s *Assets) ArrowModel() (*Part, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Part{Mesh: render.NewMesh(vertices, indices), Tex: s.modelTexture(ArrowTexture), Alpha: true}
+	p := &Part{Mesh: s.newMesh(vertices, indices), Tex: s.modelTexture(ArrowTexture), Alpha: true}
 	if s.itemParts == nil {
 		s.itemParts = map[string]*Part{}
 	}

@@ -3,20 +3,6 @@ package render
 // DrawCooldown follows the native 0x4a27d0 eight-triangle square sweep. The
 // dark remaining sector unwinds clockwise from the top; no extra art is needed.
 func (s *Sprites) DrawCooldown(t *Texture, x, y, size, remaining float32, rgba [4]float32) {
-	if s.backend != nil {
-		s.backend.DrawCooldown(t, x, y, size, remaining, rgba)
-		return
-	}
-	CooldownTriangles(remaining, func(triangle [3][2]float32) {
-		s.reserve(t, 3)
-		for _, v := range triangle {
-			s.verts = append(s.verts, spriteVertex{x + v[0]*size, y + v[1]*size, .5, .5, rgba, s.nameDepth, 0})
-		}
-	})
-}
-
-// CooldownTriangles emits the remaining sector of the native square sweep.
-func CooldownTriangles(remaining float32, emit func([3][2]float32)) {
 	remaining = min(1, max(0, remaining))
 	if remaining == 0 {
 		return
@@ -25,12 +11,18 @@ func CooldownTriangles(remaining float32, emit func([3][2]float32)) {
 	progress := (1 - remaining) * 8
 	first := int(progress)
 	for i := first; i < 8; i++ {
+		s.reserve(t, 3)
 		a, b := boundary[i], boundary[i+1]
 		if i == first {
 			f := progress - float32(first)
 			a[0] += (b[0] - a[0]) * f
 			a[1] += (b[1] - a[1]) * f
 		}
-		emit([3][2]float32{{.5, .5}, a, b})
+		for _, v := range [3][2]float32{{.5, .5}, a, b} {
+			s.verts = append(s.verts, spriteVertex{
+				Position: [2]float32{x + v[0]*size, y + v[1]*size},
+				UV:       [2]float32{.5, .5}, Color: rgba, Label: [2]float32{s.nameDepth, 0},
+			})
+		}
 	}
 }

@@ -4,182 +4,16 @@ import (
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/shaders"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
-
-// Programs of the 3D passes. Colours stay in the texture's encoded space
-// (no sRGB conversion), like the D3D9 fixed function.
-const sceneVS = `#version 330 core
-layout(location=0) in vec3 pos;
-layout(location=1) in vec3 nrm;
-layout(location=2) in vec2 uv;
-layout(location=3) in vec2 uv2;
-layout(location=4) in mat4 instanceWorld;
-layout(location=8) in mat4 instanceWorldView;
-layout(location=12) in mat4 instanceWorldViewProj;
-struct ClothPlacement { mat4 world; mat4 view; mat4 projection; ivec4 offsets; };
-uniform int clothBase;
-#ifdef CLOTH_VERTEX_ATLAS
-uniform sampler2D clothPositions;
-uniform isampler2D clothPlacements;
-vec4 clothPosition(int i) { return texelFetch(clothPositions, ivec2(i&1023,i>>10), 0); }
-ivec4 clothPlacementTexel(int i) { return texelFetch(clothPlacements, ivec2(i&1023,i>>10), 0); }
-#else
-uniform samplerBuffer clothPositions;
-uniform isamplerBuffer clothPlacements;
-vec4 clothPosition(int i) { return texelFetch(clothPositions, i); }
-ivec4 clothPlacementTexel(int i) { return texelFetch(clothPlacements, i); }
-#endif
-ClothPlacement clothPlacement(int i) {
-	i *= 13;
-	mat4 model = mat4(intBitsToFloat(clothPlacementTexel(i)), intBitsToFloat(clothPlacementTexel(i+1)), intBitsToFloat(clothPlacementTexel(i+2)), intBitsToFloat(clothPlacementTexel(i+3)));
-	mat4 view = mat4(intBitsToFloat(clothPlacementTexel(i+4)), intBitsToFloat(clothPlacementTexel(i+5)), intBitsToFloat(clothPlacementTexel(i+6)), intBitsToFloat(clothPlacementTexel(i+7)));
-	mat4 projection = mat4(intBitsToFloat(clothPlacementTexel(i+8)), intBitsToFloat(clothPlacementTexel(i+9)), intBitsToFloat(clothPlacementTexel(i+10)), intBitsToFloat(clothPlacementTexel(i+11)));
-	return ClothPlacement(model, view, projection, clothPlacementTexel(i+12));
-}
-uniform int instanced;
-uniform mat4 world;
-uniform mat4 worldViewProj;
-uniform mat4 worldView;
-uniform vec4 clipPlane;
-uniform vec3 lightDir;   // raw direction the light travels
-uniform float ambient;
-uniform int lit;
-out vec2 vUV;
-out vec2 vUV2;
-out float vDiffuse;
-out float vDepth;
-out vec4 vEffectColor;
-void main() {
-	vec4 local = vec4(pos, 1.0);
-	vUV = uv; vUV2 = uv2;
-	mat4 wm = instanced != 0 ? instanceWorld : world;
-	mat4 mv = instanced != 0 ? instanceWorldView : worldView;
-	mat4 mvp = instanced != 0 ? instanceWorldViewProj : worldViewProj;
-	vEffectColor = vec4(1.0);
-	if (clothBase != 0) {
-		ClothPlacement cloth = clothPlacement(clothBase-1+gl_InstanceID);
-		local = vec4(clothPosition(cloth.offsets.x+gl_VertexID).xyz, 1.0);
-		wm = cloth.world;
-		mv = cloth.view;
-		mvp = cloth.projection;
-	}
-	gl_Position = mvp * local;
-	gl_ClipDistance[0] = dot(wm * local, clipPlane);
-	vDepth = (mv * local).z;
-	vec3 n = normalize((wm * vec4(nrm, 0.0)).xyz);
-	vDiffuse = lit == 1 ? clamp(ambient + max(0.0, dot(n, -normalize(lightDir))), 0.0, 1.0) : 1.0;
-}`
-
-// mode 0: texture * diffuse (models)
-// mode 1: terrain layer: rgb = tile (uv2 wrap), alpha = mask (uv clamp)
-// mode 2: lightmap multiply pass (uv)
-const sceneFS = `#version 330 core
-layout(binding=0) uniform sampler2D tex0;
-layout(binding=1) uniform sampler2D tex1;
-layout(binding=2) uniform sampler2D terrainLight;
-layout(binding=3) uniform sampler2D waterReflection;
-layout(binding=4) uniform sampler2D waterBackground;
-layout(binding=5) uniform sampler2D waterNormalA;
-layout(binding=6) uniform sampler2D waterNormalB;
-uniform int hasTerrainLight;
-uniform uint terrainLayerBit;
-uniform int mode;
-uniform float alphaRef;
-uniform float corpseFade; // zero for all ordinary scene draws
-uniform vec3 fogColor;
-uniform vec2 fogRange; // start, end; end <= start disables
-uniform float tileSize; // terrain layer tiling (world units per repeat)
-uniform vec4 tint;      // mode 3 colour (sky, clouds)
-uniform vec2 uvOffset;
-uniform int hasWaterReflection;
-uniform vec4 waterViewport;
-uniform int hasWaterNormals;
-uniform int waterBelow;
-uniform float waterTime;
-in vec2 vUV;
-in vec2 vUV2;
-in float vDiffuse;
-in float vDepth;
-in vec4 vEffectColor;
-out vec4 frag;
-` + terrainLayerBlocksGLSL + `
-void main() {
- float fade = mode == 10 ? max(corpseFade, vEffectColor.r) : corpseFade;
- if (fade > 0.0) {
-  const int bayer[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
-  ivec2 pixel=ivec2(gl_FragCoord.xy)&3;
-  float threshold=(float(bayer[pixel.y*4+pixel.x])+0.5)/16.0;
-  if (1.0-fade <= threshold) discard;
- }
-	vec4 c;
-	if (mode == 7) {
-		float a = alphaRef < 0.0 ? 1.0 : texture(tex0, vUV).a;
-		if (a <= alphaRef) discard;
-		frag = vec4(0, 0, 0, a);
-		return;
-	} else if (mode == 8) {
-		c = texture(tex0, vUV) * vEffectColor * tint;
-	} else if (mode == 6) {
-		c = texture(tex0, vUV2 / tileSize) * tint;
-		if (hasWaterReflection != 0) {
-			vec2 uv = (gl_FragCoord.xy - waterViewport.xy) / waterViewport.zw;
-			if (hasWaterNormals != 0) {
-				vec2 base = vUV2 * (2000.0 / 4096.0);
-				vec2 n = texture(waterNormalA, base*.15 + vec2(0, waterTime*.045)).xy*.65;
-				n += texture(waterNormalA, base*.17 + vec2(0, waterTime*.015)).xy*.45;
-				n += texture(waterNormalB, base*.50 + vec2(0, waterTime*.090)).xy*.16;
-				n += texture(waterNormalB, base*.55 + vec2(0, waterTime*.030)).xy*.14;
-				n -= vec2(.7);
-				float divisor = max(vDepth, .1);
-				vec2 reflectedUV = uv + (n + vec2(0,-.25)) * (-.128 / divisor);
-				vec2 refractedUV = uv + n * (.07 / divisor);
-				vec3 water;
-				if (waterBelow != 0) {
-					water = texture(waterReflection, refractedUV).rgb;
-				} else {
-					vec3 refraction = texture(waterBackground, refractedUV).rgb;
-					vec3 reflection = texture(waterReflection, reflectedUV).rgb;
-					water = mix(mix(refraction, reflection, .5), vec3(.25,.62,.40), .05);
-				}
-				c.rgb = mix(c.rgb, water, .5);
-			} else {
-				c.rgb = mix(c.rgb, texture(waterReflection, uv).rgb, waterBelow != 0 ? .5 : .1);
-			}
-		}
-	} else if (mode == 5) {
-		c = tint;
-	} else if (mode == 1) {
-		c = vec4(texture(tex1, vUV2 / tileSize).rgb, texture(tex0, vUV).a);
-		if (hasTerrainLight != 0) c.rgb *= texture(terrainLight, vUV).rgb;
-		if (!terrainLayerEnabled(vUV2, terrainLayerBit)) discard;
-	} else if (mode == 4) {
-		c = texture(tex0, vUV);
-		c.rgb *= texture(tex1, vUV2).rgb;
-	} else if (mode == 3) {
-		frag = texture(tex0, vUV + uvOffset) * tint * vEffectColor;
-		return;
-	} else if (mode == 2) {
-		frag = vec4(texture(tex0, vUV).rgb, 1.0);
-		return;
-	} else {
-		c = texture(tex0, vUV);
-		c.rgb *= vDiffuse;
-	}
-	if (c.a <= alphaRef) discard;
- if (mode == 0) c *= vEffectColor;
- if (mode == 9 || mode == 10) {
-  c.a = mode == 9 ? tint.a : vEffectColor.a;
- }
-	if (fogRange.y > fogRange.x) {
-		float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);
-		c.rgb = mix(fogColor, c.rgb, f);
-	}
-	frag = c;
-}`
 
 // Scene3D holds the shared 3D program and per-frame camera state.
 type Scene3D struct {
+	HideMapEffects                                            bool
+	TemporalJitter                                            [2]float32
 	StaticObjectLOD                                           bool
+	GeometryReduction                                         int // 0 high, 1 medium, 2 low
 	ViewportW, ViewportH                                      int
 	uniformWorld, uniformView, uniformVP                      M4
 	worldUniformsValid                                        bool
@@ -187,7 +21,6 @@ type Scene3D struct {
 	occlusionWorlds                                           []M4
 	occlusionColors                                           [][4]float32
 	HideWeaponEffects                                         bool
-	HideMapEffects                                            bool // GX Map Effects toggle; menu scenes ignore it.
 	ReverseDepth                                              bool
 	cameraView                                                M4
 	cameraEye                                                 V3
@@ -198,13 +31,17 @@ type Scene3D struct {
 	instanceData                                              []float32
 	uInstanced                                                int32
 	uClothBase                                                int32
+	uInstanceColorOffset                                      int32
+	uEffectPoseOffset                                         int32
 	projection                                                M4 // current main/sky projection, combined before vertex transformation
 	uTerrainLight                                             int32
 	uTerrainLayerBit                                          int32
 	Shadow                                                    bool // native black silhouette capture, preserving texture alpha
 	effectStream                                              *Mesh
 	effectPass                                                effectPassState
-	coreEffects                                               effectBatch
+	effectQueue                                               effectQueue
+	effectPipeline                                            effectPipeline
+	mapPipeline                                               mapPipeline
 	prog                                                      uint32
 	uWorld, uViewProj, uView, uLight, uAmb, uLit, uMode, uRef int32
 	uFogColor, uFogRange, uTile, uTint, uUVOff                int32
@@ -212,13 +49,10 @@ type Scene3D struct {
 	uWaterReflection, uWaterViewport                          int32
 	uWaterNormals, uWaterTime                                 int32
 	uWaterBelow                                               int32
-	terrainRanges                                             []TerrainRange
-	terrainLayerBits                                          []byte
-	terrainLayerCounts                                        []int32
-	terrainLayerOffsets                                       []uintptr
-	terrainCounts                                             []int32
-	terrainOffsets                                            []uintptr
-	packedMapProgram, packedTranslucentMapProgram             packedMapShader
+	terrainIndirect                                           uint32
+	terrainIndirectBytes                                      uint64
+	terrainCommands                                           []terrainCommand
+	terrainOverlay                                            terrainOverlay
 	terrainHalo                                               terrainHalo
 	View, Proj, SkyProj                                       M4
 	LightDir                                                  V3
@@ -234,32 +68,26 @@ type Scene3D struct {
 	WaterBelow                                                bool
 	waterBackground                                           *Texture
 	waterBackgroundFBO, waterBackgroundFor                    uint32 // blit target when the scene is multisampled
+	vulkanFrame                                               *vulkan.Frame
+	vulkanSlot                                                int
+	vulkanRaster                                              vulkan.MeshRaster
+	vulkanInstances                                           []M4
+	vulkanInstanceTransforms                                  []vulkan.MeshInstance
+	vulkanTerrainRanges                                       []TerrainRange
+	vulkanEffects                                             vulkanEffectBatch
 }
 
 func NewScene3D() (*Scene3D, error) {
-	vertex := sceneVS
-
-	if coreVertexAtlas {
-		vertex = strings.Replace(vertex, "#version 330 core\n", "#version 330 core\n#define CLOTH_VERTEX_ATLAS\n", 1)
+	vertex := shaders.SceneVertex
+	if sceneStorageSupported {
+		vertex = strings.Replace(vertex, "#version 450 core\n", "#version 450 core\n#define SCENE_STORAGE\n", 1)
 	}
-	p, err := Program("3D scene", vertex, sceneFS)
+	p, err := Program("3D scene", vertex, shaders.SceneFragment)
 	if err != nil {
 		return nil, err
 	}
-	var coreEffects effectBatch
-
-	coreEffects, err = newEffectBatch()
-	if err != nil {
-		gl.DeleteProgram(p)
-		return nil, err
-	}
-
 	u := func(n string) int32 { return gl.GetUniformLocation(p, gl.Str(n+"\x00")) }
-
-	gl.ProgramUniform1i(p, u("clothPositions"), clothTextureUnit)
-	gl.ProgramUniform1i(p, u("clothPlacements"), clothTextureUnit+1)
-
-	return &Scene3D{prog: p, coreEffects: coreEffects, uClothBase: u("clothBase"), uInstanced: u("instanced"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
+	return &Scene3D{prog: p, uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
 		uAmb: u("ambient"), uLit: u("lit"), uMode: u("mode"), uRef: u("alphaRef"), uFogColor: u("fogColor"), uFogRange: u("fogRange"), uTile: u("tileSize"), uTint: u("tint"), uUVOff: u("uvOffset"), uClipPlane: u("clipPlane"), uWaterReflection: u("hasWaterReflection"), uWaterViewport: u("waterViewport"), uWaterNormals: u("hasWaterNormals"), uWaterTime: u("waterTime"), uWaterBelow: u("waterBelow"),
 		LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}, nil
 }
@@ -268,9 +96,12 @@ func NewScene3D() (*Scene3D, error) {
 // scope back-face culling only for proven coincident front/back surfaces.
 func (s *Scene3D) Begin() {
 	s.worldUniformsValid = false
-	if nativeClipDepth {
-		gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
+	s.projection = s.depthProjection(s.Proj)
+	if s.vulkanFrame != nil {
+		s.vulkanRaster = vulkan.MeshRaster{DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth && !s.Shadow}
+		return
 	}
+	gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
 	gl.Enable(gl.DEPTH_TEST)
 	s.applyDepthMode()
 	gl.DepthMask(true)
@@ -282,7 +113,6 @@ func (s *Scene3D) Begin() {
 		gl.Disable(gl.CLIP_DISTANCE0)
 	}
 	gl.Uniform4fv(s.uClipPlane, 1, &s.ClipPlane[0])
-	s.projection = s.depthProjection(s.Proj)
 	gl.Uniform3f(s.uLight, s.LightDir[0], s.LightDir[1], s.LightDir[2])
 	gl.Uniform1f(s.uAmb, s.Ambient)
 	gl.Uniform3f(s.uFogColor, s.FogColor[0], s.FogColor[1], s.FogColor[2])
@@ -291,6 +121,9 @@ func (s *Scene3D) Begin() {
 
 // End restores the 2D state.
 func (s *Scene3D) End() {
+	if s.vulkanFrame != nil {
+		return
+	}
 	gl.Disable(gl.CLIP_DISTANCE0)
 	gl.Disable(gl.DEPTH_TEST)
 	gl.DepthMask(true)
@@ -300,6 +133,10 @@ func (s *Scene3D) End() {
 // DrawSolid draws a static coloured surface with the world's depth and fog.
 func (s *Scene3D) DrawSolid(m *Mesh, tint [4]float32) {
 	id := Identity()
+	if s.vulkanFrame != nil {
+		s.queueVulkan(m, id, vulkanSceneStyle{mode: 5, alphaRef: -1, tint: tint})
+		return
+	}
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 5)
 	gl.Uniform1i(s.uLit, 0)
@@ -313,6 +150,25 @@ func (s *Scene3D) DrawSolid(m *Mesh, tint [4]float32) {
 // alpha blending, fog and read-only scene depth.
 func (s *Scene3D) DrawWater(m *Mesh, t *Texture, tileSize float32, tint [4]float32) {
 	id := Identity()
+	if s.UsesVulkan() {
+		style := vulkanSceneStyle{mode: 6, tile: tileSize, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
+		style.textures[0] = t
+		if target := s.WaterReflection; target != nil && target.nativeTexture != nil {
+			style.textures[3], style.waterFlags[0] = target.nativeTexture, 1
+			w, h := s.vulkanFrame.Size()
+			style.waterViewport = [4]float32{0, 0, float32(w), float32(h)}
+			if s.WaterBelow {
+				style.waterFlags[2] = 1
+			}
+			if (s.WaterBelow || s.waterBackground != nil) && s.WaterNormals[0] != nil && s.WaterNormals[1] != nil {
+				style.textures[4] = s.waterBackground
+				style.textures[5], style.textures[6] = s.WaterNormals[0], s.WaterNormals[1]
+				style.waterTime, style.waterFlags[1] = s.WaterTime, 1
+			}
+		}
+		s.queueVulkan(m, id, style)
+		return
+	}
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 6)
 	gl.Uniform1i(s.uLit, 0)
@@ -359,6 +215,10 @@ func (s *Scene3D) DrawModel(m *Mesh, t *Texture, world M4, alphaRef float32, ble
 
 // DrawEquipment uses the clockwise front faces of the native rigid item pass.
 func (s *Scene3D) DrawEquipment(m *Mesh, t *Texture, world M4, alphaRef float32, blend bool) {
+	if s.vulkanFrame != nil {
+		s.drawVulkanModel(m, t, world, alphaRef, blend, true, true)
+		return
+	}
 	beginModelFaces(true)
 	s.DrawModel(m, t, world, alphaRef, blend)
 	endModelFaces(true)
@@ -372,6 +232,10 @@ func (s *Scene3D) drawModel(m *Mesh, t *Texture, world M4, alphaRef float32, ble
 }
 
 func (s *Scene3D) drawVisibleModel(m *Mesh, t *Texture, world M4, alphaRef float32, blend, lit bool) {
+	if s.vulkanFrame != nil {
+		s.drawVulkanModel(m, t, world, alphaRef, blend, lit, false)
+		return
+	}
 	s.setWorld(world)
 	gl.Uniform1i(s.uMode, 0)
 	if s.Shadow {
@@ -390,12 +254,16 @@ func (s *Scene3D) drawVisibleModel(m *Mesh, t *Texture, world M4, alphaRef float
 }
 
 // DrawTerrainLayer draws one layer pass: first opaque, later alpha-blended.
-func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool) {
+func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool) {
+	if s.UsesVulkan() {
+		s.queueVulkanTerrain(m, layer, light, layerBlocks, first, nil)
+		return
+	}
 	s.terrainLayerState(layer, light, layerBlocks, first)
 	m.Draw()
 }
 
-func (s *Scene3D) terrainLayerState(layer TerrainSplat, light *Texture, layerBlocks *TerrainLayerBlocks, first bool) {
+func (s *Scene3D) terrainLayerState(layer TerrainSplat, light, layerBlocks *Texture, first bool) {
 	gl.Uniform1f(s.uTile, layer.TileSize)
 	id := Identity()
 	s.setWorld(id)
@@ -426,6 +294,12 @@ func (s *Scene3D) terrainLayerState(layer TerrainSplat, light *Texture, layerBlo
 // DrawLightmap multiplies the frame by the terrain lightmap.
 func (s *Scene3D) DrawLightmap(m *Mesh, lm *Texture) {
 	id := Identity()
+	if s.UsesVulkan() {
+		style := vulkanSceneStyle{mode: 2, blend: vulkan.MeshMultiply}
+		style.textures[0] = lm
+		s.queueVulkan(m, id, style)
+		return
+	}
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 2)
 	gl.Enable(gl.BLEND)
@@ -446,10 +320,13 @@ func (s *Scene3D) blend(on bool) {
 
 // SetWrap sets a texture's addressing (terrain tiles repeat).
 func (t *Texture) SetWrap(repeat bool) {
-	if t.wrapKnown && t.repeat == repeat {
+	if t == nil {
 		return
 	}
-	t.repeat, t.wrapKnown = repeat, true
+	t.repeat = repeat
+	if t.vulkan != nil {
+		return
+	}
 	mode := int32(gl.CLAMP_TO_EDGE)
 	if repeat {
 		mode = gl.REPEAT
@@ -461,17 +338,25 @@ func (t *Texture) SetWrap(repeat bool) {
 // BeginSky switches to the sky projection (near 10, far 100000) without
 // depth; EndSky restores the scene projection and depth.
 func (s *Scene3D) BeginSky() {
-	gl.Disable(gl.CLIP_DISTANCE0)
 	s.projection = s.depthProjection(s.SkyProj)
+	if s.vulkanFrame != nil {
+		s.vulkanRaster.DepthTest, s.vulkanRaster.DepthWrite = false, false
+		return
+	}
+	gl.Disable(gl.CLIP_DISTANCE0)
 	gl.Disable(gl.DEPTH_TEST)
 	gl.DepthMask(false)
 }
 
 func (s *Scene3D) EndSky() {
+	s.projection = s.depthProjection(s.Proj)
+	if s.vulkanFrame != nil {
+		s.vulkanRaster.DepthTest, s.vulkanRaster.DepthWrite = true, true
+		return
+	}
 	if s.ClipPlane != [4]float32{} {
 		gl.Enable(gl.CLIP_DISTANCE0)
 	}
-	s.projection = s.depthProjection(s.Proj)
 	gl.Enable(gl.DEPTH_TEST)
 	gl.DepthMask(true)
 	gl.Disable(gl.BLEND)
@@ -483,6 +368,12 @@ func (s *Scene3D) DrawUnlit(m *Mesh, t *Texture, world M4, alpha float32, uvOff 
 }
 
 func (s *Scene3D) DrawUnlitTint(m *Mesh, t *Texture, world M4, tint [4]float32, uvOff [2]float32) {
+	if s.vulkanFrame != nil {
+		style := vulkanSceneStyle{mode: 3, blend: vulkan.MeshAlpha, tint: tint, uv: uvOff}
+		style.textures[0] = t
+		s.queueVulkan(m, world, style)
+		return
+	}
 	s.setWorld(world)
 	gl.Uniform1i(s.uMode, 3)
 	gl.Uniform4f(s.uTint, tint[0], tint[1], tint[2], tint[3])
@@ -502,6 +393,12 @@ func (s *Scene3D) drawLightmapped(m *Mesh, t, lm *Texture, visible bool) {
 		return
 	}
 	id := Identity()
+	if s.vulkanFrame != nil {
+		style := vulkanSceneStyle{mode: 4, alphaRef: NativeWorldAlphaRef(true)}
+		style.textures[0], style.textures[1] = t, lm
+		s.queueVulkan(m, id, style)
+		return
+	}
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 4)
 	gl.Uniform1f(s.uRef, NativeWorldAlphaRef(true))
@@ -515,6 +412,18 @@ func (s *Scene3D) drawLightmapped(m *Mesh, t, lm *Texture, visible bool) {
 // SRCALPHA/ONE. Blended draws do not write depth.
 func (s *Scene3D) DrawTinted(m *Mesh, t *Texture, world M4, tint [4]float32, blend, additive bool) {
 	if t == nil {
+		return
+	}
+	if s.vulkanFrame != nil {
+		style := vulkanSceneStyle{mode: 3, tint: tint, noDepthWrite: blend}
+		style.textures[0] = t
+		if blend {
+			style.blend = vulkan.MeshAlpha
+			if additive {
+				style.blend = vulkan.MeshAdditive
+			}
+		}
+		s.queueVulkan(m, world, style)
 		return
 	}
 	s.setWorld(world)
@@ -584,8 +493,13 @@ func cameraRelativeTranslation(world, view M4, eye V3) (t V3) {
 
 // Keep CPU projection/frustum coordinates native; invert only the GPU depth.
 func (s *Scene3D) depthProjection(p M4) M4 {
+	if !s.Shadow && s.ClipPlane == [4]float32{} {
+		p = jitterProjection(p, s.TemporalJitter)
+	}
 	if s.ReverseDepth && !s.Shadow {
-		p = p.ReverseDepth()
+		for i := 0; i < 4; i++ {
+			p[i*4+2] = p[i*4+3] - p[i*4+2]
+		}
 	}
 	return p
 }
@@ -603,7 +517,11 @@ func (s *Scene3D) applyDepthMode() {
 // SetReverseDepth scopes depth state without rebinding the drawing program.
 func (s *Scene3D) SetReverseDepth(enabled bool) {
 	s.ReverseDepth = enabled
-	s.applyDepthMode()
+	if s.vulkanFrame != nil {
+		s.vulkanRaster.ReverseZ = enabled && !s.Shadow
+	} else {
+		s.applyDepthMode()
+	}
 }
 
 // DrawModelFaded keeps cutout testing on the source texture and applies
@@ -613,6 +531,15 @@ func (s *Scene3D) DrawModelFaded(m *Mesh, t *Texture, world M4, alphaRef, opacit
 }
 func (s *Scene3D) drawModelFaded(m *Mesh, t *Texture, world M4, alphaRef, opacity float32, lit bool) {
 	if s.Shadow || s.meshOccluded(m, world) {
+		return
+	}
+	if s.UsesVulkan() {
+		style := vulkanSceneStyle{
+			mode: 9, lit: lit, alphaRef: alphaRef, tint: [4]float32{1, 1, 1, opacity},
+			blend: vulkan.MeshAlpha, cullBack: true,
+		}
+		style.textures[0] = t
+		s.queueVulkan(m, world, style)
 		return
 	}
 	s.setWorld(world)
@@ -642,6 +569,12 @@ func (s *Scene3D) DrawClothOverlay(m *Mesh, t *Texture, world M4, tint [4]float3
 	if s.Shadow || s.meshOccluded(m, world) {
 		return
 	}
+	if s.UsesVulkan() {
+		style := vulkanSceneStyle{mode: 3, blend: vulkan.MeshAlpha, tint: tint, noDepthWrite: true}
+		style.textures[0] = t
+		s.queueVulkan(m, world, style)
+		return
+	}
 	gl.Disable(gl.CULL_FACE)
 	gl.DepthMask(false)
 	s.DrawUnlitTint(m, t, world, tint, [2]float32{})
@@ -656,13 +589,4 @@ func (s *Scene3D) DrawCloth(m *Mesh, t *Texture, world M4, alphaRef, opacity flo
 	} else {
 		s.drawModel(m, t, world, alphaRef, false, false)
 	}
-}
-
-// VisibilityProjection is the projection used for culling: the reflection
-// pass may narrow it to its capture region through CullProjection.
-func (s *Scene3D) VisibilityProjection() M4 {
-	if s.CullProjection != (M4{}) {
-		return s.CullProjection
-	}
-	return s.Proj
 }

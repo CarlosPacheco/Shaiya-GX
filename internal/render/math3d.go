@@ -31,13 +31,15 @@ func Identity() M4 { return M4{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1} }
 // Mul returns a*b in D3D order (apply a, then b).
 func (a M4) Mul(b M4) M4 {
 	var r M4
-	for i := 0; i < 4; i++ {
-		for j := 0; j < 4; j++ {
-			var s float32
-			for k := 0; k < 4; k++ {
-				s += a[i*4+k] * b[k*4+j]
-			}
-			r[i*4+j] = s
+	for row := 0; row < len(r); row += 4 {
+		x, y, z, w := a[row], a[row+1], a[row+2], a[row+3]
+		for col := range 4 {
+			var sum float32
+			sum += x * b[col]
+			sum += y * b[col+4]
+			sum += z * b[col+8]
+			sum += w * b[col+12]
+			r[row+col] = sum
 		}
 	}
 	return r
@@ -95,14 +97,6 @@ func PerspectiveFovLH(fovY, aspect, zn, zf float32) M4 {
 		0, 0, q, 1,
 		0, 0, -zn * q, 0,
 	}
-}
-
-// ReverseDepth maps GX's zero-to-one projection depth to one-to-zero.
-func (m M4) ReverseDepth() M4 {
-	for i := 0; i < 4; i++ {
-		m[i*4+2] = m[i*4+3] - m[i*4+2]
-	}
-	return m
 }
 
 // OrthoOffCenterLH is D3DXMatrixOrthoOffCenterLH.

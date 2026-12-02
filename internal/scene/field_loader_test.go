@@ -28,7 +28,7 @@ func TestFieldLoaderDecodesWithoutGLAndCancelsBackpressure(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer arc.Close()
-	l := newFieldLoader(arc, nil)
+	l := newFieldLoader(arc, nil, nil)
 	l.jobs <- fieldAssetJob{key: fieldAssetKey{fieldTexture, "test.png"}, generation: l.generation}
 	select {
 	case result := <-l.results:
@@ -75,7 +75,7 @@ func TestPinnedMissingTextureRemainsReady(t *testing.T) {
 	defer arc.Close()
 	assets := NewAssets(arc)
 	assets.textures["world:missing.dds"] = nil
-	l := newFieldLoader(arc, nil)
+	l := newFieldLoader(arc, nil, nil)
 	defer l.close()
 	key := fieldAssetKey{fieldTexture, "missing.dds"}
 	l.pinned[key] = true

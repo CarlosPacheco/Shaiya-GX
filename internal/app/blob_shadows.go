@@ -120,7 +120,7 @@ func (a *App) shadowMap() *render.ShadowMap {
 	if !v.shadowAttempted {
 		v.shadowAttempted = true
 		var err error
-		v.shadow, err = render.NewShadowMap()
+		v.shadow, err = a.scene3d.NewShadowMap()
 		if err != nil {
 			log.Printf("actor shadows: %v", err)
 		}
@@ -131,6 +131,10 @@ func (a *App) shadowMap() *render.ShadowMap {
 func (a *App) drawBlobs(casters []shadowCaster) {
 	b := a.prepareBlobs(casters)
 	if b == nil {
+		return
+	}
+	if a.scene3d.UsesVulkan() {
+		a.scene3d.DrawStreamedTinted(b.vertices, b.indices, b.texture, [4]float32{0, 0, 0, 1})
 		return
 	}
 	if b.mesh == nil {

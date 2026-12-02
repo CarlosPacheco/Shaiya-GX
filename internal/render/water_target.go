@@ -5,16 +5,79 @@ import (
 	"log"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/shaders"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 // WaterTarget owns a reusable color/depth target for the reflected scene.
 type WaterTarget struct {
+	native               *vulkan.Frame
+	spare, last          *vulkan.Frame
+	nativeTexture        *Texture
 	toneFailed           bool
 	fbo, color, depth    uint32
 	toneProgram, toneVAO uint32
 	toneExponent         int32
 	width, height        int32
 	bytes                uint64
+}
+
+func (s *Scene3D) NewWaterTarget(width, height int) (*WaterTarget, error) {
+	if !s.UsesVulkan() {
+		return NewWaterTarget(width, height)
+	}
+	frame, err := s.vulkanFrame.Device().NewFrame(uint32(width), uint32(height), false)
+	if err != nil {
+		return nil, err
+	}
+	return &WaterTarget{native: frame, width: int32(width), height: int32(height)}, nil
+}
+
+// CaptureWaterTarget redirects the scene and skinning draws through the
+// requested camera target while preserving the parent frame.
+func (s *Scene3D) CaptureWaterTarget(target *WaterTarget, clear V3, region ScreenRegion, draw func()) {
+	if target.native == nil {
+		target.CaptureRegion(clear, region, draw)
+		return
+	}
+	current := s.vulkanFrame
+	frame := target.native
+	if s.vulkanSlot != 0 {
+		if target.spare == nil {
+			var err error
+			target.spare, err = current.Device().NewFrame(uint32(target.width), uint32(target.height), false)
+			if err != nil {
+				current.RecordError(err)
+				return
+			}
+		}
+		frame = target.spare
+	}
+	s.vulkanFrame = frame
+	defer func() { s.vulkanFrame = current }()
+	frame.Reset()
+	if s.ReverseDepth && !s.Shadow {
+		frame.SetDepthClear(0)
+	}
+	if region != FullScreenRegion {
+		x, y, w, h := region.Pixels(target.width, target.height)
+		frame.SetSceneScissor(x, y, w, h)
+	}
+	draw()
+	image, err := current.QueueTexture(frame, [4]float32{clear[0], clear[1], clear[2], 1})
+	if err != nil {
+		current.RecordError(err)
+		return
+	}
+	target.last = frame
+	if target.nativeTexture == nil || target.nativeTexture.vulkan != image {
+		target.nativeTexture = &Texture{W: int(target.width), H: int(target.height), vulkan: image}
+	}
+}
+
+// Ready reports whether a native parent has submitted the last capture.
+func (t *WaterTarget) Ready() bool {
+	return t.native == nil || (t.last != nil && t.last.TextureReady())
 }
 
 func NewWaterTarget(width, height int) (*WaterTarget, error) {
@@ -93,6 +156,14 @@ func (t *WaterTarget) Delete() {
 	if t == nil {
 		return
 	}
+	if t.native != nil {
+		t.native.Close()
+		if t.spare != nil {
+			t.spare.Close()
+		}
+		*t = WaterTarget{}
+		return
+	}
 	if t.toneProgram != 0 {
 		gl.DeleteProgram(t.toneProgram)
 	}
@@ -123,14 +194,7 @@ func (t *WaterTarget) PresentBrightness(level int) {
 		return
 	}
 	if t.toneProgram == 0 {
-		p, err := Program("water tone", glowVS, `#version 330 core
-layout(binding=0) uniform sampler2D sceneTexture;
-uniform float exponent;
-in vec2 vUV;
-out vec4 frag;
-void main(){ vec3 c=texture(sceneTexture,vUV).rgb;
- c=clamp(floor(pow(c*(255.0/256.0),vec3(exponent))*255.0+10.0),0.0,255.0)/255.0;
- frag=vec4(c,1.0); }`)
+		p, err := Program("water tone", glowVS, shaders.ToneFragment)
 		if err != nil {
 			log.Printf("brightness shader: %v", err)
 			t.toneFailed = true
@@ -157,8 +221,7 @@ void main(){ vec3 c=texture(sceneTexture,vUV).rgb;
 	gl.UseProgram(t.toneProgram)
 	gl.BindVertexArray(t.toneVAO)
 	gl.BindTextureUnit(0, t.color)
-	factor := 1 + float32(min(4, max(0, level))-2)*.15
-	gl.Uniform1f(t.toneExponent, 1/factor)
+	gl.Uniform1f(t.toneExponent, shaders.BrightnessExponent(level))
 	gl.DrawArrays(gl.TRIANGLES, 0, 3)
 	drawCalls++
 	gl.BindTextureUnit(0, uint32(texture))

@@ -30,12 +30,12 @@ func (a *App) Close() {
 	}
 	a.releaseWorld()
 	if a.login3 != nil {
-		a.login3.World.Close()
+		a.login3.Close()
 	}
 	for _, w := range a.worlds {
 		w.Close()
 	}
-	a.assets.ReleaseEffectGeometry()
+	a.assets.CloseCharacterResources()
 	a.skinner.Delete()
 	a.menuShadow.Delete()
 	if a.frameTarget != nil {
@@ -54,6 +54,8 @@ func (a *App) Close() {
 		a.white.Delete()
 	}
 	a.msaaTarget.Delete()
+	a.scaledTarget.Delete()
+	a.tipTexture.Delete()
 	a.sprites.Delete()
 	a.scene3d.Delete()
 	if a.world != nil {

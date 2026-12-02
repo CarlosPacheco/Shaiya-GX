@@ -8,7 +8,15 @@ import (
 
 // Delete releases the scene's streaming buffer and shader on the GL thread.
 func (s *Scene3D) Delete() {
-	if s == nil || s.prog == 0 {
+	if s == nil {
+		return
+	}
+	if s.UsesVulkan() {
+		s.ReleasePackedEffects()
+		s.ReleaseWaterBackground()
+		return
+	}
+	if s.prog == 0 {
 		return
 	}
 	if s.instanceBuffer != 0 {
@@ -19,13 +27,18 @@ func (s *Scene3D) Delete() {
 	if s.effectStream != nil {
 		s.effectStream.Delete()
 	}
-	s.coreEffects.delete()
-	for _, program := range [...]uint32{s.terrainHalo.program, s.packedMapProgram.program, s.packedTranslucentMapProgram.program} {
+	s.effectPipeline.delete()
+	for _, program := range [...]uint32{s.mapPipeline.draw, s.mapPipeline.bound, s.mapPipeline.compute, s.terrainOverlay.prog, s.terrainHalo.program} {
 		if program != 0 {
 			gl.DeleteProgram(program)
 		}
 	}
+	s.terrainOverlay.indirect.delete()
 	s.ReleaseWaterBackground()
+	if s.terrainIndirect != 0 {
+		gl.DeleteBuffers(1, &s.terrainIndirect)
+		removeGPUBytes(s.terrainIndirectBytes)
+	}
 	gl.DeleteProgram(s.prog)
 	s.prog = 0
 }
@@ -34,6 +47,18 @@ func (s *Scene3D) Delete() {
 // reuse them. Camera products are computed before local vertices, preserving
 // the precision fix for animated and static models.
 func (s *Scene3D) SetInstances(worlds []M4) {
+	if s.UsesVulkan() {
+		s.vulkanInstances = append(s.vulkanInstances[:0], worlds...)
+		return
+	}
+	s.uploadInstances(worlds, nil)
+}
+
+func (s *Scene3D) uploadInstances(worlds []M4, colors [][4]float32) {
+	s.uploadInstanceData(worlds, colors, nil)
+}
+
+func (s *Scene3D) uploadInstanceData(worlds []M4, colors [][4]float32, poses []EffectPose) int32 {
 	s.instanceData = s.instanceData[:0]
 	for _, world := range worlds {
 		mv := s.modelView(world)
@@ -44,19 +69,37 @@ func (s *Scene3D) SetInstances(worlds []M4) {
 	}
 	s.instanceCount = len(worlds)
 	if s.instanceCount == 0 {
-		return
+		return 0
 	}
 	if s.instanceBuffer == 0 {
 		gl.CreateBuffers(1, &s.instanceBuffer)
+	}
+	// The VAO reads the matrix prefix. The shader reads the optional vec4
+	// colors at the end of the same upload through its storage binding.
+	colorOffset := len(s.instanceData) / 4
+	for _, color := range colors {
+		s.instanceData = append(s.instanceData, color[:]...)
+	}
+	poseOffset := int32(len(s.instanceData) / 4)
+	for _, pose := range poses {
+		s.instanceData = append(s.instanceData, pose[:]...)
 	}
 	bytes := uint64(len(s.instanceData) * 4)
 	gl.NamedBufferData(s.instanceBuffer, int(bytes), unsafe.Pointer(&s.instanceData[0]), gl.STREAM_DRAW)
 	removeGPUBytes(s.instanceBytes)
 	s.instanceBytes = bytes
 	addGPUBytes(bytes)
+	if len(colors) != 0 {
+		gl.BindBufferBase(gl.SHADER_STORAGE_BUFFER, 3, s.instanceBuffer)
+		gl.Uniform1i(s.uInstanceColorOffset, int32(colorOffset))
+	}
+	return poseOffset
 }
-
 func (s *Scene3D) DrawInstanced(m *Mesh, t *Texture, alphaRef float32) {
+	if s.UsesVulkan() {
+		s.drawVulkanInstances(m, t, alphaRef, false)
+		return
+	}
 	if s.instanceCount == 0 || m == nil || m.Count == 0 {
 		return
 	}
@@ -71,6 +114,10 @@ func (s *Scene3D) DrawInstanced(m *Mesh, t *Texture, alphaRef float32) {
 
 // DrawEquipmentInstanced uses the same raster state as DrawEquipment.
 func (s *Scene3D) DrawEquipmentInstanced(m *Mesh, t *Texture, alphaRef float32) {
+	if s.UsesVulkan() {
+		s.drawVulkanInstances(m, t, alphaRef, true)
+		return
+	}
 	beginModelFaces(true)
 	s.DrawInstanced(m, t, alphaRef)
 	endModelFaces(true)

@@ -216,7 +216,7 @@ func (w *World) loadDGAt(a *Assets, layout string, matrix render.M4) error {
 		}
 	})
 	for _, b := range batches {
-		p := dgPart{mesh: render.NewMesh(b.vertices, b.indices), tex: b.tex, lightmap: b.lm, minimum: b.vertices[0].Pos, maximum: b.vertices[0].Pos}
+		p := dgPart{mesh: a.newMesh(b.vertices, b.indices), tex: b.tex, lightmap: b.lm, minimum: b.vertices[0].Pos, maximum: b.vertices[0].Pos}
 		for _, v := range b.vertices {
 			for axis := range 3 {
 				p.minimum[axis] = min(p.minimum[axis], v.Pos[axis])

@@ -5,6 +5,7 @@ import (
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 // Vertex is the common 3D vertex: position, normal, two UV sets.
@@ -28,6 +29,24 @@ type Mesh struct {
 	indexBytes       uintptr
 	vertexCapacity   int
 	immutable        bool
+	vulkan           *vulkan.Mesh
+}
+
+// NewVulkanMesh uploads canonical indexed geometry through the Vulkan device.
+func NewVulkanMesh(d *vulkan.Device, vertices []Vertex, indices []uint32) (*Mesh, error) {
+	m := &Mesh{Count: int32(len(indices)), immutable: true}
+	m.updateBounds(vertices)
+	if len(vertices) == 0 || len(indices) == 0 {
+		m.Count = 0
+		return m, nil
+	}
+	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*vertexSize)
+	native, err := d.NewMesh(data, indices)
+	if err != nil {
+		return nil, err
+	}
+	m.vulkan = native
+	return m, nil
 }
 
 func NewMesh(v []Vertex, idx []uint32) *Mesh {
@@ -37,7 +56,7 @@ func NewMesh(v []Vertex, idx []uint32) *Mesh {
 		return m
 	}
 	gl.CreateBuffers(1, &m.vbo)
-	gl.NamedBufferData(m.vbo, len(v)*vertexSize, unsafe.Pointer(&v[0]), gl.STATIC_DRAW)
+	gl.NamedBufferStorage(m.vbo, len(v)*vertexSize, unsafe.Pointer(&v[0]), 0)
 	gl.CreateBuffers(1, &m.ebo)
 	m.indexType, m.indexBytes = uploadMeshIndices(m.ebo, idx)
 	m.bindLayout()
@@ -56,7 +75,7 @@ func NewAnimatedMesh(vertices int, idx []uint32) *Mesh {
 		return m
 	}
 	gl.CreateBuffers(1, &m.vbo)
-	gl.NamedBufferData(m.vbo, vertices*vertexSize, nil, gl.DYNAMIC_DRAW)
+	gl.NamedBufferStorage(m.vbo, vertices*vertexSize, nil, gl.DYNAMIC_STORAGE_BIT)
 	gl.CreateBuffers(1, &m.ebo)
 	m.indexType, m.indexBytes = uploadMeshIndices(m.ebo, idx)
 	m.bindLayout()
@@ -133,12 +152,38 @@ func (m *Mesh) Delete() {
 	if m == nil {
 		return
 	}
+	if m.vulkan != nil {
+		m.vulkan.Close()
+		m.Count = 0
+		return
+	}
+	if m.vao == 0 {
+		m.Count = 0
+		return
+	}
 	gl.DeleteVertexArrays(1, &m.vao)
 	gl.DeleteBuffers(1, &m.vbo)
 	gl.DeleteBuffers(1, &m.ebo)
 	removeGPUBytes(m.bytes)
 	m.bytes = 0
 	m.vao, m.vbo, m.ebo, m.Count = 0, 0, 0, 0
+}
+
+// UpdateVulkanVertices preserves earlier poses when the mesh is used more
+// than once in the recorded frame.
+func (m *Mesh) UpdateVulkanVertices(vertices []Vertex, indices []uint32) error {
+	if len(vertices) == 0 || m.vulkan == nil {
+		return nil
+	}
+	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*vertexSize)
+	native, err := m.vulkan.WithVertices(data, indices)
+	if err != nil {
+		return err
+	}
+	m.vulkan = native
+	m.immutable = false
+	m.updateBounds(vertices)
+	return nil
 }
 
 func (m *Mesh) updateBounds(v []Vertex) {
@@ -174,10 +219,10 @@ func uploadMeshIndices(buffer uint32, idx []uint32) (uint32, uintptr) {
 		for i, v := range idx {
 			indices[i] = uint16(v)
 		}
-		gl.NamedBufferData(buffer, len(indices)*2, unsafe.Pointer(&indices[0]), gl.STATIC_DRAW)
+		gl.NamedBufferStorage(buffer, len(indices)*2, unsafe.Pointer(&indices[0]), 0)
 		return gl.UNSIGNED_SHORT, 2
 	}
-	gl.NamedBufferData(buffer, len(idx)*4, unsafe.Pointer(&idx[0]), gl.STATIC_DRAW)
+	gl.NamedBufferStorage(buffer, len(idx)*4, unsafe.Pointer(&idx[0]), 0)
 	return gl.UNSIGNED_INT, 4
 }
 

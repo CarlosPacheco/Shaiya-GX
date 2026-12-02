@@ -1,20 +1,19 @@
 package main
 
 import (
+	"image"
+	"image/png"
 	"log"
 	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/app"
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// Allow one pending GPU transfer and one PNG writer to bound screenshot memory.
+// Allow one PNG writer at a time to bound screenshot memory.
 type gameScreenshots struct {
-	readback   render.CaptureReadback
-	capturedAt time.Time
-	writing    <-chan screenshotResult
+	writing <-chan screenshotResult
 }
 
 type screenshotResult struct {
@@ -46,38 +45,26 @@ func (s *gameScreenshots) poll(a *app.App) {
 			return
 		}
 	}
-	frame, err := s.readback.Poll()
-	if err != nil {
-		screenshotResult{err: err}.report(a)
-		return
-	}
-	if frame != nil {
-		at := s.capturedAt
-		result := make(chan screenshotResult, 1)
-		s.writing = result
-		go func() {
-			path, err := saveGameScreenshot(frame, at)
-			result <- screenshotResult{path: path, err: err}
-		}()
-	}
+}
+
+func (s *gameScreenshots) write(frame image.Image, at time.Time) {
+	result := make(chan screenshotResult, 1)
+	s.writing = result
+	go func() {
+		path, err := saveGameScreenshot(frame, at)
+		result <- screenshotResult{path: path, err: err}
+	}()
 }
 
 func (s *gameScreenshots) close() {
-	defer s.readback.Close()
 	if s.writing != nil {
 		(<-s.writing).report(nil)
 		s.writing = nil
 	}
-	frame, err := s.readback.Finish()
-	if err != nil {
-		screenshotResult{err: err}.report(nil)
-	} else if frame != nil {
-		path, err := saveGameScreenshot(frame, s.capturedAt)
-		screenshotResult{path: path, err: err}.report(nil)
-	}
+
 }
 
-func saveGameScreenshot(frame *render.CapturedFrame, capturedAt time.Time) (string, error) {
+func saveGameScreenshot(frame image.Image, capturedAt time.Time) (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", err
@@ -91,7 +78,7 @@ func saveGameScreenshot(frame *render.CapturedFrame, capturedAt time.Time) (stri
 		return "", err
 	}
 	path := file.Name()
-	err = frame.WritePNG(file)
+	err = png.Encode(file, frame)
 	if closeErr := file.Close(); err == nil {
 		err = closeErr
 	}

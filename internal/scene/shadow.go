@@ -184,7 +184,7 @@ func (c *Character) DrawShadowOnQuad(target *render.ShadowMap, k *render.Skinner
 	capture.View, capture.Proj, capture.Shadow = fit.view, fit.projection, true
 	capture.ClipPlane = [4]float32{}
 	capture.FogStart, capture.FogEnd = 0, 0
-	target.Capture(func() { capture.Begin(); c.Draw(k, &capture) })
+	target.CaptureScene(&capture, func() { capture.Begin(); c.Draw(k, &capture) })
 	s.Begin()
 	quad, indices := shadowQuad(fit.origin)
 	target.Project(s, fit.view.Mul(fit.projection), quad, indices, .45)
@@ -229,26 +229,16 @@ func DrawActorShadows(chars []*Character, target *render.ShadowMap, k *render.Sk
 	if n == 0 {
 		return
 	}
-	capture := *s
-	capture.Shadow, capture.ClipPlane = true, [4]float32{}
-	capture.FogStart, capture.FogEnd = 0, 0
-	target.BeginTiles()
 	for i, q := range queued[:n] {
-		capture.View, capture.Proj = q.fit.view, q.fit.projection
-		target.CaptureTile(i+1, func() { capture.Begin(); q.c.Draw(k, &capture) })
-	}
-	target.EndTiles()
-	s.Begin()
-	for i, q := range queued[:n] {
+		tile := target.Tile(s, i)
+		if tile == nil {
+			continue
+		}
 		if !w.HasTerrain() && q.c.shadowSeen == nil {
 			q.c.shadowSeen = make(map[int]bool)
 		}
-		vertices, indices := q.c.shadowReceiver(w, q.fit)
-		if len(indices) != 0 {
-			target.ProjectTile(s, i+1, q.fit.view.Mul(q.fit.projection), vertices, indices, .45)
-		}
+		q.c.projectShadow(tile, k, s, w, q.fit)
 	}
-	s.Begin()
 }
 
 func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World, fit characterShadowFit) {
@@ -256,7 +246,7 @@ func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s
 	capture.View, capture.Proj, capture.Shadow = fit.view, fit.projection, true
 	capture.ClipPlane = [4]float32{}
 	capture.FogStart, capture.FogEnd = 0, 0
-	target.Capture(func() { capture.Begin(); c.Draw(k, &capture) })
+	target.CaptureScene(&capture, func() { capture.Begin(); c.Draw(k, &capture) })
 	s.Begin()
 	vertices, indices := c.shadowReceiver(w, fit)
 	projector := fit.view.Mul(fit.projection)

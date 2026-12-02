@@ -1,4 +1,4 @@
-// Package platform owns the OS window, the OpenGL 3.3 Core context and
+// Package platform owns the OS window, the OpenGL 4.5 Core context and
 // input. GLFW requires every call on the main thread: call LockMainThread
 // from an init function of package main.
 package platform
@@ -35,7 +35,7 @@ type Config struct {
 	RestoreSize   bool // explicit command-line dimensions override saved size
 }
 
-// Open creates a GLFW window with a native surface or an OpenGL 3.3 Core context.
+// Open creates a GLFW window with a native surface or an OpenGL 4.5 Core context.
 func Open(c Config) (*Window, error) {
 	prepareGPU() // driver selection must precede GLFW/context initialization
 	var saved windowState
@@ -51,12 +51,13 @@ func Open(c Config) (*Window, error) {
 	if err := glfw.Init(); err != nil {
 		return nil, fmt.Errorf("initialize GLFW: %w", err)
 	}
+	glfw.DefaultWindowHints()
 	if c.NoClientAPI {
 		glfw.WindowHint(glfw.ClientAPI, glfw.NoAPI)
 	} else {
 		glfw.WindowHint(glfw.ClientAPI, glfw.OpenGLAPI)
-		glfw.WindowHint(glfw.ContextVersionMajor, 3)
-		glfw.WindowHint(glfw.ContextVersionMinor, 3)
+		glfw.WindowHint(glfw.ContextVersionMajor, 4)
+		glfw.WindowHint(glfw.ContextVersionMinor, 5)
 		glfw.WindowHint(glfw.OpenGLProfile, glfw.OpenGLCoreProfile)
 		glfw.WindowHint(glfw.OpenGLForwardCompatible, glfw.True)
 		if c.Debug {
@@ -72,7 +73,7 @@ func Open(c Config) (*Window, error) {
 		contextAPI = "WGL"
 	}
 	if !c.NoClientAPI {
-		clientlog.Debugf("Creating %s context: OpenGL 3.3 Core forward-compatible, window=%dx%d debug=%t hidden=%t vsync=%t",
+		clientlog.Debugf("Creating %s context: OpenGL 4.5 Core forward-compatible, window=%dx%d debug=%t hidden=%t vsync=%t",
 			contextAPI, c.Width, c.Height, c.Debug, c.Hidden, c.VSync)
 	}
 	// Desktops match these to the shaiya-gx.desktop launcher for its icon
@@ -86,7 +87,7 @@ func Open(c Config) (*Window, error) {
 		if c.NoClientAPI {
 			return nil, fmt.Errorf("create native surface: %w", err)
 		}
-		return nil, fmt.Errorf("create %s context with OpenGL 3.3 Core: %w", contextAPI, err)
+		return nil, fmt.Errorf("create %s context with OpenGL 4.5 Core: %w", contextAPI, err)
 	}
 	// Wayland has no client window icons; the desktop entry supplies it.
 	if c.IconDir != "" && runtime.GOOS != "darwin" && glfw.GetPlatform() != glfw.PlatformWayland {

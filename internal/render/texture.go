@@ -6,32 +6,65 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 )
 
-type TextureResource interface{ Close() }
-
-func NewExternalTexture(w, h int, resource TextureResource) *Texture {
-	return &Texture{W: w, H: h, resource: resource}
-}
-
-func (t *Texture) Resource() TextureResource { return t.resource }
-
 type Texture struct {
-	resource  TextureResource
-	wrapKnown bool
-	Opaque    bool // proven full alpha coverage at every authored mip
-	EmptyMask bool // all terrain alpha samples are below the overlay threshold
-	bytes     uint64
-	ID        uint32
-	W, H      int
-	repeat    bool
+	Opaque        bool // proven full alpha coverage at every authored mip
+	EmptyMask     bool // all terrain alpha samples are below the overlay threshold
+	bytes         uint64
+	ID            uint32
+	W, H          int
+	repeat        bool
+	samplingViews [2]textureSamplingView
+	vulkan        *vulkan.SpriteTexture
+	vulkanWorld   bool
 }
 
-// Keep the ordinary scene's texture units intact. OpenGL 3.3 guarantees
+// TextureUploader builds a texture from decoded game data.
+type TextureUploader func(img.Texture) (*Texture, error)
+
+// UploadVulkanSprite uploads a sprite texture with its authored mip levels.
+func UploadVulkanSprite(d *vulkan.Device, source img.Texture) (*Texture, error) {
+	tex, err := d.NewSpriteTexture(source)
+	if err != nil {
+		return nil, err
+	}
+	if source.DDS != nil {
+		return &Texture{W: source.DDS.W, H: source.DDS.H, vulkan: tex}, nil
+	}
+	return &Texture{W: source.RGBA.W, H: source.RGBA.H, vulkan: tex}, nil
+}
+
+func UploadVulkanWorld(d *vulkan.Device, source, chain img.Texture) (*Texture, error) {
+	texture, err := UploadVulkanSprite(d, chain)
+	if err != nil {
+		return nil, err
+	}
+	texture.Opaque = img.Opaque(source)
+	texture.EmptyMask = !texture.Opaque && img.TerrainMaskEmpty(source)
+	texture.vulkanWorld = true
+	return texture, nil
+}
+
+func (t *Texture) vulkanSprite() *vulkan.SpriteTexture {
+	if t == nil {
+		return nil
+	}
+	return t.vulkan
+}
+
+type textureSamplingView struct {
+	id     uint32
+	handle uint64
+}
+
+// Keep the ordinary scene's texture units intact. OpenGL 4.5 guarantees
 // sixteen fragment samplers and enough combined units for this range.
 const drawTextureUnit = 16
+const drawTextureLimit = 16
 
 type drawTextures []uint32
 
@@ -58,7 +91,11 @@ var compressedDDS [img.FormatDXT5 + 1]bool
 
 func configureTextureFormats(s3tc, dxt1 bool) {
 	for _, format := range [...]img.Format{img.FormatDXT1, img.FormatDXT3, img.FormatDXT5} {
-		compressedDDS[format] = s3tc || format == img.FormatDXT1 && dxt1
+		var supported int32
+		if s3tc || (format == img.FormatDXT1 && dxt1) {
+			gl.GetInternalformativ(gl.TEXTURE_2D, dxtFormat(format), gl.INTERNALFORMAT_SUPPORTED, 1, &supported)
+		}
+		compressedDDS[format] = supported != 0
 	}
 }
 
@@ -78,7 +115,68 @@ func diffuseTexture(t *Texture) *Texture {
 	return t
 }
 
-// Upload creates an texture. Supported DXT stays compressed.
+// Views share the original texel storage and give each wrap mode its own
+// texture state. Ordinary draws can still change wrapping on the original.
+func (t *Texture) samplingView(repeat bool) *textureSamplingView {
+	index := 0
+	mode := int32(gl.CLAMP_TO_EDGE)
+	if repeat {
+		index = 1
+		mode = gl.REPEAT
+	}
+	v := &t.samplingViews[index]
+	if v.id != 0 {
+		return v
+	}
+	if t.ID == 0 {
+		return nil
+	}
+	var levels, format int32
+	gl.GetTextureParameteriv(t.ID, gl.TEXTURE_IMMUTABLE_LEVELS, &levels)
+	if levels < 1 {
+		return nil
+	}
+	gl.GetTextureLevelParameteriv(t.ID, 0, gl.TEXTURE_INTERNAL_FORMAT, &format)
+	gl.GenTextures(1, &v.id)
+	gl.TextureView(v.id, gl.TEXTURE_2D, t.ID, uint32(format), 0, uint32(levels), 0, 1)
+	if !gl.IsTexture(v.id) {
+		gl.DeleteTextures(1, &v.id)
+		v.id = 0
+		return nil
+	}
+	for _, parameter := range [...]uint32{gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER, gl.TEXTURE_MAX_LEVEL} {
+		var value int32
+		gl.GetTextureParameteriv(t.ID, parameter, &value)
+		gl.TextureParameteri(v.id, parameter, value)
+	}
+	gl.TextureParameteri(v.id, gl.TEXTURE_WRAP_S, mode)
+	gl.TextureParameteri(v.id, gl.TEXTURE_WRAP_T, mode)
+	return v
+}
+
+func (t *Texture) bindlessHandle(repeat bool) uint64 {
+	v := t.samplingView(repeat)
+	if v == nil {
+		return 0
+	}
+	if v.handle != 0 {
+		return v.handle
+	}
+	v.handle = gl.GetTextureHandleARB(v.id)
+	if v.handle != 0 {
+		gl.MakeTextureHandleResidentARB(v.handle)
+		if gl.IsTextureHandleResidentARB(v.handle) {
+			return v.handle
+		}
+	}
+	if v.id != 0 {
+		gl.DeleteTextures(1, &v.id)
+	}
+	*v = textureSamplingView{}
+	return 0
+}
+
+// Upload creates an immutable texture (DSA). Supported DXT stays compressed.
 func Upload(t img.Texture) *Texture { return uploadTexture(t, false) }
 
 // UploadWorld requests the full mip chain like Game.exe 0x5aff00/0x5ac500.
@@ -97,7 +195,7 @@ func fullMipCount(w, h int) int32 {
 func uploadTexture(t img.Texture, world bool) *Texture {
 	var id uint32
 	gl.CreateTextures(gl.TEXTURE_2D, 1, &id)
-	tex := &Texture{ID: id, wrapKnown: true}
+	tex := &Texture{ID: id}
 	if world {
 		tex.Opaque = img.Opaque(t)
 		tex.EmptyMask = !tex.Opaque && img.TerrainMaskEmpty(t)
@@ -119,13 +217,15 @@ func uploadTexture(t img.Texture, world bool) *Texture {
 			}
 		}
 		tex.bytes = textureStorageBytes(d.W, d.H, int(levels), block)
-		if !compressed {
+		if compressed {
+			gl.TextureStorage2D(id, levels, dxtFormat(d.Format), int32(d.W), int32(d.H))
+		} else {
 			gl.TextureStorage2D(id, levels, gl.RGBA8, int32(d.W), int32(d.H))
 		}
 		w, h := d.W, d.H
 		for i, l := range d.Levels {
 			if compressed {
-				gl.DefineCompressedTextureLevel(id, int32(i), int32(w), int32(h), dxtFormat(d.Format), int32(len(l)), unsafe.Pointer(&l[0]))
+				gl.CompressedTextureSubImage2D(id, int32(i), 0, 0, int32(w), int32(h), dxtFormat(d.Format), int32(len(l)), unsafe.Pointer(&l[0]))
 			} else {
 				pixels, err := d.LevelRGBA(i)
 				if err != nil {
@@ -188,13 +288,19 @@ func (t *Texture) Delete() {
 	if t == nil {
 		return
 	}
-	if t.resource != nil {
-		t.resource.Close()
-		t.resource = nil
+	if t.vulkan != nil {
+		t.vulkan.Close()
 		return
 	}
-	if t.ID == 0 {
-		return
+	for i := range t.samplingViews {
+		v := &t.samplingViews[i]
+		if v.handle != 0 {
+			gl.MakeTextureHandleNonResidentARB(v.handle)
+		}
+		if v.id != 0 {
+			gl.DeleteTextures(1, &v.id)
+			*v = textureSamplingView{}
+		}
 	}
 	gl.DeleteTextures(1, &t.ID)
 	removeGPUBytes(t.bytes)
