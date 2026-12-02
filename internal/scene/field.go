@@ -2,13 +2,14 @@ package scene
 
 import (
 	"fmt"
-	"github.com/Spelunkern/Shaiya-GX/internal/collision"
-	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
+	"iter"
 	"path"
 	"strings"
 	"time"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/collision"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -25,6 +26,7 @@ type World struct {
 	nativeStructure     *mapgeometry.Geometry  // dungeon structure for NativeGround
 	shared              *Assets                // eager worlds: caches released on Close
 	collision           *collision.Index
+	cameraFromPhysics   bool
 	physics             *mapgeometry.Geometry
 	movingColliders     []mapgeometry.Dynamic
 	mapBatch            render.MapBatch
@@ -180,18 +182,34 @@ func (w *World) sectionsPerSide() int {
 // (0x5aef30: x0.02 - 200), diagonal (x1,z0)-(x0,z1). One mesh per section;
 // UV covers the section (masks, lightmap), UV2 is the raw XZ (tiles).
 func (w *World) buildTerrain() {
-	if !w.heightsOnly() {
-		return
+	w.Sections = nil
+	for section := range w.TerrainGeometry() {
+		w.Sections = append(w.Sections, Section{Mesh: render.NewMesh(section.Vertices, section.Indices)})
 	}
-	side := w.side
-	n := w.sectionsPerSide()
-	cells := (side - 1) / n
-	w.Sections = make([]Section, n*n)
-	for sz := 0; sz < n; sz++ {
-		for sx := 0; sx < n; sx++ {
-			x0, z0 := sx*cells, sz*cells
-			v, idx := outTerrain(w, x0, z0, cells, cells, sx, sz)
-			w.Sections[sz*n+sx].Mesh = render.NewMesh(v, idx)
+}
+
+type TerrainSectionGeometry struct {
+	X, Z     int
+	Vertices []render.Vertex
+	Indices  []uint32
+}
+
+// TerrainGeometry yields one authored terrain section at a time, retaining
+// the same heights, vertex order and section UVs used by the field renderer.
+func (w *World) TerrainGeometry() iter.Seq[TerrainSectionGeometry] {
+	return func(yield func(TerrainSectionGeometry) bool) {
+		if !w.heightsOnly() {
+			return
+		}
+		n := w.sectionsPerSide()
+		cells := (w.side - 1) / n
+		for z := range n {
+			for x := range n {
+				vertices, indices := outTerrain(w, x*cells, z*cells, cells, cells, x, z)
+				if !yield(TerrainSectionGeometry{X: x, Z: z, Vertices: vertices, Indices: indices}) {
+					return
+				}
+			}
 		}
 	}
 }
@@ -207,25 +225,36 @@ var groupDirs = []struct {
 	{"Entity/Object", func(w *world.WLD) world.Group { return w.Objects }},
 }
 
-func (w *World) addObjects(a *Assets) {
-	for _, g := range groupDirs {
-		grp := g.get(w.WLD)
-		for _, inst := range grp.Instances {
-			if inst.Asset < 0 || int(inst.Asset) >= len(grp.Assets) {
-				continue
+// StaticPlacements visits the native WLD static models in draw order.
+func StaticPlacements(w *world.WLD) iter.Seq2[string, render.M4] {
+	return func(yield func(string, render.M4) bool) {
+		for _, g := range groupDirs {
+			grp := g.get(w)
+			for _, inst := range grp.Instances {
+				if inst.Asset < 0 || int(inst.Asset) >= len(grp.Assets) {
+					continue
+				}
+				name := grp.Assets[inst.Asset]
+				if !strings.EqualFold(path.Ext(name), ".smod") {
+					continue
+				}
+				matrix := render.Basis(render.V3(inst.Pos), render.V3(inst.Fwd), render.V3(inst.Up))
+				if !yield(g.dir+"/"+name, matrix) {
+					return
+				}
 			}
-			name := grp.Assets[inst.Asset]
-			if !strings.EqualFold(path.Ext(name), ".smod") {
-				continue
-			}
-			m, err := a.SMOD(g.dir + "/" + name)
-			if err != nil {
-				a.Missing[g.dir+"/"+name] = true
-				continue
-			}
-			w.Objects = append(w.Objects, Instance{Model: m,
-				World: render.Basis(render.V3(inst.Pos), render.V3(inst.Fwd), render.V3(inst.Up))})
 		}
+	}
+}
+
+func (w *World) addObjects(a *Assets) {
+	for file, matrix := range StaticPlacements(w.WLD) {
+		m, err := a.SMOD(file)
+		if err != nil {
+			a.Missing[file] = true
+			continue
+		}
+		w.Objects = append(w.Objects, Instance{Model: m, World: matrix})
 	}
 }
 

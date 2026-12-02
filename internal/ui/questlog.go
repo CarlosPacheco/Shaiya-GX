@@ -110,7 +110,7 @@ func (q *QuestLog) Update(in *platform.Input, w, h, count, offset int, selected 
 	}
 	return
 }
-func (q *QuestLog) Draw(s *render.Sprites, f *Font, w, h int, names []string, offset, selected int, title, description, objective string) {
+func (q *QuestLog) Draw(s render.QuadDrawer, f *Font, w, h int, names []string, offset, selected int, title, description, objective string) {
 	x, y := q.Origin(w, h)
 	s.Draw(q.frame, float32(x), float32(y), QuestWidth, QuestHeight, 0, 0, 510.0/512, 488.0/512, white)
 	for i := 0; i < QuestRows && offset+i < len(names); i++ {

@@ -102,7 +102,7 @@ func (t *TextField) EditAt(in *platform.Input, caret *ChatCaret) {
 	caret.End(prefix + insert)
 }
 
-func drawChatSelection(s *render.Sprites, f *Font, blank *render.Texture, runes []rune, first int, caret ChatCaret, x, y, width int) {
+func drawChatSelection(s render.QuadDrawer, f *Font, blank *render.Texture, runes []rune, first int, caret ChatCaret, x, y, width int) {
 	left, right := caret.span(len(runes))
 	if right <= first || left == right {
 		return

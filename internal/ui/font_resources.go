@@ -9,6 +9,9 @@ import (
 	"sort"
 
 	textFont "github.com/go-text/typesetting/font"
+
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
 // FontSource indexes external coverage without parsing every fallback font at startup.
@@ -108,7 +111,15 @@ func (s *FontSource) ResolveFace(r rune) *textFont.Face {
 	return s.primary
 }
 func (s *FontSource) Load(height int) (*Font, error) {
-	f, err := loadFontData(s.primaryData, height, false)
+	return s.LoadWithUpload(height, func(src img.Texture) (*render.Texture, error) {
+		return render.Upload(src), nil
+	})
+}
+
+// LoadWithUpload loads a font and gives both its atlas and lazy Unicode textures
+// to the same graphics device.
+func (s *FontSource) LoadWithUpload(height int, upload func(img.Texture) (*render.Texture, error)) (*Font, error) {
+	f, err := loadFontData(s.primaryData, height, false, upload)
 	if err == nil {
 		f.SetBorder(textBorderAlpha)
 		f.unicode.primary = s.primary
@@ -119,6 +130,12 @@ func (s *FontSource) Load(height int) (*Font, error) {
 
 // LoadEmphasis uses the paired face when supplied and the regular face otherwise.
 func (s *FontSource) LoadEmphasis(height int) (*Font, error) {
+	return s.LoadEmphasisWithUpload(height, func(src img.Texture) (*render.Texture, error) {
+		return render.Upload(src), nil
+	})
+}
+
+func (s *FontSource) LoadEmphasisWithUpload(height int, upload func(img.Texture) (*render.Texture, error)) (*Font, error) {
 	var data []byte
 	var err error
 	if override := os.Getenv("SHAIYA_FONT_BOLD"); override != "" {
@@ -130,7 +147,7 @@ func (s *FontSource) LoadEmphasis(height int) (*Font, error) {
 		data, _ = s.read("fonts/arialbd.ttf")
 	}
 	if len(data) == 0 {
-		return s.Load(height)
+		return s.LoadWithUpload(height, upload)
 	}
 	face, err := textFont.ParseTTF(bytes.NewReader(data))
 	if err != nil {
@@ -139,7 +156,7 @@ func (s *FontSource) LoadEmphasis(height int) (*Font, error) {
 	source := *s
 	source.primaryData, source.primary = data, face
 	source.resolved = map[rune]*textFont.Face{}
-	return source.Load(height)
+	return source.LoadWithUpload(height, upload)
 }
 
 func externalFontSource() (*FontSource, error) {

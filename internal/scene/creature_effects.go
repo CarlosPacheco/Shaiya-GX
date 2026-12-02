@@ -167,3 +167,19 @@ func creatureEffectWorld(w render.M4) render.M4 {
 	}
 	return w
 }
+
+func (m *CreatureActor) SubmitEffectsPortable(view render.M4, submit func(EffectPacket) error) error {
+	for _, e := range m.boneEffects {
+		if e.instance != nil {
+			if err := e.instance.SubmitPortable(view, submit); err != nil {
+				return err
+			}
+		}
+	}
+	for _, e := range m.attackEffects {
+		if err := e.SubmitPortable(view, submit); err != nil {
+			return err
+		}
+	}
+	return nil
+}

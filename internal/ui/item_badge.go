@@ -24,7 +24,7 @@ type ItemBadge struct {
 // Upper-left placement leaves shortcut keys and lower-right quantities free.
 // The insignia scales with the item instead of keeping a fixed screen size.
 func ItemBadgeSize(iconSize int) int { return min(iconSize, max(1, min(14, iconSize*7/16))) }
-func (b ItemBadge) Draw(s *render.Sprites, x, y, size int, tint [4]float32) {
+func (b ItemBadge) Draw(s render.QuadDrawer, x, y, size int, tint [4]float32) {
 	if b.Tex == nil || size <= 0 {
 		return
 	}

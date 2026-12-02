@@ -27,7 +27,7 @@ func (v *Inspect) Update(in *platform.Input, w, h int) bool {
 	return v.close.Update(in) || in.CloseOnEscape()
 }
 
-func (v *Inspect) Draw(s *render.Sprites, f *Font, w, h int, name string) {
+func (v *Inspect) Draw(s render.QuadDrawer, f *Font, w, h int, name string) {
 	x, y := v.Origin(w, h)
 	s.Draw(v.frame, float32(x), float32(y), InspectWidth, InspectHeight, 0, 0, 1, InspectHeight/512.0, white)
 	f.Draw(s, name, x+max(24, (InspectWidth-f.Width(name))/2), y+32, white, 208)

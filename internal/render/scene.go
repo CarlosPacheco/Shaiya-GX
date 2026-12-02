@@ -585,9 +585,7 @@ func cameraRelativeTranslation(world, view M4, eye V3) (t V3) {
 // Keep CPU projection/frustum coordinates native; invert only the GPU depth.
 func (s *Scene3D) depthProjection(p M4) M4 {
 	if s.ReverseDepth && !s.Shadow {
-		for i := 0; i < 4; i++ {
-			p[i*4+2] = p[i*4+3] - p[i*4+2]
-		}
+		p = p.ReverseDepth()
 	}
 	return p
 }

@@ -33,6 +33,7 @@ type Assets struct {
 	monsterEffectLibrary *effect.Library
 	monsterEffectTried   bool
 	cloaks               map[string]*cloakGeometry
+	cloakSources         map[string]*CloakSource
 	emblems              *emblemTables
 	emblemMesh           *render.Mesh
 	Arc                  *archive.Archive
@@ -57,6 +58,7 @@ type Assets struct {
 	mapEffectFile        string
 	mapEffectLibrary     *effect.Library
 	gpuEffects           render.EffectGeometryCache
+	effectTexture        func(string) *render.Texture
 	effectQuad           *render.Mesh
 	effectMirrorQuad     *render.Mesh
 	weaponSEFF           *effect.SEFF
@@ -164,30 +166,38 @@ func (s *Assets) SMOD(file string) (*Model, error) {
 	return s.uploadSMOD(key, sm, nil, nil)
 }
 
+// StaticMeshGeometry prepares decoded SMOD geometry for upload to a graphics device.
+func StaticMeshGeometry(mesh world.SMODMesh) ([]render.Vertex, []uint32) {
+	vertices := make([]render.Vertex, len(mesh.Vertices))
+	for i, v := range mesh.Vertices {
+		vertices[i] = render.Vertex{Pos: render.V3(v.Pos), Normal: render.V3(v.Normal), UV: v.UV}
+	}
+	indices := make([]uint32, 0, len(mesh.Faces)*3)
+	for _, f := range mesh.Faces {
+		if int(f[0]) < len(vertices) && int(f[1]) < len(vertices) && int(f[2]) < len(vertices) {
+			indices = append(indices, uint32(f[0]), uint32(f[1]), uint32(f[2]))
+		}
+	}
+	return vertices, indices
+}
+
 func (s *Assets) uploadSMOD(key string, sm *world.SMOD, preparedLODs [][]staticLODCPU, cullBack []bool) (*Model, error) {
 	if cullBack == nil {
-		sm, cullBack = prepareStaticSurfaces(sm)
+		sm, cullBack = PrepareStaticSurfaces(sm)
 	}
 	m := &Model{colliders: sm.Colliders}
 	var lo, hi render.V3
 	hasBounds := false
 	for meshIndex, mesh := range sm.Meshes {
-		v := make([]render.Vertex, len(mesh.Vertices))
-		for i, x := range mesh.Vertices {
-			point := render.V3(x.Pos)
+		v, idx := StaticMeshGeometry(mesh)
+		for _, vertex := range v {
+			point := vertex.Pos
 			if !hasBounds {
 				lo, hi, hasBounds = point, point, true
 			}
 			for axis := range 3 {
 				lo[axis] = min(lo[axis], point[axis])
 				hi[axis] = max(hi[axis], point[axis])
-			}
-			v[i] = render.Vertex{Pos: render.V3(x.Pos), Normal: render.V3(x.Normal), UV: x.UV}
-		}
-		idx := make([]uint32, 0, len(mesh.Faces)*3)
-		for _, f := range mesh.Faces {
-			if int(f[0]) < len(v) && int(f[1]) < len(v) && int(f[2]) < len(v) {
-				idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
 			}
 		}
 		p := Part{Mesh: render.NewMesh(v, idx)}

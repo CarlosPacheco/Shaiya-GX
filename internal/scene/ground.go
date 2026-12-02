@@ -38,22 +38,39 @@ func (s *Assets) GroundModel(kind int) *GroundModel {
 		return s.groundModels[kind]
 	}
 	s.groundAttempted[kind] = true
+	vertices, indices, radius, texture, err := ReadGroundModel(s.Arc.ReadFile, kind)
+	if err != nil {
+		s.Missing[err.Error()] = true
+		return nil
+	}
+	tex := s.modelTexture(texture)
+	if tex == nil {
+		return nil
+	}
+	points := make([]render.V3, len(vertices))
+	for i := range vertices {
+		points[i] = vertices[i].Pos
+	}
+	m := &GroundModel{Part: Part{Mesh: render.NewMesh(vertices, indices), Tex: tex}, Radius: radius, vertices: points, indices: indices}
+	s.groundModels[kind] = m
+	return m
+}
+
+// ReadGroundModel decodes the shared 3DO without allocating GPU resources.
+func ReadGroundModel(read func(string) ([]byte, error), kind int) ([]render.Vertex, []uint32, float32, string, error) {
+	if kind < 0 || kind > 3 {
+		return nil, nil, 0, "", fmt.Errorf("invalid ground model %d", kind)
+	}
 	names := [...]string{"drop_item001", "drop_item002", "drop_item003", "gold"}
 	name := names[kind]
 	file := "Item/3DO/" + name + ".3DO"
-	b, err := s.Arc.ReadFile(file)
+	b, err := read(file)
 	if err != nil {
-		s.Missing[file] = true
-		return nil
+		return nil, nil, 0, "", fmt.Errorf("%s: %w", file, err)
 	}
 	obj, err := world.Parse3DO(b)
 	if err != nil {
-		s.Missing[fmt.Sprintf("%s: %v", file, err)] = true
-		return nil
-	}
-	tex := s.modelTexture("Item/DDS/" + name + ".DDS")
-	if tex == nil {
-		return nil
+		return nil, nil, 0, "", fmt.Errorf("%s: %w", file, err)
 	}
 	vertices := make([]render.Vertex, len(obj.Vertices))
 	var radius float32
@@ -69,16 +86,9 @@ func (s *Assets) GroundModel(kind int) *GroundModel {
 		}
 	}
 	if len(indices) == 0 {
-		s.Missing[file+": empty mesh"] = true
-		return nil
+		return nil, nil, 0, "", fmt.Errorf("%s: empty mesh", file)
 	}
-	points := make([]render.V3, len(vertices))
-	for i := range vertices {
-		points[i] = vertices[i].Pos
-	}
-	m := &GroundModel{Part: Part{Mesh: render.NewMesh(vertices, indices), Tex: tex}, Radius: radius, vertices: points, indices: indices}
-	s.groundModels[kind] = m
-	return m
+	return vertices, indices, radius, "Item/DDS/" + name + ".DDS", nil
 }
 
 // RayIntersection returns the closest hit in local space. Directions are

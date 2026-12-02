@@ -65,17 +65,20 @@ func TestCrowdClothQualityUsesProjectedSize(t *testing.T) {
 	c.World[14] = 60
 	s := &render.Scene3D{View: render.Identity(), Proj: render.PerspectiveFovLH(.8, 1, .1, 120), ViewportH: 720}
 	c.prepareCrowdCloak(s)
+	firstRevision := c.cloak.version
 	c.cloak.lodInterval, c.cloak.lodAt = 1.0/20, 1.0/20
 	c.Update(1.0 / 60)
 	c.prepareCrowdCloak(s)
 	if !c.cloak.reused || c.cloak.elapsed == 0 {
 		t.Fatal("small cape did not reuse the last mesh")
 	}
+	checkPreparedCloakRevision(t, c, firstRevision)
 	c.Update(1.0 / 20)
 	c.prepareCrowdCloak(s)
 	if c.cloak.reused || c.cloak.elapsed != 0 {
 		t.Fatal("small cape missed its scheduled update")
 	}
+	checkPreparedCloakRevision(t, c, firstRevision+1)
 	c.Update(1.0 / 60)
 	s.ClipPlane = [4]float32{0, 1, 0, 0}
 	c.prepareCrowdCloak(s)
@@ -96,6 +99,14 @@ func TestCrowdClothQualityUsesProjectedSize(t *testing.T) {
 	c.prepareCrowdCloak(s)
 	if c.cloak.lodInterval != 1.0/12 {
 		t.Fatal("very small cape did not use the far refresh tier")
+	}
+}
+
+func checkPreparedCloakRevision(t *testing.T, c *Character, want uint64) {
+	t.Helper()
+	c.cloak.prepared = true
+	if _, got := c.PortableCloakVertices(c.World, c.finals()); got != want || c.cloak.prepared {
+		t.Fatalf("portable cape revision = %d, want %d with preparation consumed", got, want)
 	}
 }
 

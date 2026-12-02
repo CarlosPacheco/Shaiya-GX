@@ -71,7 +71,7 @@ func (p *SubActions) Update(in *platform.Input, w, h int) (int, bool) {
 	captured := in.MouseX >= x && in.MouseX < x+SubActionWidth && in.MouseY >= y && in.MouseY < y+SubActionHeight && (in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0)
 	return selected, captured
 }
-func (p *SubActions) Draw(s *render.Sprites, w, h int, walking, autoRun bool) {
+func (p *SubActions) Draw(s render.QuadDrawer, w, h int, walking, autoRun bool) {
 	x, y := p.Origin(w, h)
 	s.Draw(p.frame, float32(x), float32(y), SubActionWidth, SubActionHeight, 0, 0, 275.0/512, 466.0/512, white)
 	s.Draw(p.tabs, float32(x), float32(y+150), 32, 128, 0, 0, .5, .25, white)

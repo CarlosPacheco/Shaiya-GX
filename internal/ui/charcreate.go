@@ -117,7 +117,7 @@ func (c *Creation) Update(in *platform.Input, w, h int) CharAction {
 	return CharNone
 }
 
-func (c *Creation) Draw(s *render.Sprites, f *Font, w, h int) {
+func (c *Creation) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	c.controls(w, h)
 	x, y := CreationOrigin(w, h)
 	s.Draw(c.panel, float32(x), float32(y), 250, 670, 0, 0, 250.0/256, 670.0/1024, white)

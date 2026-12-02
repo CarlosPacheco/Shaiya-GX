@@ -10,13 +10,30 @@ func (s *Assets) ArrowModel() (*Part, error) {
 	if p := s.itemParts["physical:arrow"]; p != nil {
 		return p, nil
 	}
-	raw, err := s.Arc.ReadFile("Item/3DO/arrow.3DO")
+	vertices, indices, err := ArrowGeometry(s.Arc.ReadFile)
 	if err != nil {
 		return nil, err
 	}
+	p := &Part{Mesh: render.NewMesh(vertices, indices), Tex: s.modelTexture(ArrowTexture), Alpha: true}
+	if s.itemParts == nil {
+		s.itemParts = map[string]*Part{}
+	}
+	s.itemParts["physical:arrow"] = p
+	return p, nil
+}
+
+// ArrowTexture is the diffuse resource paired with the original arrow mesh.
+const ArrowTexture = "Item/DDS/arrow.dds"
+
+// ArrowGeometry decodes the original mesh independently of the renderer.
+func ArrowGeometry(read func(string) ([]byte, error)) ([]render.Vertex, []uint32, error) {
+	raw, err := read("Item/3DO/arrow.3DO")
+	if err != nil {
+		return nil, nil, err
+	}
 	obj, err := world.Parse3DO(raw)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	vertices := make([]render.Vertex, len(obj.Vertices))
 	for i, v := range obj.Vertices {
@@ -28,10 +45,5 @@ func (s *Assets) ArrowModel() (*Part, error) {
 			indices = append(indices, uint32(i))
 		}
 	}
-	p := &Part{Mesh: render.NewMesh(vertices, indices), Tex: s.modelTexture("Item/DDS/arrow.dds"), Alpha: true}
-	if s.itemParts == nil {
-		s.itemParts = map[string]*Part{}
-	}
-	s.itemParts["physical:arrow"] = p
-	return p, nil
+	return vertices, indices, nil
 }

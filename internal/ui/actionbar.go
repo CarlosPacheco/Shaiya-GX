@@ -338,7 +338,7 @@ func SkillIcon(icon uint16) (string, UV, bool) {
 
 // DrawSkillLevel is the number 0x4a1810 prints after every skill icon: yellow
 // "%3d" (the format string at 0x6c1020) at (+12,+15), except for level 100 (evolution skills).
-func DrawSkillLevel(s *render.Sprites, f *Font, x, y int, level uint8) {
+func DrawSkillLevel(s render.QuadDrawer, f *Font, x, y int, level uint8) {
 	if level == 0 || level == 100 {
 		return
 	}

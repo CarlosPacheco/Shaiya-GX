@@ -20,8 +20,13 @@ func (w *World) loadTerrainLayerBlocks() {
 	}
 }
 
+// TerrainSectionAssetStem is shared by the canonical and bgfx layer loaders.
+func TerrainSectionAssetStem(stem string, x, z int) string {
+	return fmt.Sprintf("world/Field/%s/%s_%d%d", stem, stem, z, x)
+}
+
 func (w *World) loadTerrainMaterial(a *Assets, stem string, sx, sz int) Section {
-	field := fmt.Sprintf("world/Field/%s/%s_%d%d", stem, stem, sz, sx)
+	field := TerrainSectionAssetStem(stem, sx, sz)
 	sec := Section{LayerBlocks: w.terrainLayerBlocks}
 	for i, l := range w.WLD.Layers {
 		var tile *render.Texture

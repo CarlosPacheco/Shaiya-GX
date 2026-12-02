@@ -91,7 +91,7 @@ func (d *GuildCreateDialog) Update(in *platform.Input, w, h int) int {
 	}
 	return MessageNone
 }
-func (d *GuildCreateDialog) Draw(s *render.Sprites, f *Font, w, h int) {
+func (d *GuildCreateDialog) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	if !d.Visible {
 		return
 	}

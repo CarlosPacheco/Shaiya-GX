@@ -141,7 +141,7 @@ func PersonalMarketLines(f *Font, text string) []string {
 }
 
 // Draw the native frame, buttons and the message. Item icons come from the app.
-func (p *PersonalMarket) Draw(s *render.Sprites, f *Font, w, h int, title string, selling, buyer, busy bool) {
+func (p *PersonalMarket) Draw(s render.QuadDrawer, f *Font, w, h int, title string, selling, buyer, busy bool) {
 	x, y := p.Origin(w, h)
 	if p.frame != nil {
 		s.Draw(p.frame, float32(x), float32(y), PersonalMarketWidth, PersonalMarketHeight, 0, 0, float32(PersonalMarketWidth)/256, float32(PersonalMarketHeight)/512, white)

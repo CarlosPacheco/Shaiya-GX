@@ -31,7 +31,9 @@ func textureFileIndex(arc *archive.Archive) map[string]string {
 	})
 	return index
 }
-func (s *Assets) findTextureFile(name string) (string, bool) {
+
+// FindTextureFile resolves an authored texture name without uploading it.
+func (s *Assets) FindTextureFile(name string) (string, bool) {
 	if s.byStem == nil {
 		s.byStem = textureFileIndex(s.Arc)
 	}
@@ -45,7 +47,7 @@ func (s *Assets) FindTexture(name string) *render.Texture {
 	if name == "" {
 		return nil
 	}
-	if p, ok := s.findTextureFile(name); ok {
+	if p, ok := s.FindTextureFile(name); ok {
 		return s.worldTexture(p)
 	}
 	s.Missing[name] = true
@@ -99,19 +101,42 @@ type dgPart struct {
 	lightmap         *render.Texture
 }
 
+// DGMeshGeometry keeps the authored diffuse and lightmap coordinates.
+func DGMeshGeometry(m world.DGMesh) ([]render.Vertex, []uint32) {
+	v := make([]render.Vertex, len(m.Vertices))
+	for i, x := range m.Vertices {
+		v[i] = render.Vertex{Pos: render.V3(x.Pos), Normal: render.V3(x.Normal), UV: x.UV, UV2: x.UV2}
+	}
+	idx := make([]uint32, 0, len(m.Faces)*3)
+	for _, f := range m.Faces {
+		if int(f[0]) < len(v) && int(f[1]) < len(v) && int(f[2]) < len(v) {
+			idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
+		}
+	}
+	return v, idx
+}
+
 func (w *World) loadDG(a *Assets, layout string) error {
 	return w.loadDGAt(a, layout, render.Identity())
 }
 
-func (w *World) loadDGAt(a *Assets, layout string, matrix render.M4) error {
+func readDungeon(a *Assets, layout string) (*world.DG, error) {
 	file := "world/dungeon/" + layout
 	b, err := a.Arc.ReadFile(file)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	d, err := world.ParseDG(b)
 	if err != nil {
-		return fmt.Errorf("%s: %w", file, err)
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	return d, nil
+}
+
+func (w *World) loadDGAt(a *Assets, layout string, matrix render.M4) error {
+	d, err := readDungeon(a, layout)
+	if err != nil {
+		return err
 	}
 	transformDG(d.Root, matrix)
 	w.appendDGShadow(buildDungeonShadowIndex(d.Root))
@@ -161,16 +186,7 @@ func (w *World) loadDGAt(a *Assets, layout string, matrix render.M4) error {
 				}
 			}
 			for _, m := range g.Meshes {
-				v := make([]render.Vertex, len(m.Vertices))
-				for i, x := range m.Vertices {
-					v[i] = render.Vertex{Pos: render.V3(x.Pos), Normal: render.V3(x.Normal), UV: x.UV, UV2: x.UV2}
-				}
-				idx := make([]uint32, 0, len(m.Faces)*3)
-				for _, f := range m.Faces {
-					if int(f[0]) < len(v) && int(f[1]) < len(v) && int(f[2]) < len(v) {
-						idx = append(idx, uint32(f[0]), uint32(f[1]), uint32(f[2]))
-					}
-				}
+				v, idx := DGMeshGeometry(m)
 				if len(idx) == 0 {
 					continue
 				}

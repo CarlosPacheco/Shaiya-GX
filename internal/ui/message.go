@@ -120,7 +120,7 @@ func (m *Message) Update(in *platform.Input, w, h int) int {
 	return result
 }
 
-func (m *Message) Draw(s *render.Sprites, f *Font, w, h int) {
+func (m *Message) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	if !m.Visible {
 		return
 	}

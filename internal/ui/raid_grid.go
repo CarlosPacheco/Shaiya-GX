@@ -84,7 +84,7 @@ func (p *PartyPanel) UpdateRaidGrid(in *platform.Input, w, h int, slots map[uint
 // DrawRaidGrid draws the viewed raid's 30 cells with the tabs. The selected member's cell (DAT_021fd808) is the red party2 row,
 // the Move Group source (DAT_021fd80c) gets the orange outline and the last
 // row has both. moveSlot is -1 when no move is armed.
-func (p *PartyPanel) DrawRaidGrid(s *render.Sprites, f *Font, w, h int, members []proto.PartyMember, slots map[uint16]uint32, leader, sub, target uint32, moveSlot int) {
+func (p *PartyPanel) DrawRaidGrid(s render.QuadDrawer, f *Font, w, h int, members []proto.PartyMember, slots map[uint16]uint32, leader, sub, target uint32, moveSlot int) {
 	x, y := p.RaidGridOrigin(w, h)
 	alpha := p.raidOpacity
 	if p.raidDraftReady {

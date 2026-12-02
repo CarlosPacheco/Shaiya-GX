@@ -25,7 +25,7 @@ func TestClipRectKeepsGlyphVerticesAndUVsInsidePanel(t *testing.T) {
 		t.Fatal("off-panel glyph was queued")
 	}
 	restore()
-	if s.clipped {
+	if s.clip.enabled {
 		t.Fatal("clip leaked into other UI")
 	}
 	s.Draw(tex, 0, 0, 5, 5, 0, 0, 1, 1, [4]float32{})

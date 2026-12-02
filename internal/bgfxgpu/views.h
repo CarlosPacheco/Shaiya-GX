@@ -1,0 +1,31 @@
+#ifndef GX_BGFX_VIEWS_H
+#define GX_BGFX_VIEWS_H
+
+// bgfx runs views in numeric order. Present the UI after the offscreen
+// sampling and blit so the backbuffer is current for screenshot callbacks.
+enum {
+	GX_VIEW_SELF_SHADOW = 0,
+	GX_VIEW_REFLECTION_SKY = 1,
+	GX_VIEW_REFLECTION = 2,
+	GX_VIEW_SKY = 3,
+	GX_VIEW_WORLD = 4,
+	GX_VIEW_WATER_COPY = 5,
+	GX_VIEW_TRANSLUCENT = 6,
+	GX_VIEW_TEMPORAL = 7,
+	GX_VIEW_DEPTH_SAMPLE = 8,
+	GX_VIEW_DEPTH_TRANSFER = 9,
+	GX_VIEW_PORTRAIT = 10,
+	GX_VIEW_EQUIPMENT = 11,
+	GX_VIEW_EMBLEM = 12,
+	GX_VIEW_INSPECT = 13,
+	GX_VIEW_MALL = 14,
+	GX_VIEW_APPEARANCE = 15,
+	GX_VIEW_FXAA = 16,
+	GX_VIEW_GLOW_DOWNSAMPLE = 17,
+	GX_VIEW_GLOW_FILTER = 18,
+	GX_VIEW_GLOW_COMPOSITE = 19,
+	GX_VIEW_UI = 20,
+	GX_VIEW_BRIGHTNESS = 21
+};
+
+#endif

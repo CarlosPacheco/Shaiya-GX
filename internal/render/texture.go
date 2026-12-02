@@ -10,7 +10,16 @@ import (
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 )
 
+type TextureResource interface{ Close() }
+
+func NewExternalTexture(w, h int, resource TextureResource) *Texture {
+	return &Texture{W: w, H: h, resource: resource}
+}
+
+func (t *Texture) Resource() TextureResource { return t.resource }
+
 type Texture struct {
+	resource  TextureResource
 	wrapKnown bool
 	Opaque    bool // proven full alpha coverage at every authored mip
 	EmptyMask bool // all terrain alpha samples are below the overlay threshold
@@ -177,6 +186,14 @@ func dxtFormat(f img.Format) uint32 {
 
 func (t *Texture) Delete() {
 	if t == nil {
+		return
+	}
+	if t.resource != nil {
+		t.resource.Close()
+		t.resource = nil
+		return
+	}
+	if t.ID == 0 {
 		return
 	}
 	gl.DeleteTextures(1, &t.ID)

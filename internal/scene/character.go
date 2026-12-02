@@ -314,13 +314,15 @@ func (s *Assets) StyleCounts(a Appearance) (hair, face int) {
 	return max(1, count("hair")), max(1, count("face"))
 }
 
-// BuildCharacter loads the parts for an appearance with the given clip
-// suffix (e.g. "019_select").
-func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
+type CharacterPartFile struct {
+	Kind, Mesh, Texture string
+	Cutout              bool
+}
+
+func (s *Assets) CharacterPartFiles(a Appearance) []CharacterPartFile {
 	folder := raceFolders[a.Race%4]
 	prefix := a.Prefix()
-	c := &Character{folder: folder, prefix: prefix, assets: s}
-	s.trackActor(c)
+	var parts []CharacterPartFile
 	add := func(part string, index int) {
 		m, err := s.mlt(folder, prefix, part)
 		// A hair or face index the body's MLT does not define (or whose mesh
@@ -344,23 +346,11 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 		if int(r.Mesh) >= len(m.Meshes) || r.Mesh < 0 {
 			return
 		}
-		p, err := s.skinPart(folder, m.Meshes[r.Mesh])
-		if err != nil {
-			s.Missing[err.Error()] = true
-			return
-		}
-		cp := *p
+		partFile := CharacterPartFile{Kind: part, Mesh: fmt.Sprintf("Character/%s/3DC/%s", folder, path.Base(strings.ReplaceAll(m.Meshes[r.Mesh], `\`, "/"))), Cutout: r.Alpha == 0}
 		if r.Texture >= 0 && int(r.Texture) < len(m.Textures) {
-			cp.tex = s.modelTexture(fmt.Sprintf("Character/%s/DDS/%s", folder, DDSName(path.Base(m.Textures[r.Texture]))))
+			partFile.Texture = fmt.Sprintf("Character/%s/DDS/%s", folder, DDSName(path.Base(m.Textures[r.Texture])))
 		}
-		cp.cut = r.Alpha == 0
-		// The native character pass draws both sides (0x41520c). A helmet
-		// can be an open shell, so culling its reverse faces exposes holes.
-		cp.twoSided = part == "helmet"
-		c.parts = append(c.parts, &cp)
-		if part == "face" {
-			c.head = &cp
-		}
+		parts = append(parts, partFile)
 	}
 	add("upper", int(a.Upper))
 	add("lower", int(a.Lower))
@@ -372,13 +362,52 @@ func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
 	} else {
 		add("hair", int(a.Hair))
 	}
+	return parts
+}
+
+func newCharacter(assets *Assets, appearance Appearance) *Character {
+	return &Character{folder: raceFolders[appearance.Race%4], prefix: appearance.Prefix(), assets: assets, weaponType: appearance.WeaponType}
+}
+
+// NewCharacterPose initializes the animation controller without loading render meshes.
+func NewCharacterPose(assets *Assets, appearance Appearance) (*Character, error) {
+	c := newCharacter(assets, appearance)
+	c.SetClip("000_normal")
+	if c.clip == nil {
+		return nil, fmt.Errorf("idle clip %s not found", c.prefix)
+	}
+	return c, nil
+}
+
+// BoneMatrices returns the current blended global pose, owned by the controller.
+func (c *Character) BoneMatrices() []render.M4 { return c.finals() }
+
+func BuildCharacter(s *Assets, a Appearance, clip string) (*Character, error) {
+	c := newCharacter(s, a)
+	s.trackActor(c)
+	for _, file := range s.CharacterPartFiles(a) {
+		p, err := s.skinFile(file.Mesh)
+		if err != nil {
+			s.Missing[err.Error()] = true
+			continue
+		}
+		cp := *p
+		if file.Texture != "" {
+			cp.tex = s.modelTexture(file.Texture)
+		}
+		cp.cut = file.Cutout
+		cp.twoSided = file.Kind == "helmet"
+		c.parts = append(c.parts, &cp)
+		if file.Kind == "face" {
+			c.head = &cp
+		}
+	}
 	c.attachCloak(a)
-	c.weaponType = a.WeaponType
 	c.attachItem(a.WeaponType, a.WeaponModel, false, a.WeaponEnchant)
 	c.attachItem(a.ShieldType, a.ShieldModel, true, a.OffhandEnchant)
 	c.SetClip(clip)
 	if c.clip == nil {
-		return c, fmt.Errorf("clip %s_%s not found", prefix, clip)
+		return c, fmt.Errorf("clip %s_%s not found", c.prefix, clip)
 	}
 	return c, nil
 }
@@ -866,7 +895,8 @@ func (c *Character) ActionFinished() bool {
 	return c != nil && c.locked && c.clip != nil && c.Time >= c.clip.Duration()
 }
 
-func (c *Character) fadeOpacity() float32 {
+// ConcealmentOpacity returns the alpha for stealth and spirit models.
+func (c *Character) ConcealmentOpacity() float32 {
 	if c.FadeOpacity > 0 {
 		return c.FadeOpacity
 	}
@@ -1108,12 +1138,15 @@ func (c *Character) drawOcclusionBounds() (render.V3, render.V3, bool) {
 	return lo, hi, valid
 }
 
+// CharacterAmbient is the native preview fill from Phoenix account_ep5_render.
+const CharacterAmbient = float32(.8)
+
 func (c *Character) Draw(k *render.Skinner, s *render.Scene3D) {
 	finals, visible := c.prepareDraw(s)
 	if !visible {
 		return
 	}
-	ambient := float32(.8) // Phoenix account_ep5_render
+	ambient := CharacterAmbient
 	if s.CharacterAmbient > 0 {
 		ambient = s.CharacterAmbient
 	}
@@ -1123,7 +1156,7 @@ func (c *Character) Draw(k *render.Skinner, s *render.Scene3D) {
 		k.SetCorpseFade(c.CorpseFade)
 	}
 	if c.Concealed {
-		k.SetOpacity(c.fadeOpacity())
+		k.SetOpacity(c.ConcealmentOpacity())
 	}
 	paletteSource := -1
 	for i, p := range c.parts {
@@ -1170,6 +1203,10 @@ func (c *Character) PortraitFrame(aspect, fov, heightScale float32) (height, dis
 			hi[axis] = max(hi[axis], p.max[axis])
 		}
 	}
+	return PortraitFrameForBounds(lo, hi, aspect, fov, heightScale)
+}
+
+func PortraitFrameForBounds(lo, hi render.V3, aspect, fov, heightScale float32) (height, distance float32) {
 	height = max(1, (lo[1]+hi[1])*heightScale/2)
 	halfY := (hi[1] - lo[1]) * heightScale / 2
 	halfX := (hi[0] - lo[0]) / 2
@@ -1189,6 +1226,11 @@ func (c *Character) InventoryFrame(fov, heightScale float32) (center, distance f
 		lo = min(lo, p.min[1])
 		hi = max(hi, p.max[1])
 	}
+	return InventoryFrameForBounds(lo, hi, fov, heightScale)
+}
+
+// InventoryFrameForBounds frames the bind-pose mesh height in both renderers.
+func InventoryFrameForBounds(lo, hi, fov, heightScale float32) (center, distance float32) {
 	center = (lo + hi) * heightScale / 2
 	distance = (hi - lo) * heightScale / 2 / float32(math.Tan(float64(fov)/2)) * 1.03
 	return

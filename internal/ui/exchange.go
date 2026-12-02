@@ -52,7 +52,7 @@ func (p *ExchangePanel) Update(in *platform.Input, w, h int) (confirm, close boo
 	p.close.OriginX, p.close.OriginY = x, y
 	return p.confirm.Update(in), p.close.Update(in)
 }
-func (p *ExchangePanel) Draw(s *render.Sprites, f *Font, w, h int, name string, ownMoney, otherMoney uint32, ready, otherReady bool) {
+func (p *ExchangePanel) Draw(s render.QuadDrawer, f *Font, w, h int, name string, ownMoney, otherMoney uint32, ready, otherReady bool) {
 	x, y := p.Origin(w, h)
 	s.Draw(p.frame, float32(x), float32(y), ExchangeWidth, ExchangeHeight, 0, 0, 200.0/256, 489.0/512, white)
 	if p.duel {

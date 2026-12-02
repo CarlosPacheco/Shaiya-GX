@@ -130,9 +130,9 @@ func staticSurfacePart(source world.SMODMesh, faces []world.Face) world.SMODMesh
 	return result
 }
 
-// Keep unpaired cutout sheets two-sided. Only genuinely coincident front/back
+// PrepareStaticSurfaces keeps unpaired cutout sheets two-sided. Only genuinely coincident front/back
 // surfaces use clockwise back-face culling; vertices, UVs and collisions survive.
-func prepareStaticSurfaces(source *world.SMOD) (*world.SMOD, []bool) {
+func PrepareStaticSurfaces(source *world.SMOD) (*world.SMOD, []bool) {
 	result := *source
 	result.Meshes = nil
 	culled := []bool{}

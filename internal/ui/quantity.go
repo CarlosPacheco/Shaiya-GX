@@ -133,7 +133,7 @@ func (q *Quantity) Update(in *platform.Input) int {
 	}
 	return 0
 }
-func (q *Quantity) Draw(s *render.Sprites, f *Font) {
+func (q *Quantity) Draw(s render.QuadDrawer, f *Font) {
 	s.Draw(q.frame, float32(q.X), float32(q.Y), 164, 104, 0, 0, 164.0/256, 104.0/128, white)
 	text := strconv.Itoa(q.value)
 	if q.editing {

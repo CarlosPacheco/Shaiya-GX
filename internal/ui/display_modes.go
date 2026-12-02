@@ -101,7 +101,7 @@ func (m *GameMenu) updateDisplayModes(in *platform.Input, w, h, x, y int) (bool,
 	}
 	return true, MenuNone // dropdown owns its pointer and navigation until dismissed
 }
-func (m *GameMenu) drawDisplayModes(s *render.Sprites, f *Font, solid *render.Texture, x, y int) {
+func (m *GameMenu) drawDisplayModes(s render.QuadDrawer, f *Font, solid *render.Texture, x, y int) {
 	if m.Page != MenuGraphics || !m.displayOpen || solid == nil {
 		return
 	}

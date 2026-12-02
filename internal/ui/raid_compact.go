@@ -100,7 +100,7 @@ func (p *PartyPanel) UpdateRaidCompact(in *platform.Input, w, h int, self uint32
 	return selected, inside && (in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0)
 }
 
-func (p *PartyPanel) DrawRaidCompact(s *render.Sprites, f *Font, w, h int, self uint32, members []proto.PartyMember, slots map[uint16]uint32, leader, target uint32) {
+func (p *PartyPanel) DrawRaidCompact(s render.QuadDrawer, f *Font, w, h int, self uint32, members []proto.PartyMember, slots map[uint16]uint32, leader, target uint32) {
 	p.syncRaidGroup(self, slots)
 	x, y := p.RaidCompactOrigin(w, h)
 	if p.raidGroups {

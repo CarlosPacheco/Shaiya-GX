@@ -86,7 +86,7 @@ func (v *NPCQuest) ServiceButton(in *platform.Input, x, y int, returning bool) b
 	b.OriginX, b.OriginY = x, y
 	return b.Update(in)
 }
-func (v *NPCQuest) DrawServiceButton(s *render.Sprites, f *Font, x, y int, returning bool, label string) {
+func (v *NPCQuest) DrawServiceButton(s render.QuadDrawer, f *Font, x, y int, returning bool, label string) {
 	b := &v.serviceQuest
 	if returning {
 		b = &v.serviceReturn
@@ -209,7 +209,7 @@ func (v *NPCQuest) Update(in *platform.Input, w, h, count, offset int, detail, e
 	}
 	return out
 }
-func (v *NPCQuest) Draw(s *render.Sprites, f *Font, w, h int, name, greeting string, portrait *render.Texture, entries []string, offset int, detail, ending bool, title, description string) {
+func (v *NPCQuest) Draw(s render.QuadDrawer, f *Font, w, h int, name, greeting string, portrait *render.Texture, entries []string, offset int, detail, ending bool, title, description string) {
 	v.Detail = detail
 	x, y := v.Origin(w, h)
 	height := 391

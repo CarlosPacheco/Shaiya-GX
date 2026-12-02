@@ -97,6 +97,14 @@ func PerspectiveFovLH(fovY, aspect, zn, zf float32) M4 {
 	}
 }
 
+// ReverseDepth maps GX's zero-to-one projection depth to one-to-zero.
+func (m M4) ReverseDepth() M4 {
+	for i := 0; i < 4; i++ {
+		m[i*4+2] = m[i*4+3] - m[i*4+2]
+	}
+	return m
+}
+
 // OrthoOffCenterLH is D3DXMatrixOrthoOffCenterLH.
 func OrthoOffCenterLH(l, r, b, t, zn, zf float32) M4 {
 	return M4{

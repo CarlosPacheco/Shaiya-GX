@@ -60,15 +60,23 @@ func translate(v render.V3) render.M4 {
 	return m
 }
 
-// smokeWorld is RY(angle)*RZ(-30deg) about the target (native samples).
-func (s *LoginScene) smokeWorld() render.M4 {
-	c, sn := float32(math.Cos(s.smokeAngle)), float32(math.Sin(s.smokeAngle))
+// LoginSmokeWorld is RY(angle)*RZ(-30deg) about the target (native samples).
+func LoginSmokeWorld(angle float64) render.M4 {
+	c, sn := float32(math.Cos(angle)), float32(math.Sin(angle))
 	r0 := render.V3{0.8660254, -0.5, 0}
 	r2 := render.V3{0, 0, 1}
 	row0 := r0.Scale(c).Sub(r2.Scale(sn))
 	row2 := r0.Scale(sn).Add(r2.Scale(c))
 	t := LoginTarget
 	return render.M4{row0[0], row0[1], row0[2], 0, 0.5, 0.8660254, 0, 0, row2[0], row2[1], row2[2], 0, t[0], t[1], t[2], 1}
+}
+
+func LoginRearWorld() render.M4 {
+	return translate(LoginTarget.Add(render.V3{0, 15, 250}))
+}
+
+func LoginRockWorld() render.M4 {
+	return translate(LoginTarget.Add(render.V3{3, -13, 10}))
 }
 
 // Draw renders the extended backdrop, then the world and floating rock.
@@ -93,11 +101,11 @@ func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
 	}
 	if s.smoke != nil {
 		for _, p := range s.smoke.Parts {
-			r.DrawTinted(p.Mesh, p.Tex, s.smokeWorld(), [4]float32{1, 1, 1, 1}, true, true)
+			r.DrawTinted(p.Mesh, p.Tex, LoginSmokeWorld(s.smokeAngle), [4]float32{1, 1, 1, 1}, true, true)
 		}
 	}
 	if s.back != nil {
-		back := translate(LoginTarget.Add(render.V3{0, 15, 250}))
+		back := LoginRearWorld()
 		for _, p := range s.back.Parts {
 			r.DrawTinted(p.Mesh, p.Tex, back, [4]float32{1, 1, 1, 1}, true, true)
 		}
@@ -105,7 +113,7 @@ func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
 	r.EndSky()
 	s.World.DrawOpaque(r)
 	if s.rock != nil {
-		rock := translate(LoginTarget.Add(render.V3{3, -13, 10}))
+		rock := LoginRockWorld()
 		for _, p := range s.rock.Parts {
 			r.DrawModel(p.Mesh, p.Tex, rock, 0.5, false)
 		}

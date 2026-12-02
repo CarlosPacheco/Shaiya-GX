@@ -123,7 +123,7 @@ func (e *AppearanceEditor) Update(in *platform.Input, w, h int) int {
 	return MessageNone
 }
 
-func (e *AppearanceEditor) Draw(s *render.Sprites, f *Font, w, h int) {
+func (e *AppearanceEditor) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	e.place(w, h)
 	x, y := e.Origin(w, h)
 	s.Draw(e.frame, float32(x), float32(y), AppearanceWidth, AppearanceHeight, 0, 0, 1, 1, white)

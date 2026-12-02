@@ -191,7 +191,7 @@ func ClassName(msg text.SysMsg, lightSide bool, class uint8) string {
 	return ""
 }
 
-func (c *CharSelect) Draw(s *render.Sprites, f *Font, w, h int) {
+func (c *CharSelect) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	c.controls(w, h)
 	px, py := charPanelOrigin(w, h)
 	// Chains hanging the panel (0x46aacf..0x46ab0b).

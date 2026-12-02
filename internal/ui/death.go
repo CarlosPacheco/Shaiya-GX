@@ -97,7 +97,7 @@ func (d *DeathDialog) Update(in *platform.Input, w, h int) int {
 	}
 	return 0
 }
-func (d *DeathDialog) Draw(s *render.Sprites, f *Font, w, h int) {
+func (d *DeathDialog) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	d.position(w, h)
 	x, y := d.Origin(w, h)
 	s.DrawImage(d.frame, float32(x), float32(y))

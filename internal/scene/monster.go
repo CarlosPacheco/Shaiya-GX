@@ -45,7 +45,7 @@ func (s *Assets) MonsterDefinition(id uint16) (sdata.Monster, error) {
 	return s.monsters[id], nil
 }
 
-func (s *Assets) BuildMonster(id uint16) (*CreatureActor, error) {
+func (s *Assets) BuildMonsterPose(id uint16) (*CreatureActor, error) {
 	def, err := s.MonsterDefinition(id)
 	if err != nil {
 		return nil, err
@@ -64,19 +64,39 @@ func (s *Assets) BuildMonster(id uint16) (*CreatureActor, error) {
 		return nil, fmt.Errorf("monster model %d out of range", def.Model)
 	}
 	visual := s.creatures[def.Model]
-	actor, err := s.buildCreature("Monster", visual, def.Name)
-	if actor != nil {
-		actor.Level, actor.Definition = def.Level, def
-		actor.visualScale = def.VisualScale()
-		for _, part := range actor.parts {
-			part.alphaRef = render.NativeCreatureAlphaRef()
-		}
-		actor.SetTransform(render.Basis(render.V3{}, render.V3{0, 0, -1}, render.V3{0, 1, 0}))
+	actor, err := s.newCreaturePose("Monster", visual, def.Name)
+	if err != nil {
+		return nil, err
 	}
-	return actor, err
+	actor.Level, actor.Definition = def.Level, def
+	actor.visualScale = def.VisualScale()
+	actor.SetTransform(render.Basis(render.V3{}, render.V3{0, 0, -1}, render.V3{0, 1, 0}))
+	return actor, nil
+}
+
+func (s *Assets) BuildMonster(id uint16) (*CreatureActor, error) {
+	actor, err := s.BuildMonsterPose(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.loadCreatureParts(actor); err != nil {
+		return nil, err
+	}
+	return actor, nil
 }
 
 func (s *Assets) BuildNPC(def sdata.NPC) (*CreatureActor, error) {
+	actor, err := s.BuildNPCPose(def)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.loadCreatureParts(actor); err != nil {
+		return nil, err
+	}
+	return actor, nil
+}
+
+func (s *Assets) BuildNPCPose(def sdata.NPC) (*CreatureActor, error) {
 	if s.npcVisuals == nil {
 		b, err := s.Arc.ReadFile("Npc/npc.MON")
 		if err != nil {
@@ -90,27 +110,45 @@ func (s *Assets) BuildNPC(def sdata.NPC) (*CreatureActor, error) {
 	if def.Model < 0 || int(def.Model) >= len(s.npcVisuals) {
 		return nil, fmt.Errorf("NPC model %d out of range", def.Model)
 	}
-	return s.buildCreature("Npc", s.npcVisuals[def.Model], def.Name)
+	return s.newCreaturePose("Npc", s.npcVisuals[def.Model], def.Name)
 }
 
-func (s *Assets) buildCreature(folder string, visual model.Creature, name string) (*CreatureActor, error) {
-	c := &Character{assets: s}
-	s.trackActor(c)
-	for _, part := range visual.Parts {
-		p, err := s.skinFile(folder + "/3DC/" + path.Base(part[0]))
-		if err != nil {
-			return nil, err
-		}
-		cp := *p
-		cp.tex = s.modelTexture(folder + "/DDS/" + DDSName(path.Base(part[1])))
-		cp.cut = true
-		c.parts = append(c.parts, &cp)
-	}
-	m := &CreatureActor{Character: c, Name: name, folder: folder, visual: visual, action: -1}
+func (s *Assets) newCreaturePose(folder string, visual model.Creature, name string) (*CreatureActor, error) {
+	m := &CreatureActor{Character: &Character{assets: s}, Name: name, folder: folder, visual: visual, action: -1}
 	if err := m.SetAction(6); err != nil {
 		return nil, err
 	}
 	return m, nil
+}
+
+func (m *CreatureActor) PartFiles() []CharacterPartFile {
+	parts := make([]CharacterPartFile, 0, len(m.visual.Parts))
+	for _, part := range m.visual.Parts {
+		parts = append(parts, CharacterPartFile{
+			Mesh:    m.folder + "/3DC/" + path.Base(part[0]),
+			Texture: m.folder + "/DDS/" + DDSName(path.Base(part[1])),
+			Cutout:  true,
+		})
+	}
+	return parts
+}
+
+func (s *Assets) loadCreatureParts(m *CreatureActor) error {
+	s.trackActor(m.Character)
+	for _, part := range m.PartFiles() {
+		p, err := s.skinFile(part.Mesh)
+		if err != nil {
+			return err
+		}
+		cp := *p
+		cp.tex = s.modelTexture(part.Texture)
+		cp.cut = part.Cutout
+		if m.folder == "Monster" {
+			cp.alphaRef = render.NativeCreatureAlphaRef()
+		}
+		m.parts = append(m.parts, &cp)
+	}
+	return nil
 }
 
 func (m *CreatureActor) SetAction(action int) error {

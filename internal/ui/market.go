@@ -78,7 +78,7 @@ func (m *Market) Update(in *platform.Input, w, h, page, count int, busy bool) (i
 	}
 	return page, false
 }
-func (m *Market) Draw(s *render.Sprites, f *Font, w, h, page, count int, busy bool, name string, portrait *render.Texture) {
+func (m *Market) Draw(s render.QuadDrawer, f *Font, w, h, page, count int, busy bool, name string, portrait *render.Texture) {
 	m.controls(w, h, page, count, busy)
 	x, y := m.Origin(w, h)
 	s.Draw(m.frame, float32(x), float32(y), 256, 344, 0, 0, 1, 344.0/512, white)

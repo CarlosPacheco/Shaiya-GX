@@ -77,7 +77,7 @@ func (v *PvPRewardPanel) Update(in *platform.Input, w, h int, state PvPRewardSta
 	return 0, false
 }
 
-func (v *PvPRewardPanel) Draw(s *render.Sprites, f *Font, w, h int, state PvPRewardState) {
+func (v *PvPRewardPanel) Draw(s render.ClippedQuadDrawer, f *Font, w, h int, state PvPRewardState) {
 	v.controls(w, h, state)
 	x, y := v.Origin(w, h)
 	s.Draw(v.frame, float32(x), float32(y), 509, 414, 0, 0, 509.0/512, 414.0/512, white)

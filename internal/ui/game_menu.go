@@ -459,7 +459,7 @@ func (m *GameMenu) checks() []menuCheck {
 	return nil
 }
 
-func (m *GameMenu) Draw(s *render.Sprites, f *Font, w, h int, solid ...*render.Texture) {
+func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render.Texture) {
 	x, y, width, height := m.controls(w, h)
 	if m.CharSelect && m.Page == MenuMain {
 		for i := 0; i < 3; i++ {

@@ -102,6 +102,7 @@ func (w *World) loadMapEffects(parent *Assets) {
 	file := mapEffectPath(w.WLD.EffectFile)
 	lib, err := parent.worldEffectLibrary(file)
 	if err != nil {
+		fmt.Printf("load map effects %s: %v\n", file, err)
 		return
 	}
 	f := &mapEffects{assets: NewAssets(parent.Arc), file: file, library: lib, failed: make(map[int]bool),

@@ -19,7 +19,7 @@ func NewLoadingScreen(t Textures) *LoadingScreen {
 }
 
 // Draw shows art when given, otherwise the default picture.
-func (l *LoadingScreen) Draw(s *render.Sprites, f *Font, solid *render.Texture, w, h int, progress float32, tip string, art ...*render.Texture) {
+func (l *LoadingScreen) Draw(s render.QuadDrawer, f *Font, solid *render.Texture, w, h int, progress float32, tip string, art ...*render.Texture) {
 	picture := l.art
 	if len(art) > 0 && art[0] != nil {
 		picture = art[0]

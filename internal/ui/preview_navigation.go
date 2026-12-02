@@ -87,7 +87,7 @@ func (n *PreviewNavigation) Advance(dt, speed float64) {
 	n.Angle = math.Remainder(n.Angle+turn*speed*max(0, dt), 2*math.Pi)
 }
 
-func (n *PreviewNavigation) Draw(s *render.Sprites, x, y int) {
+func (n *PreviewNavigation) Draw(s render.QuadDrawer, x, y int) {
 	s.DrawImage(n.bg, float32(x), float32(y))
 	for i := range n.buttons {
 		b := &n.buttons[i]

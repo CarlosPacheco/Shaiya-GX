@@ -67,7 +67,7 @@ func (v *RecordedPoints) Update(in *platform.Input, w, h int, busy bool, points 
 	return 0, 0, v.close.Update(in) || !busy && in.CloseOnEscape()
 }
 
-func (v *RecordedPoints) Draw(s *render.Sprites, f *Font, messages text.SysMsg, w, h int, busy bool, points [proto.TeleportPointCount]proto.TeleportPoint) {
+func (v *RecordedPoints) Draw(s render.QuadDrawer, f *Font, messages text.SysMsg, w, h int, busy bool, points [proto.TeleportPointCount]proto.TeleportPoint) {
 	x, y := v.Origin(w, h)
 	v.controls(w, h, busy, points)
 	s.DrawImage(v.frame, float32(x), float32(y))

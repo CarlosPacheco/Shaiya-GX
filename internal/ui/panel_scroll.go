@@ -37,7 +37,7 @@ func scrollbarArrow(texture *render.Texture, direction int) Button {
 	return b
 }
 
-func drawScrollbarThumb(s *render.Sprites, texture *render.Texture, x, y int, tint [4]float32) {
+func drawScrollbarThumb(s render.QuadDrawer, texture *render.Texture, x, y int, tint [4]float32) {
 	s.Draw(texture, float32(x), float32(y), scrollbarHitW, scrollbarThumbH, .5, 0, .5+13.0/128, 8.0/64, tint)
 }
 
@@ -72,7 +72,7 @@ func (p *panelScroll) Update(in *platform.Input, x, y, count, visible, offset in
 	}
 	return offset
 }
-func (p *panelScroll) Draw(s *render.Sprites, x, y, count, visible, offset int) {
+func (p *panelScroll) Draw(s render.QuadDrawer, x, y, count, visible, offset int) {
 	for i := range p.arrows {
 		b := &p.arrows[i]
 		b.OriginX, b.OriginY = x, y

@@ -146,7 +146,7 @@ func (v *EmblemWindow) Update(in *platform.Input, w, h int, view *EmblemView) Em
 	return act
 }
 
-func (v *EmblemWindow) Draw(s *render.Sprites, f *Font, w, h int, view *EmblemView) {
+func (v *EmblemWindow) Draw(s render.QuadDrawer, f *Font, w, h int, view *EmblemView) {
 	x, y := v.Origin(w, h)
 	v.place(x, y, view)
 	s.Draw(v.frame, float32(x), float32(y), EmblemWidth, EmblemHeight, 0, 0, float32(EmblemWidth)/1024, 1, white)

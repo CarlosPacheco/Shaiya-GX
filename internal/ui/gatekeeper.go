@@ -64,7 +64,7 @@ func (v *Gatekeeper) Update(in *platform.Input, w, h int, gates [3]sdata.NPCGate
 	}
 	return -1, closed
 }
-func (v *Gatekeeper) Draw(s *render.Sprites, f *Font, w, h int, name, welcome string, portrait *render.Texture, gates [3]sdata.NPCGate, busy bool) {
+func (v *Gatekeeper) Draw(s render.QuadDrawer, f *Font, w, h int, name, welcome string, portrait *render.Texture, gates [3]sdata.NPCGate, busy bool) {
 	v.controls(w, h, gates, busy)
 	x, y := v.Origin(w, h)
 	s.Draw(v.frame, float32(x), float32(y), 512, 366, 0, 0, 1, 366.0/512, white)

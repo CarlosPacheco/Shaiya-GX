@@ -370,7 +370,7 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 	return captured
 }
 
-func (c *ChatPanel) Draw(s *render.Sprites, f *Font, blank *render.Texture, h int, typing bool, text string) {
+func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Texture, h int, typing bool, text string) {
 	c.Typing = typing
 	c.controls(h)
 	for i := range c.panes {
@@ -469,7 +469,7 @@ func (c *ChatPanel) linkedItemSuffix(item proto.InventoryItem) string {
 	return ""
 }
 
-func (c *ChatPanel) drawLinkedItem(s *render.Sprites, f *Font, item proto.InventoryItem, suffix string, x, y int, alpha float32) {
+func (c *ChatPanel) drawLinkedItem(s render.QuadDrawer, f *Font, item proto.InventoryItem, suffix string, x, y int, alpha float32) {
 	if c.DrawLinkedItem != nil {
 		c.DrawLinkedItem(item, x, y, f.Height, alpha)
 	}
@@ -510,7 +510,7 @@ const chatModePitch = 15
 func (c *ChatPanel) capacity(index int) int { _, _, n := c.paneGeometry(768, index); return n }
 
 // DrawOverlay keeps chat popups above movable HUD panels.
-func (c *ChatPanel) DrawOverlay(s *render.Sprites, f *Font, blank *render.Texture, h int) {
+func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	c.drawOptions(s, f, blank, h)
 	c.drawRecentRecipients(s, f, blank, h)
 	if !c.Typing || !c.ModeOpen {

@@ -28,7 +28,7 @@ func NewGuildPointWindow(t Textures) (*GuildPointWindow, error) {
 func (w *GuildPointWindow) Update(in *platform.Input) bool { return w.close.Update(in) }
 
 // Draw shows the three lines: own points, the top guild and its points.
-func (w *GuildPointWindow) Draw(s *render.Sprites, f *Font, labels [3]string, values [3]string) {
+func (w *GuildPointWindow) Draw(s render.QuadDrawer, f *Font, labels [3]string, values [3]string) {
 	x, y := GuildPointX, GuildPointY
 	s.Draw(w.frame, float32(x), float32(y), GuildPointWidth, GuildPointHeight, 0, 0, float32(GuildPointWidth)/256, float32(GuildPointHeight)/256, [4]float32{1, 1, 1, 0x99 / 255.0})
 	gold := [4]float32{0xc7 / 255.0, 0x91 / 255.0, 0x0a / 255.0, 1}

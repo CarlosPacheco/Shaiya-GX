@@ -166,7 +166,7 @@ func (p *SocialPanel) Update(in *platform.Input, x, y, page, count, offset int, 
 	}
 	return
 }
-func (p *SocialPanel) Draw(s *render.Sprites, f *Font, blank *render.Texture, x, y, page int, rows []proto.SocialContact, search []proto.PartySearchEntry, offset int, selected uint32, classes [6]string) {
+func (p *SocialPanel) Draw(s render.QuadDrawer, f *Font, blank *render.Texture, x, y, page int, rows []proto.SocialContact, search []proto.PartySearchEntry, offset int, selected uint32, classes [6]string) {
 	tex := p.frames[page-1]
 	s.Draw(tex, float32(x), float32(y), 337, 512, 0, 0, 337.0/512, 1, white)
 	for i, t := range p.headers[page-1] {

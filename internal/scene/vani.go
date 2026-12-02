@@ -2,6 +2,7 @@ package scene
 
 import (
 	"fmt"
+	"iter"
 	"math"
 	"path"
 	"slices"
@@ -133,34 +134,49 @@ type vaniPlacement struct {
 	depth  float32
 }
 
-// Both WLD groups share one animated vertex stream per asset. Game.exe draws
-// group A at 0x448a72 and group B with source-alpha blending at 0x44a769.
+type VANIPlacement struct {
+	File    string
+	Matrix  render.M4
+	Blended bool
+}
+
+// VANIPlacements visits the opaque and transparent WLD placement groups.
+func VANIPlacements(w *world.WLD) iter.Seq[VANIPlacement] {
+	return func(yield func(VANIPlacement) bool) {
+		for i, group := range []world.Group{w.VaniA, w.VaniB} {
+			for _, inst := range group.Instances {
+				if inst.Asset < 0 || int(inst.Asset) >= len(group.Assets) {
+					continue
+				}
+				name := path.Base(strings.ReplaceAll(group.Assets[inst.Asset], `\`, "/"))
+				matrix := render.Basis(render.V3(inst.Pos), render.V3(inst.Fwd), render.V3(inst.Up))
+				if !yield(VANIPlacement{File: "Entity/VAni/" + name, Matrix: matrix, Blended: i != 0}) {
+					return
+				}
+			}
+		}
+	}
+}
+
 func (w *World) addVanis(a *Assets) {
 	assets := make(map[string]*vaniAsset)
-	for groupIndex, group := range []world.Group{w.WLD.VaniA, w.WLD.VaniB} {
-		for _, inst := range group.Instances {
-			if inst.Asset < 0 || int(inst.Asset) >= len(group.Assets) {
-				continue
-			}
-			name := path.Base(strings.ReplaceAll(group.Assets[inst.Asset], `\`, "/"))
-			file := "Entity/VAni/" + name
-			key := strings.ToLower(file)
-			asset, exists := assets[key]
-			if !exists {
-				asset, _ = loadVani(a, file)
-				if asset != nil {
-					w.vanis = append(w.vanis, asset)
-				}
-				assets[key] = asset
-			}
+	for p := range VANIPlacements(w.WLD) {
+		key := strings.ToLower(p.File)
+		asset, exists := assets[key]
+		if !exists {
+			asset, _ = loadVani(a, p.File)
 			if asset != nil {
-				matrix := render.Basis(render.V3(inst.Pos), render.V3(inst.Fwd), render.V3(inst.Up))
-				if groupIndex == 0 {
-					asset.worlds = append(asset.worlds, matrix)
-				} else {
-					w.blendedVani = append(w.blendedVani, vaniPlacement{asset: asset, matrix: matrix})
-				}
+				w.vanis = append(w.vanis, asset)
 			}
+			assets[key] = asset
+		}
+		if asset == nil {
+			continue
+		}
+		if p.Blended {
+			w.blendedVani = append(w.blendedVani, vaniPlacement{asset: asset, matrix: p.Matrix})
+		} else {
+			asset.worlds = append(asset.worlds, p.Matrix)
 		}
 	}
 }
@@ -297,14 +313,32 @@ func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
 }
 
 func (v *vaniAsset) frameAt(elapsed float64) int {
-	if v.count <= 0 {
+	return VANIFrame(elapsed, v.count, v.frameMilliseconds)
+}
+
+func VANIMeshIndices(faces []world.Face) []uint32 {
+	indices := make([]uint32, 0, len(faces)*3)
+	for _, face := range faces {
+		indices = append(indices, uint32(face[0]), uint32(face[1]), uint32(face[2]))
+	}
+	return indices
+}
+
+func FillVANIVertices(dst []render.Vertex, src []world.Vertex) {
+	for i, v := range src {
+		dst[i] = render.Vertex{Pos: render.V3(v.Pos), Normal: render.V3(v.Normal), UV: v.UV}
+	}
+}
+
+// VANIFrame selects the native looping pose at the given time in seconds.
+func VANIFrame(elapsed float64, count int, interval int32) int {
+	if count <= 0 {
 		return 0
 	}
-	interval := v.frameMilliseconds
 	if interval <= 0 {
 		interval = 33
 	}
-	return int(math.Mod(math.Floor(max(0, elapsed)*1000/float64(interval)), float64(v.count)))
+	return int(math.Mod(math.Floor(max(0, elapsed)*1000/float64(interval)), float64(count)))
 }
 
 // Eager dungeon placements keep all authored transforms and filter into scratch

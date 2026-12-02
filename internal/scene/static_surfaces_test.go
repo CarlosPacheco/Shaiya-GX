@@ -51,7 +51,7 @@ func TestStaticSurfaceSplitPreservesSourceUVsNormalsAndCollision(t *testing.T) {
 	m.Vertices = append(m.Vertices, world.Vertex{Pos: world.Vec3{3, 0, 0}}, world.Vertex{Pos: world.Vec3{4, 0, 0}}, world.Vertex{Pos: world.Vec3{3, 1, 0}})
 	m.Faces = append(m.Faces, world.Face{8, 9, 10})
 	source := &world.SMOD{Meshes: []world.SMODMesh{m}, Radius: 5, Colliders: []world.CollisionMesh{{Faces: []world.Face{{0, 1, 2}}}}}
-	prepared, cull := prepareStaticSurfaces(source)
+	prepared, cull := PrepareStaticSurfaces(source)
 	if len(prepared.Meshes) != 2 || cull[0] || !cull[1] || len(prepared.Meshes[0].Vertices) != 3 || len(prepared.Meshes[1].Vertices) != 8 {
 		t.Fatal("bad mixed-part split", prepared.Meshes, cull)
 	}

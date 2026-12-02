@@ -160,7 +160,7 @@ func (c *ChatPanel) updateOptions(in *platform.Input, h int) bool {
 	return in.Pressed || in.Clicked || in.MouseDown || in.Wheel != 0 || in.RightPressed || in.RightDown
 }
 
-func (c *ChatPanel) drawOptionButtons(s *render.Sprites, f *Font, blank *render.Texture, h int) {
+func (c *ChatPanel) drawOptionButtons(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	for i := range 2 {
 		y := float32(c.optionY(h, i))
 		if c.icons != nil {
@@ -175,7 +175,7 @@ func (c *ChatPanel) drawOptionButtons(s *render.Sprites, f *Font, blank *render.
 	}
 }
 
-func (c *ChatPanel) drawOptions(s *render.Sprites, f *Font, blank *render.Texture, h int) {
+func (c *ChatPanel) drawOptions(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	if !c.OptionsOpen() {
 		return
 	}
@@ -249,7 +249,7 @@ func (c *ChatPanel) scrollGeometry(i, y, h, limit, offset int) (top, travel, thu
 	}
 	return
 }
-func (c *ChatPanel) drawScroll(s *render.Sprites, i, y, h, limit int, alpha float32) {
+func (c *ChatPanel) drawScroll(s render.QuadDrawer, i, y, h, limit int, alpha float32) {
 	p := &c.panes[i]
 	_, travel, thumb := c.scrollGeometry(i, y, h, limit, p.offset)
 	tint := [4]float32{1, 1, 1, alpha}
@@ -280,7 +280,7 @@ const chatRecipientX = 25
 func (c *ChatPanel) recipientHit(x, y, h int) bool {
 	return c.Typing && c.Channel == 5 && x >= chatRecipientX && x < chatRecipientX+195 && y >= chatInputY(h)-22 && y < chatInputY(h)
 }
-func (c *ChatPanel) drawRecipient(s *render.Sprites, f *Font, blank *render.Texture, h int) {
+func (c *ChatPanel) drawRecipient(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	if !c.Typing || c.Channel != 5 {
 		return
 	}
@@ -362,7 +362,7 @@ func (c *ChatPanel) updateRecipient(in *platform.Input, h int) bool {
 	}
 	return true
 }
-func (c *ChatPanel) drawRecentRecipients(s *render.Sprites, f *Font, blank *render.Texture, h int) {
+func (c *ChatPanel) drawRecentRecipients(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	if !c.recipientsOpen || !c.Typing || c.Channel != 5 {
 		return
 	}

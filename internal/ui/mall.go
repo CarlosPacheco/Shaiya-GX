@@ -241,11 +241,11 @@ func (m *Mall) Update(in *platform.Input, w, h, count int, busy bool) (MallActio
 }
 
 // drawLayout draws the translated ps0085 sheet.
-func (m *Mall) drawLayout(s *render.Sprites, x, y int) {
+func (m *Mall) drawLayout(s render.QuadDrawer, x, y int) {
 	s.Draw(m.frame, float32(x), float32(y), MallWidth, MallHeight, 0, 0, float32(MallWidth)/1024, float32(MallHeight)/1024, white)
 }
 
-func (m *Mall) Draw(s *render.Sprites, f *Font, w, h int, products []MallProduct, pointsLabel string, points uint32, pointsReady, busy bool) {
+func (m *Mall) Draw(s render.QuadDrawer, f *Font, w, h int, products []MallProduct, pointsLabel string, points uint32, pointsReady, busy bool) {
 	x, y := m.Origin(w, h)
 	m.drawLayout(s, x, y)
 	// The sheet carries the "Aeria Points" caption; the value fills its box.
@@ -348,7 +348,7 @@ func (m *Mall) UpdateGifts(in *platform.Input, w, h int, stored map[uint8]proto.
 	inside := in.MouseX >= x && in.MouseX < x+GiftBoxWidth && in.MouseY >= y && in.MouseY < y+GiftBoxHeight
 	return claim, MallNone, inside && (in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0)
 }
-func (m *Mall) DrawGifts(s *render.Sprites, f *Font, w, h int, stored map[uint8]proto.MallStoredItem, icon func(proto.MallStoredItem) (*render.Texture, UV, bool), count func(proto.MallStoredItem) uint16, badges ...func(proto.MallStoredItem) ItemBadge) {
+func (m *Mall) DrawGifts(s render.QuadDrawer, f *Font, w, h int, stored map[uint8]proto.MallStoredItem, icon func(proto.MallStoredItem) (*render.Texture, UV, bool), count func(proto.MallStoredItem) uint16, badges ...func(proto.MallStoredItem) ItemBadge) {
 	x, y := m.GiftOrigin(w, h)
 	s.Draw(m.giftFrame, float32(x), float32(y), GiftBoxWidth, GiftBoxHeight, 0, 0, float32(GiftBoxWidth)/512, float32(GiftBoxHeight)/512, white)
 	if m.blank != nil {

@@ -64,7 +64,7 @@ func (s *fieldStream) replanAssets() {
 		}
 		if result.vani != nil && s.assets.byStem != nil {
 			for _, mesh := range result.vani.Meshes {
-				if path, ok := s.assets.findTextureFile(mesh.Texture); ok {
+				if path, ok := s.assets.FindTextureFile(mesh.Texture); ok {
 					l.pinned[fieldAssetKey{fieldTexture, strings.ToLower(path)}] = true
 				}
 			}

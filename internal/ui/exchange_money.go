@@ -82,7 +82,7 @@ func (m *ExchangeMoney) Update(in *platform.Input) (value uint64, done, cancel b
 	}
 	return 0, false, false
 }
-func (m *ExchangeMoney) Draw(s *render.Sprites, f *Font) {
+func (m *ExchangeMoney) Draw(s render.QuadDrawer, f *Font) {
 	s.Draw(m.frame, float32(m.X), float32(m.Y), 200, 104, 0, 0, 200.0/256, 104.0/128, white)
 	f.Draw(s, m.text+"_", m.X+28, m.Y+36, white, 102)
 	m.ok.OriginX, m.ok.OriginY = m.X, m.Y

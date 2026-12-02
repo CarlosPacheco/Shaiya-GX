@@ -12,17 +12,28 @@ import (
 // FLD dungeon placements are complete DG geometry, not SMOD props. Geometry,
 // lightmaps, collision and bounds all receive the authored placement transform.
 func (w *World) loadPlacedDungeons(a *Assets) {
-	for _, p := range w.WLD.Dungeons.Instances {
-		if p.Asset < 0 || int(p.Asset) >= len(w.WLD.Dungeons.Assets) {
-			continue
-		}
-		name := path.Base(strings.ReplaceAll(w.WLD.Dungeons.Assets[p.Asset], `\`, "/"))
-		if !strings.EqualFold(path.Ext(name), ".dg") {
-			continue
-		}
-		matrix := render.Basis(render.V3(p.Pos), render.V3(p.Fwd), render.V3(p.Up))
+	for name, matrix := range PlacedDungeonTransforms(w.WLD) {
 		if err := w.loadDGAt(a, name, matrix); err != nil {
 			log.Printf("placed dungeon %s: %v", name, err)
+		}
+	}
+}
+
+// PlacedDungeonTransforms iterates authored field dungeon placements in map order.
+func PlacedDungeonTransforms(layout *world.WLD) func(func(string, render.M4) bool) {
+	return func(yield func(string, render.M4) bool) {
+		for _, p := range layout.Dungeons.Instances {
+			if p.Asset < 0 || int(p.Asset) >= len(layout.Dungeons.Assets) {
+				continue
+			}
+			name := path.Base(strings.ReplaceAll(layout.Dungeons.Assets[p.Asset], `\`, "/"))
+			if !strings.EqualFold(path.Ext(name), ".dg") {
+				continue
+			}
+			matrix := render.Basis(render.V3(p.Pos), render.V3(p.Fwd), render.V3(p.Up))
+			if !yield(name, matrix) {
+				return
+			}
 		}
 	}
 }

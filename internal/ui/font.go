@@ -22,14 +22,15 @@ const textBorderAlpha = .3
 // Font uses a fast Latin-1 atlas and shaped Unicode fallback. Height follows D3DXCreateFont with a
 // positive height: the cell (ascent + descent) is Height pixels.
 type Font struct {
-	tex         *render.Texture
-	glyphs      [256]glyph
-	unicode     *unicodeFont
-	Ascent      int
-	Height      int
-	atlasW      float32
-	atlasH      float32
-	borderAlpha float32
+	uploadTexture func(img.Texture) (*render.Texture, error)
+	tex           *render.Texture
+	glyphs        [256]glyph
+	unicode       *unicodeFont
+	Ascent        int
+	Height        int
+	atlasW        float32
+	atlasH        float32
+	borderAlpha   float32
 	// alpha keeps the CPU atlas; its lower half holds every glyph's soft
 	// border baked for bakedBorder, so a border costs one quad, not eight.
 	alpha       []byte
@@ -53,7 +54,7 @@ func LoadFont(cellHeight int) (*Font, error) {
 	return source.Load(cellHeight)
 }
 
-func loadFontData(data []byte, cellHeight int, pixelSize bool) (*Font, error) {
+func loadFontData(data []byte, cellHeight int, pixelSize bool, upload func(img.Texture) (*render.Texture, error)) (*Font, error) {
 	ft, err := opentype.Parse(data)
 	if err != nil {
 		return nil, fmt.Errorf("font: %w", err)
@@ -131,20 +132,29 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool) (*Font, error) {
 	f.alpha = atlas.Pix
 	f.borderReady = fits
 	f.atlasW, f.atlasH = aw, ah
-	f.upload()
+	f.uploadTexture = upload
+	f.unicode.upload = upload
+	if err := f.upload(); err != nil {
+		return nil, err
+	}
 	return f, nil
 }
 
-func (f *Font) upload() {
+func (f *Font) upload() error {
 	aw, ah := int(f.atlasW), int(f.atlasH)
 	rgba := &img.RGBA{W: aw, H: ah, Pix: make([]byte, aw*ah*4)}
 	for i, a := range f.alpha {
 		rgba.Pix[i*4], rgba.Pix[i*4+1], rgba.Pix[i*4+2], rgba.Pix[i*4+3] = 255, 255, 255, a
 	}
+	texture, err := f.uploadTexture(img.Texture{RGBA: rgba})
+	if err != nil {
+		return err
+	}
 	if f.tex != nil {
 		f.tex.Delete()
 	}
-	f.tex = render.Upload(img.Texture{RGBA: rgba})
+	f.tex = texture
+	return nil
 }
 
 var borderOffsets = [8][2]int{{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1}}
@@ -203,7 +213,7 @@ func (f *Font) Width(s string) int {
 }
 
 // DrawOutlined follows Phoenix's black-outlined fixed-pixel nameplates.
-func (f *Font) DrawOutlined(s *render.Sprites, text string, x, y int, tint [4]float32) {
+func (f *Font) DrawOutlined(s render.QuadDrawer, text string, x, y int, tint [4]float32) {
 	for _, offset := range [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
 		f.drawText(s, text, float32(x+offset[0]), float32(y+offset[1]), 1, [4]float32{0, 0, 0, tint[3]}, 0, false)
 	}
@@ -211,18 +221,18 @@ func (f *Font) DrawOutlined(s *render.Sprites, text string, x, y int, tint [4]fl
 }
 
 // DrawName uses the US EP4 single foreground and four one-pixel outline passes.
-func (f *Font) DrawName(s *render.Sprites, text string, x, y int, tint [4]float32) {
+func (f *Font) DrawName(s render.QuadDrawer, text string, x, y int, tint [4]float32) {
 	f.DrawOutlined(s, text, x, y, tint)
 }
 
 // Draw renders UTF-8 text with its cell top-left at (x, y), clipped to
 // maxW pixels when maxW > 0.
-func (f *Font) Draw(s *render.Sprites, text string, x, y int, rgba [4]float32, maxW int) {
+func (f *Font) Draw(s render.QuadDrawer, text string, x, y int, rgba [4]float32, maxW int) {
 	f.DrawScaled(s, text, float32(x), float32(y), 1, rgba, maxW)
 }
 
 // DrawScaled keeps tooltip text and frame together on small viewports.
-func (f *Font) DrawScaled(s *render.Sprites, text string, x, y, scale float32, rgba [4]float32, maxW int) {
+func (f *Font) DrawScaled(s render.QuadDrawer, text string, x, y, scale float32, rgba [4]float32, maxW int) {
 	if f.borderAlpha > 0 && (rgba[0] != 0 || rgba[1] != 0 || rgba[2] != 0) && rgba[3] > 0 {
 		// One-pixel soft black border so every UI text stays readable on any plate.
 		// Opaque Latin-1 text at 1:1 uses the baked border (same pixels, one quad).
@@ -238,7 +248,7 @@ func (f *Font) DrawScaled(s *render.Sprites, text string, x, y, scale float32, r
 	f.drawText(s, text, x, y, scale, rgba, maxW, false)
 }
 
-func (f *Font) drawText(s *render.Sprites, text string, x, y, scale float32, rgba [4]float32, maxW int, monochromeOnly bool) {
+func (f *Font) drawText(s render.QuadDrawer, text string, x, y, scale float32, rgba [4]float32, maxW int, monochromeOnly bool) {
 	if f.unicode != nil && needsUnicode(text) {
 		f.unicode.draw(s, text, x, y, scale, rgba, maxW, monochromeOnly)
 		return
@@ -259,7 +269,7 @@ func (f *Font) drawText(s *render.Sprites, text string, x, y, scale float32, rgb
 	}
 }
 
-func (f *Font) drawBakedBorder(s *render.Sprites, text string, x, y float32, maxW int) {
+func (f *Font) drawBakedBorder(s render.QuadDrawer, text string, x, y float32, maxW int) {
 	ink := [4]float32{0, 0, 0, 1}
 	pen := 0
 	for _, r := range text {

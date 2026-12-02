@@ -57,7 +57,7 @@ func (v *NPCTalk) Update(in *platform.Input, w, h int, canQuest bool) (closed, s
 	return v.close.Update(in), v.service.Update(in), v.quest.Update(in)
 }
 
-func (v *NPCTalk) Draw(s *render.Sprites, f *Font, w, h int, name, greeting, serviceLabel, questLabel string, canQuest bool) {
+func (v *NPCTalk) Draw(s render.QuadDrawer, f *Font, w, h int, name, greeting, serviceLabel, questLabel string, canQuest bool) {
 	x, y := v.Origin(w, h)
 	s.Draw(v.frame, float32(x), float32(y), 256, 391, 0, 0, 1, 391.0/512, white)
 	f.Draw(s, name, x+0x41+(0xf9-0x41-f.Width(name))/2, y+0x16, white, 0)

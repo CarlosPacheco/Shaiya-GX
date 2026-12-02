@@ -26,6 +26,18 @@ type Vehicle struct {
 func VehicleAlternate(shape uint8) bool { return shape == 6 || shape == 9 || shape == 11 }
 
 func (s *Assets) BuildVehicle(race, shape uint8) (*Vehicle, error) {
+	v, err := s.BuildVehiclePose(race, shape)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.loadCreatureParts(v.CreatureActor); err != nil {
+		return nil, err
+	}
+	return v, nil
+}
+
+// BuildVehiclePose loads the MON animation and seat bindings without GPU resources.
+func (s *Assets) BuildVehiclePose(race, shape uint8) (*Vehicle, error) {
 	if race >= 4 {
 		return nil, fmt.Errorf("invalid mount race %d", race)
 	}
@@ -44,11 +56,8 @@ func (s *Assets) BuildVehicle(race, shape uint8) (*Vehicle, error) {
 	if int(shape) >= len(rows) {
 		return nil, fmt.Errorf("mount shape %d out of range", shape)
 	}
-	actor, err := s.buildCreature("Vehicle", rows[shape], rows[shape].Name)
+	actor, err := s.newCreaturePose("Vehicle", rows[shape], rows[shape].Name)
 	if err != nil {
-		return nil, err
-	}
-	if err := actor.SetAction(6); err != nil {
 		return nil, err
 	}
 	raw, err := s.Arc.ReadFile("Vehicle/bones.ini")
@@ -186,6 +195,19 @@ func (v *Vehicle) RiderSeat(passenger bool) render.V3 {
 		return render.V3{m[12], m[13] + .877, m[14]}
 	}
 	return render.V3{m[12], m[13] + max(.1, v.visual.Height*.7), m[14]}
+}
+
+// PassengerTransform uses the driver's mount orientation and animated second seat,
+// preserving the passenger's model height.
+func (v *Vehicle) PassengerTransform(world render.M4) render.M4 {
+	height := float32(math.Sqrt(float64(world[4]*world[4] + world[5]*world[5] + world[6]*world[6])))
+	pos := v.RiderSeat(true)
+	copy(world[:12], v.World[:12])
+	world[4] *= height
+	world[5] *= height
+	world[6] *= height
+	world[12], world[13], world[14] = pos[0], pos[1], pos[2]
+	return world
 }
 
 // mountStepFrames are the frames at which a mount's hooves land, from the

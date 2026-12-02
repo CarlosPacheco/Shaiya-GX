@@ -30,6 +30,7 @@ type unicodeTexture struct {
 }
 type unicodeFont struct {
 	source         *FontSource
+	upload         func(img.Texture) (*render.Texture, error)
 	primary        *textFont.Face
 	size           float32
 	height, ascent int
@@ -112,7 +113,7 @@ func (u *unicodeFont) fit(s string, maxW int) string {
 	}
 	return string(rs[:end])
 }
-func (u *unicodeFont) rasterize(s string) *unicodeTexture {
+func (u *unicodeFont) rasterize(s string) (*unicodeTexture, error) {
 	l := u.layout(s)
 	pad := int(math.Ceil(float64(u.size*2))) + 2
 	width, height := max(1, l.width+pad*2), max(1, u.height+pad*2)
@@ -138,15 +139,23 @@ func (u *unicodeFont) rasterize(s string) *unicodeTexture {
 	raster := image.NewNRGBA(image.Rect(0, 0, width, height))
 	xdraw.CatmullRom.Scale(raster, raster.Bounds(), mono, mono.Bounds(), xdraw.Src, nil)
 	t := &unicodeTexture{pad: pad, width: width, height: height}
-	t.mono = render.Upload(img.Texture{RGBA: &img.RGBA{W: width, H: height, Pix: raster.Pix}})
+	var err error
+	t.mono, err = u.upload(img.Texture{RGBA: &img.RGBA{W: width, H: height, Pix: raster.Pix}})
+	if err != nil {
+		return nil, err
+	}
 	t.bytes = width * height * 4
 	if colored != nil {
-		t.colored = render.Upload(img.Texture{RGBA: &img.RGBA{W: width, H: height, Pix: colored.Pix}})
+		t.colored, err = u.upload(img.Texture{RGBA: &img.RGBA{W: width, H: height, Pix: colored.Pix}})
+		if err != nil {
+			t.mono.Delete()
+			return nil, err
+		}
 		t.bytes *= 2
 	}
-	return t
+	return t, nil
 }
-func (u *unicodeFont) draw(s *render.Sprites, text string, x, y, scale float32, tint [4]float32, maxW int, monochromeOnly bool) {
+func (u *unicodeFont) draw(s render.QuadDrawer, text string, x, y, scale float32, tint [4]float32, maxW int, monochromeOnly bool) {
 	if maxW <= 0 || maxW > 4096 {
 		maxW = 4096
 	}
@@ -168,7 +177,11 @@ func (u *unicodeFont) draw(s *render.Sprites, text string, x, y, scale float32, 
 			u.bytes -= v.bytes
 			delete(u.textures, old)
 		}
-		t = u.rasterize(text)
+		var err error
+		t, err = u.rasterize(text)
+		if err != nil {
+			return
+		}
 		u.textures[text] = t
 		u.textureOrder = append(u.textureOrder, text)
 		u.bytes += t.bytes

@@ -29,7 +29,7 @@ type Sky struct {
 	DomeTex  *render.Texture
 	Overcast *render.Texture
 	Clouds   [2]*render.Texture
-	cloudUV  [2]float32
+	cloudUV  SkyCloudScroll
 	quad     *render.Mesh
 }
 
@@ -68,26 +68,40 @@ func LoadSky(a *Assets, w *world.WLD) *Sky {
 			c.SetWrap(true)
 		}
 	}
-	const half, uv = 10000, 4
-	v := []render.Vertex{
-		{Pos: render.V3{-half, 0, -half}, UV: [2]float32{0, 0}},
-		{Pos: render.V3{half, 0, -half}, UV: [2]float32{uv, 0}},
-		{Pos: render.V3{half, 0, half}, UV: [2]float32{uv, uv}},
-		{Pos: render.V3{-half, 0, half}, UV: [2]float32{0, uv}},
-	}
-	s.quad = render.NewMesh(v, []uint32{0, 1, 2, 0, 2, 3})
+	vertices, indices := SkyCloudQuad(0)
+	s.quad = render.NewMesh(vertices[:], indices[:])
 	return s
 }
 
-// Update scrolls the clouds.
-func (s *Sky) Update(dt float32) {
-	for i, speed := range [2]float32{0.01, 0.005} {
-		s.cloudUV[i] += speed * dt
-		if s.cloudUV[i] > 4 {
-			s.cloudUV[i] -= 4
+// SkyCloudQuad is the shared wrapped cloud plane, with UV scrolling baked
+// into the four vertices for renderers without a per-material UV transform.
+func SkyCloudQuad(offset float32) ([4]render.Vertex, [6]uint32) {
+	const half, uv = 10000, 4
+	return [4]render.Vertex{
+		{Pos: render.V3{-half, 0, -half}, UV: [2]float32{offset, offset}},
+		{Pos: render.V3{half, 0, -half}, UV: [2]float32{uv + offset, offset}},
+		{Pos: render.V3{half, 0, half}, UV: [2]float32{uv + offset, uv + offset}},
+		{Pos: render.V3{-half, 0, half}, UV: [2]float32{offset, uv + offset}},
+	}, [6]uint32{0, 1, 2, 0, 2, 3}
+}
+
+// SkyCloudScroll tracks each layer's authored UV phase.
+type SkyCloudScroll [2]float32
+
+func (s *SkyCloudScroll) Advance(dt float32) {
+	for i, speed := range [2]float32{.01, .005} {
+		s[i] += speed * dt
+		if s[i] > 4 {
+			s[i] -= 4
 		}
 	}
 }
+
+func SkyCloudHeight(layer int) float32 { return 1000 + float32(layer)*100 }
+
+func SkyCloudOpacity(overcast float32) float32 { return 0x50/255.0 + .14*overcast }
+
+func (s *Sky) Update(dt float32) { s.cloudUV.Advance(dt) }
 
 // Draw renders behind everything, centred on the eye, with its own
 // (10, 100000) projection like the original sky pass.
@@ -110,13 +124,13 @@ func (s *Sky) DrawWeather(r *render.Scene3D, eye render.V3, overcast float32) {
 	if s.Dome != nil && s.Overcast != nil && overcast > 0 {
 		r.DrawUnlit(s.Dome, s.Overcast, dome, overcast, [2]float32{})
 	}
-	cloudOpacity := float32(0x50/255.0) + .14*overcast
-	for i, height := range [2]float32{1000, 1100} {
+	cloudOpacity := SkyCloudOpacity(overcast)
+	for i := range s.Clouds {
 		if s.Clouds[i] == nil {
 			continue
 		}
 		cloud := dome
-		cloud[13] += height
+		cloud[13] += SkyCloudHeight(i)
 		r.DrawUnlit(s.quad, s.Clouds[i], cloud, cloudOpacity, [2]float32{s.cloudUV[i], s.cloudUV[i]})
 	}
 	r.EndSky()

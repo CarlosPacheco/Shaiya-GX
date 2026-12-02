@@ -134,7 +134,7 @@ func (b *SkillBook) Update(in *platform.Input, w, h, category, offset, count int
 	a.Offset = max(0, min(a.Offset, last))
 	return a
 }
-func (b *SkillBook) Draw(s *render.Sprites, f *Font, w, h, category, offset, count int, points uint16, enabled [SkillBookRows]bool, pointLabel ...string) {
+func (b *SkillBook) Draw(s render.QuadDrawer, f *Font, w, h, category, offset, count int, points uint16, enabled [SkillBookRows]bool, pointLabel ...string) {
 	x, y := b.Origin(w, h)
 	s.Draw(b.frame, float32(x), float32(y), 333, 489, 0, 0, 333.0/512, 489.0/512, white)
 	for i := 0; i < 4; i++ {

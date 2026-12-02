@@ -77,7 +77,7 @@ func (p *GuildDirectory) Update(in *platform.Input, w, h, count, offset int, can
 	return
 }
 
-func (p *GuildDirectory) Draw(s *render.Sprites, f *Font, blank *render.Texture, w, h int, entries []proto.GuildInfo, offset int, selected uint32, canJoin, canCreate, canLeave, canDisband bool) {
+func (p *GuildDirectory) Draw(s render.QuadDrawer, f *Font, blank *render.Texture, w, h int, entries []proto.GuildInfo, offset int, selected uint32, canJoin, canCreate, canLeave, canDisband bool) {
 	x, y := p.Origin(w, h)
 	s.Draw(p.frame, float32(x), float32(y), GuildDirectoryWidth, GuildDirectoryHeight, 0, 0, 586.0/1024, 489.0/512, white)
 	if p.NPCName != "" {

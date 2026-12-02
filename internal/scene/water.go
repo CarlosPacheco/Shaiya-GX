@@ -57,8 +57,12 @@ func (w *World) UnderwaterFogAt(eye render.V3) (render.V3, bool) {
 	if w == nil || w.water == nil || !w.HasTerrain() || eye[0] < 0 || eye[2] < 0 || eye[0] > float32(w.WLD.MapSize) || eye[2] > float32(w.WLD.MapSize) || eye[1] >= waterSurfaceY || eye[1] < w.Height(eye[0], eye[2]) {
 		return render.V3{}, false
 	}
-	t := w.water.tint
-	return render.V3{.8*.128 + .2*t[0], .8*.295 + .2*t[1], .8*.382 + .2*t[2]}, true
+	return UnderwaterFogColor(w.water.tint), true
+}
+
+// UnderwaterFogColor blends the underwater reference with the WTR tint.
+func UnderwaterFogColor(t [4]float32) render.V3 {
+	return render.V3{.8*.128 + .2*t[0], .8*.295 + .2*t[1], .8*.382 + .2*t[2]}
 }
 
 type waterSurface struct {

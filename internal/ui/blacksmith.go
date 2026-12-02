@@ -188,7 +188,7 @@ func (v *Blacksmith) Update(in *platform.Input, w, h int, busy, ready, extractRe
 	return v.close.Update(in), v.Mode == ForgeLapis && v.link.Update(in), v.Mode == ForgeLapis && v.extract.Update(in), v.Mode == ForgeEnchant && v.enchant.Update(in), v.Mode == ForgeRemake && v.compose.Update(in)
 }
 
-func (v *Blacksmith) Draw(s *render.Sprites, f *Font, w, h int, name, welcome string, busy, ready, extractReady, enchantReady, composeReady bool) {
+func (v *Blacksmith) Draw(s render.QuadDrawer, f *Font, w, h int, name, welcome string, busy, ready, extractReady, enchantReady, composeReady bool) {
 	x, y := v.Origin(w, h)
 	v.place(x, y, busy, ready, extractReady, enchantReady, composeReady)
 	if v.Mode == ForgeMenu {

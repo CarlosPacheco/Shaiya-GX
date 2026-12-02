@@ -42,7 +42,7 @@ func itemBaseType(typ uint8) uint8 {
 	return typ
 }
 
-func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel, error) {
+func (s *Assets) itemRecord(typ, index uint8) (string, string, *model.ITM, *model.ItemModel, error) {
 	file := fmt.Sprintf("Item/%02d.ITM", typ)
 	if _, ok := s.Arc.Lookup(file); !ok {
 		file = fmt.Sprintf("Item/%02d.ITM", itemBaseType(typ))
@@ -55,34 +55,34 @@ func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel
 	if table == nil {
 		b, err := s.Arc.ReadFile(file)
 		if err != nil {
-			return nil, nil, nil, err
+			return "", "", nil, nil, err
 		}
 		table, err = model.ParseITM(b)
 		if err != nil {
-			return nil, nil, nil, err
+			return "", "", nil, nil, err
 		}
 		s.itemTables[file] = table
 	}
 	if int(index) >= len(table.Records) {
-		return nil, nil, nil, fmt.Errorf("%s model %d out of range", file, index)
+		return "", "", nil, nil, fmt.Errorf("%s model %d out of range", file, index)
 	}
 	rec := &table.Records[index]
 	if rec.Mesh < 0 || int(rec.Mesh) >= len(table.Meshes) || rec.Texture < 0 || int(rec.Texture) >= len(table.Textures) {
-		return nil, nil, nil, fmt.Errorf("%s model %d has no valid mesh/texture", file, index)
+		return "", "", nil, nil, fmt.Errorf("%s model %d has no valid mesh/texture", file, index)
 	}
 	mesh := path.Base(strings.ReplaceAll(table.Meshes[rec.Mesh], `\`, "/"))
 	texture := path.Base(strings.ReplaceAll(table.Textures[rec.Texture], `\`, "/"))
-	key := fmt.Sprintf("%s:%s:%t", mesh, texture, rec.AlphaTest())
-	if p := s.itemParts[key]; p != nil {
-		return p, table, rec, nil
-	}
-	b, err := s.Arc.ReadFile("Item/3DO/" + mesh)
+	return "Item/3DO/" + mesh, "Item/DDS/" + DDSName(texture), table, rec, nil
+}
+
+func (s *Assets) readItemGeometry(file string) ([]render.Vertex, []uint32, error) {
+	b, err := s.Arc.ReadFile(file)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	obj, err := world.Parse3DO(b)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	vertices := make([]render.Vertex, len(obj.Vertices))
 	for i, v := range obj.Vertices {
@@ -94,7 +94,50 @@ func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel
 			indices = append(indices, uint32(f[0]), uint32(f[1]), uint32(f[2]))
 		}
 	}
-	p := &Part{Mesh: render.NewMesh(vertices, indices), Tex: s.modelTexture("Item/DDS/" + DDSName(texture))}
+	return vertices, indices, nil
+}
+
+type HeldItemGeometry struct {
+	Vertices []render.Vertex
+	Indices  []uint32
+	Texture  string
+	Bindings []ItemAttachment
+	Cutout   bool
+}
+
+type ItemAttachment struct {
+	Bone  int
+	Extra render.M4
+}
+
+// HeldItem reads the same mesh, material and bone attachments used by GX.
+func (s *Assets) HeldItem(prefix string, typ, index uint8, shield bool) (HeldItemGeometry, error) {
+	mesh, texture, table, record, err := s.itemRecord(typ, index)
+	if err != nil {
+		return HeldItemGeometry{}, err
+	}
+	vertices, indices, err := s.readItemGeometry(mesh)
+	if err != nil {
+		return HeldItemGeometry{}, err
+	}
+	return HeldItemGeometry{Vertices: vertices, Indices: indices, Texture: texture,
+		Cutout: record.AlphaTest(), Bindings: itemBindings(prefix, typ, shield, table, record)}, nil
+}
+
+func (s *Assets) itemPart(typ, index uint8) (*Part, *model.ITM, *model.ItemModel, error) {
+	mesh, texture, table, rec, err := s.itemRecord(typ, index)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	key := fmt.Sprintf("%s:%s:%t", mesh, texture, rec.AlphaTest())
+	if p := s.itemParts[key]; p != nil {
+		return p, table, rec, nil
+	}
+	vertices, indices, err := s.readItemGeometry(mesh)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	p := &Part{Mesh: render.NewMesh(vertices, indices), Tex: s.modelTexture(texture)}
 	if len(vertices) > 0 {
 		p.boundMin, p.boundMax, p.bounded = vertices[0].Pos, vertices[0].Pos, true
 		for _, vertex := range vertices[1:] {
@@ -117,24 +160,33 @@ func (c *Character) attachItem(typ, index uint8, shield bool, enchant uint8) {
 		c.assets.Missing[err.Error()] = true
 		return
 	}
-	bones, ok := itemBones[c.prefix]
+	for _, binding := range itemBindings(c.prefix, typ, shield, table, record) {
+		c.attachments = append(c.attachments, attachment{part: part, bone: binding.Bone, extra: binding.Extra,
+			cut: record.AlphaTest(), enchant: c.newWeaponEnchant(typ, enchant), glow: c.assets.itemGlow(typ, record.Glow)})
+	}
+}
+
+func itemBindings(prefix string, typ uint8, shield bool, table *model.ITM, record *model.ItemModel) []ItemAttachment {
+	bones, ok := itemBones[prefix]
 	if !ok {
-		return
+		return nil
 	}
 	base := itemBaseType(typ)
 	count := 1
 	if base == 5 || base == 15 {
 		count = 2
 	}
+	bindings := make([]ItemAttachment, 0, count)
 	for i := 0; i < count; i++ {
-		bone, extra := itemAttachmentBinding(c.prefix, base, shield, i == 1)
+		bone, extra := itemAttachmentBinding(prefix, base, shield, i == 1)
 		if table.Signature == "IT2" {
 			binding := record.Bindings[bones[3]][i]
 			bone = int(binding.Bone)
 			extra = render.QuatMatrix(binding.Rotation, binding.Position)
 		}
-		c.attachments = append(c.attachments, attachment{part: part, bone: bone, extra: extra, cut: record.AlphaTest(), enchant: c.newWeaponEnchant(typ, enchant), glow: c.assets.itemGlow(typ, record.Glow)})
+		bindings = append(bindings, ItemAttachment{Bone: bone, Extra: extra})
 	}
+	return bindings
 }
 
 func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {
@@ -155,7 +207,7 @@ func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {
 			ref = 0.5
 		}
 		if c.Concealed {
-			s.DrawModelFaded(a.part.Mesh, a.part.Tex, matrix, ref, c.fadeOpacity())
+			s.DrawModelFaded(a.part.Mesh, a.part.Tex, matrix, ref, c.ConcealmentOpacity())
 		} else {
 			s.DrawEquipment(a.part.Mesh, a.part.Tex, matrix, ref, a.part.Alpha)
 		}

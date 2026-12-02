@@ -186,7 +186,7 @@ type MapMarker struct {
 
 // drawMarkers draws either the allies (party radar dots) or every other mark;
 // the allies go over the player's arrow, everything else under it.
-func (m *Minimap) drawMarkers(s *render.Sprites, markers []MapMarker, view UV, x, y, side, size float32, circular, allies bool) {
+func (m *Minimap) drawMarkers(s render.QuadDrawer, markers []MapMarker, view UV, x, y, side, size float32, circular, allies bool) {
 	base := size
 	for _, mark := range markers {
 		if (mark.Kind == MapParty) != allies {
@@ -226,7 +226,7 @@ func (m *Minimap) drawMarkers(s *render.Sprites, markers []MapMarker, view UV, x
 // by its pixel offset from the player, shown only within 55px (60px for party
 // dots) of him, and its unscaled artwork is anchored 16px up and left of the
 // spot (so 32px cells centre on it and 16px dots sit 8px off).
-func (m *Minimap) drawSmallMarkers(s *render.Sprites, markers []MapMarker, view UV, x, y float32, allies bool) {
+func (m *Minimap) drawSmallMarkers(s render.QuadDrawer, markers []MapMarker, view UV, x, y float32, allies bool) {
 	if view.U1 <= view.U0 || view.V1 <= view.V0 {
 		return
 	}
@@ -361,7 +361,7 @@ func (m *Minimap) DragHandleAt(mx, my, w, h int) bool {
 	return dx*dx+dy*dy <= 76*76 || mx >= x+9 && mx < x+159 && my >= y+157 && my < y+197 || mx >= x+35 && mx < x+110 && my >= y && my < y+20
 }
 
-func (m *Minimap) DrawWorldMarker(s *render.Sprites, x, y, scale, alpha float32) {
+func (m *Minimap) DrawWorldMarker(s render.QuadDrawer, x, y, scale, alpha float32) {
 	s.Draw(m.party, x-8*scale, y-8*scale, 16*scale, 16*scale, 0, 0, 1, 1, [4]float32{1, 1, 1, alpha})
 }
 

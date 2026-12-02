@@ -152,7 +152,11 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 				continue
 			}
 			name := path.Base(strings.ReplaceAll(l.Textures[id], `\`, "/"))
-			t := a.Texture("Effect/DDS/" + name)
+			load := a.effectTexture
+			if load == nil {
+				load = a.Texture
+			}
+			t := load("Effect/DDS/" + name)
 			if t == nil {
 				return nil, fmt.Errorf("EFT: missing texture %s", name)
 			}
@@ -166,10 +170,10 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 	if len(x.emitters) == 0 {
 		return nil, fmt.Errorf("EFT: no supported linear emitters (%d skipped)", x.Skipped)
 	}
-	if a.effectQuad == nil {
+	if a.effectTexture == nil && a.effectQuad == nil {
 		a.effectQuad = render.NewMesh(render.EffectBillboardGeometry(false))
 	}
-	if a.effectMirrorQuad == nil {
+	if a.effectTexture == nil && a.effectMirrorQuad == nil {
 		a.effectMirrorQuad = render.NewMesh(render.EffectBillboardGeometry(true))
 	}
 	x.quad = a.effectQuad
@@ -184,6 +188,11 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 	a.effectOrder = append(a.effectOrder, key)
 	a.effectTemplates[key] = &effectTemplate{emitters: append([]effectEmitter(nil), x.emitters...), skipped: x.Skipped}
 	return x, nil
+}
+
+// EffectQuadGeometry returns the stock billboard or its mirrored-UV variant.
+func EffectQuadGeometry(mirrored bool) ([]render.Vertex, []uint32) {
+	return render.EffectBillboardGeometry(mirrored)
 }
 
 func (a *Assets) loadEffectGeometry(filename string) (*effectGeometry, error) {

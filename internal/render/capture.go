@@ -32,20 +32,64 @@ func CapturePNG(dst io.Writer, w, h int) error {
 type CapturedFrame struct {
 	width, height int
 	pixels        []byte
+	topDown       bool
+}
+
+// NewTopDownFrame takes ownership of tightly packed, top-first RGBA pixels.
+func NewTopDownFrame(width, height int, pixels []byte) *CapturedFrame {
+	return &CapturedFrame{width: width, height: height, pixels: pixels, topDown: true}
 }
 
 // WritePNG encodes the captured pixels and can run without the OpenGL context.
 func (f *CapturedFrame) WritePNG(dst io.Writer) error {
+	return png.Encode(dst, f.Image())
+}
+
+// Image returns the capture as an opaque, top-first image.
+func (f *CapturedFrame) Image() *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, f.width, f.height))
 	stride := img.Stride
 	for y := 0; y < f.height; y++ {
-		source := (f.height - 1 - y) * stride
+		source := y * stride
+		if !f.topDown {
+			source = (f.height - 1 - y) * stride
+		}
 		copy(img.Pix[y*stride:(y+1)*stride], f.pixels[source:source+stride])
 	}
 	for i := 3; i < len(img.Pix); i += 4 {
 		img.Pix[i] = 255
 	}
-	return png.Encode(dst, img)
+	return img
+}
+
+// CaptureReadback transfers the final frame for asynchronous PNG encoding.
+// Finish drains any pending transfer while the graphics device is still live.
+type CaptureReadback interface {
+	Start(width, height int) error
+	Poll() (*CapturedFrame, error)
+	Finish() (*CapturedFrame, error)
+	Close()
+}
+
+// WriteCapturePNG drains a scheduled capture and writes it to path.
+func WriteCapturePNG(readback CaptureReadback, path string) error {
+	frame, err := readback.Finish()
+	if err != nil {
+		return err
+	}
+	if frame == nil {
+		return errors.New("no screenshot was scheduled")
+	}
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	writeErr := frame.WritePNG(file)
+	closeErr := file.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	return closeErr
 }
 
 // FramebufferReadback stages one frame in a pixel pack buffer. The render
@@ -116,6 +160,13 @@ func (r *FramebufferReadback) Poll() (*CapturedFrame, error) {
 	px := make([]byte, r.size)
 	gl.GetNamedBufferSubData(r.buffer, 0, len(px), unsafe.Pointer(&px[0]))
 	return &CapturedFrame{width: r.width, height: r.height, pixels: px}, nil
+}
+
+func (r *FramebufferReadback) Finish() (*CapturedFrame, error) {
+	if r.Pending() {
+		gl.Finish()
+	}
+	return r.Poll()
 }
 
 func (r *FramebufferReadback) Close() {

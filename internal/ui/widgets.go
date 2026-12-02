@@ -86,7 +86,7 @@ func (b *Button) Update(in *platform.Input) bool {
 	return clicked
 }
 
-func (b *Button) Draw(s *render.Sprites) {
+func (b *Button) Draw(s render.QuadDrawer) {
 	if b.Tex == nil {
 		return
 	}

@@ -13,7 +13,7 @@ var (
 
 // DrawTipFrame draws the item tooltip panel: a translucent dark fill with a
 // one-pixel border inset by one pixel. scale shrinks tooltips on small views.
-func DrawTipFrame(s *render.Sprites, solid *render.Texture, x, y, w, h, scale float32, fill, border [4]float32) {
+func DrawTipFrame(s render.QuadDrawer, solid *render.Texture, x, y, w, h, scale float32, fill, border [4]float32) {
 	rect := func(dx, dy, rw, rh float32, c [4]float32) {
 		s.Draw(solid, x+dx*scale, y+dy*scale, rw*scale, rh*scale, 0, 0, 1, 1, c)
 	}

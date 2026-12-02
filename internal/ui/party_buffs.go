@@ -39,7 +39,7 @@ func partyBuffPos(x, rowY, i int) (int, int) {
 	return x + partyBuffX + partyBuffStep*(i-5), rowY + partyBuffY2
 }
 
-func (b *PartyBuffs) draw(s *render.Sprites, white *render.Texture, x, rowY int, m proto.PartyMember, opacity float32) {
+func (b *PartyBuffs) draw(s render.QuadDrawer, white *render.Texture, x, rowY int, m proto.PartyMember, opacity float32) {
 	if b == nil || b.Of == nil {
 		return
 	}

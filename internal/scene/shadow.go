@@ -60,11 +60,7 @@ func (c *Character) fitShadow() characterShadowFit {
 	c.shadowFitClip, c.shadowFitTime, c.shadowFitWorld = c.clip, c.Time, c.World
 	c.shadowFitReady = true
 	c.shadowFit = characterShadowFit{}
-	origin := render.V3{c.World[12], c.World[13], c.World[14]}
-	view := render.LookAtLH(origin.Add(render.V3{0, 50, 20}), origin, render.V3{0, 1, 0})
-	lo, hi := render.V3{math.MaxFloat32, math.MaxFloat32, math.MaxFloat32}, render.V3{-math.MaxFloat32, -math.MaxFloat32, -math.MaxFloat32}
-	x0, z0, x1, z1 := float32(math.MaxFloat32), float32(math.MaxFloat32), float32(-math.MaxFloat32), float32(-math.MaxFloat32)
-	count := 0
+	fit := newShadowFit(render.V3{c.World[12], c.World[13], c.World[14]})
 	for _, part := range c.parts {
 		if cap(c.shadowScratch) < len(part.pose) {
 			c.shadowScratch = make([]render.M4, len(part.pose))
@@ -92,25 +88,68 @@ func (c *Character) fitShadow() characterShadowFit {
 			if !valid {
 				continue
 			}
-			p := transformPoint(point, view)
-			for axis := range 3 {
-				lo[axis] = min(lo[axis], p[axis])
-				hi[axis] = max(hi[axis], p[axis])
-			}
-			z := point[2] - (point[1]-origin[1])*.4
-			x0, x1 = min(x0, point[0]), max(x1, point[0])
-			z0, z1 = min(z0, z), max(z1, z)
-			count++
+			fit.add(point)
 		}
 	}
-	if count == 0 {
-		return c.shadowFit
-	}
-	// Border also covers attached weapons not present in the body skin bounds.
-	pad := max(.5, (hi[0]-lo[0])*.25, (hi[1]-lo[1])*.25)
-	projection := orthoBounds(lo[0]-pad, hi[0]+pad, lo[1]-pad, hi[1]+pad, max(.1, lo[2]-10), hi[2]+10)
-	c.shadowFit = characterShadowFit{view: view, projection: projection, origin: origin, x0: x0 - pad, z0: z0 - pad, x1: x1 + pad, z1: z1 + pad, valid: true}
+	c.shadowFit = fit.finish()
 	return c.shadowFit
+}
+
+type shadowBounds struct {
+	origin         render.V3
+	view           render.M4
+	lo, hi         render.V3
+	x0, z0, x1, z1 float32
+	count          int
+}
+
+func newShadowFit(origin render.V3) shadowBounds {
+	return shadowBounds{
+		origin: origin,
+		view:   render.LookAtLH(origin.Add(render.V3{0, 50, 20}), origin, render.V3{0, 1, 0}),
+		lo:     render.V3{math.MaxFloat32, math.MaxFloat32, math.MaxFloat32},
+		hi:     render.V3{-math.MaxFloat32, -math.MaxFloat32, -math.MaxFloat32},
+		x0:     math.MaxFloat32, z0: math.MaxFloat32, x1: -math.MaxFloat32, z1: -math.MaxFloat32,
+	}
+}
+
+func (b *shadowBounds) add(point render.V3) {
+	p := transformPoint(point, b.view)
+	for axis := range 3 {
+		b.lo[axis] = min(b.lo[axis], p[axis])
+		b.hi[axis] = max(b.hi[axis], p[axis])
+	}
+	z := point[2] - (point[1]-b.origin[1])*.4
+	b.x0, b.x1 = min(b.x0, point[0]), max(b.x1, point[0])
+	b.z0, b.z1 = min(b.z0, z), max(b.z1, z)
+	b.count++
+}
+
+func (b *shadowBounds) finish() characterShadowFit {
+	if b.count == 0 {
+		return characterShadowFit{}
+	}
+	// Border also covers attached weapons outside the body skin bounds.
+	pad := max(.5, (b.hi[0]-b.lo[0])*.25, (b.hi[1]-b.lo[1])*.25)
+	projection := orthoBounds(b.lo[0]-pad, b.hi[0]+pad, b.lo[1]-pad, b.hi[1]+pad, max(.1, b.lo[2]-10), b.hi[2]+10)
+	return characterShadowFit{view: b.view, projection: projection, origin: b.origin,
+		x0: b.x0 - pad, z0: b.z0 - pad, x1: b.x1 + pad, z1: b.z1 + pad, valid: true}
+}
+
+// PortableShadow fits a shadow from already skinned body parts and returns the
+// same receiver geometry used by the canonical renderer.
+func (c *Character) PortableShadow(w *World, matrix render.M4, parts [][]render.Vertex) (view, projection render.M4, vertices []render.Vertex, indices []uint32) {
+	bounds := newShadowFit(render.V3{matrix[12], matrix[13], matrix[14]})
+	for _, part := range parts {
+		for _, vertex := range part {
+			bounds.add(transformPoint(vertex.Pos, matrix))
+		}
+	}
+	fit := bounds.finish()
+	if fit.valid {
+		vertices, indices = c.shadowReceiver(w, fit)
+	}
+	return fit.view, fit.projection, vertices, indices
 }
 
 // DrawShadow follows the native eye offset (0,50,20), fits the posed silhouette,
@@ -212,9 +251,6 @@ func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s
 	capture.FogStart, capture.FogEnd = 0, 0
 	target.Capture(func() { capture.Begin(); c.Draw(k, &capture) })
 	s.Begin()
-	if !w.HasTerrain() && c.shadowSeen == nil {
-		c.shadowSeen = make(map[int]bool)
-	}
 	vertices, indices := c.shadowReceiver(w, fit)
 	projector := fit.view.Mul(fit.projection)
 	if len(indices) != 0 {
@@ -238,6 +274,9 @@ func (c *Character) shadowReceiver(w *World, fit characterShadowFit) ([]render.V
 		}
 	}
 	if !c.shadowReceiverReady || c.shadowReceiverWorld != w || c.shadowReceiverBounds != bounds {
+		if !w.HasTerrain() && c.shadowSeen == nil {
+			c.shadowSeen = make(map[int]bool)
+		}
 		c.shadowVertices, c.shadowIndices = w.shadowReceiverInto(bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], c.shadowVertices, c.shadowIndices, c.shadowSeen)
 		c.shadowReceiverWorld, c.shadowReceiverBounds, c.shadowReceiverReady = w, bounds, true
 	}

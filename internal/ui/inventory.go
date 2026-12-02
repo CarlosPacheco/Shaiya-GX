@@ -79,7 +79,7 @@ func (v *Inventory) Update(in *platform.Input, w, h int, bag uint8) (uint8, bool
 	}
 	return bag, closed
 }
-func (v *Inventory) Draw(s *render.Sprites, f *Font, w, h int, bag uint8, money uint32, message string) {
+func (v *Inventory) Draw(s render.QuadDrawer, f *Font, w, h int, bag uint8, money uint32, message string) {
 	x, y := v.Origin(w, h)
 	s.Draw(v.frame, float32(x), float32(y), 256, 486, 0, 0, 1, 486.0/512, white)
 	for i := 0; i < 5; i++ {

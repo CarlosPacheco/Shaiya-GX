@@ -141,7 +141,7 @@ func (h *menuHelp) update(in *platform.Input, x, y int) {
 	}
 }
 
-func (h *menuHelp) draw(s *render.Sprites, x, y int) {
+func (h *menuHelp) draw(s render.QuadDrawer, x, y int) {
 	for i := range h.tabs {
 		b := &h.tabs[i]
 		b.OriginX, b.OriginY = x, y

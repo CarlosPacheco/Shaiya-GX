@@ -249,7 +249,7 @@ func (v *Status) buttons() []*Button {
 }
 
 // The original field insets are 15 pixels tall on both status frames.
-func drawStatusValue(s *render.Sprites, f *Font, value string, x, y, width int, tint ...[4]float32) {
+func drawStatusValue(s render.QuadDrawer, f *Font, value string, x, y, width int, tint ...[4]float32) {
 	if value == "" {
 		return
 	}
@@ -266,7 +266,7 @@ func drawStatusValue(s *render.Sprites, f *Font, value string, x, y, width int, 
 	f.DrawScaled(s, value, float32(left), float32(top), scale, color, 0)
 }
 
-func (v *Status) Draw(s *render.Sprites, f *Font, w, h int, state StatusState) {
+func (v *Status) Draw(s render.QuadDrawer, f *Font, w, h int, state StatusState) {
 	v.controls(w, h, state)
 	x, y := v.Origin(w, h)
 	variant, width, mainX := 0, StatusWidth, x

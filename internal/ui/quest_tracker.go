@@ -148,7 +148,7 @@ func (q *QuestTracker) Update(in *platform.Input, w, h int) (toggle uint16, clos
 	return toggle, close, captured
 }
 
-func (q *QuestTracker) Draw(s *render.Sprites, f *Font, w, h int) {
+func (q *QuestTracker) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	x, y := q.Origin(w, h)
 	if q.art != nil {
 		// 0x549a70 draws the whole 256x256 quest_mini page; the title is baked in.

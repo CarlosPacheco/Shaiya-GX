@@ -92,7 +92,7 @@ func (p *GuildPanel) UpdateNotice(in *platform.Input, w, h int, enabled bool) bo
 	return p.notice.Update(in)
 }
 
-func (p *GuildPanel) DrawNotice(s *render.Sprites, f *Font, blank *render.Texture, w, h int, enabled bool, etin uint32, etinKnown bool) {
+func (p *GuildPanel) DrawNotice(s render.QuadDrawer, f *Font, blank *render.Texture, w, h int, enabled bool, etin uint32, etinKnown bool) {
 	x, y := p.Origin(w, h)
 	p.notice.OriginX, p.notice.OriginY, p.notice.Disabled = x, y, !enabled
 	p.notice.Draw(s)
@@ -164,7 +164,7 @@ func (p *GuildPanel) Update(in *platform.Input, w, h, count, offset int, waiting
 	return
 }
 
-func (p *GuildPanel) Draw(s *render.Sprites, f *Font, blank *render.Texture, w, h int, name string, members []proto.GuildMember, offset int, selected uint32, waiting, canToggle bool, allowed [3]bool) {
+func (p *GuildPanel) Draw(s render.QuadDrawer, f *Font, blank *render.Texture, w, h int, name string, members []proto.GuildMember, offset int, selected uint32, waiting, canToggle bool, allowed [3]bool) {
 	x, y := p.Origin(w, h)
 	frame := p.frame
 	if waiting {
@@ -270,7 +270,7 @@ func (p *GuildPanel) UpdateNavigation(in *platform.Input, x, y int) bool {
 	}
 	return false
 }
-func (p *GuildPanel) DrawNavigation(s *render.Sprites, x, y int) {
+func (p *GuildPanel) DrawNavigation(s render.QuadDrawer, x, y int) {
 	if p.nav == nil {
 		return
 	}

@@ -10,8 +10,7 @@ import (
 // the space the original UI is laid out in. Blending is the D3D9 UI state
 // SRCALPHA / INVSRCALPHA.
 type Sprites struct {
-	clipRect               [4]float32
-	clipped                bool
+	clip                   QuadClip
 	prog                   uint32
 	vao, vbo               uint32
 	uScreen, uMasked       int32
@@ -151,7 +150,7 @@ func (s *Sprites) Delete() {
 
 // Begin starts a frame of w x h pixels.
 func (s *Sprites) Begin(w, h int) {
-	s.clipped = false
+	s.clip.Reset()
 	gl.UseProgram(s.prog)
 	gl.Uniform2f(s.uScreen, float32(w), float32(h))
 	gl.Uniform1f(s.uPixelScale, float32(uiPixelScale))
@@ -176,16 +175,9 @@ func (s *Sprites) DrawFlat(fallback *Texture, x, y, w, h float32, rgba [4]float3
 }
 
 func (s *Sprites) draw(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, rgba [4]float32, flat float32) {
-	if s.clipped {
-		left, top := max(x, s.clipRect[0]), max(y, s.clipRect[1])
-		right, bottom := min(x+w, s.clipRect[2]), min(y+h, s.clipRect[3])
-		if right <= left || bottom <= top {
-			return
-		}
-		du, dv := u1-u0, v1-v0
-		u0, u1 = u0+du*(left-x)/w, u0+du*(right-x)/w
-		v0, v1 = v0+dv*(top-y)/h, v0+dv*(bottom-y)/h
-		x, y, w, h = left, top, right-left, bottom-top
+	x, y, w, h, u0, v0, u1, v1, visible := s.clip.Apply(x, y, w, h, u0, v0, u1, v1)
+	if !visible {
+		return
 	}
 	s.reserve(t, 6)
 	v := func(px, py, u, vv float32) {
@@ -209,6 +201,15 @@ func (s *Sprites) reserve(t *Texture, vertices int) {
 // DrawImage draws a whole texture at its pixel size.
 func (s *Sprites) DrawImage(t *Texture, x, y float32) {
 	s.Draw(t, x, y, float32(t.W), float32(t.H), 0, 0, 1, 1, [4]float32{1, 1, 1, 1})
+}
+
+// DrawAdditive blends this quad over the previous draws.
+func (s *Sprites) DrawAdditive(texture *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32) {
+	s.Flush()
+	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE)
+	s.Draw(texture, x, y, w, h, u0, v0, u1, v1, tint)
+	s.Flush()
+	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
 }
 
 // DrawMasked draws a framebuffer snapshot through the original UI alpha mask.

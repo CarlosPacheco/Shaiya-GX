@@ -96,7 +96,7 @@ func newFieldLoader(arc *archive.Archive, geometry *World) *fieldLoader {
 					case fieldSMOD:
 						r.smod, err = world.ParseSMOD(b)
 						if err == nil {
-							r.smod, r.cullBack = prepareStaticSurfaces(r.smod)
+							r.smod, r.cullBack = PrepareStaticSurfaces(r.smod)
 							r.lods = buildStaticLODs(r.smod)
 						}
 					case fieldVANI:
@@ -254,7 +254,7 @@ func (s *fieldStream) ensureModel(o cellObject, deadline time.Time) bool {
 			return false
 		}
 		for _, m := range r.vani.Meshes {
-			if file, ok := s.assets.findTextureFile(m.Texture); ok && !s.ensureTexture(file) {
+			if file, ok := s.assets.FindTextureFile(m.Texture); ok && !s.ensureTexture(file) {
 				ready = false
 			}
 		}

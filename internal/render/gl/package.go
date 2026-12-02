@@ -16,12 +16,6 @@
 //	https://github.com/go-gl/glow
 package gl
 
-// #cgo !gles2,darwin        LDFLAGS: -framework OpenGL
-// #cgo gles2,darwin         LDFLAGS: -framework OpenGLES
-// #cgo !gles2,windows       LDFLAGS: -lopengl32
-// #cgo gles2,windows        LDFLAGS: -lGLESv2
-// #cgo !egl,linux !egl,freebsd !egl,netbsd !egl,openbsd pkg-config: gl
-// #cgo egl,linux egl,freebsd egl,netbsd egl,openbsd    pkg-config: egl
 // #if defined(_WIN32) && !defined(APIENTRY) && !defined(__CYGWIN__) && !defined(__SCITECH_SNAP__)
 // #ifndef WIN32_LEAN_AND_MEAN
 // #define WIN32_LEAN_AND_MEAN 1

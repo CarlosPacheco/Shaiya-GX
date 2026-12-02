@@ -120,7 +120,7 @@ func (v *FactionScreen) Update(in *platform.Input, w, h int) int {
 	}
 	return FactionNone
 }
-func (v *FactionScreen) Draw(s *render.Sprites, f *Font, w, h int) {
+func (v *FactionScreen) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	v.controls(w, h)
 	s.Draw(v.bg, 0, 0, float32(w), float32(h), 0, 0, 1, 1, white)
 	for i := 0; i < 2; i++ {

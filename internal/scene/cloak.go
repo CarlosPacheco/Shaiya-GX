@@ -84,15 +84,30 @@ func cloakPrefix(a Appearance) string {
 	return racePrefix[a.Race%4] + sex + family
 }
 
+// CloakSource preserves the authored geometry, texture and bone pins without a GPU upload.
+type CloakSource struct {
+	Shoulder, Texture string
+	Indices           []uint32
+	vertices          []render.Vertex
+	record            model.CloakRecord
+	grid              *clothGrid
+}
+
+func (c *CloakSource) VertexCount() int { return len(c.vertices) }
+
 // Native 0x414580 selects PC by the chest's ReqVg-1 (0..7), then indexes
 // the record and texture by the cloak's zero-based Model byte.
-func (s *Assets) cloakGeometry(a Appearance) (*cloakGeometry, error) {
-	prefix, folder := cloakPrefix(a), raceFolders[a.Race%4]
-	file := fmt.Sprintf("cloak/Character/%s/%d_%s.PC", folder, a.CloakFit+1, prefix)
-	key := fmt.Sprintf("%s:%d", file, a.CloakModel)
-	if g := s.cloaks[key]; g != nil {
-		return g, nil
+func cloakSourcePath(a Appearance) (file, key string) {
+	file = fmt.Sprintf("cloak/Character/%s/%d_%s.PC", raceFolders[a.Race%4], a.CloakFit+1, cloakPrefix(a))
+	return file, fmt.Sprintf("%s:%d", file, a.CloakModel)
+}
+
+func (s *Assets) CloakSource(a Appearance) (*CloakSource, error) {
+	file, key := cloakSourcePath(a)
+	if src := s.cloakSources[key]; src != nil {
+		return src, nil
 	}
+	folder := raceFolders[a.Race%4]
 	raw, err := s.Arc.ReadFile(file)
 	if err != nil {
 		return nil, err
@@ -131,31 +146,54 @@ func (s *Assets) cloakGeometry(a Appearance) (*cloakGeometry, error) {
 	if record.Texture < 0 || record.Texture >= len(textures) {
 		return nil, fmt.Errorf("cloak: invalid texture")
 	}
-	g := &cloakGeometry{record: record, vertices: make([]render.Vertex, len(mesh.Vertices))}
+	src := &CloakSource{
+		record: record, vertices: make([]render.Vertex, len(mesh.Vertices)),
+		Indices:  make([]uint32, 0, len(mesh.Faces)*3),
+		Shoulder: fmt.Sprintf("cloak/Character/%s/3DC/Static/%s", folder, path.Base(table.Shoulders[record.Shoulder])),
+		Texture:  "cloak/ClothTexture/" + short + "/" + path.Base(textures[record.Texture]),
+	}
 	for i, v := range mesh.Vertices {
-		g.vertices[i] = render.Vertex{Pos: render.V3(v.Pos), Normal: render.V3(v.Normal), UV: v.UV}
+		src.vertices[i] = render.Vertex{Pos: render.V3(v.Pos), Normal: render.V3(v.Normal), UV: v.UV}
 	}
-	indices := make([]uint32, 0, len(mesh.Faces)*3)
 	for _, f := range mesh.Faces {
-		indices = append(indices, uint32(f[0]), uint32(f[1]), uint32(f[2]))
+		src.Indices = append(src.Indices, uint32(f[0]), uint32(f[1]), uint32(f[2]))
 	}
-	g.shoulder, err = s.skinFile(fmt.Sprintf("cloak/Character/%s/3DC/Static/%s", folder, path.Base(table.Shoulders[record.Shoulder])))
+	src.grid = makeClothGrid(src.record, src.vertices)
+	if s.cloakSources == nil {
+		s.cloakSources = make(map[string]*CloakSource)
+	}
+	s.cloakSources[key] = src
+	return src, nil
+}
+
+func (s *Assets) cloakGeometry(a Appearance) (*cloakGeometry, error) {
+	_, key := cloakSourcePath(a)
+	if g := s.cloaks[key]; g != nil {
+		return g, nil
+	}
+	src, err := s.CloakSource(a)
 	if err != nil {
 		return nil, err
 	}
-	g.texture = s.modelTexture("cloak/ClothTexture/" + short + "/" + path.Base(textures[record.Texture]))
-	if g.texture == nil {
+	shoulder, err := s.skinFile(src.Shoulder)
+	if err != nil {
+		return nil, err
+	}
+	texture := s.modelTexture(src.Texture)
+	if texture == nil {
 		return nil, fmt.Errorf("cloak: missing texture")
 	}
-	g.mesh = render.NewAnimatedMesh(len(g.vertices), indices)
+	g := &cloakGeometry{record: src.record, vertices: src.vertices, shoulder: shoulder, texture: texture}
+	g.mesh = render.NewAnimatedMesh(len(g.vertices), src.Indices)
 	g.mesh.UpdateVertices(g.vertices)
-	g.grid = makeClothGrid(record, g.vertices)
+	g.grid = src.grid
 	if s.cloaks == nil {
 		s.cloaks = map[string]*cloakGeometry{}
 	}
 	s.cloaks[key] = g
 	return g, nil
 }
+
 func (c *Character) attachCloak(a Appearance) {
 	if a.CloakType != 24 && a.CloakType != 39 {
 		return
@@ -173,6 +211,28 @@ func (c *Character) attachCloak(a Appearance) {
 	// after the shoulder draw. Its winding is mixed; do not cull it.
 	cp.tex, cp.cut, cp.unlit, cp.twoSided, cp.shoulder = g.texture, false, true, true, true
 	c.parts = append(c.parts, &cp)
+	c.cloak = newCloakInstance(g)
+	c.cloak.emblem = c.assets.newCloakEmblem(a.CloakEmblem, *g)
+	c.cloak.assets = c.assets
+}
+
+// AttachPortableCloak creates cloth physics for a renderer-owned mesh.
+func (c *Character) AttachPortableCloak(src *CloakSource) {
+	c.cloak = newCloakInstance(&cloakGeometry{record: src.record, vertices: src.vertices, grid: src.grid})
+}
+
+// PortableCloakVertices consumes the prepared crowd pose or advances cloth for
+// an ordinary draw. The returned revision identifies the vertex contents.
+func (c *Character) PortableCloakVertices(world render.M4, bones []render.M4) ([]render.Vertex, uint64) {
+	if c.cloak.prepared {
+		c.cloak.prepared = false
+	} else {
+		c.cloak.update(world, bones)
+	}
+	return c.cloak.vertices, c.cloak.version
+}
+
+func newCloakInstance(g *cloakGeometry) *cloakInstance {
 	rest := make([]render.V3, len(g.vertices))
 	for i, v := range g.vertices {
 		rest[i] = v.Pos
@@ -181,17 +241,15 @@ func (c *Character) attachCloak(a Appearance) {
 	for _, pin := range g.record.Pins {
 		p.pins[pin.Vertex] = true
 	}
-	c.cloak = &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...), body: clothBodyType(a)}
-	c.cloak.emblem = c.assets.newCloakEmblem(a.CloakEmblem, *g)
-	c.cloak.assets = c.assets
+	return &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...)}
 }
+
 func (c *cloakInstance) update(world render.M4, finals []render.M4) {
 	c.updateGrid(world, finals, 50, false)
 }
 
 func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget int, reduced bool) {
 	c.reused = false
-	c.version++
 	p := c.physics
 	pins := c.geometry.record.Pins
 	grid := c.geometry.grid
@@ -258,6 +316,7 @@ func (c *cloakInstance) updateGrid(world render.M4, finals []render.M4, budget i
 			c.setClothPosition(i, transformPoint(v, inverse))
 		}
 	}
+	c.version++
 }
 
 func (c *cloakInstance) setClothPosition(i int, point render.V3) {
@@ -279,7 +338,9 @@ func (c *cloakInstance) beginLerp(from []render.V3, now, length float64) {
 		c.lerpTo = append(c.lerpTo, v.Pos)
 	}
 	c.lerpFrom, c.lerpStart, c.lerpLength, c.lerping = from, now, length, true
-	c.applyLerp(now)
+	for i, pos := range from {
+		c.setClothPosition(i, pos)
+	}
 }
 
 func (c *cloakInstance) applyLerp(now float64) {

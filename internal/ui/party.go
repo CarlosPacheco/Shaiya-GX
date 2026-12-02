@@ -86,7 +86,7 @@ func (p *PartyPanel) Update(in *platform.Input, w, h int, members []proto.PartyM
 	}
 	return selected, inside && (in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0)
 }
-func (p *PartyPanel) Draw(s *render.Sprites, f *Font, w, h int, members []proto.PartyMember, leader, target uint32) {
+func (p *PartyPanel) Draw(s render.QuadDrawer, f *Font, w, h int, members []proto.PartyMember, leader, target uint32) {
 	x, y := p.Origin(w, h, len(members))
 	for i, m := range members {
 		p.drawMember(s, f, x, y+i*PartyRowHeight, m, leader, target)
@@ -242,7 +242,7 @@ func (p *PartyPanel) UpdateRaid(in *platform.Input, w, h int, slots map[uint16]u
 	return selected, action, inside && (in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0)
 }
 
-func (p *PartyPanel) DrawRaid(s *render.Sprites, f *Font, w, h int, members []proto.PartyMember, slots map[uint16]uint32, leader, target uint32) {
+func (p *PartyPanel) DrawRaid(s render.QuadDrawer, f *Font, w, h int, members []proto.PartyMember, slots map[uint16]uint32, leader, target uint32) {
 	x, y := p.RaidOrigin(w, h)
 	// The transparency slider belongs to the raid window (DrawRaidGrid), not
 	// to this configuration dialog.
@@ -286,10 +286,10 @@ func (p *PartyPanel) DrawRaid(s *render.Sprites, f *Font, w, h int, members []pr
 	}
 }
 
-func (p *PartyPanel) drawMember(s *render.Sprites, f *Font, x, rowY int, m proto.PartyMember, leader, target uint32) {
+func (p *PartyPanel) drawMember(s render.QuadDrawer, f *Font, x, rowY int, m proto.PartyMember, leader, target uint32) {
 	p.drawMemberOpacity(s, f, x, rowY, m, leader, target, 1)
 }
-func (p *PartyPanel) drawMemberOpacity(s *render.Sprites, f *Font, x, rowY int, m proto.PartyMember, leader, target uint32, opacity float32) {
+func (p *PartyPanel) drawMemberOpacity(s render.QuadDrawer, f *Font, x, rowY int, m proto.PartyMember, leader, target uint32, opacity float32) {
 	tint := [4]float32{1, 1, 1, opacity}
 	v := float32(0)
 	if m.ID == target {

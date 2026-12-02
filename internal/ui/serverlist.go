@@ -104,7 +104,7 @@ func argb(c uint32) [4]float32 {
 	return [4]float32{float32(c>>16&0xff) / 255, float32(c>>8&0xff) / 255, float32(c&0xff) / 255, float32(c>>24) / 255}
 }
 
-func (s *ServerList) Draw(sp *render.Sprites, f *Font, w, h int) {
+func (s *ServerList) Draw(sp render.QuadDrawer, f *Font, w, h int) {
 	ox, oy := serverOrigin(w, h)
 	sp.DrawImage(s.panel, float32(ox), float32(oy))
 	for i := 0; i < slVisible && s.Scroll+i < len(s.Servers); i++ {
