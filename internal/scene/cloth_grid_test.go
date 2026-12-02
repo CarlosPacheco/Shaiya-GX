@@ -127,13 +127,20 @@ func TestPortableCloakRebindKeepsWorldSimulation(t *testing.T) {
 			{Pos: render.V3{1, 0, 0}},
 		},
 	}
-	actor.AttachPortableCloak(source)
+	appearance := Appearance{Race: 3, Gender: 1, Job: 2}
+	actor.AttachPortableCloak(source, appearance)
 	initial := actor.cloak
 	if initial.assets != assets {
 		t.Fatal("portable cape lost the world terrain and water settings")
 	}
+	if initial.body != 11 {
+		t.Fatalf("portable cape uses body profile %d, want 11", initial.body)
+	}
+	if equipped := newCloakInstance(initial.geometry, appearance); equipped.body != initial.body {
+		t.Fatalf("equipped cape uses body profile %d, want %d", equipped.body, initial.body)
+	}
 	initial.elapsed = .1
-	actor.AttachPortableCloak(source)
+	actor.AttachPortableCloak(source, appearance)
 	if actor.cloak != initial || actor.cloak.elapsed != .1 {
 		t.Fatal("rebinding renderer resources reset the cape simulation")
 	}

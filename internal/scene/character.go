@@ -398,7 +398,7 @@ func NewCharacterPoseForClip(assets *Assets, appearance Appearance, clip string)
 	}
 	if appearance.CloakType == 24 || appearance.CloakType == 39 {
 		if src, err := assets.CloakSource(appearance); err == nil {
-			c.AttachPortableCloak(src)
+			c.AttachPortableCloak(src, appearance)
 		}
 	}
 	return c, nil

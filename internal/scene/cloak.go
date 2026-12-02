@@ -226,17 +226,17 @@ func (c *Character) attachCloak(a Appearance) {
 	// after the shoulder draw. Its winding is mixed; do not cull it.
 	cp.tex, cp.cut, cp.unlit, cp.twoSided, cp.shoulder = g.texture, false, true, true, true
 	c.parts = append(c.parts, &cp)
-	c.cloak = newCloakInstance(g)
+	c.cloak = newCloakInstance(g, a)
 	c.cloak.emblem = c.assets.newCloakEmblem(a.CloakEmblem, *g)
 	c.cloak.assets = c.assets
 }
 
 // AttachPortableCloak creates cloth physics for a renderer-owned mesh.
-func (c *Character) AttachPortableCloak(src *CloakSource) {
+func (c *Character) AttachPortableCloak(src *CloakSource, a Appearance) {
 	if src == nil || c.cloak != nil && c.cloak.portableSource == src {
 		return
 	}
-	c.cloak = newCloakInstance(&cloakGeometry{record: src.record, vertices: src.vertices, grid: src.grid})
+	c.cloak = newCloakInstance(&cloakGeometry{record: src.record, vertices: src.vertices, grid: src.grid}, a)
 	c.cloak.portableSource, c.cloak.assets = src, c.assets
 }
 
@@ -251,7 +251,7 @@ func (c *Character) PortableCloakVertices(world render.M4, bones []render.M4) ([
 	return c.cloak.vertices, c.cloak.version
 }
 
-func newCloakInstance(g *cloakGeometry) *cloakInstance {
+func newCloakInstance(g *cloakGeometry, a Appearance) *cloakInstance {
 	rest := make([]render.V3, len(g.vertices))
 	for i, v := range g.vertices {
 		rest[i] = v.Pos
@@ -260,7 +260,7 @@ func newCloakInstance(g *cloakGeometry) *cloakInstance {
 	for _, pin := range g.record.Pins {
 		p.pins[pin.Vertex] = true
 	}
-	return &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...)}
+	return &cloakInstance{id: cloakIDs.Add(1), geometry: g, physics: p, vertices: append([]render.Vertex(nil), g.vertices...), body: clothBodyType(a)}
 }
 
 func (c *cloakInstance) update(world render.M4, finals []render.M4) {

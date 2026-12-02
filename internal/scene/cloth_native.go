@@ -73,6 +73,16 @@ var clothNativeBodies = [16][4]clothNativeSphere{
 	{{1, .2}, {3, .15}, {4, .15}, {5, .15}}, {{1, .2}, {3, .15}, {4, .15}, {5, .15}},
 }
 
+// clothBodyType is the original body enumerator of 0x4103a0.
+func clothBodyType(a Appearance) int {
+	base := [...]int{0, 4, 12, 8}[a.Race%4]
+	prefix := cloakPrefix(a)
+	if prefix[len(prefix)-1] != 'f' {
+		base++
+	}
+	return base + int(a.Gender%2)*2
+}
+
 func f32sqrt(v float32) float32 { return float32(math.Sqrt(float64(v))) }
 
 func newClothNative(p *clothPhysics, body int) *clothNative {
