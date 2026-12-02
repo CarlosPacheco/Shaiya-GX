@@ -796,6 +796,22 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if !client.performance.hasDevice || client.graphicsAPI() != "BGFX / "+device.Backend() {
 		t.Fatal("the login screen did not receive BGFX metrics")
 	}
+	secondary := client.performance.system
+	if len(secondary) == 0 || secondary[len(secondary)-1].text != client.graphicsAPI() {
+		t.Fatalf("secondary metrics did not identify the active graphics API: %v", secondary)
+	}
+	vendor, adapter := device.AdapterIDs()
+	if vendor != 0 {
+		want := adapterSystemInfo(vendor, adapter)
+		found := false
+		for _, item := range secondary {
+			found = found || item == want
+		}
+		if !found {
+			t.Fatalf("secondary metrics did not show the active adapter %v: %v", want, secondary)
+		}
+	}
+
 	if sw, sh := renderer.worldTarget.Size(); sw != w || sh != h || renderer.sceneSamples != 0 {
 		t.Fatalf("high-detail scene without AA = %dx%d, samples %d", sw, sh, renderer.sceneSamples)
 	}

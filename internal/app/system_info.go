@@ -81,7 +81,24 @@ func cleanGPUName(renderer string) string {
 	return strings.TrimSpace(spaces.ReplaceAllString(renderer, " "))
 }
 
-func detectSystemInfo(ramTotal uint64) []systemInfoItem {
+func adapterSystemInfo(vendor, device uint16) systemInfoItem {
+	switch vendor {
+	case 0x10de:
+		return systemInfoItem{iconNVIDIA, fmt.Sprintf("NVIDIA GPU [%04x]", device)}
+	case 0x1002:
+		return systemInfoItem{iconAMD, fmt.Sprintf("AMD GPU [%04x]", device)}
+	case 0x8086:
+		return systemInfoItem{iconIntel, fmt.Sprintf("Intel GPU [%04x]", device)}
+	case 0x106b:
+		return systemInfoItem{iconApple, fmt.Sprintf("Apple GPU [%04x]", device)}
+	case 0:
+		return systemInfoItem{}
+	default:
+		return systemInfoItem{iconNone, fmt.Sprintf("GPU [%04x:%04x]", vendor, device)}
+	}
+}
+
+func detectSystemInfo(ramTotal uint64, adapter systemInfoItem) []systemInfoItem {
 	cpu := cleanCPUName(platform.CPUModel())
 	renderer, vendor := render.GPUName()
 	gpu := cleanGPUName(renderer)
@@ -89,7 +106,9 @@ func detectSystemInfo(ramTotal uint64) []systemInfoItem {
 	if cpu != "" && cpu != "unknown" {
 		items = append(items, systemInfoItem{vendorIcon(cpu), cpu})
 	}
-	if gpu != "" {
+	if adapter.text != "" {
+		items = append(items, adapter)
+	} else if gpu != "" {
 		items = append(items, systemInfoItem{vendorIcon(renderer, vendor), gpu})
 	}
 	if ramTotal > 0 {
@@ -106,10 +125,8 @@ func (a *App) drawSystemInfo(w, y int) {
 		if ram == 0 {
 			ram, _ = platform.TotalMemoryBytes()
 		}
-		p.system = detectSystemInfo(ram)
-		if a.deviceAPI != "" {
-			p.system = append(p.system, systemInfoItem{iconNone, a.graphicsAPI()})
-		}
+		p.system = detectSystemInfo(ram, p.adapter)
+		p.system = append(p.system, systemInfoItem{iconNone, a.graphicsAPI()})
 		for i, name := range systemIconFiles {
 			p.systemIcons[i] = a.systemIconTexture(name)
 		}

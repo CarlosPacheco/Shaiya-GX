@@ -103,6 +103,8 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		deviceAPI: "BGFX / " + device.Backend(),
 	}
 	r.app = a
+	device.EnableFrameTiming()
+	a.performance.adapter = adapterSystemInfo(device.AdapterIDs())
 	a.skipLoginCamera = r.loginMotion.Camera.Skip
 	a.assets.GroundGeometryOnly = true
 	a.loadRosterMap = func(stem string) (*scene.World, error) {

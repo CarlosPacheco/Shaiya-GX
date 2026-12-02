@@ -28,6 +28,7 @@ type performanceHUD struct {
 	calls                         int
 	system                        []systemInfoItem
 	systemIcons                   [systemIconCount]*render.Texture
+	adapter                       systemInfoItem
 	device                        deviceGPUFrame
 	hasDevice, hasDeviceGPUTiming bool
 	lastDeviceGPUFrame            uint32
