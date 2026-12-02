@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/shaders"
@@ -98,6 +99,11 @@ func (d sceneDraw) pipelineKey() scenePipelineKey {
 
 func (d sceneDraw) skinned() bool { return d.mesh != nil && d.mesh.skinned }
 
+type sceneDescriptorMaterial struct {
+	material MeshMaterial
+	valid    bool
+}
+
 type scenePass struct {
 	writeAlpha                          bool
 	device                              *Device
@@ -116,6 +122,9 @@ type scenePass struct {
 	drawSets                            []int
 	imageInfos                          []vk.DescriptorImageInfo
 	descriptorWrites                    []vk.WriteDescriptorSet
+	boundMaterials                      []sceneDescriptorMaterial
+	descriptorUniforms, descriptorCloth vk.Buffer
+	descriptorFallback                  *SpriteTexture
 	uniforms                            allocation
 	indirect                            allocation
 	indirectBytes                       int
@@ -644,25 +653,38 @@ func (p *scenePass) allocateDescriptors(count int) error {
 			vk.DestroyDescriptorPool(d.logical, p.pool, nil)
 		}
 		p.pool, p.poolCapacity = pool, capacity
-	} else if err := vk.ResetDescriptorPool(d.logical, p.pool, 0); err != nil {
-		return fmt.Errorf("reset Vulkan scene descriptor pool: %w", err)
+		p.sets = p.sets[:0]
+		clear(p.boundMaterials)
+		p.boundMaterials = p.boundMaterials[:0]
 	}
-	if cap(p.setLayouts) < count {
-		p.setLayouts = make([]vk.DescriptorSetLayout, max(count, p.poolCapacity))
+	additional := count - len(p.sets)
+	if additional <= 0 {
+		return nil
 	}
-	layouts := p.setLayouts[:count]
-	for i := range layouts {
-		layouts[i] = p.setLayout
+	p.setLayouts = slices.Grow(p.setLayouts[:0], additional)[:additional]
+	for i := range p.setLayouts {
+		p.setLayouts[i] = p.setLayout
 	}
-	var err error
-	p.sets, err = vk.AllocateDescriptorSets(d.logical, &vk.DescriptorSetAllocateInfo{DescriptorPool: p.pool, PSetLayouts: layouts})
+	sets, err := vk.AllocateDescriptorSets(d.logical, &vk.DescriptorSetAllocateInfo{DescriptorPool: p.pool, PSetLayouts: p.setLayouts})
 	if err != nil {
 		return fmt.Errorf("allocate Vulkan scene descriptors: %w", err)
 	}
+	p.sets = append(p.sets, sets...)
+	p.boundMaterials = append(p.boundMaterials, make([]sceneDescriptorMaterial, additional)...)
 	return nil
 }
 
 func (p *scenePass) writeDescriptors(fallback *SpriteTexture) {
+	// A scene pass belongs to one frame slot. Its GPU work has retired
+	// before prepare, so unchanged descriptor sets can be reused.
+	if p.descriptorUniforms != p.uniforms.buffer || p.descriptorCloth != p.clothPositions.buffer ||
+		p.descriptorFallback != fallback {
+		clear(p.boundMaterials)
+		p.descriptorUniforms = p.uniforms.buffer
+		p.descriptorCloth = p.clothPositions.buffer
+		p.descriptorFallback = fallback
+	}
+	clear(p.boundMaterials[len(p.materials):])
 	imageCount := len(p.materials) * sceneTextureCount
 	if cap(p.imageInfos) < imageCount {
 		p.imageInfos = make([]vk.DescriptorImageInfo, imageCount)
@@ -673,6 +695,11 @@ func (p *scenePass) writeDescriptors(fallback *SpriteTexture) {
 	palette := []vk.DescriptorBufferInfo{{Buffer: p.uniforms.buffer, Rang: paletteBytes}}
 	cloth := []vk.DescriptorBufferInfo{{Buffer: p.clothPositions.buffer, Rang: vk.DeviceSize(p.clothBytes)}}
 	for i, material := range p.materials {
+		bound := &p.boundMaterials[i]
+		if bound.valid && bound.material == material {
+			continue
+		}
+		*bound = sceneDescriptorMaterial{material: material, valid: true}
 		if p.clothPositions.buffer != 0 {
 			writes = append(writes, vk.WriteDescriptorSet{
 				DstSet: p.sets[i], DstBinding: clothPositionsBinding, DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
@@ -712,7 +739,9 @@ func (p *scenePass) writeDescriptors(fallback *SpriteTexture) {
 			})
 		}
 	}
-	vk.UpdateDescriptorSets(p.device.logical, writes, nil)
+	if len(writes) != 0 {
+		vk.UpdateDescriptorSets(p.device.logical, writes, nil)
+	}
 	clear(writes)
 	p.descriptorWrites = writes[:0]
 }

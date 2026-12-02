@@ -39,6 +39,12 @@ func DrawEffects(s *render.Scene3D, effects []*Effect) {
 
 func parallelEffects(count int, work func(int)) {
 	workers := max(1, min(runtime.GOMAXPROCS(0), count/12))
+	if workers == 1 {
+		for i := range count {
+			work(i)
+		}
+		return
+	}
 	run := func(offset int) {
 		for i := offset; i < count; i += workers {
 			work(i)

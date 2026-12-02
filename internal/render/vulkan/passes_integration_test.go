@@ -544,3 +544,50 @@ func TestSpriteTextureBatchPreservesOrderAndViewportBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestSceneDescriptorsReuseSetsAndReplaceTextures(t *testing.T) {
+	d := testPassDevice(t)
+	f := testPassFrame(t, d)
+	vertices := [][10]float32{{-1, -1, .5, 0, 1}, {1, -1, .5, 0, 1}, {1, 1, .5, 0, 1}, {-1, 1, .5, 0, 1}}
+	mesh, err := d.NewMesh(unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*meshStride), []uint32{0, 1, 2, 0, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Close()
+	texture := func(r, g byte) *SpriteTexture {
+		t.Helper()
+		img, err := d.uploadRGBA(1, 1, []byte{r, g, 0, 255})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &SpriteTexture{device: d, image: img}
+	}
+	red, green := texture(255, 0), texture(0, 255)
+	defer red.Close()
+	defer green.Close()
+	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	u := SceneUniforms{
+		Model: identity, ModelView: identity, ModelViewProjection: identity,
+		LightAmbient: [4]float32{0, -1, 0, 1}, FogTileAlpha: [4]float32{0, 0, 0, -1},
+	}
+	capture := func(texture *SpriteTexture, want color.NRGBA) {
+		t.Helper()
+		f.Reset()
+		f.AddMesh(mesh, u, MeshMaterial{Textures: [sceneTextureCount]*SpriteTexture{texture}}, MeshRaster{MapMaterial: true})
+		pixels, err := f.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := pixels.NRGBAAt(16, 16); got != want {
+			t.Fatalf("center pixel = %v, want %v", got, want)
+		}
+	}
+	capture(red, color.NRGBA{R: 255, A: 255})
+	set := f.scene.sets[0]
+	capture(red, color.NRGBA{R: 255, A: 255})
+	red.Close()
+	capture(green, color.NRGBA{G: 255, A: 255})
+	if f.scene.sets[0] != set {
+		t.Fatal("changing a scene material allocated a new descriptor set")
+	}
+}

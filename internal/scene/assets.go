@@ -24,6 +24,7 @@ import (
 
 // Assets caches GPU textures and models loaded from the archive.
 type Assets struct {
+	actionTables       map[actionTableKey][]model.Action
 	UploadInterface    func(img.Texture) (*render.Texture, error)
 	GroundGeometryOnly bool
 	characterMLT       map[string]*model.MLT

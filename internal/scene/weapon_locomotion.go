@@ -34,11 +34,18 @@ func isReadySlot(slot int) bool {
 	return false
 }
 
+type actionTableKey struct{ folder, prefix string }
+
 func (c *Character) loadActions() {
 	if c.actionsLoaded {
 		return
 	}
 	c.actionsLoaded = true
+	key := actionTableKey{c.folder, c.prefix}
+	if table, ok := c.assets.actionTables[key]; ok {
+		c.actions = table
+		return
+	}
 	file := fmt.Sprintf("Character/%s/%s_action.alt", c.folder, c.prefix)
 	b, err := c.assets.Arc.ReadFile(file)
 	if err == nil {
@@ -47,7 +54,13 @@ func (c *Character) loadActions() {
 	if err != nil {
 		c.assets.Missing[err.Error()] = true
 	}
+	// ALT metadata is immutable and shared by every actor with this body.
+	if c.assets.actionTables == nil {
+		c.assets.actionTables = make(map[actionTableKey][]model.Action)
+	}
+	c.assets.actionTables[key] = c.actions
 }
+
 func (c *Character) locomotionFile(name string) string {
 	if c.Mounted || c.weaponType == 0 || name != "002_run" && (name != "000_normal" || c.combatPoseLeft <= 0) {
 		return ""

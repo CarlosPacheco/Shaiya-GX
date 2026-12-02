@@ -1413,3 +1413,27 @@ traffic in total, with zero outbound queue overflows. First attack result
 latency was 115–116 ms at p99 across two runs, including simulation cadence
 and transport. The instrumented run sampled 26,841 player ticks during
 entry and combat, with 99.8% of the calls completing within 10 ms.
+
+### Temporary Go allocations in crowded Vulkan scenes
+
+Each frame slot reuses its scene descriptor sets and rewrites only bindings
+whose material or backing buffers changed. Characters with the same body
+share parsed ALT action tables. Small effect lists run inline and skip
+allocating synchronization state.
+
+The test used 300 characters with capes, water reflections and repeated
+attacks in an offscreen 1280×720 scene. The figures are the medians of
+three alternating runs of 600 measured frames after 30 warm-up frames on
+Linux with an RTX 3050.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Go bytes allocated per frame | 78,369 | 46,181 |
+| Go allocations per frame | 723 | 464 |
+| Full-frame p95 | 13.94 ms | 14.09 ms |
+| Full-frame p99 | 14.63 ms | 15.74 ms |
+
+Allocation volume fell by 41% and allocation count by 36%. Frame times
+varied between runs. The p99 ranges overlapped at 14.11–19.02 ms before
+and 14.60–17.44 ms after. Each run recorded one GC cycle with less than
+0.11 ms of total stop-the-world pause.
