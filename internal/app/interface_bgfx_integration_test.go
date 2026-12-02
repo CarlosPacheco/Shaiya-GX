@@ -945,6 +945,22 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if records := armed.Pose.WeaponEnchantRecords(); len(records) != 1 || records[0] != 1 {
 		t.Fatalf("BGFX did not attach the shared sword enchant: %v", records)
 	}
+	weaponView := render.LookAtLH(render.V3{0, 1, -3}, render.V3{0, 1, 0}, render.V3{0, 1, 0})
+	weaponProjection := render.PerspectiveFovLH(.785398, 1, .1, 50)
+	if !actorEffectsVisible(armed.Pose, weaponView, weaponProjection, [4]float32{}) {
+		t.Fatal("visible enchanted actor lost its effects")
+	}
+	armed.Pose.World[12] = 100
+	if actorEffectsVisible(armed.Pose, weaponView, weaponProjection, [4]float32{}) {
+		t.Fatal("an offscreen actor retained its attached effects")
+	}
+	armed.Pose.World = render.Identity()
+	armed.Pose.CorpseFade = 1
+	if actorEffectsVisible(armed.Pose, weaponView, weaponProjection, [4]float32{}) {
+		t.Fatal("an already faded actor retained its attached effects")
+	}
+	armed.Pose.CorpseFade = 0
+
 	enchantParticles := func(view render.M4) []render.M4 {
 		t.Helper()
 		var matrices []render.M4

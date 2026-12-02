@@ -477,9 +477,20 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		return actor.DrawWorldPose(r.models, ambient)
 	}
 	var capturedEffects []actorEffectSubmit
-	drawActorEffects := func(effect actorEffectSubmit) error {
+	queueCaptureEffect := func(pose *scene.Character, effect actorEffectSubmit) {
+		capturedEffects = append(capturedEffects, func(camera render.M4, submit func(scene.EffectPacket) error) error {
+			if !actorEffectsVisible(pose, camera, view.Projection, [4]float32{0, 1, 0, 0}) {
+				return nil
+			}
+			return effect(camera, submit)
+		})
+	}
+	drawActorEffects := func(pose *scene.Character, effect actorEffectSubmit) error {
 		if r.device.HasWaterCapture() {
-			capturedEffects = append(capturedEffects, effect)
+			queueCaptureEffect(pose, effect)
+		}
+		if !actorEffectsVisible(pose, view.View, view.Projection, [4]float32{}) {
+			return nil
 		}
 		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
 			return effect(view.View, submit)
@@ -527,9 +538,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 				return err
 			}
 			if a.wv.firstPerson && r.device.HasWaterCapture() {
-				if err := r.drawFirstPersonReflection(func(effect actorEffectSubmit) {
-					capturedEffects = append(capturedEffects, effect)
-				}); err != nil {
+				if err := r.drawFirstPersonReflection(queueCaptureEffect); err != nil {
 					return err
 				}
 			}
@@ -589,7 +598,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if err != nil || !showEffects {
 			return err
 		}
-		return drawActorEffects(pose.SubmitWeaponEffectsPortable)
+		return drawActorEffects(pose, pose.SubmitWeaponEffectsPortable)
 	}, func(pose *scene.CreatureActor, marker *scene.Effect) error {
 		actor, err := r.creature(pose)
 		if err != nil || actor == nil {
@@ -601,7 +610,7 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		if marker == nil && !pose.HasDrawEffects() {
 			return nil
 		}
-		return drawActorEffects(func(camera render.M4, submit func(scene.EffectPacket) error) error {
+		return drawActorEffects(pose.Character, func(camera render.M4, submit func(scene.EffectPacket) error) error {
 			if err := pose.SubmitEffectsPortable(camera, submit); err != nil {
 				return err
 			}
@@ -623,7 +632,11 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	return r.ui.Err()
 }
 
-func (r *BGFXClient) drawFirstPersonReflection(queueEffect func(actorEffectSubmit)) error {
+func actorEffectsVisible(pose *scene.Character, view, projection render.M4, clip [4]float32) bool {
+	return !pose.Hidden && pose.CorpseFade < 1 && pose.Visible(render.ViewFrustum(view, projection), clip)
+}
+
+func (r *BGFXClient) drawFirstPersonReflection(queueEffect func(*scene.Character, actorEffectSubmit)) error {
 	a, v := r.app, r.app.wv
 	drawCreature := func(pose *scene.CreatureActor) error {
 		actor, err := r.creature(pose)
@@ -631,7 +644,7 @@ func (r *BGFXClient) drawFirstPersonReflection(queueEffect func(actorEffectSubmi
 			return err
 		}
 		if pose.HasDrawEffects() {
-			queueEffect(pose.SubmitEffectsPortable)
+			queueEffect(pose.Character, pose.SubmitEffectsPortable)
 		}
 		return actor.DrawReflection(r.models, scene.CharacterAmbient)
 	}
@@ -661,7 +674,7 @@ func (r *BGFXClient) drawFirstPersonReflection(queueEffect func(actorEffectSubmi
 			continue
 		}
 		if a.clientSettings().EnchantEffects {
-			queueEffect(pose.SubmitWeaponEffectsPortable)
+			queueEffect(pose, pose.SubmitWeaponEffectsPortable)
 		}
 		if err := actor.DrawReflection(r.models, ambient); err != nil {
 			return err
