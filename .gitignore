@@ -90,6 +90,7 @@ __pycache__/
 /server/out/
 /server/.local/
 **/.local/option-art/
+/.local/font-packs/
 /server/runtime/
 /server/logs/
 /server/internal/world/logs/
