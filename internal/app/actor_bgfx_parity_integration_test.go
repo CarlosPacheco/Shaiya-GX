@@ -22,15 +22,7 @@ import (
 )
 
 func TestBGFXNPCArmorMatchesGL(t *testing.T) {
-	exe, data := os.Getenv("GX_BGFX_TEST_EXE"), os.Getenv("SHAIYA_DATA")
-	if exe == "" || data == "" {
-		t.Skip("requires native shader binaries and the game assets")
-	}
-	arc, err := archive.OpenDirectory(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer arc.Close()
+	arc, exe := parityAssets(t)
 	raw, err := arc.ReadFile("Npc/NpcQuest.SData")
 	if err != nil {
 		t.Fatal(err)
@@ -44,10 +36,85 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 		t.Fatal("missing armored NPC fixture")
 	}
 
+	compareBGFXActor(t, arc, exe, npc.Name,
+		[]parityPose{{}, {dt: .4}, {dt: .4}, {view: 1}, {view: 2}},
+		func(assets *scene.Assets) (*scene.Character, error) {
+			actor, err := assets.BuildNPC(npc)
+			if err != nil {
+				return nil, err
+			}
+			actor.SetTransform(parityWorld)
+			return actor.Character, nil
+		},
+		func(device *bgfxgpu.Device, assets *scene.Assets) (*bgfxgpu.Character, error) {
+			actor, err := assets.BuildNPCPose(npc)
+			if err != nil {
+				return nil, err
+			}
+			actor.SetTransform(parityWorld)
+			return device.LoadCreature(assets, actor)
+		})
+}
+
+func TestBGFXCharacterAnimationsMatchGL(t *testing.T) {
+	arc, exe := parityAssets(t)
+	appearance := scene.Appearance{Race: 1, Job: 2, Height: 2, Helmet: -1, WeaponType: 1, WeaponModel: 1}
+	compareBGFXActor(t, arc, exe, appearance.Prefix(), []parityPose{
+		{clip: "000_normal"}, {dt: .4}, {dt: .4},
+		{dt: .2, clip: "001_walk"}, {dt: .4},
+		{view: 1, dt: .2, clip: "002_run"}, {view: 1, dt: .4},
+		{dt: .2, clip: "006_swnormal"}, {dt: .4},
+		{view: 1, dt: .2, clip: "007_swim"}, {view: 1, dt: .4},
+		{dt: .2, clip: "012_sit"}, {dt: .4},
+		{dt: .15, action: 8}, {dt: .25},
+		{dt: .15, action: scene.AttackAction(appearance.WeaponType, 0)}, {dt: .25},
+	}, func(assets *scene.Assets) (*scene.Character, error) {
+		actor, err := scene.BuildCharacter(assets, appearance, "000_normal")
+		if err == nil {
+			actor.World = appearance.ScaleMatrix().Mul(parityWorld)
+		}
+		return actor, err
+	}, func(device *bgfxgpu.Device, assets *scene.Assets) (*bgfxgpu.Character, error) {
+		actor, err := device.LoadCharacter(assets, appearance)
+		if err == nil {
+			actor.Pose.World = appearance.ScaleMatrix().Mul(parityWorld)
+		}
+		return actor, err
+	})
+}
+
+func parityAssets(t *testing.T) (*archive.Archive, string) {
+	t.Helper()
+	exe, data := os.Getenv("GX_BGFX_TEST_EXE"), os.Getenv("SHAIYA_DATA")
+	if exe == "" || data == "" {
+		t.Skip("requires native shader binaries and the game assets")
+	}
+	arc, err := archive.OpenDirectory(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { arc.Close() })
+	return arc, exe
+}
+
+type parityPose struct {
+	view   int
+	dt     float32
+	clip   string
+	action int
+}
+
+var parityWorld = render.Basis(render.V3{}, render.V3{0, 0, -1}, render.V3{0, 1, 0})
+
+func compareBGFXActor(t *testing.T, arc *archive.Archive, exe, name string, frames []parityPose,
+	loadGL func(*scene.Assets) (*scene.Character, error),
+	loadBGFX func(*bgfxgpu.Device, *scene.Assets) (*bgfxgpu.Character, error),
+) {
+	t.Helper()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	const size = 256
-	cfg := platform.Config{Title: "NPC armor parity", Width: size, Height: size, Hidden: true}
+	cfg := platform.Config{Title: "Actor animation parity", Width: size, Height: size, Hidden: true}
 	views := [...]render.M4{
 		render.LookAtLH(render.V3{.4, 1, -3}, render.V3{0, 1, 0}, render.V3{0, 1, 0}),
 		render.LookAtLH(render.V3{-3, 1, .4}, render.V3{0, 1, 0}, render.V3{0, 1, 0}),
@@ -55,16 +122,20 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 	}
 	projection := render.PerspectiveFovLH(.785398, 1, .1, 50)
 	background := color.NRGBA{R: 31, G: 56, B: 86, A: 255}
-	setPose := func(actor *scene.CreatureActor, dt float32) {
-		actor.SetTransform(render.Basis(render.V3{}, render.V3{0, 0, -1}, render.V3{0, 1, 0}))
-		actor.Update(dt)
+	setPose := func(actor *scene.Character, frame parityPose) {
+		if frame.clip != "" {
+			actor.SetClip(frame.clip)
+			if !actor.PlayingClip(frame.clip) {
+				t.Fatalf("%s did not load %s", name, frame.clip)
+			}
+		}
+		if frame.action != 0 && !actor.PlayAction(frame.action, false) {
+			t.Fatalf("%s did not load action %d", name, frame.action)
+		}
+		actor.Update(frame.dt)
 	}
 
-	frames := [...]struct {
-		view int
-		dt   float32
-	}{{0, 0}, {0, .4}, {0, .4}, {1, 0}, {2, 0}}
-	var reference [len(frames)]*image.NRGBA
+	reference := make([]*image.NRGBA, len(frames))
 	func() {
 		window, err := platform.Open(cfg)
 		if err != nil {
@@ -76,7 +147,7 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 		}
 		assets := scene.NewAssets(arc)
 		defer assets.CloseCharacterResources()
-		model, err := assets.BuildNPC(npc)
+		model, err := loadGL(assets)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -92,7 +163,7 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 		defer pass.Delete()
 		pass.Proj, pass.LightDir = projection, render.V3{-1, -1, -1}
 		for i, frame := range frames {
-			setPose(model, frame.dt)
+			setPose(model, frame)
 			pass.View = views[frame.view]
 			gl.Viewport(0, 0, size, size)
 			gl.ClearColor(31.0/255, 56.0/255, 86.0/255, 1)
@@ -111,8 +182,12 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 		}
 	}()
 
-	if bytes.Equal(reference[0].Pix, reference[1].Pix) && bytes.Equal(reference[1].Pix, reference[2].Pix) {
-		t.Fatal("reference NPC animation did not advance")
+	for i := 1; i < len(frames); i++ {
+		frame := frames[i]
+		if frame.clip == "" && frame.action == 0 && frame.dt > 0 && frame.view == frames[i-1].view &&
+			bytes.Equal(reference[i-1].Pix, reference[i].Pix) {
+			t.Fatalf("%s reference animation did not advance between frames %d and %d", name, i-1, i)
+		}
 	}
 
 	cfg.NoClientAPI = true
@@ -131,11 +206,7 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 	}
 	defer device.Close()
 	assets := scene.NewAssets(arc)
-	pose, err := assets.BuildNPCPose(npc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	model, err := device.LoadCreature(assets, pose)
+	model, err := loadBGFX(device, assets)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +221,7 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 	}
 	defer pass.Close()
 	for i, frame := range frames {
-		setPose(pose, frame.dt)
+		setPose(model.Pose, frame)
 		if !device.BeginFrame(0x1f3856ff, false) {
 			t.Fatal("missing BGFX framebuffer")
 		}
@@ -188,8 +259,8 @@ func TestBGFXNPCArmorMatchesGL(t *testing.T) {
 			}
 		}
 		if body < 500 || float64(mismatch)/float64(body) > .05 || darkPatches > int(math.Ceil(float64(overlap)*.02)) {
-			t.Fatalf("%s pose %d: body=%d silhouette mismatch=%d dark pixels=%d", npc.Name, i, body, mismatch, darkPatches)
+			t.Fatalf("%s pose %d: body=%d silhouette mismatch=%d dark pixels=%d", name, i, body, mismatch, darkPatches)
 		}
-		t.Logf("%s pose %d: %d shared armor pixels, %d silhouette and %d dark differences", npc.Name, i, overlap, mismatch, darkPatches)
+		t.Logf("%s pose %d: %d shared actor pixels, %d silhouette and %d dark differences", name, i, overlap, mismatch, darkPatches)
 	}
 }
