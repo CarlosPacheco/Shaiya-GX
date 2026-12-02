@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"os"
 	"runtime"
 	"testing"
@@ -744,6 +745,26 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	}
 	if pixel := read().Image().NRGBAAt(w/2, h/2); pixel.B < 240 || pixel.R > 5 {
 		t.Fatalf("EFT destination alpha was not opaque: %v", pixel)
+	}
+
+	// The two authored cross-fades use opposite source and destination weights.
+	for _, tc := range []struct {
+		source int32
+		red    uint8
+		blue   uint8
+	}{{11, 64, 191}, {12, 191, 64}} {
+		begin()
+		device.SetWorldCamera(render.Identity(), render.PerspectiveFovLH(1.5707963, 1, .1, 10))
+		if err := models.DrawEffectMesh(quad, indices, texture, [4]float32{0, 0, 1, 1}, 1, 0); err != nil {
+			t.Fatal(err)
+		}
+		if err := models.DrawEffectMesh(quad, indices, texture, [4]float32{1, 0, 0, .25}, tc.source, 0); err != nil {
+			t.Fatal(err)
+		}
+		pixel := read().Image().NRGBAAt(w/2, h/2)
+		if math.Abs(float64(pixel.R)-float64(tc.red)) > 1 || math.Abs(float64(pixel.B)-float64(tc.blue)) > 1 {
+			t.Errorf("EFT source blend %d: got %v, want red=%d blue=%d", tc.source, pixel, tc.red, tc.blue)
+		}
 	}
 
 	t.Setenv("GX_CONFIG_DIR", t.TempDir())

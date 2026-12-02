@@ -31,6 +31,9 @@ func (x *Effect) SubmitPortable(view render.M4, submit func(EffectPacket) error)
 			packet := EffectPacket{World: x.batchWorld[i], Color: x.batchColor[i], Texture: draw.texture,
 				Source: draw.source, Destination: draw.destination, Clamp: draw.clamp, MirrorUV: draw.clamp}
 			if g := draw.geometry; g != nil {
+				// The GL 3DE pass repeats authored UVs. Unk29 controls only
+				// the stock billboard's sampler and mirrored geometry.
+				packet.Clamp, packet.MirrorUV = false, false
 				packet.GeometryID = g.id
 				packet.Animated = len(g.source.Frames) > 1
 				packet.Vertices = g.verticesAt(x.batchFrames[draw.poses+i-draw.start])
