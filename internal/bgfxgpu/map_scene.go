@@ -79,6 +79,13 @@ func (device *Device) LoadMapScene(assets *archive.Archive, exe string, backend 
 		if err != nil {
 			return nil, err
 		}
+		vs, fs, err = LoadShaders(exe, backend, "terrain_layers")
+		if err != nil {
+			return nil, err
+		}
+		if err := s.pass.enableLayerBatching(vs, fs); err != nil {
+			return nil, err
+		}
 		s.terrain, err = device.LoadFieldTerrain(assets, stem, wld)
 		if err != nil {
 			return nil, err
