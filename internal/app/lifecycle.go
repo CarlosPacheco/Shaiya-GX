@@ -7,6 +7,18 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 )
 
+func (a *App) releaseMenuScenes() {
+	a.login3.Close()
+	a.login3 = nil
+	for _, w := range a.worlds {
+		w.Close()
+	}
+	clear(a.worlds)
+	a.actor, a.createActor = nil, nil
+	a.menuShadow.Delete()
+	a.menuShadow, a.menuShadowAttempted = nil, false
+}
+
 func (a *App) Close() {
 	a.editorObjectVani.Close()
 	a.editorObjectDungeon.Close()
@@ -28,16 +40,11 @@ func (a *App) Close() {
 			log.Printf("final movement: %v", err)
 		}
 	}
+	a.clearMapLoading()
 	a.releaseWorld()
-	if a.login3 != nil {
-		a.login3.Close()
-	}
-	for _, w := range a.worlds {
-		w.Close()
-	}
+	a.releaseMenuScenes()
 	a.assets.CloseCharacterResources()
 	a.skinner.Delete()
-	a.menuShadow.Delete()
 	if a.frameTarget != nil {
 		a.frameTarget.Delete()
 	}

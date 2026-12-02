@@ -80,10 +80,15 @@ func TestLogoutDiscardsPreviousCharacterLoadingMap(t *testing.T) {
 	a.screen = screenWorld
 	a.state.Phase, a.state.SelfID, a.state.MapID = game.PhaseInWorld, 20, 64
 	a.beginMapLoading(64, false)
+	a.state.GroundItems[42] = proto.GroundItem{}
+	a.state.UserHealth = map[uint32]proto.TargetHealth{42: {}}
 
 	a.applyWorldPacket(proto.NewWriter(proto.Logout).Bytes())
 	if a.screen != screenCharacters || a.loading.active || a.state.MapID != 0 {
 		t.Fatalf("logout retained the island: screen=%d loading=%+v map=%d", a.screen, a.loading, a.state.MapID)
+	}
+	if len(a.state.GroundItems) != 0 || len(a.state.UserHealth) != 0 {
+		t.Fatal("logout retained drops or target health from the old map")
 	}
 	if !a.updateMapLoading() || !a.loading.selection || a.loading.mapID != 0 {
 		t.Fatalf("roster did not get its own loading screen: %+v", a.loading)

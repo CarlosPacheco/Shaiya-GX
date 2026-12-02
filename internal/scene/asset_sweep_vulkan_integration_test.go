@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"testing"
 
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
@@ -61,5 +62,44 @@ func TestVulkanActorSweepReleasesSharedCloakShoulders(t *testing.T) {
 	}
 	if shoulderMesh.Count != 0 || liveCloak.mesh.Count != 0 {
 		t.Fatal("sweep left dead cloak resources resident")
+	}
+}
+
+func TestVulkanWorldTexturesReleaseOnLastClose(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(device.Close)
+
+	newTexture := func() *render.Texture {
+		t.Helper()
+		texture, err := render.UploadVulkanSprite(device, img.Texture{RGBA: &img.RGBA{W: 1, H: 1, Pix: make([]byte, 4)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(texture.Delete)
+		return texture
+	}
+	tile, mask, lightmap, sky := newTexture(), newTexture(), newTexture(), newTexture()
+	assets := NewAssets(nil)
+	assets.textures = map[string]*render.Texture{"tile": tile, "mask": mask, "lightmap": lightmap, "sky": sky}
+	field := &World{
+		Sections: []Section{{Lightmap: lightmap, Layers: []TerrainLayer{{Tile: tile, Mask: mask}}}},
+		Sky:      &Sky{DomeTex: sky},
+	}
+	other := &World{Sections: []Section{{Layers: []TerrainLayer{{Tile: tile}}}}}
+	field.shareAssets(assets)
+	other.shareAssets(assets)
+	field.Close()
+	if mask.Valid() || lightmap.Valid() || sky.Valid() || !tile.Valid() {
+		t.Fatal("closing a field failed to release its exclusive textures or deleted a shared tile")
+	}
+	other.Close()
+	if tile.Valid() || len(assets.textures) != 0 {
+		t.Fatal("shared terrain tile survived its last world")
 	}
 }

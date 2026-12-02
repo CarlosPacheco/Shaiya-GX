@@ -11,6 +11,7 @@ import (
 type LoginScene struct {
 	World *World
 	LoginMotion
+	assets   *Assets
 	sky      *render.Texture
 	quad     *render.Mesh
 	skyBelow *render.Mesh
@@ -19,12 +20,14 @@ type LoginScene struct {
 	rock     *Model
 }
 
-func LoadLoginScene(a *Assets) (*LoginScene, error) {
+func LoadLoginScene(parent *Assets) (*LoginScene, error) {
+	a := parent.fork()
 	w, err := LoadDungeon(a, "world/login3.wld")
 	if err != nil {
+		a.CloseCharacterResources()
 		return nil, err
 	}
-	s := &LoginScene{World: w, LoginMotion: NewLoginMotion(), sky: a.Texture("Sky/login_sky.dds")}
+	s := &LoginScene{World: w, assets: a, LoginMotion: NewLoginMotion(), sky: a.Texture("Sky/login_sky.dds")}
 	s.back, _ = a.SMOD("Entity/Building/login_effect_back01a.SMOD")
 	s.smoke, _ = a.SMOD("Entity/Building/Logineffect_smoke01a.SMOD")
 	s.rock, _ = a.SMOD("Entity/Building/Login_floatrock.SMOD")
@@ -44,6 +47,9 @@ func LoadLoginScene(a *Assets) (*LoginScene, error) {
 		{Pos: render.V3{1, -1, 0}, UV: [2]float32{1, 1}},
 		{Pos: render.V3{1, -11, 0}, UV: [2]float32{1, 1}},
 	}, []uint32{0, 1, 2, 0, 2, 3})
+	for file := range a.Missing {
+		parent.Missing[file] = true
+	}
 	return s, nil
 }
 
@@ -65,9 +71,14 @@ func (s *LoginMotion) Advance(dt float64) {
 func (s LoginMotion) SmokeTransform() render.M4 { return LoginSmokeWorld(s.smokeAngle) }
 
 func (s *LoginScene) Close() {
+	if s == nil || s.assets == nil {
+		return
+	}
 	s.World.Close()
 	s.quad.Delete()
 	s.skyBelow.Delete()
+	s.assets.CloseCharacterResources()
+	*s = LoginScene{}
 }
 
 func (s *LoginScene) Update(dt float64) {

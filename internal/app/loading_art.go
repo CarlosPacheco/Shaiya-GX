@@ -50,7 +50,7 @@ func (a *App) loadingArt(mapID uint16, selection bool) *render.Texture {
 			return nil
 		}
 	}
-	tex, err := a.Interface(name)
+	tex, err := a.loadInterfaceTexture(name)
 	if err != nil {
 		return nil
 	}

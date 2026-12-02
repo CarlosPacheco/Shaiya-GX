@@ -10,17 +10,8 @@ import (
 // Crowds that leave and previous maps release theirs here.
 const actorSweepInterval = 30 // seconds between in-world checks
 
-type actorSweep struct {
-	next  float64
-	cache int // cached actor resources after the last sweep
-}
-
-func actorCacheSize(c map[string]int) int {
-	return c["parts"] + c["itemParts"] + c["cloaks"] + c["textures"]
-}
-
-// sweepActorAssets releases what no living character holds. A map change
-// collects first so the previous map's actors are already gone; in the
+// sweepActorAssets releases what no living character holds. World transitions
+// collect first so the previous scene's actors are already gone; in the
 // world it waits for the runtime's own collections to avoid a stall.
 func (a *App) sweepActorAssets(collect bool) {
 	if a.assets == nil {
@@ -34,17 +25,13 @@ func (a *App) sweepActorAssets(collect bool) {
 		a.wv.crowdBatch.Delete()
 		a.wv.crowdBatch = scene.CharacterBatch{}
 	}
-	a.actorSweep.cache = actorCacheSize(a.assets.CacheSizes())
-	a.actorSweep.next = a.clock + actorSweepInterval
+	a.nextActorSweep = a.clock + actorSweepInterval
 }
 
 func (a *App) updateActorSweep() {
-	if a.assets == nil || a.clock < a.actorSweep.next {
+	if a.assets == nil || a.clock < a.nextActorSweep {
 		return
 	}
-	a.actorSweep.next = a.clock + actorSweepInterval
-	// Sweep only after the caches grew noticeably since the last pass.
-	if actorCacheSize(a.assets.CacheSizes()) > a.actorSweep.cache+64 {
-		a.sweepActorAssets(false)
-	}
+	// Actors can leave after a sweep without any subsequent cache growth.
+	a.sweepActorAssets(false)
 }

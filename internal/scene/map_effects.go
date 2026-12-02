@@ -176,10 +176,14 @@ type EffectCamera struct {
 // Instances outside every camera's range are released; drawing is a separate
 // operation and may be repeated without advancing animation.
 func (w *World) PrepareMapEffects(s *render.Scene3D, eye render.V3, additional ...EffectCamera) {
-	if w == nil || w.mapFX == nil || s.HideMapEffects {
+	if w == nil || w.mapFX == nil {
 		return
 	}
 	f := w.mapFX
+	if s.HideMapEffects {
+		f.releaseResident()
+		return
+	}
 	type camera struct {
 		eye        render.V3
 		frustum    render.Frustum
@@ -298,17 +302,19 @@ func (f *mapEffects) trimTextures() {
 	}
 }
 
+func (f *mapEffects) releaseResident() {
+	if f.assets.effectQuad == nil && len(f.assets.textures) == 0 && len(f.assets.effectMeshes) == 0 {
+		return
+	}
+	for i := range f.instances {
+		f.instances[i].instance = nil
+	}
+	f.active, f.updates, f.visible = nil, nil, nil
+	assets := f.assets.fork()
+	f.close()
+	f.assets = assets
+}
+
 func (f *mapEffects) close() {
-	f.assets.ReleaseEffectGeometry()
-	if f.assets.effectMirrorQuad != nil {
-		f.assets.effectMirrorQuad.Delete()
-	}
-	if f.assets.effectQuad != nil {
-		f.assets.effectQuad.Delete()
-	}
-	for _, texture := range f.assets.textures {
-		if texture != nil {
-			texture.Delete()
-		}
-	}
+	f.assets.CloseCharacterResources()
 }

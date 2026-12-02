@@ -34,6 +34,11 @@ func (d *Device) NewSpriteTexture(source img.Texture) (*SpriteTexture, error) {
 	return &SpriteTexture{device: d, image: image}, nil
 }
 
+// Valid reports whether the texture is still available for new draws.
+func (t *SpriteTexture) Valid() bool {
+	return t != nil && !t.closed && t.device != nil
+}
+
 func (t *SpriteTexture) Close() {
 	if t == nil || t.closed {
 		return

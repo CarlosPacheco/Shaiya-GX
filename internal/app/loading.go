@@ -23,7 +23,13 @@ type mapLoading struct {
 	tip                               string
 }
 
+func (a *App) clearMapLoading() {
+	a.loading.art.Delete()
+	a.loading = mapLoading{}
+}
+
 func (a *App) beginMapLoading(mapID uint16, selection bool) {
+	a.clearMapLoading()
 	a.loading = mapLoading{active: true, selection: selection, mapID: mapID, tip: a.randomLoadingTip()}
 }
 
@@ -81,12 +87,12 @@ func (a *App) updateMapLoading() bool {
 				a.backToLoginID(12134)
 				return false
 			}
-			a.loading = mapLoading{}
+			a.clearMapLoading()
 			return false
 		}
 	}
 	if phase != game.PhaseLoading && phase != game.PhaseInWorld {
-		a.loading = mapLoading{}
+		a.clearMapLoading()
 		return false
 	}
 	needsWorld := phase == game.PhaseInWorld && (a.screen != screenWorld || a.wv == nil || a.wv.mapID != a.state.MapID)
@@ -98,10 +104,8 @@ func (a *App) updateMapLoading() bool {
 	if a.loading.active && a.loading.started && a.wv != nil && a.wv.mapID != a.state.MapID {
 		// Same loading screen, new plan: the picture and tip stay, so the
 		// restart is not seen as a second loading screen.
-		old := a.loading
-		a.beginMapLoading(a.state.MapID, false)
-		a.loading.art, a.loading.artMap, a.loading.artSet, a.loading.tip = old.art, old.artMap, old.artSet, old.tip
-		a.loading.presented, a.loading.progress = true, old.progress
+		a.loading.started, a.loading.drawn = false, false
+		a.loading.presented = true
 	}
 	l := &a.loading
 	if !l.active {
@@ -122,7 +126,7 @@ func (a *App) updateMapLoading() bool {
 		l.progress = .1
 	}
 	if l.drawn && a.wv != nil && a.wv.world != nil && a.wv.world.Ready() {
-		a.loading = mapLoading{}
+		a.clearMapLoading()
 		return false
 	}
 	return true
@@ -141,7 +145,10 @@ func (a *App) drawMapLoading(w, h int) {
 		// the picture on screen unless the map has a picture of its own.
 		if file, ok := a.mapScreens[l.mapID]; ok && !l.selection {
 			if _, found := a.arc.Lookup("interface/" + file); found {
-				l.art = a.loadingArt(l.mapID, false)
+				if art := a.loadingArt(l.mapID, false); art != nil {
+					l.art.Delete()
+					l.art = art
+				}
 			}
 		}
 		l.artMap = l.mapID

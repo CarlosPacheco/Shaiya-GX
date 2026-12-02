@@ -154,6 +154,17 @@ func TestMapEffectsLoadAndReleaseGL(t *testing.T) {
 	if target.instance.Time != before {
 		t.Fatal("repeated camera renders advanced the map effect")
 	}
+	s.HideMapEffects = true
+	w.PrepareMapEffects(s, eye)
+	if target.instance != nil || texture.Valid() || len(w.mapFX.assets.textures) != 0 {
+		t.Fatal("disabling map effects left their instances or textures resident")
+	}
+	s.HideMapEffects = false
+	w.PrepareMapEffects(s, eye)
+	if target.instance == nil {
+		t.Fatal("re-enabling map effects did not recreate a visible instance")
+	}
+	clear(w.mapFX.assets.effectTemplates)
 	w.DrawMapEffects(s, target.position.Add(render.V3{10000, 0, 10000}))
 	if len(w.mapFX.active) != 0 {
 		t.Fatal("active list retained released effects")

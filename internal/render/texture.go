@@ -24,6 +24,11 @@ type Texture struct {
 	vulkanBlendMips bool
 }
 
+// Valid reports whether the texture is still available for new draws.
+func (t *Texture) Valid() bool {
+	return t != nil && (t.ID != 0 || t.vulkan.Valid())
+}
+
 // TextureUploader builds a texture from decoded game data.
 type TextureUploader func(img.Texture) (*Texture, error)
 

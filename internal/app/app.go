@@ -303,7 +303,7 @@ type App struct {
 	npcQuest          npcQuestView
 	shop              shopView
 	personalMarket    personalMarketView
-	actorSweep        actorSweep
+	nextActorSweep    float64
 	blacksmith        blacksmithView
 	gate              gatekeeperView
 	vehicle           vehicleView
@@ -672,6 +672,15 @@ func (a *App) Interface(name string) (*render.Texture, error) {
 	if t, ok := a.cache[key]; ok {
 		return t, nil
 	}
+	tex, err := a.loadInterfaceTexture(name)
+	if err == nil {
+		a.cache[key] = tex
+	}
+	return tex, err
+}
+
+// loadInterfaceTexture uploads artwork for callers that manage its lifetime.
+func (a *App) loadInterfaceTexture(name string) (*render.Texture, error) {
 	b, err := a.arc.ReadFile("interface/" + name)
 	var t img.Texture
 	if err == nil {
@@ -689,7 +698,6 @@ func (a *App) Interface(name string) (*render.Texture, error) {
 	if err != nil {
 		return nil, fmt.Errorf("upload interface/%s: %w", name, err)
 	}
-	a.cache[key] = tex
 	return tex, nil
 }
 
@@ -1064,11 +1072,19 @@ func (a *App) tr(id int) string { return a.msg.Lookup(id) }
 
 func (a *App) backToLogin(msg string) {
 	a.cancelConnection()
-	a.loading = mapLoading{}
+	a.clearMapLoading()
 	a.menuOpen, a.menuPending = false, false
 	a.targetEffects = targetEffectsView{}
 	a.state = nil
+	hadWorld := a.wv != nil
 	a.releaseWorld()
+	leavingRoster := a.screen == screenCharacters
+	if leavingRoster {
+		a.releaseMenuScenes()
+	}
+	if hadWorld || leavingRoster {
+		a.sweepActorAssets(true)
+	}
 	if a.world != nil {
 		a.world.Close()
 		a.world = nil

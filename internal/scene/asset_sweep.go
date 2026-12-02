@@ -146,7 +146,7 @@ func (s *Assets) LiveActorResourcesIntact() bool {
 		}
 	}
 	for t := range r.textures {
-		if t != nil && t.ID == 0 {
+		if t != nil && !t.Valid() {
 			return false
 		}
 	}
@@ -184,6 +184,20 @@ func (w *World) markResources(r *worldResources) {
 	}
 	for _, rotor := range w.rotors {
 		model(rotor.model)
+	}
+	for _, section := range w.Sections {
+		r.textures[section.Lightmap] = true
+		for _, layer := range section.Layers {
+			r.textures[layer.Tile] = true
+			r.textures[layer.Mask] = true
+		}
+	}
+	if sky := w.Sky; sky != nil {
+		r.textures[sky.DomeTex] = true
+		r.textures[sky.Overcast] = true
+		for _, cloud := range sky.Clouds {
+			r.textures[cloud] = true
+		}
 	}
 	for _, p := range w.dg {
 		r.textures[p.tex] = true

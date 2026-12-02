@@ -180,6 +180,7 @@ const (
 
 func (a *App) enterWorld() {
 	a.releaseWorld()
+	a.releaseMenuScenes()
 	a.sweepActorAssets(true) // the previous map's actors are released
 	st := a.state
 	v := &worldView{mapID: st.MapID, pos: render.V3{st.Self.X, st.Self.Y, st.Self.Z}}
@@ -214,7 +215,6 @@ func (a *App) enterWorld() {
 	}
 	v.resetCamera()
 	a.wv = v
-	a.chatBubbles = nil
 	a.loadLocalActions()
 }
 
@@ -887,6 +887,20 @@ func (a *App) drawWorldView(w, h int) {
 	if settings.Water && v.world.HasWater() {
 		a.assets.ClothPasses = 2
 	}
+	if !settings.Water {
+		v.releaseWaterReflection(s)
+	} else if !settings.Shadows {
+		v.reflectedShadow.Delete()
+		v.reflectedShadow, v.reflectedShadowAttempted = nil, false
+	}
+	if !settings.Shadows {
+		v.shadow.Delete()
+		v.shadow, v.shadowAttempted = nil, false
+	}
+	if !settings.OtherShadows {
+		v.blobs.mesh.Delete()
+		v.blobs = blobShadows{}
+	}
 	waterEffect := settings.Water && (underwater || eye[1] > 0)
 	surfaceVisible, reflectionRegion := v.world.WaterCoverage(s.View, s.Proj, waterEffect && !underwater)
 	waterVisible := waterEffect && surfaceVisible
@@ -1206,6 +1220,15 @@ func (a *App) refreshSelf(v *worldView) {
 	v.selfGhost, v.selfAppearance = nil, appearance
 }
 
+func (v *worldView) releaseWaterReflection(s *render.Scene3D) {
+	v.waterReflection.Delete()
+	v.waterReflection, v.waterFailed = nil, false
+	v.waterCapture = reflectionCapture{}
+	v.reflectedShadow.Delete()
+	v.reflectedShadow, v.reflectedShadowAttempted = nil, false
+	s.ReleaseWaterBackground()
+}
+
 func (a *App) releaseWorld() {
 	if a.assets != nil {
 		a.assets.ClothGround, a.assets.ClothPasses = nil, 1
@@ -1213,6 +1236,13 @@ func (a *App) releaseWorld() {
 	a.drop = itemDrop{}
 	a.remoteBank = false
 	a.inspect = inspectView{}
+	a.inventory.preview, a.inventory.previewLoaded = nil, false
+	a.inventory.previewFrameDistance = 0
+	a.emblemClear()
+	if a.emblem.box != nil {
+		a.emblem.box.Visible = false
+	}
+	a.chatBubbles = nil
 	a.revolver.cast = revolverCast{}
 	a.sprites.ResetHoverDepth()
 	a.combatNumbers = nil
@@ -1276,10 +1306,11 @@ func (a *App) releaseWorld() {
 	if a.wv != nil {
 		a.wv.crowdBatch.Delete()
 		a.wv.shadow.Delete()
-		a.wv.reflectedShadow.Delete()
 		a.wv.blobs.mesh.Delete()
-		a.wv.waterReflection.Delete()
-		a.scene3d.ReleaseWaterBackground()
+		a.wv.releaseWaterReflection(a.scene3d)
+		if a.scene3d != nil {
+			a.scene3d.Occlusion = nil
+		}
 		if a.wv.mapView.image != nil {
 			a.wv.mapView.image.Delete()
 		}

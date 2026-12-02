@@ -297,4 +297,20 @@ func testUnderwaterViewTransitions(t *testing.T, native bool) {
 			t.Fatalf("underwater GL error %#x", code)
 		}
 	}
+	// Disable the option with a live reflection so the normal draw path
+	// must free it. Test twice to exercise recreation and repeated release.
+	for range 2 {
+		a.gameMenu.Settings.Water = true
+		v.waterFailed = false
+		draw(2)
+		if v.waterReflection == nil {
+			t.Fatal("re-enabling water did not recreate its reflection")
+		}
+		a.gameMenu.Settings.Water = false
+		draw(2)
+		if v.waterReflection != nil || v.reflectedShadow != nil {
+			t.Fatal("disabling water retained its reflection resources")
+		}
+	}
+
 }

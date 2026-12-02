@@ -145,9 +145,10 @@ func (a *App) applyWorldPacket(p []byte) {
 			a.relogMessage.Visible = false
 		}
 		a.menuOpen, a.menuPending = false, false
-		a.loading = mapLoading{}
+		a.clearMapLoading()
 		a.screen = screenCharacters
 		a.releaseWorld()
+		a.sweepActorAssets(true)
 	}
 	if ev.Op == proto.AccountFaction && a.factionUI != nil {
 		a.factionUI.Busy = false

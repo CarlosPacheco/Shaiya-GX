@@ -264,7 +264,7 @@ func (a *App) selectActorWith(build func(scene.Appearance) (*scene.Character, er
 	return c
 }
 
-// loginScene loads the login3 backdrop once.
+// loginBackdrop loads the login3 backdrop for the current menu session.
 func (a *App) loginBackdrop() *scene.LoginScene {
 	if a.login3 == nil && !a.login3Failed {
 		ls, err := scene.LoadLoginScene(a.assets)

@@ -1321,8 +1321,9 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 		s.GuildDuel = GuildDuelState{}
 		s.Phase, s.SelfID, s.MapID = PhaseCharSelect, 0, 0
 		s.PlayerForms, s.Transforms, s.Evolution = nil, nil, proto.EvolutionBar{}
-		s.Target = 0
+		s.Target, s.UserHealth = 0, nil
 		s.Entities = map[uint32]*Entity{}
+		s.GroundItems = map[uint32]proto.GroundItem{}
 		s.chatGuard.senders = nil
 		s.MyShop, s.ShopView, s.ShopSigns = MyShopState{}, ShopViewState{}, nil
 		ev.Text = "back to character select"

@@ -1347,3 +1347,38 @@ moderate orbit inside the cell, GPU p95 ranged from 5.66 to 5.76 ms, and
 terrain occlusion preparation took up to 0.65 ms at p95. The offscreen
 test measures render work and residency changes independently of the
 window's input and presentation timing.
+
+### Vulkan resource lifetime audit
+
+The client checks for unused character resources on a timer as well as on
+world transitions. Terrain and sky textures shared by several worlds are
+released after the last owner closes. Loading artwork lives only for its
+loading screen. Menu scenes are released on entry to gameplay, and world
+reflection targets, shadow targets and map effect resources are released
+when their settings are turned off.
+
+`TestVulkanClientMemoryChurn` measures live Go heap after collection,
+process RSS and Vulkan device-local allocations as separate values. On
+Linux with an RTX 3050 at 960×540, three waves of 300 actors and their skill
+effects used 220–225 MiB of device-local memory. After the scheduled sweep,
+the three samples returned to 176.6–176.8 MiB and the live heap returned
+to 175.7–176.8 MiB. The same test revisited fields and a dungeon, cycled
+through character selection and login, and replaced loading artwork.
+Selection stayed at 147.4 MiB and login at 150.0 MiB across all three visits.
+Three resize cycles returned from 184.2 MiB at 1440×900 to 147.6 MiB at
+960×540. The app and frame closed with zero tracked device-local bytes.
+Vulkan validation also covered native window presentation and pending
+texture uploads in separate tests.
+
+Use the loose game data directory to reproduce the churn test.
+
+```sh
+GX_MEASURE_MEMORY=1 GX_VULKAN_TEST=1 SHAIYA_DATA=/path/to/data \
+  go test -tags 'integration vulkan' ./internal/app \
+  -run '^TestVulkanClientMemoryChurn$' -v -count=1
+```
+
+Driver allocations, retained Go heap spans and shared caches affect process
+RSS. The samples compare repeated states after warm-up. Device-local bytes
+are the allocations tracked by GX and exclude driver-managed swapchain
+memory.
