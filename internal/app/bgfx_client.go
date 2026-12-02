@@ -75,6 +75,9 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 	if err := load("mesh", func(v, f []byte) (err error) { r.models, err = device.NewStaticModels(v, f); return }); err != nil {
 		return nil, nil, err
 	}
+	if err := load("placed", r.models.EnablePlacedInstancing); err != nil {
+		return nil, nil, err
+	}
 	if err := load("particles", func(v, f []byte) (err error) { r.particles, err = device.NewParticleBatches(v, f); return }); err != nil {
 		return nil, nil, err
 	}
