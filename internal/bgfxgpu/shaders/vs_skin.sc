@@ -3,11 +3,10 @@ $output v_diffuse, v_texcoord0, v_texcoord1, v_viewDepth
 
 #include <bgfx_shader.sh>
 
-#define GX_MAX_BONES 96
 
 uniform vec4 u_light;
 // Three columns per bone: x = dot(v, row0), y = dot(v, row1), z = dot(v, row2).
-uniform vec4 u_bones[GX_MAX_BONES * 3];
+uniform vec4 u_bones[288]; // 3 columns for each of 96 bones
 
 void main()
 {
