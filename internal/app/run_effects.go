@@ -93,9 +93,14 @@ func (a *App) updateRunEffects() {
 }
 
 func (a *App) drawRunEffects() {
+	a.queueRunEffects()
+	a.wv.drawQueuedEffects(a.scene3d)
+}
+
+func (a *App) queueRunEffects() {
 	for _, e := range a.wv.runEffects {
 		if a.skillEffectsShown(e.source) {
-			e.instance.Draw(a.scene3d)
+			a.wv.visibleEffects = append(a.wv.visibleEffects, e.instance)
 		}
 	}
 }

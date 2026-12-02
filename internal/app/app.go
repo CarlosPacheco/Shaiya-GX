@@ -219,6 +219,7 @@ type App struct {
 	loadMap                             func(uint16) (*scene.World, error)
 	loadRosterMap                       func(string) (*scene.World, error)
 	worldCharacterFactory               func(scene.Appearance, string) (*scene.Character, error)
+	deviceProjectile                    func(uint8, scene.Appearance) (func(render.M4) error, error)
 	portraitCapture                     func(scene.Appearance, render.M4, render.M4) (*render.Texture, error)
 	inventoryCapture                    func(*scene.Character, scene.Appearance, float32, int, int, int, int) error
 	actorPreviewCapture                 func(deviceActorPreview, float32) error

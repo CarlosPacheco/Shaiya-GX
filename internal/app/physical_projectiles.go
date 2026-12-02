@@ -13,6 +13,7 @@ type physicalProjectile struct {
 	cue              actionClock
 	result           proto.AttackResult
 	part             *scene.Part
+	drawDevice       func(render.M4) error
 	weapon           uint8
 	pos, destination render.V3
 	speed, age       float32
@@ -55,13 +56,30 @@ func (a *App) startPhysicalProjectile(r proto.AttackResult, weapon uint8, actor 
 		return false
 	}
 	var part *scene.Part
-	if kind == 11 {
-		part = actor.PrimaryWeaponPart()
+	var draw func(render.M4) error
+	if a.deviceProjectile != nil {
+		appearance := a.wv.selfAppearance
+		if r.Source != a.state.SelfID {
+			remote := a.wv.actors[r.Source]
+			if remote == nil {
+				return false
+			}
+			appearance = remote.appearance
+		}
+		var err error
+		draw, err = a.deviceProjectile(kind, appearance)
+		if err != nil {
+			return false
+		}
 	} else {
-		part, _ = a.assets.ArrowModel()
-	}
-	if part == nil {
-		return false
+		if kind == 11 {
+			part = actor.PrimaryWeaponPart()
+		} else {
+			part, _ = a.assets.ArrowModel()
+		}
+		if part == nil {
+			return false
+		}
 	}
 	index := uint8(5)
 	if r.Source == a.state.SelfID && a.state.Self.Speed != nil {
@@ -76,7 +94,7 @@ func (a *App) startPhysicalProjectile(r proto.AttackResult, weapon uint8, actor 
 	}
 	a.wv.physicalProjectiles = append(a.wv.physicalProjectiles, physicalProjectile{
 		numberHeight: a.combatNumberHeight(r.Target), cue: actionClock{actor, actor.ActionID(), physicalReleaseTime(kind, index)},
-		result: r, part: part, weapon: kind, destination: destination.Add(render.V3{0, .9, 0}), hitSound: hit,
+		result: r, part: part, drawDevice: draw, weapon: kind, destination: destination.Add(render.V3{0, .9, 0}), hitSound: hit,
 		mob: mob, showNumber: a.showsAttackResult(r),
 	})
 	return true
@@ -180,22 +198,32 @@ func (a *App) drawPhysicalProjectiles() {
 	}
 	a.scene3d.Begin()
 	for _, p := range a.wv.physicalProjectiles {
-		var matrix render.M4
-		if p.released {
-			matrix = physicalFlightMatrix(p.pos, p.destination.Sub(p.pos), p.weapon)
-		} else {
-			// Native bows show their nocked arrow in the same weapon attachment space.
-			if p.weapon != 13 {
-				continue
-			}
-			var ok bool
-			matrix, ok = p.cue.actor.PrimaryWeaponMatrix()
-			if !ok {
-				continue
+		if matrix, ok := p.drawMatrix(); ok {
+			a.scene3d.DrawModel(p.part.Mesh, p.part.Tex, matrix, -1, p.part.Alpha)
+		}
+	}
+}
+
+func (p *physicalProjectile) drawMatrix() (render.M4, bool) {
+	if p.released {
+		return physicalFlightMatrix(p.pos, p.destination.Sub(p.pos), p.weapon), true
+	}
+	// Native bows show their nocked arrow in the same weapon attachment space.
+	if p.weapon == 13 {
+		return p.cue.actor.PrimaryWeaponMatrix()
+	}
+	return render.M4{}, false
+}
+
+func (a *App) submitPhysicalProjectiles() error {
+	for _, p := range a.wv.physicalProjectiles {
+		if matrix, ok := p.drawMatrix(); ok && p.drawDevice != nil {
+			if err := p.drawDevice(matrix); err != nil {
+				return err
 			}
 		}
-		a.scene3d.DrawModel(p.part.Mesh, p.part.Tex, matrix, -1, p.part.Alpha)
 	}
+	return nil
 }
 
 func (a *App) queuePhysicalSkill(r proto.SkillResult, d sdata.Skill, secondary bool) bool {

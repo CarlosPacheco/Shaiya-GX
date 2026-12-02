@@ -365,10 +365,28 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 			body.Close()
 		}
 	}()
+	a.wv.travel = true
+	a.wv.destination = a.wv.pos.Add(render.V3{2, 0, 0})
+	a.startTravelEffect()
+	if a.wv.travelEffect == nil {
+		t.Fatal("click-to-move effect did not load through the BGFX assets")
+	}
+	a.frameDT = .2
+	var markerPackets int
 	var worldFrame render.WorldFrame
 	err = a.drawDeviceWorld(w, h, func(frame render.WorldFrame, drawActors func() error) error {
 		worldFrame = frame
-		return field.DrawWorld(device, models, particles, frame, drawActors)
+		return field.DrawWorld(device, models, particles, frame, func() error {
+			if err := drawActors(); err != nil {
+				return err
+			}
+			return effects.Submit(models, particles, func(submit func(scene.EffectPacket) error) error {
+				return a.submitWorldEffects(frame.View, func(packet scene.EffectPacket) error {
+					markerPackets++
+					return submit(packet)
+				})
+			})
+		})
 	}, func(pose *scene.Character, ap scene.Appearance, ambient float32) error {
 		dst := &character
 		if pose != a.wv.self {
@@ -394,6 +412,9 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if markerPackets == 0 {
+		t.Fatal("click-to-move effect submitted no BGFX particles")
 	}
 	if character == nil || remote == nil {
 		t.Fatal("world frame did not submit both player poses")

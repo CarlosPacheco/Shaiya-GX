@@ -409,7 +409,7 @@ func (c *Character) drawLit(pass *StaticModels, matrix render.M4, light render.V
 	}
 	actor := c.world
 	for _, item := range c.held {
-		if c.HidePrimaryWeapon && !item.shield {
+		if (c.HidePrimaryWeapon || c.Pose.ThrownWeaponHidden()) && !item.shield {
 			continue
 		}
 		alpha := float32(-1)

@@ -195,6 +195,11 @@ func (a *App) updateResolvedEffects() {
 
 func (a *App) drawResolvedEffects() {
 	a.drawPhysicalProjectiles()
+	a.queueResolvedEffects()
+	a.wv.drawQueuedEffects(a.scene3d)
+}
+
+func (a *App) queueResolvedEffects() {
 	v := a.wv
 	for _, area := range v.areaShowers {
 		if !a.skillEffectsShown(area.source) {
@@ -219,7 +224,6 @@ func (a *App) drawResolvedEffects() {
 			v.visibleEffects = append(v.visibleEffects, p.instance)
 		}
 	}
-	v.drawQueuedEffects(a.scene3d)
 }
 
 func (p *skillProjectile) move(target render.V3, dt float32) render.V3 {

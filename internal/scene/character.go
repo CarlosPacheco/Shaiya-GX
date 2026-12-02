@@ -135,6 +135,7 @@ type Character struct {
 	assets               *Assets
 	Mounted              bool
 	hiddenWeaponAction   uint64
+	portableWeapon       *ItemAttachment
 	lastFinals           []render.M4
 	lastFinalsClip       *Clip
 	lastFinalsTime       float32
@@ -383,6 +384,15 @@ func NewCharacterPoseForClip(assets *Assets, appearance Appearance, clip string)
 	c.SetClip(clip)
 	if c.clip == nil {
 		return c, fmt.Errorf("clip %s_%s not found", c.prefix, clip)
+	}
+	if appearance.WeaponType != 0 {
+		_, _, table, record, err := assets.itemRecord(appearance.WeaponType, appearance.WeaponModel)
+		if err == nil {
+			bindings := itemBindings(c.prefix, appearance.WeaponType, false, table, record)
+			if len(bindings) > 0 {
+				c.portableWeapon = &bindings[0]
+			}
+		}
 	}
 	return c, nil
 }

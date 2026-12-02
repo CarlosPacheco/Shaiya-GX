@@ -268,16 +268,28 @@ func (c *Character) PrimaryWeaponPart() *Part {
 	return c.attachments[0].part
 }
 func (c *Character) PrimaryWeaponMatrix() (render.M4, bool) {
-	if c == nil || len(c.attachments) == 0 {
+	if c == nil {
 		return render.M4{}, false
 	}
-	a := c.attachments[0]
+	var binding ItemAttachment
+	if c.portableWeapon != nil {
+		binding = *c.portableWeapon
+	} else if len(c.attachments) > 0 {
+		a := c.attachments[0]
+		binding = ItemAttachment{Bone: a.bone, Extra: a.extra}
+	} else {
+		return render.M4{}, false
+	}
 	f := c.finals()
-	if a.bone < 0 || a.bone >= len(f) {
+	if binding.Bone < 0 || binding.Bone >= len(f) {
 		return render.M4{}, false
 	}
-	return a.extra.Mul(f[a.bone]).Mul(c.World), true
+	return binding.Extra.Mul(f[binding.Bone]).Mul(c.World), true
 }
+func (c *Character) ThrownWeaponHidden() bool {
+	return c.hiddenWeaponAction != 0 && c.hiddenWeaponAction == c.ActionID()
+}
+
 func (c *Character) HideThrownWeapon(action uint64) { c.hiddenWeaponAction = action }
 func (c *Character) RestoreThrownWeapon(action uint64) {
 	if c != nil && c.hiddenWeaponAction == action {

@@ -81,6 +81,7 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		a.prepareMonsters()
 		a.prepareNPCs()
 	}
+	a.updateWorldEffects()
 	frame := render.WorldFrame{
 		Eye: eye, View: render.LookAtLH(eye, target, render.V3{0, 1, 0}),
 		Projection:    render.PerspectiveFovLH(nativeWorldFOV, aspect, .1, far),
@@ -156,4 +157,34 @@ func (a *App) drawDeviceWorldInterface(w, h int, frame render.WorldFrame) {
 		a.performance.sampleDevice(a.frameDT, a.deviceGPUFrame())
 	}
 	a.drawInterface(w, h)
+}
+
+func (a *App) updateWorldEffects() {
+	a.updateRunEffects()
+	a.updateCastEffects()
+	a.updateTravelEffect(float32(a.frameDT))
+	a.updateResolvedEffects()
+	if a.wv.effect != nil {
+		a.wv.effect.Update(float32(a.frameDT))
+	}
+}
+
+func (a *App) submitWorldEffects(view render.M4, submit func(scene.EffectPacket) error) error {
+	v := a.wv
+	defer v.clearQueuedEffects()
+	a.queueRunEffects()
+	a.queueCastEffects()
+	a.queueResolvedEffects()
+	if v.travel && v.travelEffect != nil {
+		v.visibleEffects = append(v.visibleEffects, v.travelEffect)
+	}
+	if v.effect != nil {
+		v.visibleEffects = append(v.visibleEffects, v.effect)
+	}
+	for _, instance := range v.visibleEffects {
+		if err := instance.SubmitPortable(view, submit); err != nil {
+			return err
+		}
+	}
+	return nil
 }

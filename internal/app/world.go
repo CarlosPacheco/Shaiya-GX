@@ -874,13 +874,7 @@ func (a *App) drawWorldView(w, h int) {
 		a.prepareMonsters()
 		a.prepareTransforms()
 		a.prepareNPCs()
-		a.updateRunEffects()
-		a.updateCastEffects()
-		a.updateTravelEffect(float32(a.frameDT))
-		a.updateResolvedEffects()
-		if v.effect != nil {
-			v.effect.Update(float32(a.frameDT))
-		}
+		a.updateWorldEffects()
 	}
 	s.WaterReflection = nil
 	// The original draws actors again in its water pass whenever the option is

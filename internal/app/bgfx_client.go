@@ -15,7 +15,13 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
+type projectileModelKey struct {
+	prefix     string
+	typ, model uint8
+}
+
 type BGFXClient struct {
+	projectiles            map[projectileModelKey]*bgfxgpu.ProjectileModel
 	previews               [devicePreviewCount]*bgfxgpu.RenderTarget
 	ground                 [4]*bgfxgpu.GroundItemModel
 	app                    *App
@@ -41,7 +47,8 @@ type BGFXClient struct {
 func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe string, backend renderapi.Backend) (_ *App, _ *BGFXClient, resultErr error) {
 	r := &BGFXClient{
 		device: device, exe: exe, backend: backend, loginMotion: scene.NewLoginMotion(),
-		roster: make(map[string]*bgfxgpu.MapScene), actors: make(map[*scene.Character]*bgfxgpu.Character), drawn: make(map[*scene.Character]bool),
+		projectiles: make(map[projectileModelKey]*bgfxgpu.ProjectileModel),
+		roster:      make(map[string]*bgfxgpu.MapScene), actors: make(map[*scene.Character]*bgfxgpu.Character), drawn: make(map[*scene.Character]bool),
 	}
 	defer func() {
 		if resultErr != nil {
@@ -113,6 +120,7 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 	a.worldCharacterFactory = func(appearance scene.Appearance, clip string) (*scene.Character, error) {
 		return scene.NewCharacterPoseForClip(a.assets, appearance, clip)
 	}
+	a.deviceProjectile = r.projectile
 	a.portraitCapture = r.portrait
 	a.inventoryCapture = r.drawInventory
 	a.actorPreviewCapture = r.drawActorPreview
@@ -123,6 +131,9 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 }
 
 func (r *BGFXClient) Close() {
+	for _, model := range r.projectiles {
+		model.Close()
+	}
 	for _, model := range r.ground {
 		model.Close()
 	}
@@ -147,6 +158,27 @@ func (r *BGFXClient) Close() {
 	if r.ui != nil {
 		r.ui.Close()
 	}
+}
+
+func (r *BGFXClient) projectile(kind uint8, appearance scene.Appearance) (func(render.M4) error, error) {
+	var key projectileModelKey
+	if kind == 11 {
+		key = projectileModelKey{appearance.Prefix(), appearance.WeaponType, appearance.WeaponModel}
+	}
+	model := r.projectiles[key]
+	if model == nil {
+		var err error
+		if kind == 11 {
+			model, err = r.device.LoadThrownWeapon(r.app.assets, key.prefix, key.typ, key.model)
+		} else {
+			model, err = r.device.LoadArrow(r.app.arc)
+		}
+		if err != nil {
+			return nil, err
+		}
+		r.projectiles[key] = model
+	}
+	return func(matrix render.M4) error { return model.Draw(r.models, matrix) }, nil
 }
 
 func (r *BGFXClient) actor(pose *scene.Character, appearance scene.Appearance) (*bgfxgpu.Character, error) {
@@ -379,7 +411,15 @@ func (r *BGFXClient) drawLive(w, h int) error {
 				}
 				r.ground[kind].Draw(r.models, batch, a.wv.groundColors[kind])
 			}
-			return drawActors()
+			if err := drawActors(); err != nil {
+				return err
+			}
+			if err := a.submitPhysicalProjectiles(); err != nil {
+				return err
+			}
+			return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+				return a.submitWorldEffects(frame.View, submit)
+			})
 		})
 	}, func(pose *scene.Character, appearance scene.Appearance, ambient float32) error {
 		actor, err := r.actor(pose, appearance)

@@ -119,12 +119,16 @@ func (a *App) skillEffectsShown(source uint32) bool {
 }
 
 func (a *App) drawCastEffects() {
+	a.queueCastEffects()
+	a.wv.drawQueuedEffects(a.scene3d)
+}
+
+func (a *App) queueCastEffects() {
 	for _, e := range a.wv.castEffects {
 		if a.skillEffectsShown(e.source) {
 			a.wv.visibleEffects = append(a.wv.visibleEffects, e.instance)
 		}
 	}
-	a.wv.drawQueuedEffects(a.scene3d)
 }
 
 func (v *worldView) updateQueuedEffects() {
@@ -135,6 +139,10 @@ func (v *worldView) updateQueuedEffects() {
 
 func (v *worldView) drawQueuedEffects(s *render.Scene3D) {
 	scene.DrawEffects(s, v.visibleEffects)
+	v.clearQueuedEffects()
+}
+
+func (v *worldView) clearQueuedEffects() {
 	clear(v.visibleEffects)
 	v.visibleEffects = v.visibleEffects[:0]
 }
