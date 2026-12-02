@@ -12,7 +12,7 @@ Start with [first run](quickstart.md), then [building and testing](building.md).
 | [Portable client](client-portable.md) | Complete Drive download for Linux/Windows, runtime requirements and executable updates |
 | [Data formats](data-formats.md) | Loose data layout, PNG and Ogg conversion |
 | [First run](quickstart.md) | Windows/Linux downloads, verification, accounts and local play |
-| [Build and test](building.md) | Toolchains, native/cross builds, CI, integration and packaging |
+| [Build and test](building.md) | Toolchains, native/cross builds, local verification, integration and packaging |
 | [Server operations](server.md) | Terminal console, LAN, logs, backup and upgrades |
 | [GX Studio](gx-studio.md) | Independent desktop editor for Shaiya GX |
 | [Map rules and progression](wiki/map-rules.md) | Access, respawn, weather, curses and the experience cap |

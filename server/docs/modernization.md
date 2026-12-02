@@ -95,7 +95,7 @@ revocation, scheduler cancellation, queue limits and authenticated control.
 See [persistence audit](persistence-audit.md) for storage drills.
 
 Native Linux startup and shutdown must be checked against built binaries.
-Windows source and CI builds preserve platform support; Linux validation does
+Windows source and native builds preserve platform support; Linux validation does
 not establish native Windows execution. A bounded multi-client probe does not
 establish large-scale capacity or complete parity with every historical game
 feature. Ground loot and pending in-memory simulation events remain ephemeral
@@ -113,7 +113,7 @@ four Python storage-tool tests pass. A 32-client encrypted protocol probe comple
 disconnect/relogin and durable-state verification. These numbers describe this
 fixture and machine, not a production capacity guarantee.
 
-The toolchain and CI use Go 1.27.4, which fixes the standard-library
+The local toolchain uses Go 1.27.4, which fixes the standard-library
 [HTTP advisory GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859).
 The private local installation retains loopback development transport; secure
 remote defaults and provisioned client/server TLS are covered by integration.

@@ -188,7 +188,7 @@ Do not hide overload by disabling bounds, weakening durability or dropping rewar
 ## Validation and maintenance boundaries
 
 Go 1.27.4 fixes the HTTP-library issue found while adding diagnostics; toolchain
-and CI are aligned. The scoped server/transport govulncheck scan reports no
+and the local verification suite are aligned. The scoped server/transport govulncheck scan reports no
 vulnerabilities at modernization validation. This result is time/version-specific;
 keep scanning dependencies and runtime patches.
 

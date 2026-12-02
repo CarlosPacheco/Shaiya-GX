@@ -32,7 +32,7 @@ project completion percentage.
 | Inventory and services | Inventory/equipment, merchant purchases, warehouse transfers and blacksmith interactions | [Service status](interface.md), [warehouse tests](../internal/app/warehouse_integration_test.go) |
 | Gatekeeper travel | NPC approach, destination selection, confirmation, fees, same-map/cross-map travel and saved position | [Gatekeeper tests](../internal/app/gatekeeper_integration_test.go) |
 | Guild workflows | Creation, roster/ranks, notices, Etin and guild storage | [Guild creation](../internal/app/guild_create_integration_test.go), [bank tests](../internal/app/guild_bank_integration_test.go) |
-| Portable client | Linux and Windows executables share adjacent data; external fonts and built-in Vorbis decoder | [Portable guide](client-portable.md), [build workflow](../.github/workflows/ci.yml) |
+| Portable client | Linux and Windows executables share adjacent data; external fonts and built-in Vorbis decoder | [Portable guide](client-portable.md), [local build and verification](building.md#local-verification) |
 | Portable GX Server | Terminal console controls login/world; development seed creates a separate mutable runtime | [Distribution guide](../server/docs/distribution.md), [native package verification](../server/tools/package.py) |
 
 Chat, party/raid, quests, trade/duels, social windows and the mall are also implemented; their remaining states and presentation gaps are detailed in [interface status](interface.md). A delivered workflow does not mark every feature variant complete.
@@ -88,6 +88,6 @@ See the [release notes](releases/gx-v0.1.11.md) and [upgrade guide](releases/gx-
 
 ## Validation boundaries
 
-Native Linux and Windows CI builds and ordinary tests run without private game assets. Server integration, relocated startup and controller isolation are tested natively. Local graphics and N2 tests exercise compatible real data; Windows client graphics have additionally been checked under Wine. CI success is not full gameplay validation on every GPU or native Windows desktop.
+Native Linux and Windows builds and ordinary tests run without private game assets. Server integration, relocated startup and controller isolation are tested natively. Local graphics and N2 tests exercise compatible real data; Windows client graphics have additionally been checked under Wine. GPU and desktop coverage depends on the systems used for local gameplay testing.
 
 Linux remains the primary development platform. The client uses Go and native Vulkan 1.3 on Linux and Windows. See [contribution direction](../CONTRIBUTING.md), [supported formats](data-formats.md) and [changes](../CHANGELOG.md).

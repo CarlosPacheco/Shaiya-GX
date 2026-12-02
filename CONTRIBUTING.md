@@ -38,9 +38,9 @@ SQLite is the primary production database, with embedded operation for straightf
 
 ## Tests and evidence
 
-Use unit tests for behavioral changes and isolated integration tests for wire/storage behavior. For UI/rendering changes provide comparable captures and describe the scene, resolution and data version. Use disposable fixtures for end-to-end client/server probes. Never aim tests at a personal or production runtime. Native Windows CI and Linux CI must pass for supported targets; cross-build success alone is not runtime validation.
+Use unit tests for behavioral changes and isolated integration tests for wire/storage behavior. For UI/rendering changes provide comparable captures and describe the scene, resolution and data version. Use disposable fixtures for end-to-end client/server probes. Never aim tests at a personal or production runtime. Run the [local verification suite](docs/building.md#local-verification) on the supported platforms relevant to the change.
 
-Report what was actually tested. Call out skipped tests, Wine versus native Windows, GPU/driver limitations and remaining parity gaps. CI lacks the proprietary client archives and cannot establish complete visual/gameplay parity.
+Report what was actually tested. Call out skipped tests, Wine versus native Windows, GPU/driver limitations and remaining parity gaps. Full visual and gameplay parity requires tests with local game data.
 
 ## Data and publication policy
 

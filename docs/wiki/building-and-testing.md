@@ -47,7 +47,7 @@ GX Server's terminal console, login and world services are built with CGO=0.
 Run `build/gx_console[.exe]` and enter `start server` or `shutdown server`.
 Closing the console leaves services running.
 
-## Tests and continuous integration
+## Local verification
 
 ```sh
 go vet -tags vulkan ./...
@@ -59,10 +59,36 @@ python3 tools/check_publication.py --history
 
 The publication check inspects staged source and, with `--history`, reachable history. Stage intended files first. It permits the explicitly distributed `server/data/` fixtures, the synthetic audio test tone, while rejecting client assets, local runtime copies, credentials and generated binaries.
 
-`.github/workflows/ci.yml` builds the native client packages and checks
-Vulkan drawing and window presentation with Mesa under Xvfb on Linux.
-CI also runs server integration
-and portable startup checks. Client visual parity requires local game assets.
+Run the native verification suite from the repository root:
+
+```sh
+# Linux
+source tools/go-env.sh
+python3 tools/verify_local.py
+```
+
+```powershell
+# Windows, with Go and MinGW-w64 on PATH
+python tools/verify_local.py
+```
+
+The suite compiles and tests the client and server, checks external fonts and
+validates the native packages in `out/verify-local/`. On Linux it also scans
+dependencies, runs targeted race and fuzz tests, and tests Vulkan with
+validation layers. Install the Khronos validation layer and either Xvfb with
+`xauth` or use an active X11 display. Client visual parity requires local game
+assets.
+
+To prepare a release, collect the four native client and server archives from
+the Linux and Windows runs in a dedicated directory, then run on Linux:
+
+```sh
+(cd /path/to/release-archives && sha256sum *.tar.gz > SHA256SUMS.txt)
+python3 tools/package_release.py --archives /path/to/release-archives --tag gx-vX.Y.Z
+```
+
+Publish the resulting packages and checksum manifest manually from the
+matching tag.
 
 ## Local assets and graphics checks
 

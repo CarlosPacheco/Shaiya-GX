@@ -47,4 +47,4 @@ python3 server/tools/package.py --output out/portable
 
 This explicitly publishes the chosen development database, including its accounts and inventory. The snapshot uses SQLite backup, includes committed WAL, validates integrity and updates `data/rapture.manifest.json`. Only snapshot data intentionally approved for distribution. The runtime source is not modified. Never include `.local/`, logs, backups or `runtime/` in an archive.
 
-The native packager starts a private relocated copy in a path with spaces and an unrelated working directory, checks both ports, verifies runtime integrity and unchanged seed, then stops only its own processes. CI runs this on Windows and Linux. Windows cross-builds and Wine checks are additional evidence, not substitutes for native Windows CI or client GPU testing.
+The native packager starts a private relocated copy in a path with spaces and an unrelated working directory, checks both ports, verifies runtime integrity and unchanged seed, then stops only its own processes. The local verification suite runs this on Windows and Linux. Native Windows and client GPU testing provide runtime coverage for their respective platforms.
