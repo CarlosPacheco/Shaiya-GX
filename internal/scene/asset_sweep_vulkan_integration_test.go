@@ -1,0 +1,65 @@
+//go:build integration && (linux || windows)
+
+package scene
+
+import (
+	"os"
+	"runtime"
+	"testing"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+)
+
+func TestVulkanActorSweepReleasesSharedCloakShoulders(t *testing.T) {
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("requires a Vulkan 1.3 adapter")
+	}
+	device, err := vulkan.Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer device.Close()
+
+	indices := []uint32{0, 1, 2}
+	shoulderMesh, err := render.NewVulkanSkinMesh(device, make([]render.SkinVertex, 3), indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shoulderMesh.Delete()
+	shoulder := &skinPart{mesh: shoulderMesh}
+	newCloak := func() *cloakGeometry {
+		t.Helper()
+		mesh, err := render.NewVulkanMesh(device, make([]render.Vertex, 3), indices)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &cloakGeometry{shoulder: shoulder, mesh: mesh}
+	}
+	liveCloak := newCloak()
+	defer liveCloak.mesh.Delete()
+	staleCloak := newCloak()
+	defer staleCloak.mesh.Delete()
+	assets := Assets{
+		parts:  map[string]*skinPart{"shoulder": shoulder},
+		cloaks: map[string]*cloakGeometry{"live": liveCloak, "stale": staleCloak},
+	}
+	actor := &Character{cloak: &cloakInstance{geometry: liveCloak}}
+	assets.trackActor(actor)
+
+	if freed := assets.SweepActorResources(); freed != 1 {
+		t.Fatalf("released %d entries while a cape still used the shoulder", freed)
+	}
+	if shoulderMesh.Count == 0 || liveCloak.mesh.Count == 0 || staleCloak.mesh.Count != 0 {
+		t.Fatal("sweep did not preserve the surviving cloak and shared shoulder")
+	}
+	runtime.KeepAlive(actor)
+
+	assets.liveActors = nil
+	if freed := assets.SweepActorResources(); freed != 2 {
+		t.Fatalf("released %d entries after the last cape was removed", freed)
+	}
+	if shoulderMesh.Count != 0 || liveCloak.mesh.Count != 0 {
+		t.Fatal("sweep left dead cloak resources resident")
+	}
+}

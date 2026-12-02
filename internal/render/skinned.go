@@ -102,6 +102,9 @@ func (m *SkinMesh) Delete() {
 		*m = SkinMesh{}
 		return
 	}
+	if m.vao == 0 {
+		return
+	}
 	gl.DeleteVertexArrays(1, &m.vao)
 	gl.DeleteBuffers(1, &m.vbo)
 	gl.DeleteBuffers(1, &m.ebo)

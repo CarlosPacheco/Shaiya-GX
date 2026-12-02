@@ -57,7 +57,7 @@ func (c *Character) markResources(r *actorResources) {
 }
 
 // SweepActorResources frees cached actor meshes, equipment and textures that
-// no living character uses. Call it on the GL thread; the result is the
+// no living character uses. Call it on the render thread; the result is the
 // number of GPU objects released. Packed crowd buffers that index meshes by
 // pointer must be rebuilt by the caller when anything was released.
 func (s *Assets) SweepActorResources() int {
@@ -101,9 +101,7 @@ func (s *Assets) SweepActorResources() int {
 			if g.mesh != nil {
 				g.mesh.Delete()
 			}
-			if g.shoulder != nil && !r.meshes[g.shoulder.mesh] {
-				g.shoulder.mesh.Delete()
-			}
+			// The shared shoulder is owned by s.parts and swept there.
 			delete(s.cloaks, key)
 			freed++
 		}
@@ -127,7 +125,6 @@ func sweptTexture(key string) bool {
 	}
 	return false
 }
-
 
 // LiveActorResourcesIntact reports whether every mesh and texture used by a
 // living character still exists on the GPU (a sweep must never free one).
