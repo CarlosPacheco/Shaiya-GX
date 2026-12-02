@@ -1278,3 +1278,27 @@ and rendered the shared blob draw.
 The full detailed shadow pass accounted for a median GPU difference of
 1.91 ms in this run. Suppressing captures on top of already suppressed
 projections accounted for 1.78 ms.
+
+#### Terrain, water and reflection cost
+
+The map 1 fixture at 1920×1006 sampled 90 frames per camera setting
+after the terrain stream became ready. All render passes, including
+reflection texture captures, were within the GPU timestamp.
+
+| View | Main terrain calls | Mean reflection calls | Captures per 90 frames | Median GPU | Median frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Inland | 8 | 0 | 0 | 2.51 ms | 3.92 ms |
+| Coast, basic water | 12 | 0 | 0 | 3.25 ms | 5.75 ms |
+| Coast, reflections and fixed camera | 12 | 47.5 | 45 | 3.69 ms | 7.45 ms |
+| Coast, reflections and moving camera | 12 | 97.8 | 90 | 5.30 ms | 9.13 ms |
+
+The coastal reflection's terrain contributes 12 calls per new capture.
+The rest comes from other reflected scene draws. The moving-camera
+sample changed the target slightly each frame at the same coastal position.
+
+Wet cells are now rejected in row groups where possible. The exact water
+visibility and reflection region are also cached until the camera or
+resident terrain changes. For a fixed coastal view, the coverage query
+measured 5.58 µs with the previous flat scan, 5.16 µs with row rejection
+and 0.03 µs on cache hits. The reflection pass timing above is a separate
+measurement and does not represent a frame-time gain from this cache.

@@ -72,7 +72,26 @@ type waterSurface struct {
 	tint       [4]float32
 	normals    [2]*render.Texture
 	wetCells   []cellKey
+	wetRows    []waterRow
+	coverage   [2]waterCoverageCache
 	indexed    bool
+}
+
+type waterRow struct{ first, end int }
+
+type waterCoverageKey struct {
+	view, projection render.M4
+	revision         uint64
+	center           cellKey
+	radius           float32
+	normals          bool
+}
+
+type waterCoverageCache struct {
+	key     waterCoverageKey
+	region  render.ScreenRegion
+	visible bool
+	valid   bool
 }
 
 func readWaterDefinition(a *Assets, w *World) *waterSurface {
@@ -141,11 +160,13 @@ func loadWater(a *Assets, w *World) *waterSurface {
 // A triangle can meet the plane only if at least one of its vertices is at or
 // below it. Index whole cells (including shared edge vertices) conservatively.
 func (water *waterSurface) indexTerrain(w *World) {
-	water.wetCells, water.indexed = nil, false
+	water.wetCells, water.wetRows, water.indexed = nil, nil, false
+	water.coverage = [2]waterCoverageCache{}
 	if w.stream == nil || w.side < 2 || len(w.heights) < w.side*w.side {
 		return
 	}
 	for z := 0; z < w.side-1; z += terrainCellSamples {
+		first := len(water.wetCells)
 		for x := 0; x < w.side-1; x += terrainCellSamples {
 			wet := false
 			for iz := z; iz <= min(z+terrainCellSamples, w.side-1) && !wet; iz++ {
@@ -159,6 +180,9 @@ func (water *waterSurface) indexTerrain(w *World) {
 			if wet {
 				water.wetCells = append(water.wetCells, cellKey{x / terrainCellSamples, z / terrainCellSamples})
 			}
+		}
+		if end := len(water.wetCells); end != first {
+			water.wetRows = append(water.wetRows, waterRow{first, end})
 		}
 	}
 	water.indexed = true
@@ -200,6 +224,28 @@ func (w *World) WaterVisible(view, projection render.M4) bool {
 // WaterCoverage bounds the screen region that can sample the reflection.
 // An uncertain receiver or near-plane crossing retains the full target.
 func (w *World) WaterCoverage(view, projection render.M4, region bool) (bool, render.ScreenRegion) {
+	if w == nil || w.WLD == nil || w.water == nil || w.stream == nil || !w.water.indexed || !w.Ready() {
+		return w.waterCoverage(view, projection, region)
+	}
+	// Loading uses the conservative path. Only resident geometry is cached,
+	// and a camera or stream change invalidates its exact result.
+	slot := 0
+	if region {
+		slot = 1
+	}
+	key := waterCoverageKey{
+		view: view, projection: projection, revision: w.stream.revision,
+		center: w.stream.center, radius: w.stream.radius, normals: w.HasWaterNormals(),
+	}
+	cache := &w.water.coverage[slot]
+	if !cache.valid || cache.key != key {
+		visible, bounds := w.waterCoverage(view, projection, region)
+		*cache = waterCoverageCache{key: key, region: bounds, visible: visible, valid: true}
+	}
+	return cache.visible, cache.region
+}
+
+func (w *World) waterCoverage(view, projection render.M4, region bool) (bool, render.ScreenRegion) {
 	full := render.FullScreenRegion
 	if w == nil || w.water == nil || w.WLD == nil {
 		return false, full
@@ -264,33 +310,45 @@ func (w *World) WaterCoverage(view, projection render.M4, region bool) (bool, re
 	minDepth := float32(math.MaxFloat32)
 	vp := view.Mul(projection)
 	visible := false
-	for _, cell := range water.wetCells {
-		x, z := float32(cell.x)*cellSize, float32(cell.z)*cellSize
-		lo := render.V3{x - .01, waterSurfaceY - .01, z - .01}
-		hi := render.V3{min(x+cellSize, size) + .01, waterSurfaceY + .01, min(z+cellSize, size) + .01}
-		if !frustum.BoxVisible(lo, hi) {
-			continue
-		}
-		visible = true
-		if !region {
-			return true, full
-		}
-		for i := range 8 {
-			p := lo
-			for axis := range 3 {
-				if i&(1<<axis) != 0 {
-					p[axis] = hi[axis]
-				}
+	for _, row := range water.wetRows {
+		cells := water.wetCells[row.first:row.end]
+		if len(cells) >= 4 {
+			first, last := cells[0], cells[len(cells)-1]
+			z := float32(first.z) * cellSize
+			lo := render.V3{float32(first.x)*cellSize - .01, -.01, z - .01}
+			hi := render.V3{min(float32(last.x)*cellSize+cellSize, size) + .01, .01, min(z+cellSize, size) + .01}
+			if !frustum.BoxVisible(lo, hi) {
+				continue
 			}
-			depth := p[0]*vp[3] + p[1]*vp[7] + p[2]*vp[11] + vp[15]
-			if depth <= near {
+		}
+		for _, cell := range cells {
+			x, z := float32(cell.x)*cellSize, float32(cell.z)*cellSize
+			lo := render.V3{x - .01, waterSurfaceY - .01, z - .01}
+			hi := render.V3{min(x+cellSize, size) + .01, waterSurfaceY + .01, min(z+cellSize, size) + .01}
+			if !frustum.BoxVisible(lo, hi) {
+				continue
+			}
+			visible = true
+			if !region {
 				return true, full
 			}
-			minDepth = min(minDepth, depth)
-			u := ((p[0]*vp[0]+p[1]*vp[4]+p[2]*vp[8]+vp[12])/depth + 1) * .5
-			v := ((p[0]*vp[1]+p[1]*vp[5]+p[2]*vp[9]+vp[13])/depth + 1) * .5
-			rect.X0, rect.X1 = min(rect.X0, u), max(rect.X1, u)
-			rect.Y0, rect.Y1 = min(rect.Y0, v), max(rect.Y1, v)
+			for i := range 8 {
+				p := lo
+				for axis := range 3 {
+					if i&(1<<axis) != 0 {
+						p[axis] = hi[axis]
+					}
+				}
+				depth := p[0]*vp[3] + p[1]*vp[7] + p[2]*vp[11] + vp[15]
+				if depth <= near {
+					return true, full
+				}
+				minDepth = min(minDepth, depth)
+				u := ((p[0]*vp[0]+p[1]*vp[4]+p[2]*vp[8]+vp[12])/depth + 1) * .5
+				v := ((p[0]*vp[1]+p[1]*vp[5]+p[2]*vp[9]+vp[13])/depth + 1) * .5
+				rect.X0, rect.X1 = min(rect.X0, u), max(rect.X1, u)
+				rect.Y0, rect.Y1 = min(rect.Y0, v), max(rect.Y1, v)
+			}
 		}
 	}
 	if !visible {

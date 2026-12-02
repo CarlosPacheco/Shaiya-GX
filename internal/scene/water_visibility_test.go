@@ -67,6 +67,22 @@ func TestWaterIndexIncludesSharedVertex(t *testing.T) {
 	}
 }
 
+func TestWaterCoverageInvalidatesWhenResidentGeometryChanges(t *testing.T) {
+	w, view, proj := dryWaterFixture()
+	for _, region := range []bool{false, true} {
+		if visible, _ := w.WaterCoverage(view, proj, region); visible {
+			t.Fatal("dry terrain should populate the cache as hidden")
+		}
+	}
+	delete(w.stream.materials, 0)
+	w.stream.revision++
+	for _, region := range []bool{false, true} {
+		if visible, bounds := w.WaterCoverage(view, proj, region); !visible || bounds != render.FullScreenRegion {
+			t.Fatal("coverage did not fall back after resident opaque geometry changed")
+		}
+	}
+}
+
 var waterVisibilityResult bool
 
 func BenchmarkWaterVisibilityReal(b *testing.B) {
