@@ -158,3 +158,10 @@ func (w *Window) Minimized() bool { return w.GetAttrib(glfw.Iconified) != 0 }
 
 // Time is seconds since GLFW initialization.
 func Time() float64 { return glfw.GetTime() }
+
+// OpenVulkanWindow opens a window without a client graphics API for a Vulkan
+// swapchain.
+func OpenVulkanWindow(c Config) (*Window, error) {
+	c.NoClientAPI = true
+	return Open(c)
+}

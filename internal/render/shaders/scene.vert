@@ -1,0 +1,129 @@
+#version 450 core
+#ifdef GX_VULKAN
+#include "scene_uniforms.glsl"
+#define VARYING(slot) layout(location = slot)
+#else
+#define VARYING(location)
+#endif
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 nrm;
+layout(location=2) in vec2 uv;
+layout(location=3) in vec2 uv2;
+#ifndef GX_VULKAN
+layout(location=4) in mat4 instanceWorld;
+layout(location=8) in mat4 instanceWorldView;
+layout(location=12) in mat4 instanceWorldViewProj;
+#endif
+#ifdef SCENE_STORAGE
+layout(std430, binding=3) readonly buffer EffectColors { vec4 colors[]; };
+struct EffectKey { vec4 position; vec4 uv; };
+layout(std430, binding=5) readonly buffer EffectKeyframes { EffectKey effectKeys[]; };
+struct ClothPlacement { mat4 world; mat4 view; mat4 projection; ivec4 offsets; };
+layout(std430, binding=6) readonly buffer ClothPositions { vec4 clothPositions[]; };
+layout(std430, binding=7) readonly buffer ClothPlacements { ClothPlacement clothPlacements[]; };
+uniform int clothBase;
+uniform int instanceColorOffset;
+uniform int effectPoseOffset;
+#endif
+#ifndef GX_VULKAN
+uniform int instanced;
+uniform mat4 world;
+uniform mat4 worldViewProj;
+uniform mat4 worldView;
+uniform vec4 clipPlane;
+uniform vec3 lightDir;   // raw direction the light travels
+uniform float ambient;
+uniform int lit;
+#endif
+VARYING(0) out vec2 vUV;
+VARYING(1) out vec2 vUV2;
+VARYING(2) out float vDiffuse;
+VARYING(3) out float vDepth;
+VARYING(4) out vec4 vEffectColor;
+#ifdef GX_VULKAN
+VARYING(5) out vec4 vProjection;
+#endif
+#ifdef GX_FRAGMENT_CLIP
+VARYING(6) out float vClipDistance;
+#endif
+#ifdef GX_INSTANCE_COLOR
+layout(location=16) in vec4 instanceColor;
+layout(location=7) flat out vec4 vInstanceColor;
+#endif
+#ifdef GX_EFFECT_KEYS
+struct EffectKey { vec4 position; vec4 uv; };
+layout(set=1,binding=0,std430) readonly buffer EffectKeyframes { EffectKey effectKeys[]; };
+layout(location=17) in vec4 instancePose;
+#endif
+#ifdef GX_EFFECT_BATCH
+layout(location=17) in uint instanceTexture;
+layout(location=8) flat out uint vEffectTexture;
+#endif
+#ifdef GX_TERRAIN_OVERLAY
+layout(location=7) flat out int vTerrainOverlay;
+#endif
+void main() {
+#ifdef GX_EFFECT_BATCH
+ vEffectTexture = instanceTexture;
+#endif
+#ifdef GX_TERRAIN_OVERLAY
+ vTerrainOverlay = gl_InstanceIndex;
+#endif
+	vec4 local = vec4(pos, 1.0);
+	vUV = uv; vUV2 = uv2;
+	#ifdef GX_EFFECT_KEYS
+	EffectKey keyA = effectKeys[int(instancePose.x) + gl_VertexIndex];
+	EffectKey keyB = effectKeys[int(instancePose.y) + gl_VertexIndex];
+	precise vec3 position = keyA.position.xyz + (keyB.position.xyz - keyA.position.xyz) * instancePose.z;
+	precise vec2 texCoord = keyA.uv.xy + (keyB.uv.xy - keyA.uv.xy) * instancePose.z;
+	local = vec4(position, 1.0);
+	vUV = texCoord;
+	#endif
+	#ifdef SCENE_STORAGE
+	if (effectPoseOffset != 0) {
+		vec4 pose = colors[effectPoseOffset + gl_InstanceID];
+		EffectKey a = effectKeys[int(pose.x) + gl_VertexID];
+		EffectKey b = effectKeys[int(pose.y) + gl_VertexID];
+		precise vec3 p = a.position.xyz + (b.position.xyz - a.position.xyz) * pose.z;
+		precise vec2 u = a.uv.xy + (b.uv.xy - a.uv.xy) * pose.z;
+		local = vec4(p, 1.0);
+		vUV = u;
+	}
+	#endif
+#ifndef GX_VULKAN
+	mat4 wm = instanced != 0 ? instanceWorld : world;
+	mat4 mv = instanced != 0 ? instanceWorldView : worldView;
+	mat4 mvp = instanced != 0 ? instanceWorldViewProj : worldViewProj;
+#else
+	mat4 wm = world;
+	mat4 mv = worldView;
+	mat4 mvp = worldViewProj;
+#endif
+	vEffectColor = vec4(1.0);
+	#ifdef SCENE_STORAGE
+	if (clothBase != 0) {
+		ClothPlacement cloth = clothPlacements[clothBase-1+gl_InstanceID];
+		local = vec4(clothPositions[cloth.offsets.x+gl_VertexID].xyz, 1.0);
+		wm = cloth.world;
+		mv = cloth.view;
+		mvp = cloth.projection;
+	}
+	if (instanceColorOffset != 0) vEffectColor = colors[instanceColorOffset + gl_InstanceID];
+	#endif
+	gl_Position = mvp * local;
+#ifdef GX_VULKAN
+	vProjection = gx.projector * local;
+	if (mode == 13) vEffectColor = vec4(nrm, uv.x);
+#endif
+#ifdef GX_INSTANCE_COLOR
+	vInstanceColor = instanceColor;
+#endif
+#ifdef GX_FRAGMENT_CLIP
+	vClipDistance = dot(wm * local, clipPlane);
+#else
+	gl_ClipDistance[0] = dot(wm * local, clipPlane);
+#endif
+	vDepth = (mv * local).z;
+	vec3 n = normalize((wm * vec4(nrm, 0.0)).xyz);
+	vDiffuse = lit == 1 ? clamp(ambient + max(0.0, dot(n, -normalize(lightDir))), 0.0, 1.0) : 1.0;
+}

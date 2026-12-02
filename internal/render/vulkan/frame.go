@@ -1,0 +1,1007 @@
+package vulkan
+
+import (
+	"fmt"
+	"image"
+
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	vk "github.com/bbredesen/go-vk"
+)
+
+// SpriteTexture owns a sampled RGBA texture. Close it after the last frame
+// that references it and before its Device is closed.
+type SpriteTexture struct {
+	device *Device
+	image  attachment
+	users  int
+	closed bool
+}
+
+func (d *Device) NewSpriteTexture(source img.Texture) (*SpriteTexture, error) {
+	var image attachment
+	var err error
+	switch {
+	case source.DDS != nil:
+		image, err = d.uploadDDS(source.DDS)
+	case source.RGBA != nil:
+		image, err = d.uploadRGBA(uint32(source.RGBA.W), uint32(source.RGBA.H), source.RGBA.Pix)
+	default:
+		err = fmt.Errorf("empty Vulkan texture")
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &SpriteTexture{device: d, image: image}, nil
+}
+
+func (t *SpriteTexture) Close() {
+	if t == nil || t.closed {
+		return
+	}
+	t.closed = true
+	t.destroyIfUnused()
+}
+
+func (t *SpriteTexture) destroyIfUnused() {
+	if t.closed && t.users == 0 && t.device != nil {
+		t.image.close(t.device)
+		t.device = nil
+	}
+}
+
+// SpriteOptions selects the shader state for a batch of GX UI vertices.
+type SpriteOptions struct {
+	Blend                   SpriteBlend
+	Size                    [2]float32
+	PixelScale              float32
+	MaskMode                int32
+	Circle                  [3]float32
+	Grayscale               bool
+	Repeat                  bool
+	NameDepth, ReverseDepth bool
+}
+
+// Frame records GX scene and UI draws for a fixed-size target. Reset it
+// before recording a new frame.
+type Frame struct {
+	background                 *[4]float32
+	writeAlpha                 bool
+	colorCopies                []colorCopy
+	annotation                 *nameDepth
+	depthRequested, depthReady bool
+	textureTarget              *SpriteTexture
+	pending                    *frameSubmission
+	textureReady               bool
+	texturePasses              []texturePass
+	queuedBy                   *Frame
+	sceneScissor               vk.Rect2D
+	overlays                   []sceneOverlay
+	paletteMatrices            [][16]float32
+	palettes                   []skinPalette
+	device                     *Device
+	target                     *offscreen
+	pass                       *spritePass
+	fallback                   *SpriteTexture
+	sampler, repeatSampler     vk.Sampler
+	vertices                   []SpriteVertex
+	batches                    []spriteBatch
+	retained                   []*SpriteTexture
+	meshes                     []sceneDraw
+	indirect                   []vk.DrawIndexedIndirectCommand
+	instances                  []MeshInstance
+	skinInstances              []SkinInstance
+	skinPalettes               [][16]float32
+	mapTextures                []MapBatchTexture
+	meshVertices               []byte
+	meshIndices                []uint32
+	scene                      *scenePass
+	depth                      float32
+	post                       *postEffects
+	fxaa                       bool
+	temporal                   *temporalAA
+	temporalInput              *temporalFrame
+	temporalSequence           uint64
+	glow, brightness           int
+	err                        error
+	timing                     frameTiming
+}
+
+func (d *Device) NewFrame(width, height uint32, writeAlpha bool) (*Frame, error) {
+	return d.newFrame(width, height, writeAlpha, vk.SAMPLE_COUNT_1_BIT, false)
+}
+
+func (d *Device) NewPortraitFrame(width, height uint32) (*Frame, error) {
+	return d.newFrame(width, height, false, vk.SAMPLE_COUNT_4_BIT, true)
+}
+
+func (d *Device) NewShadowFrame(side uint32) (*Frame, error) {
+	return d.newFrame(side, side, true, vk.SAMPLE_COUNT_1_BIT, true)
+}
+
+func (d *Device) newFrame(width, height uint32, writeAlpha bool, samples vk.SampleCountFlagBits, preferD24 bool) (*Frame, error) {
+	frame := &Frame{device: d, depth: 1, brightness: -1, writeAlpha: writeAlpha}
+	var err error
+	frame.target, err = d.newOffscreenSamples(width, height, samples, preferD24)
+	if err == nil {
+		frame.pass, err = d.newSpritePass(colorFormat, frame.target.depthFormat, writeAlpha)
+	}
+	if err == nil {
+		frame.fallback, err = d.NewSpriteTexture(img.Texture{
+			RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{255, 255, 255, 255}},
+		})
+	}
+	if err == nil {
+		sampler := vk.SamplerCreateInfo{
+			MagFilter: vk.FILTER_LINEAR, MinFilter: vk.FILTER_LINEAR,
+			MipmapMode: vk.SAMPLER_MIPMAP_MODE_LINEAR, MaxLod: vk.LOD_CLAMP_NONE,
+			AddressModeU: vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+			AddressModeV: vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+			AddressModeW: vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+		}
+		frame.sampler, err = vk.CreateSampler(d.logical, &sampler, nil)
+		if err == nil {
+			sampler.AddressModeU, sampler.AddressModeV = vk.SAMPLER_ADDRESS_MODE_REPEAT, vk.SAMPLER_ADDRESS_MODE_REPEAT
+			frame.repeatSampler, err = vk.CreateSampler(d.logical, &sampler, nil)
+		}
+		if err != nil {
+			err = fmt.Errorf("create Vulkan sprite sampler: %w", err)
+		}
+	}
+	if err != nil {
+		frame.Close()
+		return nil, err
+	}
+	return frame, nil
+}
+
+func (f *Frame) Close() {
+	if f.device == nil {
+		return
+	}
+	f.Reset()
+	if f.timing.pool != 0 {
+		vk.DestroyQueryPool(f.device.logical, f.timing.pool, nil)
+	}
+	if f.annotation != nil {
+		f.annotation.close()
+	}
+	if f.textureTarget != nil {
+		// The texture may be retained by a parent frame that has yet to
+		// submit. Transfer ownership before tearing down the other targets.
+		f.target.color = attachment{}
+		f.textureTarget.Close()
+	}
+	if f.pass != nil {
+		f.pass.close()
+	}
+	if f.scene != nil {
+		f.scene.close()
+	}
+	if f.post != nil {
+		f.post.close()
+	}
+	if f.temporal != nil {
+		f.temporal.close()
+	}
+	if f.sampler != 0 {
+		vk.DestroySampler(f.device.logical, f.sampler, nil)
+	}
+	if f.repeatSampler != 0 {
+		vk.DestroySampler(f.device.logical, f.repeatSampler, nil)
+	}
+	f.fallback.Close()
+	if f.target != nil {
+		f.target.close()
+	}
+	*f = Frame{}
+}
+
+func (f *Frame) Reset() {
+	if f.pending != nil {
+		if err := f.pending.wait(); err != nil {
+			f.RecordError(err)
+			return
+		}
+	}
+	f.releaseTexturePasses(false)
+	if f.queuedBy != nil {
+		f.queuedBy.RecordError(fmt.Errorf("Vulkan texture pass was reset before submission"))
+		f.queuedBy = nil
+	}
+	for _, texture := range f.retained {
+		texture.users--
+		texture.destroyIfUnused()
+	}
+	clear(f.retained)
+	f.retained = f.retained[:0]
+	clear(f.batches)
+	f.vertices = f.vertices[:0]
+	f.batches = f.batches[:0]
+	for i := range f.meshes {
+		mesh := f.meshes[i].mesh
+		if mesh != nil {
+			mesh.references--
+			mesh.destroyIfUnused()
+		}
+	}
+	clear(f.meshes)
+	f.meshes = f.meshes[:0]
+	f.indirect = f.indirect[:0]
+	f.instances = f.instances[:0]
+	f.skinInstances = f.skinInstances[:0]
+	f.skinPalettes = f.skinPalettes[:0]
+	clear(f.mapTextures)
+	f.mapTextures = f.mapTextures[:0]
+	f.meshVertices = f.meshVertices[:0]
+	f.meshIndices = f.meshIndices[:0]
+	clear(f.colorCopies)
+	f.colorCopies = f.colorCopies[:0]
+	f.paletteMatrices = f.paletteMatrices[:0]
+	f.palettes = f.palettes[:0]
+	f.overlays = f.overlays[:0]
+	f.depth = 1
+	f.background = nil
+	f.depthRequested = false
+	f.temporalInput = nil
+	f.sceneScissor = vk.Rect2D{}
+	f.err = nil
+}
+
+func (f *Frame) SetDepthClear(depth float32) {
+	f.depth = depth
+}
+
+func (f *Frame) SetBackground(color [4]float32) {
+	f.background = &color
+}
+
+// SetSceneScissor limits geometry draws in framebuffer coordinates.
+func (f *Frame) SetSceneScissor(x, y, width, height int32) {
+	f.sceneScissor = vk.Rect2D{
+		Offset: vk.Offset2D{X: x, Y: y},
+		Extent: vk.Extent2D{Width: uint32(width), Height: uint32(height)},
+	}
+}
+
+// RequestNameDepth copies the scene depth before drawing the labels.
+func (f *Frame) RequestNameDepth(width, height int) (reverse, ok bool) {
+	if f.target.width != uint32(width) || f.target.height != uint32(height) {
+		return false, false
+	}
+	if f.annotation == nil {
+		var err error
+		f.annotation, err = newNameDepth(f.target)
+		if err != nil {
+			f.RecordError(err)
+			return false, false
+		}
+	}
+	f.depthRequested = true
+	return f.depth == 0, true
+}
+
+// DepthAt samples the completed frame in top-left window coordinates.
+func (f *Frame) DepthAt(x, y, width, height int) (float32, bool) {
+	if width != int(f.target.width) || height != int(f.target.height) || x < 0 || y < 0 || x >= width || y >= height {
+		return 0, false
+	}
+	if f.pending != nil && (!f.depthRequested || f.pending.wait() != nil) {
+		return 0, false
+	}
+	if !f.depthReady {
+		return 0, false
+	}
+	value, err := f.annotation.readPoint(f.target, x, y)
+	return value, err == nil
+}
+
+func (f *Frame) Device() *Device { return f.device }
+
+func (f *Frame) Size() (int, int) { return int(f.target.width), int(f.target.height) }
+
+func (f *Frame) SupportedMSAASamples() []int {
+	counts := f.device.sampleCounts(f.target.depthFormat)
+	var supported []int
+	for _, samples := range []int{2, 4, 8, 16} {
+		if counts&vk.SampleCountFlags(samples) != 0 {
+			supported = append(supported, samples)
+		}
+	}
+	return supported
+}
+
+func (f *Frame) SetMSAA(samples int) error {
+	samples = max(1, samples)
+	return f.target.setSamples(vk.SampleCountFlagBits(samples))
+}
+
+func (f *Frame) SetFXAA(enabled bool) { f.fxaa = enabled }
+
+func (f *Frame) ResetTemporal() {
+	if f.temporal != nil {
+		f.temporal.valid = false
+	}
+	f.temporalInput = nil
+	f.temporalSequence = 0
+}
+
+func (f *Frame) NextTemporalFrame() uint64 {
+	index := f.temporalSequence
+	f.temporalSequence++
+	return index
+}
+
+func (f *Frame) TemporalHistory() (view, projection [16]float32, valid bool) {
+	if f.temporal == nil || !f.temporal.valid {
+		return view, projection, false
+	}
+	return f.temporal.last.view, f.temporal.last.projection, true
+}
+
+func (f *Frame) SetTemporal(view, projection, reprojection [16]float32, jitter [2]float32, infinity float32, valid bool) {
+	f.temporalInput = &temporalFrame{
+		view: view, projection: projection,
+		params: temporalParams{reprojection: reprojection, jitter: jitter, infinity: infinity},
+	}
+	if valid {
+		f.temporalInput.params.historyValid = 1
+	}
+}
+
+// Resize rebuilds size-dependent attachments and preserves the frame address
+// shared by the scene and UI.
+func (f *Frame) Resize(width, height int) error {
+	if width <= 0 || height <= 0 {
+		return fmt.Errorf("invalid Vulkan frame size %dx%d", width, height)
+	}
+	if w, h := f.Size(); width == w && height == h {
+		return nil
+	}
+	next, err := f.device.NewFrame(uint32(width), uint32(height), f.writeAlpha)
+	if err != nil {
+		return err
+	}
+	next.timing, f.timing = f.timing, frameTiming{}
+	f.Close()
+	*f = *next
+	return nil
+}
+
+// SetPostProcess configures pre-UI glow and the final native brightness
+// curve. A negative brightness copies the frame without the curve.
+func (f *Frame) SetPostProcess(glow, brightness int) {
+	f.glow, f.brightness = glow, brightness
+}
+
+// RecordError retains the first resource or draw error in the frame.
+func (f *Frame) RecordError(err error) {
+	if f.err == nil {
+		f.err = err
+	}
+}
+
+// AddMesh queues one model draw before the UI pass. The frame retains the
+// buffers and texture views until Reset.
+func (f *Frame) AddMesh(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster) {
+	f.addMesh(mesh, uniforms, material, raster, 0, 0, 0)
+}
+
+func (f *Frame) AddMeshRange(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, first, count uint32) {
+	f.addMesh(mesh, uniforms, material, raster, 0, first, count)
+}
+
+// MeshRange selects indices from a shared mesh.
+type MeshRange struct{ First, Count uint32 }
+
+// AddMeshRanges queues ordered draws with identical geometry and state. Its
+// return value counts the submissions, including the direct-draw fallback.
+func (f *Frame) AddMeshRanges(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, ranges []MeshRange) int {
+	if len(ranges) == 0 || f.err != nil {
+		return 0
+	}
+	if f.device.maxIndirect < 2 || len(ranges) == 1 {
+		before := len(f.meshes)
+		for _, r := range ranges {
+			f.AddMeshRange(mesh, uniforms, material, raster, r.First, r.Count)
+		}
+		return len(f.meshes) - before
+	}
+
+	first := ranges[0]
+	f.AddMeshRange(mesh, uniforms, material, raster, first.First, first.Count)
+	if f.err != nil {
+		return 0
+	}
+	draw := &f.meshes[len(f.meshes)-1]
+	draw.indirectFirst, draw.indirectCount = len(f.indirect), len(ranges)
+	for _, r := range ranges {
+		count := r.Count
+		if count == 0 {
+			count = mesh.indexCount
+		}
+		if r.First > mesh.indexCount || count > mesh.indexCount-r.First {
+			f.err = fmt.Errorf("draw range %d+%d exceeds the Vulkan index buffer", r.First, count)
+			return 0
+		}
+		f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
+			IndexCount: count, InstanceCount: 1, FirstIndex: r.First,
+		})
+	}
+	return 1 + (len(ranges)-1)/int(f.device.maxIndirect)
+}
+
+// MeshInstance holds the canonical CPU-computed transforms for one placement.
+type MeshInstance struct {
+	Model, ModelView, ModelViewProjection [16]float32
+	TextureIndex                          uint32
+	Color                                 [4]float32
+	EffectPose                            [4]float32
+}
+
+const MapBatchTextures = 16
+
+type MapBatchTexture struct {
+	Image              *SpriteTexture
+	Repeat, NearestMip bool
+}
+
+type MapBatchDraw struct {
+	Range        MapMeshRange
+	First, Count int
+	Texture      MapBatchTexture
+}
+
+// AddMapBatch queues different meshes in the original order with one shared
+// pipeline and a texture slot for each draw in the indirect command list.
+func (f *Frame) AddMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instances []MeshInstance, uniforms SceneUniforms, raster MeshRaster) {
+	if f.err != nil || len(draws) == 0 {
+		return
+	}
+	if geometry.packed == nil || geometry.packed.skinned || len(draws) > f.device.MapBatchLimit() || (raster.InstanceColor && !f.device.SupportsEffectBatches()) {
+		f.err = fmt.Errorf("invalid Vulkan map batch")
+		return
+	}
+	f.AddMesh(geometry.packed, uniforms, MeshMaterial{}, raster)
+	if f.err != nil {
+		return
+	}
+	draw := &f.meshes[len(f.meshes)-1]
+	draw.indirectFirst, draw.indirectCount = len(f.indirect), len(draws)
+	draw.mapTextureFirst, draw.mapTextureCount = len(f.mapTextures), len(draws)
+	for slot, entry := range draws {
+		r := entry.Range
+		if r.indexCount == 0 || r.firstIndex > geometry.packed.indexCount || r.indexCount > geometry.packed.indexCount-r.firstIndex ||
+			entry.First < 0 || entry.Count <= 0 || entry.First > len(instances) || entry.Count > len(instances)-entry.First ||
+			uint64(len(f.instances))+uint64(entry.Count) > uint64(^uint32(0)) {
+			f.err = fmt.Errorf("invalid Vulkan map mesh or placement range")
+			return
+		}
+		if !f.retainMapTexture(entry.Texture) {
+			return
+		}
+		start := len(f.instances)
+		f.instances = append(f.instances, instances[entry.First:entry.First+entry.Count]...)
+		// The sampled image index is dynamically uniform within this subdraw.
+		for i := start; i < start+entry.Count; i++ {
+			f.instances[i].TextureIndex = uint32(slot)
+		}
+		f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
+			IndexCount: r.indexCount, InstanceCount: uint32(entry.Count), FirstIndex: r.firstIndex,
+			VertexOffset: r.baseVertex, FirstInstance: uint32(start),
+		})
+	}
+}
+
+func (f *Frame) retainMapTexture(texture MapBatchTexture) bool {
+	if image := texture.Image; image != nil {
+		if image.closed || image.device != f.device {
+			f.RecordError(fmt.Errorf("invalid Vulkan map texture"))
+			return false
+		}
+		image.users++
+		f.retained = append(f.retained, image)
+	}
+	f.mapTextures = append(f.mapTextures, texture)
+	return true
+}
+
+// AddTerrainOverlays keeps the layer-major draw order of individual splats.
+func (f *Frame) AddTerrainOverlays(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, textures []MapBatchTexture, ranges []MeshRange) int {
+	if f.err != nil {
+		return 0
+	}
+	if mesh == nil || mesh.skinned || len(textures) < 4 || len(textures)%2 != 0 || len(textures) > 14 || f.device.MapBatchLimit() == 0 {
+		f.RecordError(fmt.Errorf("invalid Vulkan terrain overlay"))
+		return 0
+	}
+	if len(ranges) == 0 {
+		ranges = []MeshRange{{Count: mesh.indexCount}}
+	}
+	f.AddMesh(mesh, uniforms, material, raster)
+	if f.err != nil {
+		return 0
+	}
+	draw := &f.meshes[len(f.meshes)-1]
+	draw.terrainOverlay = true
+	draw.mapTextureFirst, draw.mapTextureCount = len(f.mapTextures), len(textures)
+	draw.indirectFirst, draw.indirectCount = len(f.indirect), len(ranges)*(len(textures)/2)
+	for _, texture := range textures {
+		if !f.retainMapTexture(texture) {
+			return 0
+		}
+	}
+	for layer := range len(textures) / 2 {
+		// FirstInstance selects the texture pair and material parameters for
+		// this layer, even when the driver limits the number of commands.
+		for _, r := range ranges {
+			if r.First > mesh.indexCount || r.Count == 0 || r.Count > mesh.indexCount-r.First {
+				f.RecordError(fmt.Errorf("invalid Vulkan terrain overlay range"))
+				return 0
+			}
+			f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
+				IndexCount: r.Count, InstanceCount: 1, FirstIndex: r.First, FirstInstance: uint32(layer),
+			})
+		}
+	}
+	return 1 + (draw.indirectCount-1)/int(f.device.maxIndirect)
+}
+
+// AddMeshInstances snapshots the transforms for an ordered draw of one rigid mesh.
+func (f *Frame) AddMeshInstances(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, instances []MeshInstance) {
+	if len(instances) == 0 || f.err != nil {
+		return
+	}
+	if (mesh != nil && mesh.skinned) || uint64(len(f.instances))+uint64(len(instances)) > uint64(^uint32(0)) {
+		f.err = fmt.Errorf("invalid Vulkan rigid instance draw")
+		return
+	}
+	f.AddMesh(mesh, uniforms, material, raster)
+	if f.err != nil {
+		return
+	}
+	f.setMeshInstances(instances)
+}
+
+func (f *Frame) setMeshInstances(instances []MeshInstance) {
+	draw := &f.meshes[len(f.meshes)-1]
+	draw.instanceFirst, draw.instanceCount = len(f.instances), uint32(len(instances))
+	f.instances = append(f.instances, instances...)
+}
+
+// AddStreamedMeshInstances draws one transient pose with independent transforms and tints.
+func (f *Frame) AddStreamedMeshInstances(vertices []byte, indices []uint32, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, instances []MeshInstance) {
+	if len(instances) == 0 || f.err != nil {
+		return
+	}
+	if uint64(len(f.instances))+uint64(len(instances)) > uint64(^uint32(0)) {
+		f.err = fmt.Errorf("invalid Vulkan streamed instance draw")
+		return
+	}
+	before := len(f.meshes)
+	f.AddStreamedMesh(vertices, indices, uniforms, material, raster)
+	if len(f.meshes) != before {
+		f.setMeshInstances(instances)
+	}
+}
+
+// AddStreamedMesh copies one transient triangle list into the frame's shared buffers.
+func (f *Frame) AddStreamedMesh(vertices []byte, indices []uint32, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster) {
+	if f.err != nil || len(vertices) == 0 || len(indices) == 0 {
+		return
+	}
+	const maxVertex = 1<<31 - 1
+	const maxIndex = 1<<32 - 1
+	base, count := len(f.meshVertices)/meshStride, len(vertices)/meshStride
+	if len(vertices)%meshStride != 0 || uint64(base)+uint64(count) > maxVertex ||
+		uint64(len(f.meshIndices))+uint64(len(indices)) > maxIndex {
+		f.err = fmt.Errorf("invalid Vulkan streamed mesh size")
+		return
+	}
+	for _, index := range indices {
+		if uint64(index) >= uint64(count) {
+			f.err = fmt.Errorf("Vulkan streamed mesh index %d is outside its vertex range", index)
+			return
+		}
+	}
+	if !f.retainMeshMaterial(material) {
+		return
+	}
+	f.meshes = append(f.meshes, sceneDraw{
+		uniforms: uniforms, material: material, raster: raster,
+		first: uint32(len(f.meshIndices)), count: uint32(len(indices)), baseVertex: int32(base),
+	})
+	f.meshVertices = append(f.meshVertices, vertices...)
+	f.meshIndices = append(f.meshIndices, indices...)
+}
+
+type skinPalette struct {
+	first, count int
+}
+
+// AddSkinPalette snapshots one pose for subsequent parts of the same actor.
+// A zero reference selects unskinned vertex positions.
+func (f *Frame) AddSkinPalette(matrices [][16]float32) int {
+	if len(matrices) == 0 {
+		return 0
+	}
+	count := min(len(matrices), maxSkinBones)
+	f.palettes = append(f.palettes, skinPalette{len(f.paletteMatrices), count})
+	f.paletteMatrices = append(f.paletteMatrices, matrices[:count]...)
+	return len(f.palettes)
+}
+
+func (f *Frame) AddSkinned(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, palette int) {
+	if palette < 0 || palette > len(f.palettes) {
+		f.RecordError(fmt.Errorf("invalid Vulkan skin palette"))
+		return
+	}
+	if palette != 0 {
+		uniforms.WaterFlags[3] = int32(f.palettes[palette-1].count)
+	}
+	f.addMesh(mesh, uniforms, material, raster, palette, 0, 0)
+}
+
+func (f *Frame) addMesh(mesh *Mesh, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, palette int, first, count uint32) {
+	if f.err != nil {
+		return
+	}
+	if mesh == nil || mesh.closed || mesh.device != f.device {
+		f.err = fmt.Errorf("mesh is missing, closed or belongs to another Vulkan device")
+		return
+	}
+	if count == 0 {
+		count = mesh.indexCount
+	}
+	if first > mesh.indexCount || count > mesh.indexCount-first {
+		f.err = fmt.Errorf("draw range %d+%d exceeds the Vulkan index buffer", first, count)
+		return
+	}
+	if !f.retainMeshMaterial(material) {
+		return
+	}
+	mesh.references++
+	f.meshes = append(f.meshes, sceneDraw{
+		mesh: mesh, uniforms: uniforms, material: material, raster: raster,
+		palette: palette, first: first, count: count,
+	})
+}
+
+func (f *Frame) retainMeshMaterial(material MeshMaterial) bool {
+	for _, texture := range material.Textures {
+		if texture != nil && (texture.closed || texture.device != f.device) {
+			f.err = fmt.Errorf("mesh texture is closed or belongs to another Vulkan device")
+			return false
+		}
+	}
+	for _, texture := range material.Textures {
+		if texture != nil {
+			texture.users++
+			f.retained = append(f.retained, texture)
+		}
+	}
+	return true
+}
+
+// Add copies the vertices for one draw in bottom-to-top submission order.
+func (f *Frame) Add(vertices []SpriteVertex, texture, mask *SpriteTexture, options SpriteOptions) {
+	if len(vertices) == 0 || f.err != nil {
+		return
+	}
+	if texture == nil || (options.MaskMode == 1 && mask == nil) {
+		f.err = fmt.Errorf("sprite batch is missing a Vulkan texture")
+		return
+	}
+	samples := [3]*SpriteTexture{texture, mask, f.fallback}
+	batch := spriteBatch{state: spriteState{
+		screen: options.Size, scale: options.PixelScale, maskMode: options.MaskMode,
+		clip: [4]float32{options.Circle[0], options.Circle[1], options.Circle[2], 0},
+	}, blend: options.Blend}
+	if options.Grayscale {
+		batch.state.grayscale = 1
+	}
+	if options.ReverseDepth {
+		batch.state.reverseZ = 1
+	}
+	for i := range samples {
+		if samples[i] == nil {
+			samples[i] = f.fallback
+		}
+		if samples[i].closed || samples[i].device != f.device {
+			f.err = fmt.Errorf("sprite texture is closed or belongs to another Vulkan device")
+			return
+		}
+	}
+	for i, sample := range samples {
+		sample.users++
+		f.retained = append(f.retained, sample)
+		batch.samples[i] = vk.DescriptorImageInfo{
+			Sampler: f.sampler, ImageView: sample.image.view, ImageLayout: vk.IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+		}
+	}
+	if options.Repeat {
+		batch.samples[0].Sampler = f.repeatSampler
+	}
+	if options.NameDepth && f.depthRequested {
+		batch.samples[2] = f.annotation.descriptor()
+	}
+	start := len(f.vertices)
+	f.vertices = append(f.vertices, vertices...)
+	batch.vertices = f.vertices[start:]
+	batch.first = uint32(start)
+	f.batches = append(f.batches, batch)
+}
+
+func (f *Frame) Capture(clear [4]float32) (*image.NRGBA, error) {
+	if err := f.prepare(); err != nil {
+		return nil, err
+	}
+	result, err := f.target.captureCommands(func(cmd vk.CommandBuffer) vk.Image {
+		return f.record(cmd, clear).image
+	})
+	if err == nil {
+		f.finish()
+	} else {
+		f.depthReady = false
+	}
+	return result, err
+}
+
+// Render submits an offscreen frame while keeping the resulting GPU state.
+func (f *Frame) Render(clear [4]float32) error {
+	if err := f.prepare(); err != nil {
+		return err
+	}
+	err := f.device.execute(func(cmd vk.CommandBuffer) { f.record(cmd, clear) })
+	if err == nil {
+		f.finish()
+	} else {
+		f.depthReady = false
+	}
+	return err
+}
+
+// RenderTexture submits a standalone capture for immediate use or detachment.
+func (f *Frame) RenderTexture(clear [4]float32) (*SpriteTexture, error) {
+	if f.brightness >= 0 || f.queuedBy != nil {
+		return nil, fmt.Errorf("a standalone Vulkan texture requires unconverted color and no parent")
+	}
+	if err := f.prepare(); err != nil {
+		return nil, err
+	}
+	if err := f.device.execute(func(cmd vk.CommandBuffer) { f.recordTexture(cmd, clear) }); err != nil {
+		return nil, err
+	}
+	f.finish()
+	f.textureReady = true
+	return f.sampledTarget(), nil
+}
+
+type texturePass struct {
+	frame *Frame
+	clear [4]float32
+}
+
+// QueueTexture records a dependency that must finish before the parent samples
+// its color. The parent owns submission. The child must remain intact until
+// the parent submits or resets.
+func (f *Frame) QueueTexture(child *Frame, clear [4]float32) (*SpriteTexture, error) {
+	if child == nil || child.device == nil || child.device != f.device || child.queuedBy != nil ||
+		child.brightness >= 0 || child.target.color.image == 0 {
+		return nil, fmt.Errorf("invalid Vulkan texture dependency")
+	}
+	for parent := f; parent != nil; parent = parent.queuedBy {
+		if parent == child {
+			return nil, fmt.Errorf("Vulkan texture dependency cycle")
+		}
+	}
+	child.queuedBy, child.textureReady = f, false
+	f.texturePasses = append(f.texturePasses, texturePass{child, clear})
+	return child.sampledTarget(), nil
+}
+
+// TextureReady reports whether the queued color target has been submitted.
+func (f *Frame) TextureReady() bool { return f.textureReady }
+
+func (f *Frame) sampledTarget() *SpriteTexture {
+	if f.textureTarget == nil {
+		f.textureTarget = &SpriteTexture{device: f.device, image: f.target.color}
+	}
+	return f.textureTarget
+}
+
+func (f *Frame) recordTexture(cmd vk.CommandBuffer, clear [4]float32) {
+	output := f.record(cmd, clear)
+	transitionColor(cmd, output.image, colorTarget, colorSample)
+}
+
+func (f *Frame) markSubmitted(submission *frameSubmission) {
+	f.pending = submission
+	for _, pass := range f.texturePasses {
+		pass.frame.markSubmitted(submission)
+		pass.frame.textureReady = true
+	}
+}
+
+func (f *Frame) finish() {
+	f.pending = nil
+	f.releaseTexturePasses(true)
+	f.depthReady = f.depthRequested
+	f.collectTiming()
+}
+
+func (f *Frame) releaseTexturePasses(submitted bool) {
+	for _, pass := range f.texturePasses {
+		if pass.frame.queuedBy != f {
+			continue
+		}
+		pass.frame.queuedBy = nil
+		if submitted {
+			pass.frame.finish()
+			pass.frame.textureReady = true
+		} else {
+			pass.frame.releaseTexturePasses(false)
+		}
+	}
+	clear(f.texturePasses)
+	f.texturePasses = f.texturePasses[:0]
+}
+
+// DetachTexture transfers ownership of the last raw capture to the caller.
+func (f *Frame) DetachTexture() *SpriteTexture {
+	if f.queuedBy != nil || !f.textureReady {
+		return nil
+	}
+	texture := f.textureTarget
+	if texture != nil {
+		f.textureTarget = nil
+		f.textureReady = false
+		f.target.color = attachment{}
+	}
+	return texture
+}
+
+func (f *Frame) prepare() error {
+	if f.pending != nil {
+		if err := f.pending.wait(); err != nil {
+			return err
+		}
+	}
+	if f.err != nil {
+		return f.err
+	}
+	for _, pass := range f.texturePasses {
+		if err := pass.frame.prepare(); err != nil {
+			return err
+		}
+	}
+	if err := f.pass.prepare(f.batches); err != nil {
+		return err
+	}
+	if len(f.meshes) != 0 {
+		sceneEnd := f.sceneEnd()
+		for i := range f.meshes {
+			f.meshes[i].samples = vk.SAMPLE_COUNT_1_BIT
+			if i < sceneEnd {
+				f.meshes[i].samples = f.target.samples
+			}
+		}
+		if f.scene == nil {
+			var err error
+			f.scene, err = f.device.newScenePass(f.target, f.writeAlpha)
+			if err != nil {
+				return err
+			}
+		}
+		if err := f.scene.prepare(f); err != nil {
+			return err
+		}
+	}
+	if f.temporalInput != nil {
+		if f.temporal == nil {
+			var err error
+			f.temporal, err = newTemporalAA(f.target)
+			if err != nil {
+				return err
+			}
+		}
+		f.temporal.prepare(f.temporalInput)
+	}
+	return f.preparePostProcess()
+}
+
+func (f *Frame) sceneEnd() int {
+	if len(f.overlays) != 0 {
+		return f.overlays[0].firstMesh
+	}
+	return len(f.meshes)
+}
+
+func (f *Frame) preparePostProcess() (err error) {
+	if f.glow <= 0 && f.brightness < 0 && !f.fxaa {
+		return nil
+	}
+	if f.post == nil {
+		f.post, err = newPostEffects(f.target)
+		if err != nil {
+			return err
+		}
+	}
+	if f.glow > 0 && f.post.filter == 0 {
+		err = f.post.initGlow()
+	}
+	if err == nil && f.brightness >= 0 && f.post.tone == 0 {
+		err = f.post.initTone()
+	}
+	if err == nil && f.fxaa && f.post.fxaa == 0 {
+		err = f.post.initFXAA()
+	}
+	if err != nil {
+		f.post.close()
+		f.post = nil
+	}
+	return err
+}
+
+func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
+	for _, pass := range f.texturePasses {
+		pass.frame.recordTexture(cmd, pass.clear)
+	}
+	if f.timing.pool != 0 {
+		vk.CmdResetQueryPool(cmd, f.timing.pool, 0, 2)
+		vk.CmdWriteTimestamp2(cmd, vk.PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, f.timing.pool, 0)
+	}
+	if f.background != nil {
+		clear = *f.background
+	}
+	f.target.beginWithColor(cmd, clear, f.depth, f.textureTarget != nil)
+	viewport(cmd, f.target.width, f.target.height)
+	if len(f.meshes) != 0 {
+		if f.sceneScissor.Extent.Width != 0 && f.sceneScissor.Extent.Height != 0 {
+			vk.CmdSetScissor(cmd, 0, []vk.Rect2D{f.sceneScissor})
+		}
+	}
+	first := 0
+	for _, copy := range f.colorCopies {
+		if copy.before > first {
+			f.scene.draw(cmd, f.meshes[first:copy.before], first)
+		}
+		copy.record(cmd, f.target)
+		first = copy.before
+	}
+	end := f.sceneEnd()
+	if end > first {
+		f.scene.draw(cmd, f.meshes[first:end], first)
+	}
+	if f.target.samples != vk.SAMPLE_COUNT_1_BIT {
+		f.target.endMultisample(cmd)
+	}
+	if f.fxaa {
+		f.post.antialias(cmd)
+	}
+	if f.temporalInput != nil {
+		f.temporal.resolve(cmd, *f.temporalInput)
+	}
+	if f.depthRequested {
+		f.annotation.capture(cmd, f.target)
+	}
+	if f.glow > 0 {
+		f.post.glow(cmd, f.glow)
+	}
+	viewport(cmd, f.target.width, f.target.height)
+	f.drawOverlays(cmd)
+	vk.CmdEndRendering(cmd)
+	if f.timing.pool != 0 {
+		vk.CmdWriteTimestamp2(cmd, vk.PIPELINE_STAGE_2_ALL_GRAPHICS_BIT, f.timing.pool, 1)
+	}
+	if f.brightness >= 0 {
+		f.post.brightness(cmd, f.brightness)
+	}
+	return f.output()
+}
+
+func (f *Frame) output() attachment {
+	if f.brightness >= 0 {
+		return f.post.toned
+	}
+	return f.target.color
+}

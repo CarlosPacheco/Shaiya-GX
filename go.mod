@@ -3,9 +3,8 @@ module github.com/Spelunkern/Shaiya-GX
 go 1.27
 
 require (
-	github.com/arl/go-detour v0.1.3
-	github.com/arl/gogeo v0.0.0-20200405111831-9d419f5f7a90
 	github.com/arnodel/golua v0.4.1
+	github.com/bbredesen/go-vk v1.3.302-0.4.0
 	github.com/ebitengine/oto/v3 v3.5.1
 	github.com/go-gl/glfw/v3.4/glfw v0.1.0-pre.1.0.20260707082822-2a407d02d01a
 	github.com/go-text/render v0.2.1
@@ -22,8 +21,6 @@ require (
 )
 
 require (
-	github.com/arl/assertgo v0.0.0-20180702120748-a1be5afdc871 // indirect
-	github.com/arl/math32 v0.2.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/ebitengine/purego v0.11.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect

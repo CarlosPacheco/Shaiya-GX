@@ -1,0 +1,296 @@
+package vulkan
+
+import (
+	"encoding/binary"
+	"fmt"
+	"math"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/render/shaders"
+	vk "github.com/bbredesen/go-vk"
+)
+
+type colorAccess struct {
+	layout vk.ImageLayout
+	stage  vk.PipelineStageFlags2
+	access vk.AccessFlags2
+}
+
+var (
+	colorUndefined = colorAccess{layout: vk.IMAGE_LAYOUT_UNDEFINED}
+	colorTarget    = colorAccess{vk.IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, vk.PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+		vk.ACCESS_2_COLOR_ATTACHMENT_READ_BIT | vk.ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT}
+	colorSample  = colorAccess{vk.IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, vk.PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, vk.ACCESS_2_SHADER_SAMPLED_READ_BIT}
+	colorCopySrc = colorAccess{vk.IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vk.PIPELINE_STAGE_2_COPY_BIT, vk.ACCESS_2_TRANSFER_READ_BIT}
+	colorCopyDst = colorAccess{vk.IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, vk.PIPELINE_STAGE_2_COPY_BIT, vk.ACCESS_2_TRANSFER_WRITE_BIT}
+	colorBlitSrc = colorAccess{vk.IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vk.PIPELINE_STAGE_2_BLIT_BIT, vk.ACCESS_2_TRANSFER_READ_BIT}
+	colorBlitDst = colorAccess{vk.IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, vk.PIPELINE_STAGE_2_BLIT_BIT, vk.ACCESS_2_TRANSFER_WRITE_BIT}
+)
+
+func transitionColor(cmd vk.CommandBuffer, image vk.Image, from, to colorAccess) {
+	vk.CmdPipelineBarrier2(cmd, &vk.DependencyInfo{PImageMemoryBarriers: []vk.ImageMemoryBarrier2{{
+		SrcStageMask: from.stage, SrcAccessMask: from.access,
+		DstStageMask: to.stage, DstAccessMask: to.access, OldLayout: from.layout, NewLayout: to.layout,
+		SrcQueueFamilyIndex: math.MaxUint32, DstQueueFamilyIndex: math.MaxUint32,
+		Image: image, SubresourceRange: subresources(vk.IMAGE_ASPECT_COLOR_BIT),
+	}}})
+}
+
+type screenPass struct {
+	device    *Device
+	layout    vk.PipelineLayout
+	setLayout vk.DescriptorSetLayout
+	pool      vk.DescriptorPool
+	sampler   vk.Sampler
+}
+
+func (d *Device) newScreenPass(inputs uint32) (*screenPass, error) {
+	p := &screenPass{device: d}
+	const kind = vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+	var err error
+	p.setLayout, err = vk.CreateDescriptorSetLayout(d.logical, &vk.DescriptorSetLayoutCreateInfo{
+		PBindings: []vk.DescriptorSetLayoutBinding{{
+			DescriptorType: kind, DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT,
+		}},
+	}, nil)
+	if err == nil {
+		p.layout, err = vk.CreatePipelineLayout(d.logical, &vk.PipelineLayoutCreateInfo{
+			PSetLayouts: []vk.DescriptorSetLayout{p.setLayout}, PPushConstantRanges: []vk.PushConstantRange{{
+				StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT, Size: 16,
+			}},
+		}, nil)
+	}
+	if err == nil {
+		p.pool, err = vk.CreateDescriptorPool(d.logical, &vk.DescriptorPoolCreateInfo{
+			Flags:   vk.DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
+			MaxSets: inputs, PPoolSizes: []vk.DescriptorPoolSize{{Typ: kind, DescriptorCount: inputs}},
+		}, nil)
+	}
+	if err == nil {
+		p.sampler, err = vk.CreateSampler(d.logical, &vk.SamplerCreateInfo{
+			MagFilter: vk.FILTER_LINEAR, MinFilter: vk.FILTER_LINEAR,
+			AddressModeU: vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+			AddressModeV: vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+			AddressModeW: vk.SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+		}, nil)
+	}
+	if err != nil {
+		p.close()
+		return nil, fmt.Errorf("create Vulkan fullscreen resources: %w", err)
+	}
+	return p, nil
+}
+
+func (p *screenPass) close() {
+	d := p.device.logical
+	if p.pool != 0 {
+		vk.DestroyDescriptorPool(d, p.pool, nil)
+	}
+	if p.sampler != 0 {
+		vk.DestroySampler(d, p.sampler, nil)
+	}
+	if p.layout != 0 {
+		vk.DestroyPipelineLayout(d, p.layout, nil)
+	}
+	if p.setLayout != 0 {
+		vk.DestroyDescriptorSetLayout(d, p.setLayout, nil)
+	}
+}
+
+func (p *screenPass) pipeline(fragment []byte, color, depth vk.Format, composite bool) (vk.Pipeline, error) {
+	blend := vk.PipelineColorBlendAttachmentState{
+		ColorWriteMask: vk.COLOR_COMPONENT_R_BIT | vk.COLOR_COMPONENT_G_BIT | vk.COLOR_COMPONENT_B_BIT | vk.COLOR_COMPONENT_A_BIT,
+	}
+	if composite {
+		blend.ColorWriteMask &^= vk.COLOR_COMPONENT_A_BIT
+		blend.BlendEnable = true
+		blend.SrcColorBlendFactor, blend.DstColorBlendFactor = vk.BLEND_FACTOR_SRC_COLOR, vk.BLEND_FACTOR_ONE
+	}
+	return p.device.newGraphicsPipeline(graphicsPipeline{
+		vertex: shaders.FullscreenVertexSPIRV, fragment: fragment,
+		assembly: vk.PipelineInputAssemblyStateCreateInfo{Topology: vk.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST},
+		raster:   vk.PipelineRasterizationStateCreateInfo{LineWidth: 1},
+		blend:    []vk.PipelineColorBlendAttachmentState{blend}, colorFormats: []vk.Format{color}, depthFormat: depth,
+		samples: vk.SAMPLE_COUNT_1_BIT, layout: p.layout,
+	})
+}
+
+func (p *screenPass) newInput(view vk.ImageView) (vk.DescriptorSet, error) {
+	sets, err := vk.AllocateDescriptorSets(p.device.logical, &vk.DescriptorSetAllocateInfo{
+		DescriptorPool: p.pool, PSetLayouts: []vk.DescriptorSetLayout{p.setLayout},
+	})
+	if err != nil {
+		return 0, fmt.Errorf("allocate Vulkan fullscreen descriptor: %w", err)
+	}
+	p.updateInput(sets[0], view)
+	return sets[0], nil
+}
+
+func (p *screenPass) updateInput(set vk.DescriptorSet, view vk.ImageView) {
+	vk.UpdateDescriptorSets(p.device.logical, []vk.WriteDescriptorSet{{
+		DstSet: set, DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+		PImageInfo: []vk.DescriptorImageInfo{{
+			Sampler: p.sampler, ImageView: view, ImageLayout: vk.IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+		}},
+	}}, nil)
+}
+
+func (p *screenPass) draw(cmd vk.CommandBuffer, pipeline vk.Pipeline, input vk.DescriptorSet, width, height uint32, args [3]uint32) {
+	viewport(cmd, width, height)
+	vk.CmdBindPipeline(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, pipeline)
+	vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.layout, 0, []vk.DescriptorSet{input}, nil)
+	var data [12]byte
+	for i, value := range args {
+		binary.NativeEndian.PutUint32(data[i*4:], value)
+	}
+	vk.CmdPushConstants(cmd, p.layout, vk.SHADER_STAGE_FRAGMENT_BIT, 0, data[:])
+	vk.CmdDraw(cmd, 3, 1, 0, 0)
+}
+
+type postEffects struct {
+	aaColor                            attachment
+	fxaa                               vk.Pipeline
+	fxaaInput                          vk.DescriptorSet
+	target                             *offscreen
+	screen                             *screenPass
+	downsample, filtered, toned        attachment
+	filter, blend, tone                vk.Pipeline
+	filterInput, blendInput, toneInput vk.DescriptorSet
+}
+
+func newPostEffects(target *offscreen) (*postEffects, error) {
+	screen, err := target.device.newScreenPass(4)
+	if err != nil {
+		return nil, err
+	}
+	return &postEffects{target: target, screen: screen}, nil
+}
+
+func (p *postEffects) initFXAA() (err error) {
+	t := p.target
+	p.aaColor, err = t.device.newAttachment(vk.Extent3D{Width: t.width, Height: t.height, Depth: 1}, colorFormat,
+		vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_TRANSFER_SRC_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
+	if err == nil {
+		p.fxaa, err = p.screen.pipeline(shaders.FXAAFragmentSPIRV, colorFormat, vk.FORMAT_UNDEFINED, false)
+	}
+	if err == nil {
+		p.fxaaInput, err = p.screen.newInput(t.color.view)
+	}
+	return err
+}
+
+func (p *postEffects) initGlow() (err error) {
+	d, t := p.target.device, p.target
+	half := vk.Extent3D{Width: max(1, t.width/2), Height: max(1, t.height/2), Depth: 1}
+	p.downsample, err = d.newAttachment(half, colorFormat,
+		vk.IMAGE_USAGE_TRANSFER_DST_BIT|vk.IMAGE_USAGE_SAMPLED_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
+	if err == nil {
+		p.filtered, err = d.newAttachment(half, colorFormat,
+			vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_SAMPLED_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
+	}
+	if err == nil {
+		p.filter, err = p.screen.pipeline(shaders.GlowFragmentSPIRV, colorFormat, vk.FORMAT_UNDEFINED, false)
+	}
+	if err == nil {
+		p.blend, err = p.screen.pipeline(shaders.GlowFragmentSPIRV, colorFormat, t.depthFormat, true)
+	}
+	if err == nil {
+		p.filterInput, err = p.screen.newInput(p.downsample.view)
+	}
+	if err == nil {
+		p.blendInput, err = p.screen.newInput(p.filtered.view)
+	}
+	return err
+}
+
+func (p *postEffects) initTone() (err error) {
+	t := p.target
+	p.toned, err = t.device.newAttachment(vk.Extent3D{Width: t.width, Height: t.height, Depth: 1}, colorFormat,
+		vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_TRANSFER_SRC_BIT|vk.IMAGE_USAGE_SAMPLED_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
+	if err == nil {
+		p.tone, err = p.screen.pipeline(shaders.ToneFragmentSPIRV, colorFormat, vk.FORMAT_UNDEFINED, false)
+	}
+	if err == nil {
+		p.toneInput, err = p.screen.newInput(t.color.view)
+	}
+	return err
+}
+
+func (p *postEffects) close() {
+	d := p.target.device
+	for _, pipeline := range []vk.Pipeline{p.filter, p.blend, p.tone, p.fxaa} {
+		if pipeline != 0 {
+			vk.DestroyPipeline(d.logical, pipeline, nil)
+		}
+	}
+	p.screen.close()
+	p.aaColor.close(d)
+	p.toned.close(d)
+	p.filtered.close(d)
+	p.downsample.close(d)
+}
+
+func (p *postEffects) antialias(cmd vk.CommandBuffer) {
+	t := p.target
+	vk.CmdEndRendering(cmd)
+	transitionColor(cmd, t.color.image, colorTarget, colorSample)
+	transitionColor(cmd, p.aaColor.image, colorUndefined, colorTarget)
+	beginColor(cmd, p.aaColor.view, t.width, t.height)
+	p.screen.draw(cmd, p.fxaa, p.fxaaInput, t.width, t.height, [3]uint32{})
+	vk.CmdEndRendering(cmd)
+	copyPostColor(cmd, t, p.aaColor)
+	t.resume(cmd)
+}
+
+func copyPostColor(cmd vk.CommandBuffer, t *offscreen, source attachment) {
+	transitionColor(cmd, source.image, colorTarget, colorCopySrc)
+	transitionColor(cmd, t.color.image, colorSample, colorCopyDst)
+	layers := vk.ImageSubresourceLayers{AspectMask: vk.IMAGE_ASPECT_COLOR_BIT, LayerCount: 1}
+	vk.CmdCopyImage(cmd, source.image, colorCopySrc.layout, t.color.image, colorCopyDst.layout, []vk.ImageCopy{{
+		SrcSubresource: layers, DstSubresource: layers,
+		Extent: vk.Extent3D{Width: t.width, Height: t.height, Depth: 1},
+	}})
+	transitionColor(cmd, t.color.image, colorCopyDst, colorTarget)
+}
+
+func beginColor(cmd vk.CommandBuffer, target vk.ImageView, w, h uint32) {
+	vk.CmdBeginRendering(cmd, &vk.RenderingInfo{
+		RenderArea: vk.Rect2D{Extent: vk.Extent2D{Width: w, Height: h}}, LayerCount: 1,
+		PColorAttachments: []vk.RenderingAttachmentInfo{{
+			ImageView: target, ImageLayout: vk.IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			LoadOp: vk.ATTACHMENT_LOAD_OP_DONT_CARE, StoreOp: vk.ATTACHMENT_STORE_OP_STORE,
+		}},
+	})
+}
+
+// glow replaces the active scene rendering with a LOAD pass after the filter.
+// This keeps the original depth buffer available to the remaining UI draws.
+func (p *postEffects) glow(cmd vk.CommandBuffer, level int) {
+	t := p.target
+	w, h := max(1, t.width/2), max(1, t.height/2)
+	vk.CmdEndRendering(cmd)
+	transitionColor(cmd, t.color.image, colorTarget, colorBlitSrc)
+	transitionColor(cmd, p.downsample.image, colorUndefined, colorBlitDst)
+	layers := vk.ImageSubresourceLayers{AspectMask: vk.IMAGE_ASPECT_COLOR_BIT, LayerCount: 1}
+	vk.CmdBlitImage(cmd, t.color.image, colorBlitSrc.layout, p.downsample.image, colorBlitDst.layout, []vk.ImageBlit{{
+		SrcSubresource: layers, SrcOffsets: [2]vk.Offset3D{{}, {X: int32(t.width), Y: int32(t.height), Z: 1}},
+		DstSubresource: layers, DstOffsets: [2]vk.Offset3D{{}, {X: int32(w), Y: int32(h), Z: 1}},
+	}}, vk.FILTER_LINEAR)
+	transitionColor(cmd, p.downsample.image, colorBlitDst, colorSample)
+	transitionColor(cmd, p.filtered.image, colorUndefined, colorTarget)
+	beginColor(cmd, p.filtered.view, w, h)
+	p.screen.draw(cmd, p.filter, p.filterInput, w, h, [3]uint32{0, uint32(level), 0})
+	vk.CmdEndRendering(cmd)
+	transitionColor(cmd, p.filtered.image, colorTarget, colorSample)
+	transitionColor(cmd, t.color.image, colorBlitSrc, colorTarget)
+	t.resume(cmd)
+	p.screen.draw(cmd, p.blend, p.blendInput, t.width, t.height, [3]uint32{1, uint32(level), 0})
+}
+
+func (p *postEffects) brightness(cmd vk.CommandBuffer, level int) {
+	t := p.target
+	transitionColor(cmd, t.color.image, colorTarget, colorSample)
+	transitionColor(cmd, p.toned.image, colorUndefined, colorTarget)
+	beginColor(cmd, p.toned.view, t.width, t.height)
+	p.screen.draw(cmd, p.tone, p.toneInput, t.width, t.height, [3]uint32{math.Float32bits(shaders.BrightnessExponent(level)), 0, 0})
+	vk.CmdEndRendering(cmd)
+}

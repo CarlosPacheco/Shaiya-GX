@@ -1,0 +1,44 @@
+package shaders
+
+import _ "embed"
+
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o fullscreen.vert.spv fullscreen.vert
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o glow.frag.spv glow.frag
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o tone.frag.spv tone.frag
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o fxaa.frag.spv fxaa.frag
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o temporal.frag.spv temporal.frag
+
+//go:embed fullscreen.vert
+var FullscreenVertex string
+
+//go:embed glow.frag
+var GlowFragment string
+
+//go:embed tone.frag
+var ToneFragment string
+
+//go:embed fullscreen.vert.spv
+var FullscreenVertexSPIRV []byte
+
+//go:embed glow.frag.spv
+var GlowFragmentSPIRV []byte
+
+//go:embed tone.frag.spv
+var ToneFragmentSPIRV []byte
+
+//go:embed fxaa.frag
+var FXAAFragment string
+
+//go:embed fxaa.frag.spv
+var FXAAFragmentSPIRV []byte
+
+//go:embed temporal.frag
+var TemporalFragment string
+
+//go:embed temporal.frag.spv
+var TemporalFragmentSPIRV []byte
+
+func BrightnessExponent(level int) float32 {
+	factor := 1 + float32(min(4, max(0, level))-2)*.15
+	return 1 / factor
+}

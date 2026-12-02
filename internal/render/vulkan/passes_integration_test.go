@@ -1,0 +1,398 @@
+//go:build integration
+
+package vulkan
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"math"
+	"os"
+	"testing"
+	"unsafe"
+)
+
+func testPassDevice(t *testing.T) *Device {
+	t.Helper()
+	if os.Getenv("GX_VULKAN_TEST") != "1" {
+		t.Skip("set GX_VULKAN_TEST=1 to run tests on a Vulkan 1.3 adapter")
+	}
+	d, err := Open(os.Getenv("GX_VULKAN_VALIDATION") == "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(d.Close)
+	return d
+}
+
+func testPassFrame(t *testing.T, d *Device) *Frame {
+	t.Helper()
+	frame, err := d.NewFrame(32, 32, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(frame.Close)
+	return frame
+}
+
+func TestQueuedTexturePasses(t *testing.T) {
+	d := testPassDevice(t)
+	parent, reflection, shadow := testPassFrame(t, d), testPassFrame(t, d), testPassFrame(t, d)
+	vertices := []SpriteVertex{
+		{Position: [2]float32{0, 0}, UV: [2]float32{0, 0}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{32, 0}, UV: [2]float32{1, 0}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{32, 32}, UV: [2]float32{1, 1}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{0, 32}, UV: [2]float32{0, 1}, Color: [4]float32{1, 1, 1, 1}},
+	}
+	quad := []SpriteVertex{vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]}
+	draw := func(frame *Frame, texture *SpriteTexture) {
+		frame.Add(quad, texture, nil, SpriteOptions{Size: [2]float32{32, 32}, PixelScale: 1})
+	}
+	queue := func(clear [4]float32) {
+		t.Helper()
+		silhouette, err := reflection.QueueTexture(shadow, clear)
+		if err != nil {
+			t.Fatal(err)
+		}
+		draw(reflection, silhouette)
+		reflected, err := parent.QueueTexture(reflection, [4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		draw(parent, reflected)
+	}
+	queue([4]float32{1, 0, 0, 1})
+	parent.Reset() // The window may skip an acquired frame before submission.
+	if reflection.TextureReady() || shadow.TextureReady() {
+		t.Fatal("discarded child rendered before its parent")
+	}
+	reflection.Reset()
+	shadow.Reset()
+	queue([4]float32{0, 1, 0, 1})
+	pixels, err := parent.Capture([4]float32{1, 0, 0, 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pixels.NRGBAAt(16, 16); got != (color.NRGBA{G: 255, A: 255}) {
+		t.Fatalf("nested passes returned %v", got)
+	}
+	if !reflection.TextureReady() || !shadow.TextureReady() {
+		t.Fatal("submitted child textures were not marked ready")
+	}
+}
+
+func TestSkinInstancesMatchIndependentPalettes(t *testing.T) {
+	d := testPassDevice(t)
+	var frame *Frame
+	vertices := [][11]float32{
+		{-.3, -.55, .5, 0, 1, 0, 0, 0, .3, 0, 1}, {.3, -.55, .5, 0, 1, 0, 1, 0, .3, 0, 1},
+		{.3, .55, .5, 0, 1, 0, 1, 1, .7, 0, 1}, {-.3, .55, .5, 0, 1, 0, 0, 1, .7, 0, 1},
+	}
+	mesh, err := d.NewSkinMesh(unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*skinStride), []uint32{0, 1, 2, 0, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Close()
+	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	palettes := [][16]float32{identity, identity, identity, identity, identity, identity}
+	palettes[1][13], palettes[2][13], palettes[5][12] = .25, -.25, .125
+	instances := make([]SkinInstance, 3)
+	for i, x := range []float32{-.6, 0, .6} {
+		matrix := identity
+		matrix[12] = x
+		instances[i] = SkinInstance{World: matrix, View: matrix, Projection: matrix, Palette: [4]int32{int32(2 * i), 2}}
+	}
+	instances[1].Palette[2] = int32(math.Float32bits(.45))
+	uniforms := SceneUniforms{
+		ClipPlane: [4]float32{0, 1, 0, .3}, LightAmbient: [4]float32{0, -1, 0, .25},
+		Tint: [4]float32{1, 1, 1, 1}, FogTileAlpha: [4]float32{0, 0, 0, -1}, MaterialFlags: [4]uint32{10},
+	}
+	raster := MeshRaster{DepthTest: true, DepthWrite: true}
+	capture := func(batch bool) *image.NRGBA {
+		t.Helper()
+		frame.Reset()
+		if batch {
+			frame.AppendSkinPalettes(palettes[:1])
+			base := frame.AppendSkinPalettes(palettes)
+			frame.AddSkinInstances(mesh, uniforms, MeshMaterial{}, raster, instances[:1], base)
+			frame.AddSkinInstances(mesh, uniforms, MeshMaterial{}, raster, instances[1:], base)
+		} else {
+			for _, instance := range instances {
+				uniforms.Model, uniforms.ModelView, uniforms.ModelViewProjection = instance.World, instance.View, instance.Projection
+				uniforms.UVTimeFade[3] = math.Float32frombits(uint32(instance.Palette[2]))
+				start := instance.Palette[0]
+				palette := frame.AddSkinPalette(palettes[start : start+2])
+				frame.AddSkinned(mesh, uniforms, MeshMaterial{}, raster, palette)
+			}
+			uniforms.UVTimeFade[3] = 0
+		}
+		result, err := frame.Capture([4]float32{0, 0, 0, 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	// Exercise both native clip distance and the fragment-clip fallback.
+	native := d.clip
+	for _, clip := range []bool{native, false} {
+		d.clip = clip
+		// Clip capability is invariant on production devices. Use a fresh
+		// target to ensure the second case builds its own pipelines.
+		frame = testPassFrame(t, d)
+		serial, batched := capture(false), capture(true)
+		if serial.NRGBAAt(7, 14).R == 0 || !bytes.Equal(serial.Pix, batched.Pix) {
+			t.Fatalf("skin instances differ from independent draws with native clip=%v", clip)
+		}
+		if !native {
+			break
+		}
+	}
+}
+
+func TestTerrainOverlaysMatchOrderedLayers(t *testing.T) {
+	d := testPassDevice(t)
+	if d.MapBatchLimit() == 0 {
+		t.Skip("adapter does not support indexed texture arrays")
+	}
+	d.maxIndirect = 2
+	frame := testPassFrame(t, d)
+	vertices := [][10]float32{
+		{-1, -1, .5, 0, 1, 0, 0, 0, 0, 0}, {1, -1, .5, 0, 1, 0, 1, 0, 8, 0},
+		{1, 1, .5, 0, 1, 0, 1, 1, 8, 8}, {-1, 1, .5, 0, 1, 0, 0, 1, 0, 8},
+	}
+	mesh, err := d.NewMesh(unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*meshStride), []uint32{0, 1, 2, 0, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Close()
+	rgba := func(pixels []byte) *SpriteTexture {
+		t.Helper()
+		texture, err := d.uploadRGBA(uint32(len(pixels)/4), 1, pixels)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sprite := &SpriteTexture{device: d, image: texture}
+		t.Cleanup(sprite.Close)
+		return sprite
+	}
+	mask := rgba([]byte{0, 0, 0, 100})
+	red := rgba([]byte{230, 0, 0, 255, 140, 0, 0, 255})
+	green := rgba([]byte{0, 230, 0, 255, 0, 140, 0, 255})
+	light := rgba([]byte{255, 180, 255, 255})
+	blocks, err := d.NewTerrainBitsTexture(1, []byte{2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer blocks.Close()
+	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	uniforms := SceneUniforms{
+		Model: identity, ModelView: identity, ModelViewProjection: identity,
+		Fog: [4]float32{.2, .3, .4}, ClipPlane: [4]float32{1, 0, 0, .5},
+		FogTileAlpha: [4]float32{0, 3, 3, 7.5 / 255}, MaterialFlags: [4]uint32{1, 0, 1},
+	}
+	raster := MeshRaster{Blend: MeshAlpha, DepthTest: true, DepthWrite: true}
+	material := MeshMaterial{Textures: [8]*SpriteTexture{nil, nil, light, nil, nil, nil, nil, blocks}}
+	ranges := []MeshRange{{0, 3}, {3, 3}}
+	for i, tex := range []*SpriteTexture{red, green} {
+		serial := material
+		serial.Textures[0], serial.Textures[1], serial.Repeat[1] = mask, tex, true
+		layer := uniforms
+		layer.FogTileAlpha[2], layer.MaterialFlags[3] = float32(3+2*i), uint32(2*i)
+		frame.AddMeshRanges(mesh, layer, serial, raster, ranges)
+	}
+	clear := [4]float32{0, 0, 0, 1}
+	serial, err := frame.Capture(clear)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame.Reset()
+	uniforms.Projector[0], uniforms.Projector[1], uniforms.Projector[9] = 3, 5, 2
+	textures := []MapBatchTexture{{Image: mask}, {Image: red, Repeat: true}, {Image: mask}, {Image: green, Repeat: true}}
+	if calls := frame.AddTerrainOverlays(mesh, uniforms, material, raster, textures, ranges); calls != 2 {
+		t.Fatalf("4 indirect draws with adapter limit 2 used %d calls", calls)
+	}
+	batch, err := frame.Capture(clear)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if serial.NRGBAAt(16, 16).G == 0 || !bytes.Equal(serial.Pix, batch.Pix) {
+		t.Fatal("terrain overlay batch changed layer color, lighting, clipping or blend order")
+	}
+}
+
+func TestPackedEffectsKeepTextureAndBlendOrder(t *testing.T) {
+	d := testPassDevice(t)
+	if !d.SupportsEffectBatches() {
+		t.Skip("adapter does not support effect texture arrays and tint")
+	}
+	frame := testPassFrame(t, d)
+	vertices := [][10]float32{
+		{-.75, -.75, .5, 0, 1, 0, 0, 0}, {.75, -.75, .5, 0, 1, 0, 1, 0},
+		{.75, .75, .5, 0, 1, 0, 1, 1}, {-.75, .75, .5, 0, 1, 0, 0, 1},
+	}
+	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*meshStride)
+	var geometry MapGeometry
+	defer geometry.Close()
+	meshes := make([]*Mesh, 3)
+	draws := make([]MapBatchDraw, 3)
+	instances := make([]MeshInstance, 3)
+	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	for i, rgba := range [][]byte{{240, 10, 0, 200}, {0, 200, 25, 160}, {18, 0, 250, 220}} {
+		texture, err := d.uploadRGBA(1, 1, rgba)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sprite := &SpriteTexture{device: d, image: texture}
+		defer sprite.Close()
+		meshes[i], err = d.NewMesh(data, []uint32{0, 1, 2, 0, 2, 3})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer meshes[i].Close()
+		packed, ok := geometry.Include(meshes[i], 1<<20, 1<<20)
+		if !ok {
+			t.Fatal("could not pack test geometry")
+		}
+		pose := identity
+		pose[12] = float32(i-1) * .125
+		draws[i] = MapBatchDraw{Range: packed, First: i, Count: 1, Texture: MapBatchTexture{Image: sprite, Repeat: i == 1}}
+		instances[i] = MeshInstance{Model: pose, ModelView: pose, ModelViewProjection: pose, Color: [4]float32{1, .8, .6, .3 + .1*float32(i)}}
+	}
+	uniforms := SceneUniforms{MaterialFlags: [4]uint32{3}, ClipPlane: [4]float32{1, 0, 0, .5}}
+	raster := MeshRaster{Blend: MeshAlpha, InstanceColor: true, DepthTest: true}
+	for i, draw := range draws {
+		material := MeshMaterial{Textures: [8]*SpriteTexture{draw.Texture.Image}, Repeat: [8]bool{draw.Texture.Repeat}}
+		frame.AddMeshInstances(meshes[i], uniforms, material, raster, instances[i:i+1])
+	}
+	clear := [4]float32{0, 0, 0, 1}
+	serial, err := frame.Capture(clear)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame.Reset()
+	frame.AddMapBatch(&geometry, draws, instances, uniforms, raster)
+	packed, err := frame.Capture(clear)
+	if err != nil {
+		t.Fatal(err)
+	}
+	center := serial.NRGBAAt(16, 16)
+	if center.R == 0 || center.G == 0 || center.B == 0 || !bytes.Equal(serial.Pix, packed.Pix) {
+		t.Fatalf("packing overlays changed the submitted colors or blend order: %v vs %v", center, packed.NRGBAAt(16, 16))
+	}
+}
+
+func TestTextureUploadsShareStagingAndRetireSafely(t *testing.T) {
+	d := testPassDevice(t)
+	frame := testPassFrame(t, d)
+	d.EnableTextureBatches()
+	first, err := d.uploadRGBA(1, 1, []byte{255, 0, 0, 255})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := d.uploadRGBA(1, 1, []byte{0, 255, 0, 255})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keep := &SpriteTexture{device: d, image: second}
+	defer keep.Close()
+	staging := d.uploads.staging.buffer
+	if len(d.uploads.copies) != 2 || staging == 0 || d.uploads.copies[1].regions[0].BufferOffset == 0 {
+		t.Fatal("the two textures did not share staging")
+	}
+	first.close(d)
+	quad := []SpriteVertex{
+		{Position: [2]float32{0, 0}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{32, 0}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{32, 32}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{0, 0}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{32, 32}, Color: [4]float32{1, 1, 1, 1}},
+		{Position: [2]float32{0, 32}, Color: [4]float32{1, 1, 1, 1}},
+	}
+	frame.Add(quad, keep, nil, SpriteOptions{Size: [2]float32{32, 32}, PixelScale: 1})
+	pixels, err := frame.Capture([4]float32{0, 0, 0, 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pixels.NRGBAAt(16, 16); got != (color.NRGBA{G: 255, A: 255}) {
+		t.Fatalf("the sampled upload produced %v", got)
+	}
+	third, err := d.uploadRGBA(1, 1, []byte{0, 0, 255, 255})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer third.close(d)
+	if d.uploads.staging.buffer != staging {
+		t.Fatal("a completed batch did not recycle its staging buffer")
+	}
+}
+
+func TestEffectKeyframesMatchSampledGeometry(t *testing.T) {
+	d := testPassDevice(t)
+	if !d.SupportsEffectKeyframes() {
+		t.Skip("adapter lacks the pose attribute")
+	}
+	frame := testPassFrame(t, d)
+	vertices := [][10]float32{
+		{-.65, -.45, .5, 0, 0, 0, 0, 0}, {.65, -.45, .5, 0, 0, 0, 1, 0},
+		{.65, .45, .5, 0, 0, 0, 1, 1}, {-.65, .45, .5, 0, 0, 0, 0, 1},
+	}
+	indices := []uint32{0, 1, 2, 0, 2, 3}
+	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*meshStride)
+	mesh, err := d.NewMesh(data, indices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mesh.Close()
+	keys := make([]EffectKeyVertex, 8)
+	for i, v := range vertices {
+		keys[i].Position = [4]float32{v[0], v[1], v[2]}
+		keys[i].UV = [4]float32{v[6], v[7]}
+		keys[4+i].Position = [4]float32{v[0]*.8 + .2, v[1]*1.3 + .1, v[2]}
+		keys[4+i].UV = [4]float32{v[6] * .6, v[7] * .7}
+	}
+	if err := mesh.SetEffectKeys(keys); err != nil {
+		t.Fatal(err)
+	}
+	image, err := d.uploadRGBA(2, 1, []byte{230, 180, 140, 255, 0, 90, 25, 255})
+	if err != nil {
+		t.Fatal(err)
+	}
+	texture := &SpriteTexture{device: d, image: image}
+	defer texture.Close()
+	material := MeshMaterial{Textures: [8]*SpriteTexture{texture}}
+	identity := [16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}
+	uniforms := SceneUniforms{MaterialFlags: [4]uint32{3}, ClipPlane: [4]float32{1, 0, 0, .5}}
+	raster := MeshRaster{Blend: MeshAlpha, DepthTest: true, InstanceColor: true}
+	instances := make([]MeshInstance, 2)
+	for i, fraction := range []float32{.375, 1.25} {
+		world := identity
+		world[12] = float32(i) * .26
+		instances[i] = MeshInstance{Model: world, ModelView: world, ModelViewProjection: world,
+			Color: [4]float32{.9, .8, .7, .5}, EffectPose: [4]float32{0, 4, fraction}}
+		for j := range vertices {
+			a, b := keys[j], keys[j+4]
+			for axis := range 3 {
+				vertices[j][axis] = a.Position[axis] + (b.Position[axis]-a.Position[axis])*fraction
+			}
+			for axis := range 2 {
+				vertices[j][6+axis] = a.UV[axis] + (b.UV[axis]-a.UV[axis])*fraction
+			}
+		}
+		frame.AddStreamedMeshInstances(data, indices, uniforms, material, raster, instances[i:i+1])
+	}
+	clear := [4]float32{0, 0, 0, 1}
+	cpu, err := frame.Capture(clear)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame.Reset()
+	raster.EffectKeyframes = true
+	frame.AddMeshInstances(mesh, uniforms, material, raster, instances)
+	gpu, err := frame.Capture(clear)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cpu.NRGBAAt(16, 16).G == 0 || !bytes.Equal(cpu.Pix, gpu.Pix) {
+		t.Fatal("GPU interpolation changed animated vertex or texture coordinates")
+	}
+}
