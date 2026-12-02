@@ -257,6 +257,15 @@ owner such as fireworks or NPC quest markers. Checked Cape/Helmet boxes mean vis
 stored hide flags remain compatible with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
 persists them. Opening Options remains nonmodal.
 
+Other Shadows uses the batched ground blob for visible remote players,
+NPCs and monsters. Own Shadows controls the local silhouette. Remote
+player capes stop rendering and simulating beyond 30 camera units.
+The world camera selects up to 64 remote combat visuals within 45 units,
+nearest first. Casts, impacts, trails, projectile models and remote weapon
+visuals share that budget. Own visuals follow their existing settings and
+bypass the remote distance and count limits. Map effects and quest
+indicators keep their own options.
+
 Guild's side navigation now reaches the original Buddy, Block and Search Party
 frames. Buddy supports invitation/acceptance, presence, whisper, deletion and
 notes; right click a row to edit its note in the name field and confirm with

@@ -2,17 +2,11 @@ package app
 
 import (
 	"log"
-	"slices"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
-// Other actors follow the original render pass (0x447ef0): within 10 units
-// (0x7198a4) users (0x410620), monsters (0x432200) and NPCs (0x433ea0) cast
-// the projected silhouette; farther ones cast a blob (0x5493d0). GX caps the
-// silhouettes at the nearest maxSilhouettes so dense crowds stay bounded.
-//
 // A blob is a 2r square of the original shadow texture (data/shadow.png in GX
 // data) at the actor position raised .05, tilted to the plane through terrain
 // heights at (x-1,z+1), (x+1,z+1) and (x,z-1) (flat in dungeons), alpha
@@ -22,9 +16,6 @@ const (
 	blobLift          = .05
 	blobMonsterRadius = .5
 	blobActorRadius   = .3
-	blobRange         = 60
-	silhouetteRange   = 10
-	maxSilhouettes    = render.ShadowTiles - 1 // atlas tile 0 is the local character
 )
 
 type blobShadows struct {
@@ -34,14 +25,11 @@ type blobShadows struct {
 	vertices   []render.Vertex
 	indices    []uint32
 	candidates []shadowCaster
-	casters    []*scene.Character
 }
 
 type shadowCaster struct {
-	character *scene.Character
-	position  render.V3
-	radius    float32
-	distance  float32
+	position render.V3
+	radius   float32
 }
 
 func (a *App) drawOtherShadows() {
@@ -50,21 +38,11 @@ func (a *App) drawOtherShadows() {
 	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || !a.clientSettings().OtherShadows {
 		return
 	}
-	silhouettes := a.prepareOtherShadows(v.eye)
-	b := &v.blobs
-	if silhouettes > 0 && a.shadowMap() != nil {
-		b.casters = b.casters[:0]
-		for _, c := range b.candidates[:silhouettes] {
-			b.casters = append(b.casters, c.character)
-		}
-		scene.DrawActorShadows(b.casters, v.shadow, a.skinner, s, v.world)
-	} else {
-		silhouettes = 0
-	}
-	a.drawBlobs(b.candidates[silhouettes:])
+	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
+	a.drawBlobs(a.prepareOtherShadows(frustum))
 }
 
-func (a *App) prepareOtherShadows(eye render.V3) int {
+func (a *App) prepareOtherShadows(frustum render.Frustum) []shadowCaster {
 	v := a.wv
 	b := &v.blobs
 	b.candidates = b.candidates[:0]
@@ -73,10 +51,10 @@ func (a *App) prepareOtherShadows(eye render.V3) int {
 			return
 		}
 		p := render.V3{c.World[12], c.World[13], c.World[14]}
-		if d := p.Sub(eye); d.Dot(d) > blobRange*blobRange {
+		if !frustum.SphereVisible(p, max(1, radius)) {
 			return
 		}
-		b.candidates = append(b.candidates, shadowCaster{c, p, radius, p.Sub(v.pos).Len()})
+		b.candidates = append(b.candidates, shadowCaster{position: p, radius: radius})
 	}
 	for id, r := range v.actors {
 		if e := a.state.Entities[id]; e != nil && !e.Dead && !e.Concealed {
@@ -93,25 +71,7 @@ func (a *App) prepareOtherShadows(eye render.V3) int {
 			add(n.actor.Character, blobActorRadius)
 		}
 	}
-	slices.SortFunc(b.candidates, func(x, y shadowCaster) int {
-		switch {
-		case x.distance < y.distance:
-			return -1
-		case x.distance > y.distance:
-			return 1
-		}
-		return 0
-	})
-	silhouettes := 0
-	if v.world.HasShadowReceivers() {
-		for _, c := range b.candidates {
-			if c.distance > silhouetteRange || silhouettes == maxSilhouettes {
-				break
-			}
-			silhouettes++
-		}
-	}
-	return silhouettes
+	return b.candidates
 }
 
 // shadowMap creates the shared silhouette target on first use.

@@ -202,27 +202,20 @@ func (a *App) drawResolvedEffects() {
 func (a *App) queueResolvedEffects() {
 	v := a.wv
 	for _, area := range v.areaShowers {
-		if !a.skillEffectsShown(area.source) {
-			continue
-		}
 		for _, p := range area.particles {
-			v.visibleEffects = append(v.visibleEffects, p.instance)
+			a.queueWorldEffect(area.source, p.instance)
 		}
 	}
 	for _, r := range v.releaseEffects {
-		if a.skillEffectsShown(r.source) {
-			v.visibleEffects = append(v.visibleEffects, r.instance)
-		}
+		a.queueWorldEffect(r.source, r.instance)
 	}
 	for _, p := range v.projectiles {
-		if (p.age >= p.delay || p.arrived) && a.skillEffectsShown(p.source) {
-			v.visibleEffects = append(v.visibleEffects, p.instance)
+		if p.age >= p.delay || p.arrived {
+			a.queueWorldEffect(p.source, p.instance)
 		}
 	}
 	for _, p := range v.impacts {
-		if a.skillEffectsShown(p.source) {
-			v.visibleEffects = append(v.visibleEffects, p.instance)
-		}
+		a.queueWorldEffect(p.source, p.instance)
 	}
 }
 

@@ -41,7 +41,7 @@ var clothRanks []clothRank // main thread only
 func rankCrowdCloth(characters []*Character, s *render.Scene3D) {
 	ranks := clothRanks[:0]
 	for _, c := range characters {
-		if c == nil || c.cloak == nil {
+		if !c.CloakVisible() {
 			continue
 		}
 		origin := render.V3{c.World[12], c.World[13], c.World[14]}
@@ -67,7 +67,7 @@ func prepareCharacterCloth(characters []*Character, s *render.Scene3D) {
 		rankCrowdCloth(characters, s)
 	}
 	forEachCrowdCharacter(characters, func(_ int, c *Character) {
-		if c.cloak != nil && c.clip != nil && !c.Hidden && c.CorpseFade < 1 {
+		if c.CloakVisible() && c.clip != nil && !c.Hidden && c.CorpseFade < 1 {
 			c.prepareCrowdCloak(s)
 			c.cloak.prepared = true
 		}

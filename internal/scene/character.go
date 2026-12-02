@@ -102,6 +102,7 @@ type Character struct {
 	Concealed            bool
 	FadeOpacity          float32 // replaces the stealth fade when set (spirits)
 	Hidden               bool    // shown as another creature instead (Degeneration)
+	hideDistantCloak     bool
 	CorpseFade           float32 // opaque screen-door coverage, 0 visible, 1 gone
 	enchantTime          float64
 	cloak                *cloakInstance
@@ -729,7 +730,9 @@ func (c *Character) Update(dt float32) {
 	// The cloth keeps simulating through the spin, which returns early below.
 	if c.cloak != nil {
 		c.cloak.prepared = false
-		c.cloak.elapsed += max(0, dt)
+		if !c.hideDistantCloak {
+			c.cloak.elapsed += max(0, dt)
+		}
 	}
 	if c.spinLeft > 0 {
 		c.spinLeft = max(0, c.spinLeft-dt)
@@ -1194,7 +1197,7 @@ func (c *Character) prepareDrawPose(shadow bool) ([]render.M4, bool) {
 		return nil, false
 	}
 	finals := c.preparePose()
-	if c.cloak != nil {
+	if c.CloakVisible() {
 		if !c.cloak.prepared {
 			c.cloak.update(c.World, finals)
 		}
@@ -1206,9 +1209,9 @@ func (c *Character) prepareDrawPose(shadow bool) ([]render.M4, bool) {
 func (c *Character) drawOcclusionBounds() (render.V3, render.V3, bool) {
 	lo, hi, valid := c.WorldBounds()
 	if valid {
-		if c.cloak != nil && (c.cloak.reused || c.cloak.usingGrid) {
+		if c.CloakVisible() && (c.cloak.reused || c.cloak.usingGrid) {
 			unionTransformedBox(&lo, &hi, &valid, c.cloak.min, c.cloak.max, c.World)
-		} else if c.cloak != nil {
+		} else if c.CloakVisible() {
 			for _, p := range c.cloak.physics.positions {
 				for axis := 0; axis < 3; axis++ {
 					lo[axis] = min(lo[axis], p[axis])
@@ -1237,7 +1240,7 @@ func (c *Character) drawWithShadowSkin(k *render.Skinner, s *render.Scene3D, tar
 	}
 	// A concealed character (stealth, GM char mode) shows neither its cloak nor
 	// the emblem printed on it; only the faded body remains.
-	if c.cloak != nil && !c.Concealed {
+	if c.CloakVisible() && !c.Concealed {
 		c.cloak.draw(s, c.World, false)
 	}
 	if !c.Mounted {
@@ -1260,7 +1263,7 @@ func (c *Character) drawSkin(k *render.Skinner, s *render.Scene3D) {
 	}
 	paletteSource := -1
 	for i, p := range c.parts {
-		if p.shoulder && c.Concealed {
+		if p.shoulder && (c.Concealed || c.hideDistantCloak) {
 			continue // concealed characters show no cloak, emblem or shoulder
 		}
 		if source := c.poseSources[i]; source != paletteSource {

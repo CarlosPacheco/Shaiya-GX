@@ -203,7 +203,10 @@ func (a *App) drawPhysicalProjectiles() {
 		return
 	}
 	a.scene3d.Begin()
-	for _, p := range a.wv.physicalProjectiles {
+	for i, p := range a.wv.physicalProjectiles {
+		if !a.projectileEffectVisible(i, p.result.Source) {
+			continue
+		}
 		if matrix, ok := p.drawMatrix(); ok {
 			a.scene3d.DrawModel(p.part.Mesh, p.part.Tex, matrix, -1, p.part.Alpha)
 		}
@@ -222,7 +225,10 @@ func (p *physicalProjectile) drawMatrix() (render.M4, bool) {
 }
 
 func (a *App) submitPhysicalProjectiles() error {
-	for _, p := range a.wv.physicalProjectiles {
+	for i, p := range a.wv.physicalProjectiles {
+		if !a.projectileEffectVisible(i, p.result.Source) {
+			continue
+		}
 		if matrix, ok := p.drawMatrix(); ok && p.drawDevice != nil {
 			if err := p.drawDevice(matrix); err != nil {
 				return err

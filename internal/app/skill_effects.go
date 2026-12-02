@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
@@ -72,8 +74,12 @@ func (a *App) confirmedEffects(p []byte) {
 			if x == nil {
 				return
 			}
-			if len(v.castEffects) >= 16 {
-				v.castEffects = v.castEffects[1:]
+			if !a.personalEffect(r.Source) && len(v.castEffects) >= 16 {
+				oldestRemote := slices.IndexFunc(v.castEffects, func(cast castEffect) bool { return !a.personalEffect(cast.source) })
+				if oldestRemote < 0 {
+					return
+				}
+				v.castEffects = slices.Delete(v.castEffects, oldestRemote, oldestRemote+1)
 			}
 			v.castEffects = append(v.castEffects, castEffect{r.Source, hand, until, x})
 		}
@@ -112,7 +118,7 @@ func (a *App) updateCastEffects() {
 // Effects without an owner (0) follow the other-players option.
 func (a *App) skillEffectsShown(source uint32) bool {
 	settings := a.clientSettings()
-	if source != 0 && a.state != nil && source == a.state.SelfID {
+	if a.personalEffect(source) {
 		return settings.SkillEffects
 	}
 	return settings.OtherSkillEffects
@@ -125,9 +131,7 @@ func (a *App) drawCastEffects() {
 
 func (a *App) queueCastEffects() {
 	for _, e := range a.wv.castEffects {
-		if a.skillEffectsShown(e.source) {
-			a.wv.visibleEffects = append(a.wv.visibleEffects, e.instance)
-		}
+		a.queueWorldEffect(e.source, e.instance)
 	}
 }
 

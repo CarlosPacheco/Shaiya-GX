@@ -734,6 +734,17 @@ func (x *Effect) FinishMeteor() {
 	}
 }
 func (x *Effect) Stop() { x.stopped = true }
+
+// HasLiveParticles reports whether an effect can contribute a draw this frame.
+func (x *Effect) HasLiveParticles() bool {
+	for _, emitter := range x.emitters {
+		if len(emitter.textures) != 0 && len(emitter.particles) != 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func (x *Effect) Done() bool {
 	for _, e := range x.emitters {
 		if len(e.particles) > 0 {

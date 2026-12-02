@@ -283,7 +283,7 @@ func (b *shadowSkinScratch) draw(target *render.ShadowMap, c *Character, k *rend
 		} else {
 			b.offsets = append(b.offsets, b.offsets[source])
 		}
-		if part.mesh.Count != 0 {
+		if part.mesh.Count != 0 && (!part.shoulder || !c.hideDistantCloak) {
 			placement.Palette[0], placement.Palette[1] = b.offsets[i][0], b.offsets[i][1]
 			b.groups = append(b.groups, render.SkinGroup{
 				Mesh: part.mesh, Texture: part.tex, AlphaRef: part.alphaTest(), TwoSided: part.twoSided,

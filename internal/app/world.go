@@ -144,6 +144,7 @@ type worldView struct {
 	castEffects                 []castEffect
 	effectUpdates               []scene.EffectUpdate
 	visibleEffects              []*scene.Effect
+	remoteEffects               remoteEffectSelection
 	projectiles                 []skillProjectile
 	physicalProjectiles         []physicalProjectile
 	physicalSkillQueued         bool
@@ -1021,6 +1022,8 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 		a.drawLayoutActors()
 		return
 	}
+	a.beginRemoteEffects()
+	defer func() { v.remoteEffects.active = false }()
 	a.drawGroundItems()
 	// Own and Other Enchant Effects: the flag is read when each actor is
 	// drawn or queued, so set it before each group.

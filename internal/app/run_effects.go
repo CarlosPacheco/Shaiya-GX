@@ -59,7 +59,7 @@ func (a *App) updateRunEffects() {
 		}
 		v.runEffectAt[id] = a.clock
 		// Bound particle work for crowded views; never replay a backlog after lag.
-		if len(v.runEffects) >= 512 {
+		if len(v.runEffects) >= 512 && !a.personalEffect(id) {
 			return
 		}
 		x := a.loadSkillEffect("Effect/Crun.EFT", int(min(faction, 1)))
@@ -99,8 +99,6 @@ func (a *App) drawRunEffects() {
 
 func (a *App) queueRunEffects() {
 	for _, e := range a.wv.runEffects {
-		if a.skillEffectsShown(e.source) {
-			a.wv.visibleEffects = append(a.wv.visibleEffects, e.instance)
-		}
+		a.queueWorldEffect(e.source, e.instance)
 	}
 }

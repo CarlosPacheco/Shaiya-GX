@@ -22,13 +22,14 @@ var itemBones = map[string][4]int{
 }
 
 type attachment struct {
-	enchant  *weaponEnchant
-	glow     *Effect
-	glowTime float64
-	part     *Part
-	bone     int
-	extra    render.M4
-	cut      bool
+	enchant               *weaponEnchant
+	glow                  *Effect
+	glowTime              float64
+	part                  *Part
+	bone                  int
+	extra                 render.M4
+	cut                   bool
+	hideEnchant, hideGlow bool
 }
 
 func itemBaseType(typ uint8) uint8 {
@@ -198,6 +199,31 @@ func itemBindings(prefix string, typ uint8, shield bool, table *model.ITM, recor
 	return bindings
 }
 
+// WeaponVisual represents one independently budgeted enchantment or glow.
+type WeaponVisual struct{ hidden *bool }
+
+func (v WeaponVisual) Show() { *v.hidden = false }
+
+// LimitWeaponVisuals hides remote weapon visuals until their camera budget
+// selects them. The owner calls this only for remote actors.
+func (c *Character) LimitWeaponVisuals(offer func(WeaponVisual)) {
+	for i := range c.attachments {
+		a := &c.attachments[i]
+		a.hideEnchant, a.hideGlow = true, true
+		if c.Hidden || c.Concealed || c.Mounted || c.CorpseFade >= 1 ||
+			(i == 0 && c.hiddenWeaponAction != 0 && c.hiddenWeaponAction == c.ActionID()) ||
+			a.bone < 0 || a.bone >= len(c.lastFinals) {
+			continue
+		}
+		if a.enchant != nil {
+			offer(WeaponVisual{&a.hideEnchant})
+		}
+		if a.glow != nil {
+			offer(WeaponVisual{&a.hideGlow})
+		}
+	}
+}
+
 func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {
 	if len(c.attachments) == 0 {
 		return
@@ -229,10 +255,10 @@ func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {
 		if i == 0 && c.hiddenWeaponAction != 0 && c.hiddenWeaponAction == c.ActionID() {
 			continue
 		}
-		if a.enchant != nil && a.bone >= 0 && a.bone < len(finals) {
+		if a.enchant != nil && !a.hideEnchant && a.bone >= 0 && a.bone < len(finals) {
 			c.drawWeaponEnchant(s, a, a.extra.Mul(finals[a.bone]).Mul(c.World))
 		}
-		if a.glow != nil && a.bone >= 0 && a.bone < len(finals) && !s.Shadow && !s.HideWeaponEffects {
+		if a.glow != nil && !a.hideGlow && a.bone >= 0 && a.bone < len(finals) && !s.Shadow && !s.HideWeaponEffects {
 			c.updateWeaponGlow(a, a.extra.Mul(finals[a.bone]).Mul(c.World))
 			a.glow.Draw(s)
 		}

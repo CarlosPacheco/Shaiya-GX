@@ -136,7 +136,7 @@ func (b *CharacterBatch) draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 				len(c.parts) > maxInstances || len(c.parts) > maxMatrices/render.MaxBones {
 				continue
 			}
-			if cloak := c.cloak; cloak != nil && cloak.emblem == nil {
+			if cloak := c.cloak; c.CloakVisible() && cloak.emblem == nil {
 				draw.clothQueued = s.ModelBoundsOccluded(cloak.min, cloak.max, c.World) ||
 					b.cloth.Queue(s, cloak.geometry.mesh, cloak.geometry.texture, cloak.id, cloak.version, cloak.vertices, c.World)
 			}
@@ -253,7 +253,7 @@ func (b *CharacterBatch) add(s *render.Scene3D, c *Character, instance render.Sk
 		} else {
 			b.offsets = append(b.offsets, b.offsets[source])
 		}
-		if part.mesh.Count == 0 {
+		if part.mesh.Count == 0 || part.shoulder && c.hideDistantCloak {
 			continue
 		}
 		group := render.SkinGroup{Mesh: part.mesh, Texture: part.tex, AlphaRef: part.alphaTest(), Unlit: part.unlit, TwoSided: part.twoSided}
@@ -270,7 +270,7 @@ func (b *CharacterBatch) add(s *render.Scene3D, c *Character, instance render.Sk
 		instance.Palette[2] = int32(math.Float32bits(c.CorpseFade))
 		b.buckets[index] = append(b.buckets[index], instance)
 	}
-	if c.cloak != nil && !clothQueued {
+	if c.CloakVisible() && !clothQueued {
 		b.cloaks = append(b.cloaks, c)
 	}
 	if c.Mounted {
@@ -282,7 +282,7 @@ func (b *CharacterBatch) add(s *render.Scene3D, c *Character, instance render.Sk
 			continue
 		}
 		world := a.extra.Mul(finals[a.bone]).Mul(c.World)
-		if !s.HideWeaponEffects && (a.enchant != nil || a.glow != nil) {
+		if !s.HideWeaponEffects && (a.enchant != nil && !a.hideEnchant || a.glow != nil && !a.hideGlow) {
 			b.weaponFX = append(b.weaponFX, crowdWeaponEffect{c, a, world})
 		}
 		if !s.RigidInstanceVisible(a.part.Mesh, world) {
@@ -310,10 +310,10 @@ func (b *CharacterBatch) flush(k *render.Skinner, s *render.Scene3D) {
 	view, occlusion := s.View, s.ActiveOcclusion()
 	parallelEffects(len(b.weaponFX), func(i int) {
 		job := b.weaponFX[i]
-		if enchant := job.attachment.enchant; enchant != nil {
+		if enchant := job.attachment.enchant; enchant != nil && !job.attachment.hideEnchant {
 			job.actor.prepareWeaponEnchant(view, enchant, job.world, occlusion)
 		}
-		if glow := job.attachment.glow; glow != nil {
+		if glow := job.attachment.glow; glow != nil && !job.attachment.hideGlow {
 			job.actor.updateWeaponGlow(job.attachment, job.world)
 			glow.prepareDraw(view, occlusion, nil)
 		}
@@ -373,10 +373,10 @@ func (b *CharacterBatch) flush(k *render.Skinner, s *render.Scene3D) {
 		before = render.DrawCalls()
 		s.BeginEffects()
 		for _, job := range b.weaponFX {
-			if enchant := job.attachment.enchant; enchant != nil {
+			if enchant := job.attachment.enchant; enchant != nil && !job.attachment.hideEnchant {
 				job.actor.submitWeaponEnchant(s, enchant)
 			}
-			if glow := job.attachment.glow; glow != nil {
+			if glow := job.attachment.glow; glow != nil && !job.attachment.hideGlow {
 				glow.submitDraw(s)
 			}
 		}

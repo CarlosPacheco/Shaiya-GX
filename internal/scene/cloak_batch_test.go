@@ -180,3 +180,16 @@ func TestCrowdVisibilitySkipsPoseForContainedEnvelope(t *testing.T) {
 		t.Fatal("clip-plane intersection did not refine visibility")
 	}
 }
+
+func TestDistantCapeRestartsItsSolverWhenVisible(t *testing.T) {
+	actor := &Character{cloak: &cloakInstance{initialized: true, lerping: true}}
+	actor.SetDistantCloakHidden(true)
+	actor.Update(1.0 / 60)
+	if actor.CloakVisible() || !actor.HasCloak() || actor.cloak.elapsed != 0 {
+		t.Fatal("hidden cape rendered, lost its equipment, or accumulated simulation time")
+	}
+	actor.SetDistantCloakHidden(false)
+	if !actor.CloakVisible() || actor.cloak.initialized || actor.cloak.lerping {
+		t.Fatal("returning cape did not reset its solver")
+	}
+}

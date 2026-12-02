@@ -63,6 +63,18 @@ var cloakIDs atomic.Uint64
 // HasCloak reports successfully loaded native cloth, including Model zero.
 func (c *Character) HasCloak() bool { return c != nil && c.cloak != nil }
 
+// CloakVisible reports whether this pass should render and prepare the cape.
+func (c *Character) CloakVisible() bool { return c.HasCloak() && !c.hideDistantCloak }
+
+// SetDistantCloakHidden resets the solver when a cape returns after a long
+// absence, avoiding stale cloth positions from the earlier camera view.
+func (c *Character) SetDistantCloakHidden(hidden bool) {
+	if c.hideDistantCloak && !hidden && c.cloak != nil {
+		c.cloak.initialized, c.cloak.prepared, c.cloak.lerping = false, false, false
+	}
+	c.hideDistantCloak = hidden
+}
+
 func cloakPrefix(a Appearance) string {
 	family := "f"
 	switch a.Race {

@@ -332,6 +332,7 @@ func (a *App) prepareSpirit(cached *remoteActor, e *game.Entity) {
 func (a *App) drawRemotePlayers() {
 	frustum := render.ViewFrustum(a.scene3d.View, a.scene3d.VisibilityProjection())
 	v := a.wv
+	eye, _ := v.renderCamera()
 	v.visiblePlayers, v.visiblePlayerCloth = v.visiblePlayers[:0], v.visiblePlayerCloth[:0]
 	v.visiblePlayerMounts = v.visiblePlayerMounts[:0]
 	for id, e := range a.state.Entities {
@@ -344,6 +345,9 @@ func (a *App) drawRemotePlayers() {
 		}
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
+		actor := cached.character
+		center := render.V3{actor.World[12], actor.World[13], actor.World[14]}
+		actor.SetDistantCloakHidden(!presentationInRange(eye, center, remoteCloakRange))
 		if e.Mounted && cached.mount != nil {
 			cached.mount.Concealed = e.Concealed
 			if cached.mount.Visible(frustum, a.scene3d.ClipPlane) {
@@ -359,7 +363,7 @@ func (a *App) drawRemotePlayers() {
 	}
 	scene.CullCrowdCharacters(v.visiblePlayers, frustum, a.scene3d)
 	for _, character := range v.visiblePlayers {
-		if character.HasCloak() {
+		if character.CloakVisible() {
 			v.visiblePlayerCloth = append(v.visiblePlayerCloth, character)
 		}
 	}
