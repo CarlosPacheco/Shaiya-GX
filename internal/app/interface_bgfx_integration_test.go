@@ -600,7 +600,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if !submerged {
 		t.Fatal("map has no deep water sample for the BGFX capture")
 	}
-	drawWater := func(eye, target render.V3, enabled bool) []byte {
+	drawWater := func(eye, target render.V3, enabled, avatar bool) []byte {
 		t.Helper()
 		frame := worldFrame
 		frame.Eye, frame.View = eye, render.LookAtLH(eye, target, render.V3{0, 1, 0})
@@ -613,7 +613,12 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		}
 		begin()
 		device.BindWorldTarget(worldTarget, 0x000000ff)
-		if err := field.DrawWorld(device, models, particles, frame, func() error { return nil }, nil); err != nil {
+		if err := field.DrawWorld(device, models, particles, frame, func() error {
+			if avatar {
+				return character.DrawReflection(models, scene.CharacterAmbient)
+			}
+			return nil
+		}, nil); err != nil {
 			t.Fatal(err)
 		}
 		reflected := device.WaterReflectionTarget() != nil
@@ -625,9 +630,19 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		return read().Image().Pix
 	}
 	eye := pool.Add(render.V3{0, 4, 0})
-	drawWater(eye, eye.Add(render.V3{0, -2, 6}), true)
+	surface := eye.Add(render.V3{0, -2, 6})
+	originalWorld := character.Pose.World
+	character.Pose.World = render.Identity()
+	character.Pose.World[12], character.Pose.World[13], character.Pose.World[14] = pool[0], .1, pool[2]+4
+	if bytes.Equal(drawWater(eye, surface, true, false), drawWater(eye, surface, true, true)) {
+		t.Fatal("the first-person avatar did not affect the reflected water image")
+	}
+	if !bytes.Equal(drawWater(eye, surface, false, false), drawWater(eye, surface, false, true)) {
+		t.Fatal("the first-person avatar leaked into the main view with water effects disabled")
+	}
+	character.Pose.World = originalWorld
 	target := pool.Add(render.V3{0, 3, 6})
-	if bytes.Equal(drawWater(pool, target, true), drawWater(pool, target, false)) {
+	if bytes.Equal(drawWater(pool, target, true, false), drawWater(pool, target, false, false)) {
 		t.Fatal("enabling the BGFX water pass did not change the submerged view")
 	}
 

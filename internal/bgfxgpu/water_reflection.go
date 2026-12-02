@@ -75,6 +75,9 @@ func (w *FieldWater) CaptureWaterSurface(d *Device, eye render.V3, view, project
 	return nil
 }
 
+// HasWaterCapture reports whether this frame redraws the reflection or refraction.
+func (d *Device) HasWaterCapture() bool { return d.waterCaptureScheduled }
+
 // WaterReflectionTarget returns the current above-water capture for diagnostics.
 func (d *Device) WaterReflectionTarget() *RenderTarget {
 	if !d.reflectionReady || d.waterTransmission {

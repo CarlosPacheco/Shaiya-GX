@@ -362,13 +362,13 @@ func (c *Character) DrawWorldPose(pass *StaticModels, ambient float32) error {
 }
 
 // DrawReflection renders the first-person actor only in the active water capture.
-func (c *Character) DrawReflection(pass *StaticModels, matrix render.M4) error {
+func (c *Character) DrawReflection(pass *StaticModels, ambient float32) error {
 	if !pass.device.waterCaptureScheduled {
 		return nil
 	}
 	reflection := *pass
 	reflection.reflectionOnly = true
-	return c.Draw(&reflection, matrix)
+	return c.DrawWorldPose(&reflection, ambient)
 }
 
 func (c *Character) DrawPreview(pass *StaticModels, matrix render.M4, light render.V3) error {

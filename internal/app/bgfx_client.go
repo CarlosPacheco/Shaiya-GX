@@ -471,6 +471,11 @@ func (r *BGFXClient) drawLive(w, h int) error {
 			if err := drawActors(); err != nil {
 				return err
 			}
+			if a.wv.firstPerson && r.device.HasWaterCapture() {
+				if err := r.drawFirstPersonReflection(); err != nil {
+					return err
+				}
+			}
 			if otherShadows {
 				if b := a.prepareBlobs(a.wv.blobs.candidates[silhouettes:]); b != nil {
 					if texture, ok := b.texture.Resource().(*bgfxgpu.Texture); ok {
@@ -549,6 +554,44 @@ func (r *BGFXClient) drawLive(w, h int) error {
 	}
 	a.drawDeviceWorldInterface(w, h, view)
 	return r.ui.Err()
+}
+
+func (r *BGFXClient) drawFirstPersonReflection() error {
+	a, v := r.app, r.app.wv
+	drawCreature := func(pose *scene.CreatureActor) error {
+		actor, err := r.creature(pose)
+		if err != nil {
+			return err
+		}
+		return actor.DrawReflection(r.models, scene.CharacterAmbient)
+	}
+	if v.selfMount != nil {
+		if err := drawCreature(v.selfMount.CreatureActor); err != nil {
+			return err
+		}
+	}
+	if form := v.transforms[a.state.SelfID]; form != nil && form.actor != nil {
+		if err := drawCreature(form.actor); err != nil {
+			return err
+		}
+	}
+	ambient := scene.CharacterAmbient
+	if v.personalLight {
+		ambient = 1
+	}
+	for _, pose := range []*scene.Character{v.self, v.selfGhost} {
+		if pose == nil || pose.Hidden {
+			continue
+		}
+		actor, err := r.actor(pose, v.selfAppearance)
+		if err != nil {
+			return err
+		}
+		if err := actor.DrawReflection(r.models, ambient); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *BGFXClient) drawWeather(pass *bgfxgpu.StaticModels, weather *weatherView, frame render.WorldFrame) error {
