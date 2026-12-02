@@ -7,7 +7,7 @@ import shutil
 import tarfile
 import zipfile
 from tempfile import TemporaryDirectory
-from font_pack import FONT_PACK, remove_readmes, validate
+from font_pack import ensure, remove_readmes, validate
 from gx_ini import FILTER_TEMPLATE
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +38,7 @@ def verify_archive(archive, stage):
 def package_client(platform, output):
     if platform not in ('linux-amd64', 'windows-amd64'):
         raise ValueError(f'unsupported client platform: {platform}')
-    validate()
+    font_source = ensure()
     output.mkdir(parents=True, exist_ok=True)
     name = 'gx-client-' + platform
     with TemporaryDirectory(prefix='.client-package-', dir=output) as temporary:
@@ -47,12 +47,14 @@ def package_client(platform, output):
         exe = 'Shaiya GX.exe' if platform == 'windows-amd64' else 'Shaiya GX'
         shutil.copy2(ROOT/'build/client'/exe, stage/exe)
         fonts = stage/'data/fonts'
-        shutil.copytree(FONT_PACK, fonts)
+        shutil.copytree(font_source, fonts)
         (stage/'data/Filter.INI').write_text(FILTER_TEMPLATE, encoding='utf-8', newline='\n')
-        shutil.copy2(ROOT/'resources/client/Tip.INI', stage/'data')
+        shutil.copy2(ROOT/'internal/app/Tip.INI', stage/'data')
         remove_readmes(fonts)
         validate(fonts)
-        shutil.copytree(ROOT/'resources/vehicle', stage/'data/Vehicle')
+        vehicle = stage/'data/Vehicle'
+        vehicle.mkdir()
+        shutil.copy2(ROOT/'internal/vehicle/bones.ini', vehicle)
         for file in ['LICENSE', 'NOTICE']:
             shutil.copy2(ROOT/file, stage/file)
         licenses = stage/'licenses'

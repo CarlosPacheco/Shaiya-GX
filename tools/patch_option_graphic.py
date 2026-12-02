@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from option_art import load_option_art
+from font_pack import ensure
 
 GROW, SPLIT = 146, 469
 # Etc. Option rows (art coordinates), two checkbox+label pairs per row in the
@@ -30,8 +31,7 @@ ROWS = [("Own Shadows", "Other Shadows"), ("Own Cape", "Other Capes"),
         ("Own Enchant", "Other Enchant"), ("Map Effects", "Water Surface"),
         ("Mob Effects", None), ("Anti Aliasing", "VSync")]
 data = Path(sys.argv[1])
-root = Path(__file__).resolve().parents[1]
-font_path = sys.argv[3] if len(sys.argv) > 3 else str(root / "resources/fonts/ui.ttf")
+font_path = sys.argv[3] if len(sys.argv) > 3 else str(ensure() / "ui.ttf")
 backup = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 target, src = load_option_art(data, "option_graphic.png", backup)
 W, H = src.size

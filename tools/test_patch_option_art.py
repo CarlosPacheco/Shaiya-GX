@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from font_pack import ensure
+
 
 TOOLS = Path(__file__).resolve().parent
 
@@ -18,11 +20,10 @@ class PatchOptionArtTest(unittest.TestCase):
         self.root = Path(scratch.name)
         self.tools = self.root / "fresh checkout" / "tools"
         self.tools.mkdir(parents=True)
-        for name in ("option_art.py", "patch_option_graphic.py", "patch_option_sound.py"):
+        for name in ("option_art.py", "patch_option_graphic.py", "patch_option_sound.py", "font_pack.py", "font_pack.lock.json"):
             shutil.copyfile(TOOLS / name, self.tools / name)
-        fonts = self.tools.parent / "resources" / "fonts"
-        fonts.mkdir(parents=True)
-        shutil.copyfile(TOOLS.parent / "resources" / "fonts" / "ui.ttf", fonts / "ui.ttf")
+        cached = ensure().parent
+        shutil.copytree(cached, self.tools.parent / ".local" / "font-packs" / cached.name)
 
     def make_art(self, path, color):
         path.parent.mkdir(parents=True, exist_ok=True)

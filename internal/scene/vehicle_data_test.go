@@ -28,7 +28,7 @@ func TestRealVehicleSeatSkeletons(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		raw, err = os.ReadFile("../../resources/vehicle/bones.ini")
+		raw, err = os.ReadFile("../vehicle/bones.ini")
 		if err != nil {
 			t.Fatal(err)
 		}

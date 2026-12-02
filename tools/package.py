@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-from font_pack import FONT_PACK, validate
+from font_pack import ensure
 from gx_ini import FILTER_TEMPLATE
 from item_sdata import RETIRED_STACK_CSV
 
@@ -22,6 +22,7 @@ def main():
     data = output/'data' if args.update else source
     if not data.is_dir(): p.error(f'missing loose data directory: {data}')
     if not args.update and (source == output/'data' or output.is_relative_to(source)): p.error('source and output overlap')
+    fonts = ensure()
     output.mkdir(parents=True, exist_ok=True)
     if not args.update:
         shutil.copytree(source, output/'data', ignore=lambda _, names: [
@@ -29,9 +30,8 @@ def main():
     if not (output/'data/Filter.INI').exists():
         (output/'data/Filter.INI').write_text(FILTER_TEMPLATE, encoding='utf-8', newline='\n')
     if not any(path.name.casefold() == 'tip.ini' for path in (output/'data').iterdir()):
-        shutil.copy2(ROOT/'resources/client/Tip.INI', output/'data')
-    validate()
-    shutil.copytree(FONT_PACK,output/'data/fonts',dirs_exist_ok=True)
+        shutil.copy2(ROOT/'internal/app/Tip.INI', output/'data')
+    shutil.copytree(fonts,output/'data/fonts',dirs_exist_ok=True)
     env = dict(os.environ, GX_CLIENT_OUTPUT=str(output))
     subprocess.run(['./tools/build.sh', '--client'], cwd=ROOT, env=env, check=True)
     for path in (output/'data').iterdir():

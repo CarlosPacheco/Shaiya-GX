@@ -224,7 +224,8 @@ def build_package(platform, output, go):
             shutil.copy2(ROOT / "tools" / tool, root / "tools" / tool)
         for tool in ("update_mount_content.py", "update_recreation_content.py"):
             shutil.copy2(ROOT.parent / "tools" / tool, root / "tools" / tool)
-        shutil.copytree(ROOT.parent / "resources/vehicle", root / "resources/vehicle")
+        (root / "internal/vehicle").mkdir(parents=True)
+        shutil.copy2(ROOT.parent / "internal/vehicle/bones.ini", root / "internal/vehicle/bones.ini")
         if system == "windows":
             (root / "Start GX Server.bat").write_bytes(b'@echo off\r\ncd /d "%~dp0"\r\n"%~dp0build\\gx_console.exe"\r\n')
         else:

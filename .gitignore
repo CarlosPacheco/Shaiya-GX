@@ -128,6 +128,4 @@ gx-studio.ini
 /tools/sysmsg_codemod.py
 /tools/terrain_oracle.py
 
-# Optional private executable icon resources.
-/resources/icon/Game.ico
 /cmd/shaiya/rsrc_windows_amd64.syso

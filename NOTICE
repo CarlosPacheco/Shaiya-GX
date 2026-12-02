@@ -42,8 +42,8 @@ Liberation Sans Regular 2.1.5 is retained as an unmodified source/test reference
 Copyright (c) 2010 Google Corporation and Copyright (c) 2012 Red Hat, Inc.;
 SIL Open Font License 1.1. See internal/ui/fonts/LiberationSans-OFL.txt.
 
-No game fonts are embedded. The external pack in resources/fonts/ contains
+No game fonts are embedded. The external pack installed under data/fonts/ contains
 Wine Tahoma and 217 unmodified Noto Unicode/colour-emoji fonts. Noto fonts use
-SIL OFL 1.1; retain resources/fonts/unicode/COPYRIGHTS.txt and the accompanying
+SIL OFL 1.1; retain data/fonts/unicode/COPYRIGHTS.txt and the accompanying
 OFL/CJK/Emoji notices. The original local package's Apache notice is retained
 for provenance. All font copyright/license metadata remains unchanged.

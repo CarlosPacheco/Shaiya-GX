@@ -12,7 +12,7 @@ func TestBonesRejectInvalidBindings(t *testing.T) {
 			t.Fatal("accepted invalid bindings", raw)
 		}
 	}
-	raw, err := os.ReadFile("../../resources/vehicle/bones.ini")
+	raw, err := os.ReadFile("bones.ini")
 	if err != nil {
 		t.Fatal(err)
 	}

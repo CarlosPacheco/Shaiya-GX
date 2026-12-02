@@ -9,7 +9,7 @@ import (
 	"runtime"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
-	"github.com/Spelunkern/Shaiya-GX/resources/icon"
+	"github.com/Spelunkern/Shaiya-GX/internal/platform/icon"
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
 

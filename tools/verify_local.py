@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import sys
 
+from font_pack import ensure
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -81,10 +83,10 @@ def main():
         vulkan(xvfb, output)
     else:
         run("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/build.ps1")
-    run(python, "tools/font_pack.py")
+    fonts = ensure()
     run("go", "test", "-tags", "vulkan", "./internal/ui",
         "-run", "^TestExternalFontLazyCoverageAndEmojiClusters$", "-count=1",
-        env=dict(os.environ, SHAIYA_DATA=str(ROOT / "resources")))
+        env=dict(os.environ, SHAIYA_DATA=str(fonts.parent)))
     run("go", "test", "-tags", "integration", "./server/...", "-count=1")
     run(python, "tools/check_publication.py", "--history")
     run(python, "tools/package_client.py", "--platform", target, "--output", str(output / "client"))

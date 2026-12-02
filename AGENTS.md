@@ -35,7 +35,7 @@ Check running clients/services before modifying an installation or moving its mu
 
 `server/data/` is explicitly distributed: its test DB intentionally includes the author's current accounts, characters and inventory. Refresh only when requested, using SQLite backup and manifest validation. Never snapshot a different personal DB automatically. Keep mutable runtime, `.local`, logs, packet dumps, private backups and credentials out of Git.
 
-The redistributable external font pack is versioned in `resources/fonts/`, with pinned hashes, LGPL/OFL notices and per-font copyrights. Native client packages include it under `data/fonts/`.
+The redistributable external font pack is published separately and pinned by `tools/font_pack.lock.json`. Preserve LGPL/OFL notices and per-font copyrights. Native client packages include it under `data/fonts/`.
 
 Client game archives/assets and original executables are not distributable source. Do not add them or downloaded assets to the repo. Retain source copyrights and licenses, including server/LICENSE. Other local projects are reference-only unless the user authorizes changes.
 

@@ -28,7 +28,7 @@ Characters remain capped at movement tier 4 regardless of ordinary bonuses.
 
 ## Bones and effects
 
-Install `resources/vehicle/bones.ini` as `data/Vehicle/bones.ini`, beside the
+Install `internal/vehicle/bones.ini` as `data/Vehicle/bones.ini`, beside the
 racial MON files. Sections are `Human`, `Elf`, `Vail` and `DeathEater`. Each
 entry is `MON index=primary rider bone,secondary rider bone`:
 

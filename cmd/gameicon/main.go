@@ -1,5 +1,5 @@
 // gameicon copies the application icon of an original Game.exe into a
-// folder (resources/icon in the repository): Game.ico, the original icon
+// private folder: Game.ico, the original icon
 // group, and <size>.png for each size, the client's window icon. With -syso
 // it turns Game.ico into the Windows resource object of cmd/shaiya.
 package main

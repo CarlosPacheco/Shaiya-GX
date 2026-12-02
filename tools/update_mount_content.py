@@ -18,7 +18,7 @@ RACES = {0: 'Human', 1: 'Elf', 4: 'Vail', 3: 'DeathEater'}
 
 def load_bindings():
     config=configparser.ConfigParser()
-    config.read(Path(__file__).resolve().parents[1]/'resources/vehicle/bones.ini')
+    config.read(Path(__file__).resolve().parents[1]/'internal/vehicle/bones.ini')
     bindings={}
     for race in RACES.values():
         bindings[race]={}
@@ -97,7 +97,7 @@ def main():
     temp=item.with_suffix('.mount.tmp');temp.write_bytes(raw);temp.replace(item)
     dest=args.data/'Vehicle/bones.ini';dest.parent.mkdir(parents=True,exist_ok=True)
     if dest.exists():shutil.copy2(dest,args.backup_dir/'bones.ini')
-    shutil.copy2(root/'resources/vehicle/bones.ini',dest)
+    shutil.copy2(root/'internal/vehicle/bones.ini',dest)
     for race in RACES.values():
         legacy=args.data/'Vehicle'/race/'bones.ini'
         if legacy.exists():

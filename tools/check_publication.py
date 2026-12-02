@@ -7,7 +7,7 @@ Only reports paths, never the contents of a potential credential.
 import argparse
 import hashlib
 import json
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 
@@ -93,7 +93,7 @@ def git(*args):
 
 def forbidden(path, historical=False):
     p = PurePosixPath(path)
-    if not historical and p.name.casefold() == RETIRED_STACK_CSV:
+    if not historical and (p.parts[0] == 'resources' or p.name.casefold() == RETIRED_STACK_CSV):
         return True
     # Explicitly distributed server fixtures and historical authored artwork. This does
     # not permit personal runtime copies, client archives or build artifacts.
@@ -116,13 +116,10 @@ def main():
     args = parser.parse_args()
     blobs = {}
     errors = []
-    font_files = {}
-    try:
-        font_manifest = json.loads(git('show', ':resources/fonts/pack.json'))
-        font_files = {'resources/fonts/' + name: value for name, value in font_manifest['files'].items()}
-    except subprocess.CalledProcessError:
-        pass
-    staged_fonts = {}
+    historical_fonts = set()
+    if args.history:
+        inventory = Path(__file__).with_name('historical_font_blobs.txt')
+        historical_fonts = {tuple(line.split(' ', 1)) for line in inventory.read_text().splitlines()}
 
     for record in git('ls-files', '--stage', '-z').split(b'\0'):
         if not record:
@@ -134,10 +131,6 @@ def main():
             errors.append(f'unmerged path: {path}')
         if forbidden(path):
             errors.append(f'forbidden staged path: {path}')
-        if path.startswith('resources/fonts/') and path != 'resources/fonts/pack.json':
-            if path not in font_files:
-                errors.append(f'unlisted font resource: {path}')
-            staged_fonts[oid.decode()] = path
         if mode == b'100644' or mode == b'100755':
             blobs[oid.decode()] = path
     if args.history:
@@ -145,7 +138,8 @@ def main():
             oid, _, path = line.partition(b' ')
             if path:
                 path = path.decode()
-                if forbidden(path, historical=True) and HISTORICAL_IMAGES.get(path) != oid.decode():
+                if (forbidden(path, historical=True) and HISTORICAL_IMAGES.get(path) != oid.decode()
+                        and (oid.decode(), path) not in historical_fonts):
                     errors.append(f'forbidden history path: {path}')
                 blobs.setdefault(oid.decode(), path)
     reader = subprocess.Popen(['git', 'cat-file', '--batch'], stdin=subprocess.PIPE,
@@ -165,12 +159,8 @@ def main():
             if header[1] != b'blob':
                 continue
             checked += 1
-            if oid in staged_fonts:
-                expected = font_files.get(staged_fonts[oid], {})
-                if size != expected.get('bytes') or hashlib.sha256(content).hexdigest() != expected.get('sha256'):
-                    errors.append(f'font resource checksum mismatch: {path}')
             approved_image = path in DOCUMENTATION_IMAGES or HISTORICAL_IMAGES.get(path) == oid
-            if size > (33_554_432 if path.startswith('resources/fonts/') and PurePosixPath(path).suffix.lower() in {'.ttf', '.otf'} else 67_108_864 if path.startswith('server/data/') else 8_388_608 if approved_image else 1_048_576):
+            if size > (33_554_432 if (oid, path) in historical_fonts else 67_108_864 if path.startswith('server/data/') else 8_388_608 if approved_image else 1_048_576):
                 approved_seed = (path == NPC_QUEST_SEED
                                  and hashlib.sha256(content).hexdigest() == NPC_QUEST_SEED_SHA256)
                 if not approved_seed:

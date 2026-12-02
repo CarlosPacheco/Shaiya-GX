@@ -90,13 +90,21 @@ python3 tools/package_release.py --archives /path/to/release-archives --tag gx-v
 Publish the resulting packages and checksum manifest manually from the
 matching tag.
 
+## External font package
+
+Source builds do not require a download. Packaging and font coverage tests use
+the external font archive pinned by `tools/font_pack.lock.json`. Fetch and
+verify it with `python3 tools/font_pack.py`. The tool caches it under
+`.local/font-packs/`. For offline use, import the exact archive with
+`python3 tools/font_pack.py --archive /path/to/gx-fonts-v1.zip`.
+
 ## Local assets and graphics checks
 
 When reporting a client problem, include `logs/client.log`. The header records
 the build, OS, CPU and physical RAM. The log records the API after successful
 graphics initialization. Run with `-verbose` for detailed startup diagnostics.
 
-Place the converted loose `data/` directory beside the Shaiya GX executable, or set `SHAIYA_DATA` / `-data` to that directory. The game no longer reads SAH/SAF. See [data formats and conversion](data-formats.md). The client loads external fonts from `data/fonts/`. Release packaging installs the versioned `resources/fonts/` pack, including its coverage manifest and licenses; no OS font installation is used.
+Place the converted loose `data/` directory beside the Shaiya GX executable, or set `SHAIYA_DATA` / `-data` to that directory. The game no longer reads SAH/SAF. See [data formats and conversion](data-formats.md). The client loads external fonts from `data/fonts/`. Release packaging downloads and verifies the pinned external pack and installs it with its coverage manifest and licenses.
 
 ```sh
 GX_VULKAN_TEST=1 SHAIYA_DATA=/path/to/ShaiyaGX/data \
@@ -124,7 +132,7 @@ Rebuilding does not take a new snapshot from a personal runtime. Refresh deliber
 
 The bundled regular face is unmodified Wine Tahoma in `data/fonts/ui.ttf`, with 217 lazy
 Noto Unicode/colour-emoji fallback faces indexed by `fonts.json`. The complete
-redistributable pack is versioned under `resources/fonts/` and included in both
+redistributable pack is pinned by `tools/font_pack.lock.json` and included in both
 native client release archives. Preserve its LGPL/OFL license notices and per-font
 copyrights. No game fonts are embedded and no OS font installation is required.
 The primary UI font is the bundled Tahoma (`data/fonts/ui.ttf`); a local `arial.ttf`
