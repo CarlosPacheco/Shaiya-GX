@@ -2011,7 +2011,7 @@ if op == proto.UseItem {
 				if sk, ok := a.skillDefs[sdata.SkillKey{ID: d.Range, Level: d.AttackTime}]; ok && sk.Effect == 4 {
 					a.markCombatAction()
 					if a.wv != nil {
-						a.confirmAttackStop()
+						a.confirmSkillStop(0)
 					}
 				}
 			}
@@ -3977,7 +3977,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 			return
 		}
 		if r.Source == a.state.SelfID && r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
-			a.confirmAttackStop()
+			a.confirmSkillStop(r.Target)
 		}
 		if prediction, current := a.takeInstantPrediction(r); prediction != nil {
 			if current {
@@ -4324,7 +4324,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 			return
 		}
 		if r.Source == a.state.SelfID && r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
-			a.confirmAttackStop()
+			a.confirmSkillStop(r.Target)
 		}
 		if prediction, current := a.takeInstantPrediction(r); prediction != nil {
 			if current {
@@ -5828,7 +5828,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 			return
 		}
 		if r.Source == a.state.SelfID && r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
-			a.confirmAttackStop()
+			a.confirmSkillStop(r.Target)
 		}
 		if prediction, current := a.takeInstantPrediction(r); prediction != nil {
 			if current {
@@ -6175,7 +6175,7 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 			return
 		}
 		if r.Source == a.state.SelfID && r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
-			a.confirmAttackStop()
+			a.confirmSkillStop(r.Target)
 		}
 		if prediction, current := a.takeInstantPrediction(r); prediction != nil {
 			if current {
