@@ -113,6 +113,16 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 		return stage.Physics(a.assets)
 	}
 	a.loadMap = func(id uint16) (*scene.World, error) {
+		if r.live != nil {
+			r.live.Close()
+			r.live = nil
+			for pose, actor := range r.actors {
+				actor.Close()
+				delete(r.actors, pose)
+			}
+			// Retire the outgoing map's handles before allocating the next map.
+			device.EndFrame()
+		}
 		stage, err := device.LoadMapScene(arc, exe, backend, strconv.Itoa(int(id)))
 		if err != nil {
 			return nil, err
@@ -122,7 +132,6 @@ func NewBGFX(cfg Config, arc *archive.Archive, device *bgfxgpu.Device, exe strin
 			stage.Close()
 			return nil, err
 		}
-		r.live.Close()
 		r.live = stage
 		r.depth.ResetHoverDepth()
 		return physics, nil
@@ -444,7 +453,6 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		return nil
 	}
 	sw, sh := r.worldTarget.Size()
-	r.depth.SetWorldTarget(r.worldTarget)
 	var view render.WorldFrame
 	var silhouettes int
 	shadowSlots := make(map[*scene.Character]int)
@@ -489,7 +497,6 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		}
 		var surfacePass *bgfxgpu.StaticModels
 		err := stage.DrawWorld(r.device, r.models, r.particles, frame, func() error {
-			a.scene3d.View, a.scene3d.Proj = frame.View, frame.Projection
 			a.prepareGroundItems()
 			for kind, batch := range a.wv.groundBatches {
 				if len(batch) == 0 {
@@ -599,7 +606,8 @@ func (r *BGFXClient) drawLive(w, h int) error {
 		a.drawMapLoading(w, h)
 		return r.ui.Err()
 	}
-	a.drawDeviceWorldInterface(w, h, view)
+	r.depth.SetWorldTarget(r.worldTarget)
+	a.drawInterface(w, h)
 	return r.ui.Err()
 }
 

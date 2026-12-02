@@ -97,6 +97,11 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		WaterEffects: settings.Water, SurfaceFog: surfaceFog, SurfaceFogStart: surfaceNear, SurfaceFogEnd: surfaceEnd,
 		Elapsed: v.world.DynamicTime(), DT: a.frameDT, MapEffects: settings.MapEffects,
 	}
+	if a.scene3d == nil {
+		a.scene3d = &render.Scene3D{}
+	}
+	a.scene3d.View, a.scene3d.Proj, a.scene3d.SkyProj = frame.View, frame.Projection, frame.SkyProjection
+	a.scene3d.ViewportW, a.scene3d.ViewportH = w, h
 	hasSky := v.world.WLD != nil && v.world.WLD.Sky != ""
 	v.sunFlare.update(v.world, eye, frame.View, frame.SkyProjection, far, float32(a.frameDT), hasSky && !underwater)
 	return drawMap(frame, func() error {
@@ -161,16 +166,6 @@ func (a *App) drawDeviceWorld(w, h int, drawMap func(render.WorldFrame, func() e
 		}
 		return nil
 	})
-}
-
-// drawDeviceWorldInterface supplies the App's projection consumers with the
-// same matrices used by the device before drawing the original world panels.
-func (a *App) drawDeviceWorldInterface(w, h int, frame render.WorldFrame) {
-	if a.scene3d == nil {
-		a.scene3d = &render.Scene3D{}
-	}
-	a.scene3d.View, a.scene3d.Proj, a.scene3d.SkyProj = frame.View, frame.Projection, frame.SkyProjection
-	a.drawInterface(w, h)
 }
 
 func (a *App) updateWorldEffects() {

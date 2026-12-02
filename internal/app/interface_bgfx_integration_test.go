@@ -270,7 +270,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer field.Close()
+	defer func() { field.Close() }()
 	a.state = game.New()
 	a.state.Phase, a.state.MapID = game.PhaseInWorld, 1
 	a.state.SelfID = 7
@@ -377,6 +377,9 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	var worldFrame render.WorldFrame
 	err = a.drawDeviceWorld(w, h, func(frame render.WorldFrame, drawActors func() error) error {
 		worldFrame = frame
+		if a.scene3d.View != frame.View || a.scene3d.Proj != frame.Projection || a.scene3d.SkyProj != frame.SkyProjection {
+			t.Fatal("the scene and HUD cameras diverged before the first draw")
+		}
 		return field.DrawWorld(device, models, particles, frame, func() error {
 			if err := drawActors(); err != nil {
 				return err
@@ -445,7 +448,7 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		}
 	}
 	painter.DrawTarget(worldTarget, 0, 0, float32(w), float32(h))
-	a.drawDeviceWorldInterface(w, h, worldFrame)
+	a.drawInterface(w, h)
 	if a.graphicsAPI() != "BGFX / "+device.Backend() {
 		t.Fatal("shared HUD did not select the active BGFX statistics and API")
 	}
@@ -987,6 +990,25 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 		if len(combat.wv.physicalProjectiles) != 0 || len(combat.combatNumbers) != 1 {
 			t.Fatalf("weapon %d did not deliver damage at the moving target", weapon)
 		}
+	}
+
+	field.Close()
+	field = nil
+	device.EndFrame()
+	if err := client.Preview("world-stream"); err != nil {
+		t.Fatal(err)
+	}
+	drawClient()
+	oldStage, oldView := renderer.live, client.scene3d.View
+	if oldStage == nil || client.wv.world == nil || client.wv.portrait == nil {
+		t.Fatal("the source map did not render before the transition")
+	}
+	if err := client.Preview("world-recording"); err != nil {
+		t.Fatal(err)
+	}
+	drawClient()
+	if renderer.live == oldStage || client.wv.mapID != 19 || client.scene3d.View == oldView || client.wv.portrait == nil {
+		t.Fatal("the first frame on the destination map retained the old stage, camera, or HUD")
 	}
 
 }
