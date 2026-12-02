@@ -220,7 +220,7 @@ Invites another character to a party by ID and delivers the prompt.
 
 Declarations: [packet.PartyInvite](../../server/internal/packet/packet.go#L43), [proto.PartyInvite](../../internal/proto/opcodes.go#L27).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L129)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L126)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -300,9 +300,9 @@ func (s *Session) handlePartyInvite(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:129</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:126</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L129)
+[Source branch](../../server/internal/world/dispatch.go#L126)
 
 ```go
 case packet.PartyInvite, packet.PartyInviteName:
@@ -367,7 +367,7 @@ Answers a party invitation and reports the result.
 
 Declarations: [packet.PartyAnswer](../../server/internal/packet/packet.go#L44), [proto.PartyAnswer](../../internal/proto/opcodes.go#L28).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L133)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L130)
 
 **S→C serializers:** [partyError (server/internal/world/party.go)](../../server/internal/world/party.go#L207)
 
@@ -482,9 +482,9 @@ func (s *Session) handlePartyAnswer(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:133</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:130</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L133)
+[Source branch](../../server/internal/world/dispatch.go#L130)
 
 ```go
 case packet.PartyAnswer:
@@ -681,7 +681,7 @@ Handles leaving a party and the client-side removal of a party member.
 
 Declarations: [packet.PartyLeft](../../server/internal/packet/packet.go#L46), [proto.PartyLeft](../../internal/proto/opcodes.go#L30).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L135)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L132)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -715,9 +715,9 @@ func DecodeU32(p []byte) (uint32, error) { r := NewReader(p); v := r.U32(); retu
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:135</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:132</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L135)
+[Source branch](../../server/internal/world/dispatch.go#L132)
 
 ```go
 case packet.PartyLeft, packet.PartyLeaveAlt:
@@ -798,7 +798,7 @@ Requests expulsion and reports the removed party member.
 
 Declarations: [packet.PartyExpelled](../../server/internal/packet/packet.go#L47), [proto.PartyExpelled](../../internal/proto/opcodes.go#L31).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L137)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L134)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -867,9 +867,9 @@ func (s *Session) handlePartyExpel(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:137</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:134</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L137)
+[Source branch](../../server/internal/world/dispatch.go#L134)
 
 ```go
 case packet.PartyExpelled:
@@ -950,7 +950,7 @@ Transfers party leadership and updates the party leader.
 
 Declarations: [packet.PartyLeader](../../server/internal/packet/packet.go#L48), [proto.PartyLeader](../../internal/proto/opcodes.go#L32).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L139)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L136)
 
 **S→C serializers:** [partyIDPacket (server/internal/world/party.go)](../../server/internal/world/party.go#L201)
 
@@ -1039,9 +1039,9 @@ func (s *Session) handlePartyLeader(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:139</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:136</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L139)
+[Source branch](../../server/internal/world/dispatch.go#L136)
 
 ```go
 case packet.PartyLeader:
@@ -1093,7 +1093,7 @@ Compatibility path for a party invitation addressed by character name. See also 
 
 Declarations: [packet.PartyInviteName](../../server/internal/packet/packet.go#L49), [proto.PartyInviteName](../../internal/proto/opcodes.go#L33).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L129)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L126)
 
 **S→C serializers:** [partyInviteTarget (server/internal/world/party.go)](../../server/internal/world/party.go#L365)
 
@@ -1225,9 +1225,9 @@ func (s *Session) handlePartyInvite(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:129</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:126</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L129)
+[Source branch](../../server/internal/world/dispatch.go#L126)
 
 ```go
 case packet.PartyInvite, packet.PartyInviteName:
@@ -1618,7 +1618,7 @@ Accepts the alternate request to leave the current group.
 
 Declarations: [packet.PartyLeaveAlt](../../server/internal/packet/packet.go#L50), [proto.PartyLeaveAlt](../../internal/proto/opcodes.go#L34).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L135)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L132)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1642,9 +1642,9 @@ func DecodeU32(p []byte) (uint32, error) { r := NewReader(p); v := r.U32(); retu
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:135</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:132</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L135)
+[Source branch](../../server/internal/world/dispatch.go#L132)
 
 ```go
 case packet.PartyLeft, packet.PartyLeaveAlt:
@@ -1724,7 +1724,7 @@ Requests conversion of a party to a raid.
 
 Declarations: [packet.RaidConvert](../../server/internal/packet/packet.go#L54), [proto.RaidConvert](../../internal/proto/opcodes.go#L38).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L141), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L184)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L138), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L184)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1865,9 +1865,9 @@ func (s *Session) handleRaidSettings(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:141</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:138</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L141)
+[Source branch](../../server/internal/world/dispatch.go#L138)
 
 ```go
 case packet.RaidConvert, packet.RaidDivision, packet.RaidAutoJoin, packet.RaidDisband:
@@ -1958,7 +1958,7 @@ Changes or reports a member's division in the raid.
 
 Declarations: [packet.RaidDivision](../../server/internal/packet/packet.go#L55), [proto.RaidDivision](../../internal/proto/opcodes.go#L39).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L141), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L216)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L138), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L216)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2093,9 +2093,9 @@ func (s *Session) handleRaidSettings(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:141</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:138</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L141)
+[Source branch](../../server/internal/world/dispatch.go#L138)
 
 ```go
 case packet.RaidConvert, packet.RaidDivision, packet.RaidAutoJoin, packet.RaidDisband:
@@ -2180,7 +2180,7 @@ Updates the raid auto-join setting.
 
 Declarations: [packet.RaidAutoJoin](../../server/internal/packet/packet.go#L56), [proto.RaidAutoJoin](../../internal/proto/opcodes.go#L40).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L141), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L224)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L138), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L224)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2319,9 +2319,9 @@ func (s *Session) handleRaidSettings(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:141</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:138</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L141)
+[Source branch](../../server/internal/world/dispatch.go#L138)
 
 ```go
 case packet.RaidConvert, packet.RaidDivision, packet.RaidAutoJoin, packet.RaidDisband:
@@ -2405,7 +2405,7 @@ Requests entry into the named player's raid using a 21-byte name. GX checks curr
 
 Declarations: [packet.RaidAutoJoinName](../../server/internal/packet/packet.go#L57), [proto.RaidAutoJoinName](../../internal/proto/opcodes.go#L41).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L147)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L144)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2467,9 +2467,9 @@ func (s *Session) handleRaidAutoJoin(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:147</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:144</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L147)
+[Source branch](../../server/internal/world/dispatch.go#L144)
 
 ```go
 case packet.RaidAutoJoinName:
@@ -2486,7 +2486,7 @@ Requests swapping raid member assignments.
 
 Declarations: [packet.RaidSwap](../../server/internal/packet/packet.go#L58), [proto.RaidSwap](../../internal/proto/opcodes.go#L42).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L149), [handleRaidRoles (server/internal/world/raid.go)](../../server/internal/world/raid.go#L414)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L146), [handleRaidRoles (server/internal/world/raid.go)](../../server/internal/world/raid.go#L414)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2627,9 +2627,9 @@ func (s *Session) handleRaidRoles(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:149</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:146</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L149)
+[Source branch](../../server/internal/world/dispatch.go#L146)
 
 ```go
 case packet.RaidSwap, packet.RaidSubLeader, packet.RaidLeader:
@@ -2733,7 +2733,7 @@ Assigns or reports the raid subleader.
 
 Declarations: [packet.RaidSubLeader](../../server/internal/packet/packet.go#L59), [proto.RaidSubLeader](../../internal/proto/opcodes.go#L43).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L149), [handleRaidRoles (server/internal/world/raid.go)](../../server/internal/world/raid.go#L386)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L146), [handleRaidRoles (server/internal/world/raid.go)](../../server/internal/world/raid.go#L386)
 
 **S→C serializers:** [partyIDPacket (server/internal/world/party.go)](../../server/internal/world/party.go#L201)
 
@@ -2871,9 +2871,9 @@ func (s *Session) handleRaidRoles(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:149</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:146</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L149)
+[Source branch](../../server/internal/world/dispatch.go#L146)
 
 ```go
 case packet.RaidSwap, packet.RaidSubLeader, packet.RaidLeader:
@@ -2952,7 +2952,7 @@ Invites another character to a raid by ID and delivers the prompt.
 
 Declarations: [packet.RaidInvite](../../server/internal/packet/packet.go#L60), [proto.RaidInvite](../../internal/proto/opcodes.go#L44).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L143)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L140)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3074,9 +3074,9 @@ func (s *Session) handleRaidInvite(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:143</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:140</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L143)
+[Source branch](../../server/internal/world/dispatch.go#L140)
 
 ```go
 case packet.RaidInvite, packet.RaidInviteName:
@@ -3141,7 +3141,7 @@ Answers a raid invitation.
 
 Declarations: [packet.RaidAnswer](../../server/internal/packet/packet.go#L61), [proto.RaidAnswer](../../internal/proto/opcodes.go#L45).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L145)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L142)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3241,9 +3241,9 @@ func (s *Session) handleRaidAnswer(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:145</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:142</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L145)
+[Source branch](../../server/internal/world/dispatch.go#L142)
 
 ```go
 case packet.RaidAnswer:
@@ -3290,7 +3290,7 @@ Requests disbanding the raid.
 
 Declarations: [packet.RaidDisband](../../server/internal/packet/packet.go#L62), [proto.RaidDisband](../../internal/proto/opcodes.go#L46).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L141), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L231)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L138), [handleRaidSettings (server/internal/world/raid.go)](../../server/internal/world/raid.go#L231)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3389,9 +3389,9 @@ func (s *Session) handleRaidSettings(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:141</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:138</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L141)
+[Source branch](../../server/internal/world/dispatch.go#L138)
 
 ```go
 case packet.RaidConvert, packet.RaidDivision, packet.RaidAutoJoin, packet.RaidDisband:
@@ -3462,7 +3462,7 @@ Transfers raid leadership and updates the raid leader.
 
 Declarations: [packet.RaidLeader](../../server/internal/packet/packet.go#L63), [proto.RaidLeader](../../internal/proto/opcodes.go#L47).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L149), [handleRaidRoles (server/internal/world/raid.go)](../../server/internal/world/raid.go#L393)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L146), [handleRaidRoles (server/internal/world/raid.go)](../../server/internal/world/raid.go#L393)
 
 **S→C serializers:** [partyIDPacket (server/internal/world/party.go)](../../server/internal/world/party.go#L201)
 
@@ -3600,9 +3600,9 @@ func (s *Session) handleRaidRoles(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:149</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:146</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L149)
+[Source branch](../../server/internal/world/dispatch.go#L146)
 
 ```go
 case packet.RaidSwap, packet.RaidSubLeader, packet.RaidLeader:
@@ -3695,7 +3695,7 @@ Requests a raid invitation by character name.
 
 Declarations: [packet.RaidInviteName](../../server/internal/packet/packet.go#L64), [proto.RaidInviteName](../../internal/proto/opcodes.go#L48).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L143)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L140)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3817,9 +3817,9 @@ func (s *Session) handleRaidInvite(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:143</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:140</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L143)
+[Source branch](../../server/internal/world/dispatch.go#L140)
 
 ```go
 case packet.RaidInvite, packet.RaidInviteName:
@@ -3982,7 +3982,7 @@ Requests raid member expulsion and announces the removal.
 
 Declarations: [packet.RaidExpel](../../server/internal/packet/packet.go#L66), [proto.RaidExpel](../../internal/proto/opcodes.go#L50).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L151)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L148)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -4052,9 +4052,9 @@ func (s *Session) handleRaidExpel(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:151</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:148</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L151)
+[Source branch](../../server/internal/world/dispatch.go#L148)
 
 ```go
 case packet.RaidExpel:

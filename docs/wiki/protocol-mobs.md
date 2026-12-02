@@ -2396,7 +2396,7 @@ Requests interaction with an NPC and sends the server talk response when applica
 
 Declarations: [packet.NpcTalk](../../server/internal/packet/packet.go#L141), [proto.NpcTalk](../../internal/proto/opcodes.go#L125).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L122)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L119)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2424,9 +2424,9 @@ func idPacket(op Opcode, id uint32) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:122</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:119</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L122)
+[Source branch](../../server/internal/world/dispatch.go#L119)
 
 ```go
 case packet.NpcTalk:

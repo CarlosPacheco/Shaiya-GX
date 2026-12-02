@@ -1,25 +1,22 @@
 package world
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
-	"github.com/Spelunkern/Shaiya-GX/server/internal/netx"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
 
 // dispatch is the protocol adapter. Application methods own validation and
 // state changes; guarded storage operations own persistence and durability.
-func (s *Session) dispatch(op packet.Opcode, p []byte) {
+func (s *Session) dispatch(op packet.Opcode, p []byte) error {
 	if !s.phaseAllows(op) {
-		return
+		return nil
 	}
 	if economicOpcode(op) && s.economy != nil && !s.economy.Allow("") {
-		if s.conn != nil {
-			netx.Abort(s.conn)
-		}
-		return
+		return fmt.Errorf("world economy packet budget exceeded")
 	}
 	switch op {
 	case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -44,11 +41,11 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) {
 		if len(p) >= 3 && p[2] <= FactionDark && (s.faction == FactionNone || s.faction == p[2]) {
 			if s.faction == p[2] {
 				s.send(buildAccountFaction(s.faction), "0x0109 account faction selected")
-				return
+				return nil
 			}
 			if err := db.SaveCountry(int32(s.accountID), p[2]); err != nil {
 				s.logErr("choose faction", err)
-				return
+				return nil
 			}
 			s.faction = p[2]
 			s.send(buildAccountFaction(s.faction), "0x0109 account faction selected")
@@ -305,6 +302,7 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) {
 	case packet.Logout:
 		s.requestLogout()
 	}
+	return nil
 }
 
 // Phase admission is enforced before reaching application handlers. Character
@@ -328,7 +326,10 @@ func (s *Session) phaseAllows(op packet.Opcode) bool {
 
 func economicOpcode(op packet.Opcode) bool {
 	switch op {
-	case packet.AccountFaction, packet.CreateCharacter, packet.DeleteCharacter, packet.RestoreCharacter, packet.RenameCharacter, packet.SelectCharacter,
+	case packet.CharacterSkillBar, packet.Gatekeeper, packet.Opcode(proto.PvPRewardKill), packet.Opcode(proto.PvPRewardDeath),
+		packet.ExchangeRequest, packet.ExchangeAnswer, packet.ExchangeReady, packet.ExchangeAdd, packet.ExchangeRemove, packet.ExchangeAddMoney, packet.ExchangeConfirm,
+		0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c,
+		packet.AccountFaction, packet.CreateCharacter, packet.DeleteCharacter, packet.RestoreCharacter, packet.RenameCharacter, packet.SelectCharacter,
 		packet.Opcode(proto.GXAuction), packet.Opcode(proto.GXTeleportStone), packet.UseItem, packet.ChangeAppearance, packet.EnchantAdd, packet.GemAdd, packet.GemRemove, packet.CloakAdd, packet.CloakRemove, packet.ItemCompose, packet.RemoveItem, packet.AddItem, packet.ItemBagToBag, packet.ShopSell, packet.ShopBuy,
 		packet.QuestStart, packet.QuestStartAlt, packet.QuestEnd, packet.QuestChoose, packet.QuestAbandon, packet.LearnNewSkill, packet.SetStatPoint, packet.PointBuy, packet.PointGiftSend, packet.PointStoredItemGet:
 		return true

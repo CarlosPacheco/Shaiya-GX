@@ -3,6 +3,7 @@ package controlplane
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -55,5 +56,28 @@ func TestAuthenticatedScopedShutdownAndMetrics(t *testing.T) {
 func TestRefusesPublicDiagnostics(t *testing.T) {
 	if _, err := Start(context.Background(), "test", "0.0.0.0:0", func() {}); err == nil {
 		t.Fatal("public diagnostics accepted")
+	}
+}
+
+func TestProfileDuration(t *testing.T) {
+	for _, tc := range []struct {
+		endpoint, seconds string
+		valid             bool
+	}{
+		{"profile", "", true},
+		{"profile", "30", true},
+		{"profile", "1.5", false},
+		{"heap", "31", false},
+		{"trace", "0.5", true},
+		{"trace", "30.5", false},
+		{"trace", "NaN", false},
+		{"trace", "-1", false},
+	} {
+		t.Run(tc.endpoint+"/"+tc.seconds, func(t *testing.T) {
+			r := httptest.NewRequest("GET", "/debug/pprof/"+tc.endpoint+"?seconds="+tc.seconds, nil)
+			if got := validProfileDuration(r); got != tc.valid {
+				t.Fatalf("duration accepted: %t, want %t", got, tc.valid)
+			}
+		})
 	}
 }

@@ -31,7 +31,7 @@ Requests a purchase from an NPC shop and returns the result.
 
 Declarations: [packet.ShopBuy](../../server/internal/packet/packet.go#L78), [proto.ShopBuy](../../internal/proto/opcodes.go#L62).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L112)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L109)
 
 **S→C serializers:** [buildShopBuyResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L132)
 
@@ -104,9 +104,9 @@ type ShopResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:112</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:109</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L112)
+[Source branch](../../server/internal/world/dispatch.go#L109)
 
 ```go
 case packet.ShopBuy:
@@ -199,7 +199,7 @@ Requests sale of an inventory item to an NPC shop and returns the result.
 
 Declarations: [packet.ShopSell](../../server/internal/packet/packet.go#L149), [proto.ShopSell](../../internal/proto/opcodes.go#L133).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L110)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L107)
 
 **S→C serializers:** [buildShopSellResult (server/internal/world/warehouse.go)](../../server/internal/world/warehouse.go#L248)
 
@@ -373,9 +373,9 @@ func (s *Session) handleShopSell(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:110</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:107</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L110)
+[Source branch](../../server/internal/world/dispatch.go#L107)
 
 ```go
 case packet.ShopSell:
@@ -573,7 +573,7 @@ Requests lapis insertion into an item and returns the result.
 
 Declarations: [packet.GemAdd](../../server/internal/packet/packet.go#L222), [proto.GemAdd](../../internal/proto/opcodes.go#L209).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L94)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L91)
 
 **S→C serializers:** [buildGemAddResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L188)
 
@@ -686,9 +686,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:94</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:91</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L94)
+[Source branch](../../server/internal/world/dispatch.go#L91)
 
 ```go
 case packet.GemAdd:
@@ -769,7 +769,7 @@ Requests lapis extraction from an item and returns the result.
 
 Declarations: [packet.GemRemove](../../server/internal/packet/packet.go#L223), [proto.GemRemove](../../internal/proto/opcodes.go#L210).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L96)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L93)
 
 **S→C serializers:** [planGemRemove (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L350)
 
@@ -978,9 +978,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:96</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:93</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L96)
+[Source branch](../../server/internal/world/dispatch.go#L93)
 
 ```go
 case packet.GemRemove:
@@ -1057,7 +1057,7 @@ Requests adding a cloak to a chest armor item and returns the result.
 
 Declarations: [packet.CloakAdd](../../server/internal/packet/packet.go#L224), [proto.CloakAdd](../../internal/proto/opcodes.go#L211).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L98)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L95)
 
 **S→C serializers:** [buildEmblemAddResult (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L15)
 
@@ -1138,9 +1138,9 @@ type EmblemResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:98</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:95</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L98)
+[Source branch](../../server/internal/world/dispatch.go#L95)
 
 ```go
 case packet.CloakAdd:
@@ -1211,7 +1211,7 @@ Requests removing a cloak from chest armor and returns the result.
 
 Declarations: [packet.CloakRemove](../../server/internal/packet/packet.go#L225), [proto.CloakRemove](../../internal/proto/opcodes.go#L212).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L100)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L97)
 
 **S→C serializers:** [planCloakRemove (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L64)
 
@@ -1294,9 +1294,9 @@ type EmblemRemoved struct{ Bag, Slot uint8 }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:100</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:97</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L100)
+[Source branch](../../server/internal/world/dispatch.go#L97)
 
 ```go
 case packet.CloakRemove:
@@ -1361,7 +1361,7 @@ Requests enchantment and returns the outcome of the server's enchant operation.
 
 Declarations: [packet.EnchantAdd](../../server/internal/packet/packet.go#L220), [proto.EnchantAdd](../../internal/proto/opcodes.go#L207).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L92)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L89)
 
 **S→C serializers:** [buildEnchantResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L37)
 
@@ -1468,9 +1468,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:92</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:89</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L92)
+[Source branch](../../server/internal/world/dispatch.go#L89)
 
 ```go
 case packet.EnchantAdd:
@@ -1566,7 +1566,7 @@ Requests item composition or recreation and reports the result.
 
 Declarations: [packet.ItemCompose](../../server/internal/packet/packet.go#L221), [proto.ItemCompose](../../internal/proto/opcodes.go#L208).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L102)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L99)
 
 **S→C serializers:** [buildComposeResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L483)
 
@@ -1656,9 +1656,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:102</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:99</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L102)
+[Source branch](../../server/internal/world/dispatch.go#L99)
 
 ```go
 case packet.ItemCompose:

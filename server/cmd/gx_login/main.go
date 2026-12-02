@@ -186,13 +186,13 @@ func handle(conn net.Conn, log *logx.Tag) error {
 			return nil
 		}
 		list, ok := frames.Push(buf[:n])
+		if !ok {
+			return fmt.Errorf("malformed frame")
+		}
 		for _, frame := range list {
 			if err := c.frame(frame, remote); err != nil {
 				return err
 			}
-		}
-		if !ok {
-			return fmt.Errorf("malformed frame")
 		}
 	}
 }
@@ -201,11 +201,11 @@ func (c *client) frame(frame []byte, remote string) error {
 	if c.recv == nil {
 		opcode, _ := packet.U16(frame[2:4])
 		if packet.Opcode(opcode) != packet.LoginHandshake || len(frame) < 5 {
-			return nil
+			return fmt.Errorf("login handshake required")
 		}
 		size := int(frame[4])
-		if size == 0 || len(frame) < 5+size {
-			return fmt.Errorf("short RSA block")
+		if size == 0 || size > 128 || len(frame) != 5+size {
+			return fmt.Errorf("invalid RSA block size")
 		}
 		// The RSA plaintext and derived AES material are never logged.
 		c.material = crypto.DeriveLoginAESMaterial(crypto.DecryptLoginRSA(frame[5 : 5+size]))

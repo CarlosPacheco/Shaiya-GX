@@ -186,7 +186,7 @@ Queries a selected mob's current state and returns its targeting snapshot.
 
 Declarations: [packet.TargetMobGetState](../../server/internal/packet/packet.go#L81), [proto.TargetMobGetState](../../internal/proto/opcodes.go#L65).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L279)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L276)
 
 **S→C serializers:** [buildMobState (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1455)
 
@@ -264,9 +264,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:279</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:276</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L279)
+[Source branch](../../server/internal/world/dispatch.go#L276)
 
 ```go
 case packet.TargetMobHpUpdate, packet.TargetMobGetState:
@@ -329,7 +329,7 @@ Requests HP for a runtime mob ID. The world replies with the mob's current HP if
 
 Declarations: [packet.TargetMobHpUpdate](../../server/internal/packet/packet.go#L82), [proto.TargetMobHpUpdate](../../internal/proto/opcodes.go#L66).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L279)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L276)
 
 **S→C serializers:** [buildMobTargetHP (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1447)
 
@@ -381,9 +381,9 @@ type MobHealth struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:279</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:276</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L279)
+[Source branch](../../server/internal/world/dispatch.go#L276)
 
 ```go
 case packet.TargetMobHpUpdate, packet.TargetMobGetState:
@@ -429,7 +429,7 @@ Requests inspection of another character and returns the permitted equipment dat
 
 Declarations: [packet.InspectEquipment](../../server/internal/packet/packet.go#L83), [proto.InspectEquipment](../../internal/proto/inspect.go#L5).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L277)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L274)
 
 **S→C serializers:** [buildInspectEquipment (server/internal/world/inspect.go)](../../server/internal/world/inspect.go#L49)
 
@@ -590,9 +590,9 @@ func (s *Session) handleInspectEquipment(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:277</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:274</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L277)
+[Source branch](../../server/internal/world/dispatch.go#L274)
 
 ```go
 case packet.InspectEquipment:
@@ -622,7 +622,7 @@ Disables the current server auto-attack when the client clears its target. The d
 
 Declarations: [packet.TargetClear](../../server/internal/packet/packet.go#L84), [proto.TargetClear](../../internal/proto/opcodes.go#L67).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L234)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L231)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -630,9 +630,9 @@ Declarations: [packet.TargetClear](../../server/internal/packet/packet.go#L84), 
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:234</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:231</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L234)
+[Source branch](../../server/internal/world/dispatch.go#L231)
 
 ```go
 case packet.AutoAttackStop, packet.TargetClear:

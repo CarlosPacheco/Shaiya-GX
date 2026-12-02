@@ -198,7 +198,13 @@ func Serve(conn net.Conn, logger *logx.Logger, log *logx.Tag) error {
 		s.stateMu.Lock()
 		wake := s.nextWake()
 		s.stateMu.Unlock()
-		conn.SetReadDeadline(time.Now().Add(wake))
+		deadline := time.Now().Add(wake)
+		if s.aesRecv == nil && handshakeDeadline.Before(deadline) {
+			deadline = handshakeDeadline
+		}
+		if err := conn.SetReadDeadline(deadline); err != nil {
+			return err
+		}
 		n, err := conn.Read(buf)
 		var nerr net.Error
 		timeout := err != nil && errors.As(err, &nerr) && nerr.Timeout()
@@ -630,8 +636,7 @@ func (s *Session) frame(f []byte) error {
 	if s.dead && deadGated(op) {
 		return nil
 	}
-	s.dispatch(op, p)
-	return nil
+	return s.dispatch(op, p)
 }
 
 func (s *Session) handshake(f []byte) error {

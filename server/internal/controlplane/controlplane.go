@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/Spelunkern/Shaiya-GX/server/internal/telemetry"
 	"net"
 	"net/http"
 	"net/http/pprof"
@@ -20,6 +19,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Spelunkern/Shaiya-GX/server/internal/telemetry"
 )
 
 type descriptor struct {
@@ -101,8 +102,8 @@ func Start(ctx context.Context, service, addr string, cancel context.CancelFunc,
 					http.Error(w, "unauthorized", http.StatusUnauthorized)
 					return
 				}
-				if seconds, _ := strconv.Atoi(r.URL.Query().Get("seconds")); seconds > 30 {
-					http.Error(w, "profile duration exceeds 30 seconds", 400)
+				if !validProfileDuration(r) {
+					http.Error(w, "invalid profile duration (maximum 30 seconds)", http.StatusBadRequest)
 					return
 				}
 				handler(w, r)
@@ -141,6 +142,21 @@ func Start(ctx context.Context, service, addr string, cancel context.CancelFunc,
 	go func() { defer close(s.done); s.http.Serve(listener) }()
 	return s, nil
 }
+
+// Match the duration formats used by the corresponding pprof handlers.
+func validProfileDuration(r *http.Request) bool {
+	seconds := r.FormValue("seconds")
+	if seconds == "" {
+		return true
+	}
+	if r.URL.Path == "/debug/pprof/trace" {
+		duration, err := strconv.ParseFloat(seconds, 64)
+		return err == nil && duration > 0 && duration <= 30
+	}
+	duration, err := strconv.ParseInt(seconds, 10, 64)
+	return err == nil && duration > 0 && duration <= 30
+}
+
 func (s *Server) Address() string { return s.listener.Addr().String() }
 func (s *Server) Close() {
 	s.once.Do(func() {
@@ -186,7 +202,13 @@ func RequestStop(root, service string, pid int, executable string) error {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+d.Token)
-	client := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true}}
+	client := http.Client{
+		Timeout:   2 * time.Second,
+		Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true},
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return err

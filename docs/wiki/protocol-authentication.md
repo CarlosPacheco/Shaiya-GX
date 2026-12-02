@@ -447,7 +447,7 @@ Presents the login handoff to the world server and negotiates the world session 
 
 Declarations: [packet.GameHandshake](../../server/internal/packet/packet.go#L214), [proto.GameHandshake](../../internal/proto/opcodes.go#L201).
 
-**C→S receive adapters:** [frame (server/internal/world/session.go)](../../server/internal/world/session.go#L613)
+**C→S receive adapters:** [frame (server/internal/world/session.go)](../../server/internal/world/session.go#L619)
 
 **S→C serializers:** [buildWorldHandshake (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L16)
 
@@ -526,7 +526,7 @@ Requests a world keepalive. The world answers with opcode [0xA303](protocol-auth
 
 Declarations: [packet.Ping](../../server/internal/packet/packet.go#L215), [proto.Ping](../../internal/proto/opcodes.go#L202).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L303)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L300)
 
 **S→C serializers:** [buildPing (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L109)
 
@@ -554,9 +554,9 @@ func buildPing() []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:303</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:300</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L303)
+[Source branch](../../server/internal/world/dispatch.go#L300)
 
 ```go
 case packet.Ping:

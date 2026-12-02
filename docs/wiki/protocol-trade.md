@@ -43,9 +43,9 @@ Requests player trade and forwards the invitation to the recipient.
 
 Declarations: [packet.ExchangeRequest](../../server/internal/packet/packet.go#L228), [proto.ExchangeRequest](../../internal/proto/opcodes.go#L215).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L184)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181)
 
-**S→C serializers:** [handleTradeRequest (server/internal/world/trade.go)](../../server/internal/world/trade.go#L157)
+**S→C serializers:** [handleTradeRequest (server/internal/world/trade.go)](../../server/internal/world/trade.go#L175)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L37), [Apply (internal/game/state.go)](../../internal/game/state.go#L648)
 
@@ -55,7 +55,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>handleTradeRequest — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L157)
+[Source definition](../../server/internal/world/trade.go#L175)
 
 **Field operations in source order** — `w.U32(me.CharacterID)`.
 
@@ -68,7 +68,7 @@ func (s *Session) handleTradeRequest(target uint32) {
 	// CUser::PacketExchange 0x0A01: a user of the same zone and country
 	// that is not trading.
 	other := FindPlayerByID(target)
-	if other == nil || !me.canSee(other) || other.MapID() != me.MapID() || other.Faction() != me.Faction() || tradeFor(target) != nil {
+	if other == nil || !tradePeersEligible(me, other) || tradeFor(target) != nil {
 		return
 	}
 	tradeMu.Lock()
@@ -77,6 +77,15 @@ func (s *Session) handleTradeRequest(target uint32) {
 		delete(tradeRequests, target)
 		delete(tradeRequests, me.CharacterID)
 	} else {
+		// A legacy answer carries no requester ID. Keep at most one
+		// outstanding invitation per recipient so it has a single meaning.
+		for _, recipient := range tradeRequests {
+			if recipient == target {
+				tradeMu.Unlock()
+				me.Send(tradePacket(packet.ExchangeAnswer, 1), "0x0A02 exchange invitation pending")
+				return
+			}
+		}
 		tradeRequests[me.CharacterID] = target
 	}
 	tradeMu.Unlock()
@@ -122,9 +131,9 @@ func DecodeExchangeID(p []byte) (uint32, error) { r := NewReader(p); id := r.U32
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:184</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L184)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.ExchangeRequest:
@@ -173,9 +182,9 @@ Answers the trade invitation and reports the decision.
 
 Declarations: [packet.ExchangeAnswer](../../server/internal/packet/packet.go#L229), [proto.ExchangeAnswer](../../internal/proto/opcodes.go#L216).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L189)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L186)
 
-**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
+**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L80)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L44), [Apply (internal/game/state.go)](../../internal/game/state.go#L648)
 
@@ -185,7 +194,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>tradePacket — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L76)
+[Source definition](../../server/internal/world/trade.go#L80)
 
 **Field operations in source order** — `w.Bytes(b)`.
 
@@ -233,9 +242,9 @@ func DecodeExchangeByte(p []byte) (uint8, error) { r := NewReader(p); v := r.U8(
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:189</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:186</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L189)
+[Source branch](../../server/internal/world/dispatch.go#L186)
 
 ```go
 case packet.ExchangeAnswer:
@@ -285,7 +294,7 @@ Declarations: [packet.ExchangeStart](../../server/internal/packet/packet.go#L230
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildTradeStart (server/internal/world/trade.go)](../../server/internal/world/trade.go#L136)
+**S→C serializers:** [buildTradeStart (server/internal/world/trade.go)](../../server/internal/world/trade.go#L142)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L27)
 
@@ -295,7 +304,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildTradeStart — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L136)
+[Source definition](../../server/internal/world/trade.go#L142)
 
 **Field operations in source order** — `w.U32(partner)` → `w.U8(0)`.
 
@@ -387,7 +396,7 @@ Declarations: [packet.ExchangeEnd](../../server/internal/packet/packet.go#L231),
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
+**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L80)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L34)
 
@@ -397,7 +406,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>tradePacket — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L76)
+[Source definition](../../server/internal/world/trade.go#L80)
 
 **Field operations in source order** — `w.Bytes(b)`.
 
@@ -482,9 +491,9 @@ Updates readiness in the exchange window.
 
 Declarations: [packet.ExchangeReady](../../server/internal/packet/packet.go#L232), [proto.ExchangeReady](../../internal/proto/opcodes.go#L219).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L193)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L190)
 
-**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
+**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L80)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L74), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L23)
 
@@ -494,7 +503,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>tradePacket — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L76)
+[Source definition](../../server/internal/world/trade.go#L80)
 
 **Field operations in source order** — `w.Bytes(b)`.
 
@@ -563,9 +572,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:193</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:190</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L193)
+[Source branch](../../server/internal/world/dispatch.go#L190)
 
 ```go
 case packet.ExchangeReady:
@@ -642,9 +651,9 @@ Offers an inventory item for exchange and acknowledges the local offer.
 
 Declarations: [packet.ExchangeAdd](../../server/internal/packet/packet.go#L233), [proto.ExchangeAdd](../../internal/proto/opcodes.go#L220).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L197)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L194)
 
-**S→C serializers:** [handleTradeAdd (server/internal/world/trade.go)](../../server/internal/world/trade.go#L261)
+**S→C serializers:** [handleTradeAdd (server/internal/world/trade.go)](../../server/internal/world/trade.go#L289)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L110), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L39)
 
@@ -654,7 +663,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>handleTradeAdd — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L261)
+[Source definition](../../server/internal/world/trade.go#L289)
 
 **Field operations in source order** — `w.U8(bag)` → `w.U8(slot)` → `w.Count(n)` → `w.U8(dest)`.
 
@@ -748,9 +757,9 @@ type ExchangeOwnItem struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:197</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:194</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L197)
+[Source branch](../../server/internal/world/dispatch.go#L194)
 
 ```go
 case packet.ExchangeAdd:
@@ -818,7 +827,7 @@ Requests removal of an item from the exchange offer.
 
 Declarations: [packet.ExchangeRemove](../../server/internal/packet/packet.go#L234), [proto.ExchangeRemove](../../internal/proto/opcodes.go#L221).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L205)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L202)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -846,9 +855,9 @@ func ExchangeRemovePacket(slot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:205</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:202</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L205)
+[Source branch](../../server/internal/world/dispatch.go#L202)
 
 ```go
 case packet.ExchangeRemove:
@@ -867,9 +876,9 @@ Changes the amount of money offered in an exchange and reports the change.
 
 Declarations: [packet.ExchangeAddMoney](../../server/internal/packet/packet.go#L235), [proto.ExchangeAddMoney](../../internal/proto/opcodes.go#L222).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L209)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L206)
 
-**S→C serializers:** [buildTradeMoney (server/internal/world/trade.go)](../../server/internal/world/trade.go#L315)
+**S→C serializers:** [buildTradeMoney (server/internal/world/trade.go)](../../server/internal/world/trade.go#L343)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L97), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L47)
 
@@ -879,7 +888,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildTradeMoney — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L315)
+[Source definition](../../server/internal/world/trade.go#L343)
 
 **Field operations in source order** — `w.U8(kind)` → `w.U32(money)`.
 
@@ -935,9 +944,9 @@ type ExchangeMoneyUpdate struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:209</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:206</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L209)
+[Source branch](../../server/internal/world/dispatch.go#L206)
 
 ```go
 case packet.ExchangeAddMoney:
@@ -1007,7 +1016,7 @@ Declarations: [packet.ExchangeAddDest](../../server/internal/packet/packet.go#L2
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildTradeAddDest (server/internal/world/trade.go)](../../server/internal/world/trade.go#L232)
+**S→C serializers:** [buildTradeAddDest (server/internal/world/trade.go)](../../server/internal/world/trade.go#L260)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L120), [Apply (internal/game/state.go)](../../internal/game/state.go#L648), [confirmedExchange (internal/app/exchange_edit.go)](../../internal/app/exchange_edit.go#L43)
 
@@ -1017,7 +1026,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildTradeAddDest — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L232)
+[Source definition](../../server/internal/world/trade.go#L260)
 
 **Field operations in source order** — `w.U8(slot)`.
 
@@ -1127,9 +1136,9 @@ Confirms the current exchange terms. The server finalizes the exchange when the 
 
 Declarations: [packet.ExchangeConfirm](../../server/internal/packet/packet.go#L237), [proto.ExchangeConfirm](../../internal/proto/opcodes.go#L224).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L214)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L211)
 
-**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
+**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L80)
 
 **Client receive paths:** [applyExchange (internal/game/exchange.go)](../../internal/game/exchange.go#L74), [Apply (internal/game/state.go)](../../internal/game/state.go#L648)
 
@@ -1139,7 +1148,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>tradePacket — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L76)
+[Source definition](../../server/internal/world/trade.go#L80)
 
 **Field operations in source order** — `w.Bytes(b)`.
 
@@ -1212,9 +1221,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:214</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:211</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L214)
+[Source branch](../../server/internal/world/dispatch.go#L211)
 
 ```go
 case packet.ExchangeConfirm:
@@ -1280,7 +1289,7 @@ Declarations: [proto.MyShopBegin](../../internal/proto/myshop.go#L12).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523. setup; the reply carries a result
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L203)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L203)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -1449,9 +1458,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -1553,7 +1562,7 @@ Declarations: [proto.MyShopCancel](../../internal/proto/myshop.go#L13).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523. cancel; also the notice that the market ended
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L219)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L219)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -1717,9 +1726,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -1785,7 +1794,7 @@ Declarations: [proto.MyShopOpen](../../internal/proto/myshop.go#L14).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523. sell, with the market message
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L221)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L221)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -1923,9 +1932,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -1993,7 +2002,7 @@ Declarations: [proto.MyShopStop](../../internal/proto/myshop.go#L15).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L223)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L223)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -2157,9 +2166,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -2230,7 +2239,7 @@ Declarations: [proto.MyShopAdd](../../internal/proto/myshop.go#L16).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L229)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L229)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -2433,9 +2442,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -2561,7 +2570,7 @@ Declarations: [proto.MyShopRemove](../../internal/proto/myshop.go#L17).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L249)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L249)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -2727,9 +2736,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -2806,7 +2815,7 @@ Declarations: [proto.MyShopPrice](../../internal/proto/myshop.go#L18).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L255)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L255)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -3009,9 +3018,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -3241,7 +3250,7 @@ Declarations: [proto.MyShopEnter](../../internal/proto/myshop.go#L20).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L265)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L265)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -3407,9 +3416,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -3495,7 +3504,7 @@ Declarations: [proto.MyShopLeave](../../internal/proto/myshop.go#L21).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L270)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L270)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -3662,9 +3671,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:
@@ -3943,7 +3952,7 @@ Declarations: [proto.MyShopBuy](../../internal/proto/myshop.go#L24).
 
 Source notes: Personal markets (setup market): the request and reply opcodes of CUser::PacketMyShop (0x2301-0x230e) and the bubble broadcast 0x0523.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L273)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L177), [handleMyShop (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L273)
 
 **S→C serializers:** [shopAck (server/internal/world/myshop.go)](../../server/internal/world/myshop.go#L95)
 
@@ -4127,9 +4136,9 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:177</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L177)
 
 ```go
 case opMyShopBegin, opMyShopCancel, opMyShopOpen, opMyShopStop, opMyShopAdd, opMyShopRemove, opMyShopPrice, opMyShopEnter, opMyShopLeave, opMyShopBuy:

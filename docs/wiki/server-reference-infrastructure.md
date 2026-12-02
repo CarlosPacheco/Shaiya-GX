@@ -395,13 +395,14 @@ Direct GX dependencies: `server/internal/telemetry`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`descriptor`](../../server/internal/controlplane/controlplane.go#L25)<br>`type descriptor` | See the source definition and the subsystem ownership contract. |
-| [`Server`](../../server/internal/controlplane/controlplane.go#L31)<br>`type Server` | See the source definition and the subsystem ownership contract. |
-| [`loopback`](../../server/internal/controlplane/controlplane.go#L40)<br>`func loopback(addr string) bool` | See the source definition and the subsystem ownership contract. |
-| [`Start`](../../server/internal/controlplane/controlplane.go#L45)<br>`func Start(ctx context.Context, service, addr string, cancel context.CancelFunc, observe ...func()) (*Server, error)` | See the source definition and the subsystem ownership contract. |
-| [`Address`](../../server/internal/controlplane/controlplane.go#L144)<br>`func (s *Server) Address() string` | See the source definition and the subsystem ownership contract. |
-| [`Close`](../../server/internal/controlplane/controlplane.go#L145)<br>`func (s *Server) Close()` | See the source definition and the subsystem ownership contract. |
-| [`RequestStop`](../../server/internal/controlplane/controlplane.go#L164)<br>`func RequestStop(root, service string, pid int, executable string) error` | RequestStop validates the PID and executable selected by the controller before sending its private token. It never targets another installation by image name. |
+| [`descriptor`](../../server/internal/controlplane/controlplane.go#L26)<br>`type descriptor` | See the source definition and the subsystem ownership contract. |
+| [`Server`](../../server/internal/controlplane/controlplane.go#L32)<br>`type Server` | See the source definition and the subsystem ownership contract. |
+| [`loopback`](../../server/internal/controlplane/controlplane.go#L41)<br>`func loopback(addr string) bool` | See the source definition and the subsystem ownership contract. |
+| [`Start`](../../server/internal/controlplane/controlplane.go#L46)<br>`func Start(ctx context.Context, service, addr string, cancel context.CancelFunc, observe ...func()) (*Server, error)` | See the source definition and the subsystem ownership contract. |
+| [`validProfileDuration`](../../server/internal/controlplane/controlplane.go#L147)<br>`func validProfileDuration(r *http.Request) bool` | Match the duration formats used by the corresponding pprof handlers. |
+| [`Address`](../../server/internal/controlplane/controlplane.go#L160)<br>`func (s *Server) Address() string` | See the source definition and the subsystem ownership contract. |
+| [`Close`](../../server/internal/controlplane/controlplane.go#L161)<br>`func (s *Server) Close()` | See the source definition and the subsystem ownership contract. |
+| [`RequestStop`](../../server/internal/controlplane/controlplane.go#L180)<br>`func RequestStop(root, service string, pid int, executable string) error` | RequestStop validates the PID and executable selected by the controller before sending its private token. It never targets another installation by image name. |
 
 <details><summary>Type definitions and owned fields</summary>
 

@@ -234,7 +234,7 @@ Declarations: [packet.GXForgeQuote](../../server/internal/packet/packet.go#L341)
 
 Source notes: GXForgeQuote is a read-only preview; execution still validates live inventory.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L299)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L296)
 
 **S→C serializers:** [handleForgeQuote (server/internal/world/forge_quote.go)](../../server/internal/world/forge_quote.go#L107)
 
@@ -363,9 +363,9 @@ type ForgeQuote struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:299</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:296</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L299)
+[Source branch](../../server/internal/world/dispatch.go#L296)
 
 ```go
 case packet.GXForgeQuote:
@@ -1063,7 +1063,7 @@ Declarations: [proto.GXGMMapTeleport](../../internal/proto/gm_map.go#L10).
 
 Source notes: GXGMMapTeleport requests an exact map-image coordinate. The server owns Y.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L297)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L294)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1116,9 +1116,9 @@ func DecodeGMMapTeleport(p []byte) (mapID uint16, u, v float32, err error) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:297</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:294</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L297)
+[Source branch](../../server/internal/world/dispatch.go#L294)
 
 ```go
 case 0x7F09:
@@ -1506,7 +1506,7 @@ Declarations: [proto.GXLadder](../../internal/proto/ladder.go#L7).
 
 Source notes: GXLadder is additive. Requests contain guide index + mode; notifications also identify the actor. Native movement positions and flags retain their layouts.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L36)
 
 **S→C serializers:** [buildLadderState (server/internal/world/ladders.go)](../../server/internal/world/ladders.go#L21)
 
@@ -1645,9 +1645,9 @@ func (s *Session) handleLadder(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:36</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L39)
+[Source branch](../../server/internal/world/dispatch.go#L36)
 
 ```go
 case packet.Opcode(proto.GXLadder):
@@ -1833,7 +1833,7 @@ Declarations: [proto.GXTargetEffectsQuery](../../internal/proto/target_effects.g
 
 Source notes: GX requests a selected target's native snapshot; no native request is claimed.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L35)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L32)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1888,9 +1888,9 @@ func (s *Session) handleTargetEffects(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:35</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:32</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L35)
+[Source branch](../../server/internal/world/dispatch.go#L32)
 
 ```go
 case packet.Opcode(proto.GXTargetEffectsQuery):
@@ -2468,7 +2468,7 @@ Requests or reports a teleport stone operation.
 
 Declarations: [proto.GXTeleportStone](../../internal/proto/teleport_stone.go#L4).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L86)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L83)
 
 **S→C serializers:** [sendTeleportStone (server/internal/world/teleport_stone.go)](../../server/internal/world/teleport_stone.go#L51)
 
@@ -2588,9 +2588,9 @@ func (s *Session) handleTeleportStone(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:86</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:83</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L86)
+[Source branch](../../server/internal/world/dispatch.go#L83)
 
 ```go
 case packet.Opcode(proto.GXTeleportStone):
@@ -2619,7 +2619,7 @@ Requests or reports a summon rune operation.
 
 Declarations: [proto.GXSummonRune](../../internal/proto/summon_rune.go#L4).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L84)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L81)
 
 **S→C serializers:** [summonResult (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L58), [publishSummonCast (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L65), [tickPartySummon (server/internal/world/summon_rune.go)](../../server/internal/world/summon_rune.go#L134)
 
@@ -2894,9 +2894,9 @@ func (s *Session) handleSummonRune(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:84</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:81</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L84)
+[Source branch](../../server/internal/world/dispatch.go#L81)
 
 ```go
 case packet.Opcode(proto.GXSummonRune):
@@ -2927,7 +2927,7 @@ Declarations: [packet.GXPartyInviteName](../../server/internal/packet/packet.go#
 
 Source notes: GXPartyInviteName is the global /party <name> invitation request. GXPartyInviteName is the GX /party <name> request: the party invitation of 0x0B09 without the proximity or same-map requirement. The target still receives the native 0x0B09 prompt.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L131)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L128)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2976,9 +2976,9 @@ func (s *Session) handlePartyInviteGlobal(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:131</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:128</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L131)
+[Source branch](../../server/internal/world/dispatch.go#L128)
 
 ```go
 case packet.GXPartyInviteName:
@@ -3864,7 +3864,7 @@ Carries GX Auction House requests and server responses distinguished by subcomma
 
 Declarations: [proto.GXAuction](../../internal/proto/auction.go#L8).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L37)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L34)
 
 **S→C serializers:** [auctionReply (server/internal/world/auction.go)](../../server/internal/world/auction.go#L28)
 
@@ -3929,9 +3929,9 @@ func DecodeAuction(p []byte, limit int, value any) error {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:37</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:34</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L37)
+[Source branch](../../server/internal/world/dispatch.go#L34)
 
 ```go
 case packet.Opcode(proto.GXAuction):
@@ -4332,7 +4332,7 @@ Requests the cast of a GX evolution skill.
 
 Declarations: [proto.GXEvolutionCast](../../internal/proto/player_forms.go#L8).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L31)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L28)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -4472,9 +4472,9 @@ func (s *Session) handleEvolutionCast(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:31</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:28</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L31)
+[Source branch](../../server/internal/world/dispatch.go#L28)
 
 ```go
 case packet.Opcode(proto.GXEvolutionCast):
@@ -5011,7 +5011,7 @@ Declarations: [proto.GXPartyAssist](../../internal/proto/party_assist.go#L4).
 
 Source notes: GXPartyAssist shares selected targets with nearby members of the same group.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L33)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L30)
 
 **S→C serializers:** [handlePartyAssist (server/internal/world/party_assist.go)](../../server/internal/world/party_assist.go#L8)
 
@@ -5113,9 +5113,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:33</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:30</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L33)
+[Source branch](../../server/internal/world/dispatch.go#L30)
 
 ```go
 case packet.Opcode(proto.GXPartyAssist):
@@ -5762,7 +5762,7 @@ Source notes: GXGiftClaimRefusal reports why World could not claim a gift-box sl
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L76)
+**S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L80)
 
 **Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L76), [Apply (internal/game/state.go)](../../internal/game/state.go#L658), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L37)
 
@@ -5772,7 +5772,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>tradePacket — server/internal/world/trade.go</summary>
 
-[Source definition](../../server/internal/world/trade.go#L76)
+[Source definition](../../server/internal/world/trade.go#L80)
 
 **Field operations in source order** — `w.Bytes(b)`.
 

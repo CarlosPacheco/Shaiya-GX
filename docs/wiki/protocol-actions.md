@@ -47,7 +47,7 @@ The empty client request acknowledges a loaded map. The server form announces a 
 
 Declarations: [packet.CharacterEnteredMap](../../server/internal/packet/packet.go#L38), [proto.CharacterEnteredMap](../../internal/proto/opcodes.go#L22).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L226)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L223)
 
 **S→C serializers:** [buildCharacterEnteredMapGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L487)
 
@@ -128,9 +128,9 @@ type UserEnter struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:226</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:223</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L226)
+[Source branch](../../server/internal/world/dispatch.go#L223)
 
 ```go
 case packet.CharacterEnteredMap:
@@ -415,7 +415,7 @@ Requests an inventory move and reports the authoritative bag and slot changes.
 
 Declarations: [packet.ItemBagToBag](../../server/internal/packet/packet.go#L86), [proto.ItemBagToBag](../../internal/proto/opcodes.go#L69).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L108)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L105)
 
 **S→C serializers:** [buildBagToBag (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L88)
 
@@ -559,9 +559,9 @@ func (s *Session) handleItemBagToBag(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:108</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:105</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L108)
+[Source branch](../../server/internal/world/dispatch.go#L105)
 
 ```go
 case packet.ItemBagToBag:
@@ -759,7 +759,7 @@ Requests pickup of a ground item. The world validates the pickup and sends an in
 
 Declarations: [packet.AddItem](../../server/internal/packet/packet.go#L87), [proto.AddItem](../../internal/proto/opcodes.go#L70).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L106)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L103)
 
 **S→C serializers:** [buildAddItem (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L95), [buildAddItemError (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L107)
 
@@ -925,9 +925,9 @@ func (s *Session) handlePickupItem(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:106</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:103</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L106)
+[Source branch](../../server/internal/world/dispatch.go#L103)
 
 ```go
 case packet.AddItem:
@@ -1038,7 +1038,7 @@ Requests dropping an item from inventory. The server form reports the inventory 
 
 Declarations: [packet.RemoveItem](../../server/internal/packet/packet.go#L88), [proto.RemoveItem](../../internal/proto/opcodes.go#L71).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L104)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L101)
 
 **S→C serializers:** [buildRemoveItem (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L127)
 
@@ -1183,9 +1183,9 @@ func (s *Session) handleDropItem(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:104</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:101</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L104)
+[Source branch](../../server/internal/world/dispatch.go#L101)
 
 ```go
 case packet.RemoveItem:
@@ -1335,7 +1335,7 @@ Requests spending a stat point and returns the resulting stat allocation informa
 
 Declarations: [packet.SetStatPoint](../../server/internal/packet/packet.go#L89), [proto.SetStatPoint](../../internal/proto/opcodes.go#L72).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L230)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L227)
 
 **S→C serializers:** [handleSetStatPoint (server/internal/world/skills.go)](../../server/internal/world/skills.go#L265)
 
@@ -1448,9 +1448,9 @@ func DecodeStatPoints(p []byte) (d StatPoints, err error) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:230</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:227</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L230)
+[Source branch](../../server/internal/world/dispatch.go#L227)
 
 ```go
 case packet.SetStatPoint:
@@ -1497,7 +1497,7 @@ Requests learning a skill and reports the result to the client skill book.
 
 Declarations: [packet.LearnNewSkill](../../server/internal/packet/packet.go#L91), [proto.LearnNewSkill](../../internal/proto/opcodes.go#L74).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L228)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L225)
 
 **S→C serializers:** [buildLearnSkillError (server/internal/world/skills.go)](../../server/internal/world/skills.go#L130), [buildLearnSkillResult (server/internal/world/skills.go)](../../server/internal/world/skills.go#L159)
 
@@ -1693,9 +1693,9 @@ func (s *Session) handleLearnSkill(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:228</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:225</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L228)
+[Source branch](../../server/internal/world/dispatch.go#L225)
 
 ```go
 case packet.LearnNewSkill:
@@ -1776,7 +1776,7 @@ Reports entry into a map portal. GX validates the portal and uses the configured
 
 Declarations: [packet.CharacterEnteredPortal](../../server/internal/packet/packet.go#L92), [proto.CharacterEnteredPortal](../../internal/proto/opcodes.go#L75).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L222)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L219)
 
 **S→C serializers:** [buildPortalResult (server/internal/world/partyzone.go)](../../server/internal/world/partyzone.go#L95)
 
@@ -1863,9 +1863,9 @@ func PortalMessageID(code uint8) int {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:222</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:219</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L222)
+[Source branch](../../server/internal/world/dispatch.go#L219)
 
 ```go
 case packet.CharacterEnteredPortal:
@@ -2130,7 +2130,7 @@ Requests a gatekeeper route and reports the outcome of the NPC travel request.
 
 Declarations: [packet.Gatekeeper](../../server/internal/packet/packet.go#L77), [proto.Gatekeeper](../../internal/proto/opcodes.go#L61).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L182)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L179)
 
 **S→C serializers:** [buildGatekeeperResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L226)
 
@@ -2269,9 +2269,9 @@ func (s *Session) handleGatekeeper(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:182</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:179</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L182)
+[Source branch](../../server/internal/world/dispatch.go#L179)
 
 ```go
 case packet.Gatekeeper:
@@ -2616,7 +2616,7 @@ Stops the player's ongoing auto-attack intent on the world server.
 
 Declarations: [packet.AutoAttackStop](../../server/internal/packet/packet.go#L39), [proto.AutoAttackStop](../../internal/proto/opcodes.go#L23).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L234)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L231)
 
 **S→C serializers:** [beginSkill (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L198), [syncVisibility (server/internal/world/visibility.go)](../../server/internal/world/visibility.go#L40)
 
@@ -2836,9 +2836,9 @@ func StopAttackPacket() []byte { return NewWriter(AutoAttackStop).Bytes() }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:234</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:231</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L234)
+[Source branch](../../server/internal/world/dispatch.go#L231)
 
 ```go
 case packet.AutoAttackStop, packet.TargetClear:
@@ -3047,7 +3047,7 @@ Requests mount use or dismount and reports or broadcasts the vehicle action.
 
 Declarations: [packet.UseVehicle](../../server/internal/packet/packet.go#L85), [proto.UseVehicle](../../internal/proto/opcodes.go#L68).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L246)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L243)
 
 **S→C serializers:** [vehicleResult (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L108)
 
@@ -3156,9 +3156,9 @@ func (s *Session) handleUseVehicle() {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -3169,9 +3169,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:246</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:243</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L246)
+[Source branch](../../server/internal/world/dispatch.go#L243)
 
 ```go
 case packet.UseVehicle:
@@ -3297,7 +3297,7 @@ Requests PvP reward status and returns the reward progress.
 
 Declarations: [proto.PvPRewardStatus](../../internal/proto/pvp_reward.go#L10).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L127)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L124)
 
 **S→C serializers:** [buildPvPRewardStatus (server/internal/world/pvpreward.go)](../../server/internal/world/pvpreward.go#L46)
 
@@ -3418,9 +3418,9 @@ func (s *Session) handlePvPReward(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:127</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:124</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L127)
+[Source branch](../../server/internal/world/dispatch.go#L124)
 
 ```go
 case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), packet.Opcode(proto.PvPRewardDeath):
@@ -3464,7 +3464,7 @@ Claims the next eligible PvP kill reward. The request is empty. The reply contai
 
 Declarations: [proto.PvPRewardKill](../../internal/proto/pvp_reward.go#L11).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L127)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L124)
 
 **S→C serializers:** [handlePvPReward (server/internal/world/pvpreward.go)](../../server/internal/world/pvpreward.go#L12)
 
@@ -3555,9 +3555,9 @@ type PvPRewardResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:127</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:124</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L127)
+[Source branch](../../server/internal/world/dispatch.go#L124)
 
 ```go
 case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), packet.Opcode(proto.PvPRewardDeath):
@@ -3614,7 +3614,7 @@ Claims the next eligible PvP death reward. The request is empty. The reply conta
 
 Declarations: [proto.PvPRewardDeath](../../internal/proto/pvp_reward.go#L12).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L127)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L124)
 
 **S→C serializers:** [handlePvPReward (server/internal/world/pvpreward.go)](../../server/internal/world/pvpreward.go#L12)
 
@@ -3705,9 +3705,9 @@ type PvPRewardResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:127</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:124</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L127)
+[Source branch](../../server/internal/world/dispatch.go#L124)
 
 ```go
 case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), packet.Opcode(proto.PvPRewardDeath):
@@ -3766,7 +3766,7 @@ Declarations: [proto.VehicleLeave](../../internal/proto/mount_state.go#L9).
 
 Source notes: Native requests and invitation messages. 0x021C is also the server's passenger attachment notification; direction determines its layout.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L252)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L249)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3788,9 +3788,9 @@ func VehicleLeavePacket() []byte { return NewWriter(VehicleLeave).Bytes() }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:252</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:249</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L252)
+[Source branch](../../server/internal/world/dispatch.go#L249)
 
 ```go
 case packet.Opcode(proto.VehicleLeave):
@@ -3819,7 +3819,7 @@ Declarations: [proto.VehicleInvite](../../internal/proto/mount_state.go#L10).
 
 Source notes: Native requests and invitation messages. 0x021C is also the server's passenger attachment notification; direction determines its layout.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L248)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L245)
 
 **S→C serializers:** [handleVehicleInvite (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L279)
 
@@ -3926,9 +3926,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:248</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:245</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L248)
+[Source branch](../../server/internal/world/dispatch.go#L245)
 
 ```go
 case packet.Opcode(proto.VehicleInvite):
@@ -3963,7 +3963,7 @@ Declarations: [proto.VehicleAnswer](../../internal/proto/mount_state.go#L11).
 
 Source notes: Native requests and invitation messages. 0x021C is also the server's passenger attachment notification; direction determines its layout.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L250)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L247)
 
 **S→C serializers:** [vehicleReply (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L272)
 
@@ -4043,9 +4043,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:250</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:247</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L250)
+[Source branch](../../server/internal/world/dispatch.go#L247)
 
 ```go
 case packet.Opcode(proto.VehicleAnswer):
@@ -4114,7 +4114,7 @@ Declarations: [packet.ChangeAppearance](../../server/internal/packet/packet.go#L
 
 Source notes: Request bag,slot,hair,face,height,sex:u8; reply charId:u32,hair,face,height,sex:u8.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L90)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L87)
 
 **S→C serializers:** [buildChangeAppearance (server/internal/world/character.go)](../../server/internal/world/character.go#L585)
 
@@ -4241,9 +4241,9 @@ func (s *Session) handleChangeAppearance(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:90</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:87</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L90)
+[Source branch](../../server/internal/world/dispatch.go#L87)
 
 ```go
 case packet.ChangeAppearance:

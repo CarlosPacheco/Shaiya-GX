@@ -142,7 +142,7 @@ Requests guild disband and starts the disband flow.
 
 Declarations: [packet.GuildDisband](../../server/internal/packet/packet.go#L158), [proto.GuildDisband](../../internal/proto/opcodes.go#L145).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L303)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L303)
 
 **S→C serializers:** [guildResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L138)
 
@@ -280,9 +280,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -342,7 +342,7 @@ Answers a guild disband prompt and reports its state.
 
 Declarations: [packet.GuildDisbandAgree](../../server/internal/packet/packet.go#L159), [proto.GuildDisbandAgree](../../internal/proto/opcodes.go#L146).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L305)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L305)
 
 **S→C serializers:** [guildID32 (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L151)
 
@@ -490,9 +490,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -554,7 +554,7 @@ Submits a guild application and reports its outcome.
 
 Declarations: [packet.GuildApply](../../server/internal/packet/packet.go#L160), [proto.GuildApply](../../internal/proto/opcodes.go#L147).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L309)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L309)
 
 **S→C serializers:** [guildResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L138)
 
@@ -698,9 +698,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -780,7 +780,7 @@ Accepts or denies a guild application and delivers the join result.
 
 Declarations: [packet.GuildJoinResult](../../server/internal/packet/packet.go#L161), [proto.GuildJoinResult](../../internal/proto/opcodes.go#L148).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L314)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L314)
 
 **S→C serializers:** [buildGuildJoined (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L129)
 
@@ -945,9 +945,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -1048,7 +1048,7 @@ Processes leaving a guild and updates membership.
 
 Declarations: [packet.GuildLeave](../../server/internal/packet/packet.go#L162), [proto.GuildLeave](../../internal/proto/opcodes.go#L149).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L319)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L319)
 
 **S→C serializers:** [guildResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L138)
 
@@ -1186,9 +1186,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -1267,7 +1267,7 @@ Processes a guild member expulsion and updates membership.
 
 Declarations: [packet.GuildExpel](../../server/internal/packet/packet.go#L163), [proto.GuildExpel](../../internal/proto/opcodes.go#L150).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L321)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L321)
 
 **S→C serializers:** [guildResultID (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L144)
 
@@ -1423,9 +1423,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -1505,7 +1505,7 @@ Requests or reports a guild member's rank or status change.
 
 Declarations: [packet.GuildStatus](../../server/internal/packet/packet.go#L164), [proto.GuildStatus](../../internal/proto/opcodes.go#L151).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L326)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L326)
 
 **S→C serializers:** [guildStatus (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L7)
 
@@ -1673,9 +1673,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -2835,7 +2835,7 @@ Requests or broadcasts a guild remark change.
 
 Declarations: [packet.GuildRemark](../../server/internal/packet/packet.go#L174), [proto.GuildRemark](../../internal/proto/opcodes.go#L161).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L331)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L331)
 
 **S→C serializers:** [guildRemark (server/internal/world/guild.go)](../../server/internal/world/guild.go#L481)
 
@@ -3021,9 +3021,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3108,7 +3108,7 @@ Requests creation of a guild and opens its agreement flow.
 
 Declarations: [packet.GuildCreate](../../server/internal/packet/packet.go#L182), [proto.GuildCreate](../../internal/proto/opcodes.go#L169).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L297)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L297)
 
 **S→C serializers:** [buildGuildCreateResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L119)
 
@@ -3271,9 +3271,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3352,7 +3352,7 @@ Answers the guild creation agreement and reports the outcome.
 
 Declarations: [packet.GuildCreateAgree](../../server/internal/packet/packet.go#L183), [proto.GuildCreateAgree](../../internal/proto/opcodes.go#L170).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L299)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L299)
 
 **S→C serializers:** [guildCreateRequest (server/internal/world/guild_creation.go)](../../server/internal/world/guild_creation.go#L11)
 
@@ -3575,9 +3575,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3639,7 +3639,7 @@ Requests or reports the guild's Etin balance or donation state.
 
 Declarations: [packet.GuildEtin](../../server/internal/packet/packet.go#L184), [proto.GuildEtin](../../internal/proto/opcodes.go#L171).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L333)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L333)
 
 **S→C serializers:** [guildID32 (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L151)
 
@@ -3777,9 +3777,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3961,7 +3961,7 @@ Requests a guild NPC upgrade and reports the result.
 
 Declarations: [packet.GuildNpcUpgrade](../../server/internal/packet/packet.go#L186), [proto.GuildNpcUpgrade](../../internal/proto/opcodes.go#L173).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L341)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L341)
 
 **S→C serializers:** [buildGuildNpcResult (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L286)
 
@@ -4129,9 +4129,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -5365,7 +5365,7 @@ Requests purchase of a guild house and reports the result.
 
 Declarations: [packet.GuildHouseBuy](../../server/internal/packet/packet.go#L188), [proto.GuildHouseBuy](../../internal/proto/opcodes.go#L175).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L350)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L350)
 
 **S→C serializers:** [buildGuildHouseBuy (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L401)
 
@@ -5517,9 +5517,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -5590,7 +5590,7 @@ Requests a guild donation and reports the donation result.
 
 Declarations: [packet.GuildDonate](../../server/internal/packet/packet.go#L189), [proto.GuildDonate](../../internal/proto/opcodes.go#L176).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L175), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L361)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L172), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L361)
 
 **S→C serializers:** [guildDonate (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L466)
 
@@ -5775,9 +5775,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:175</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:172</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L175)
+[Source branch](../../server/internal/world/dispatch.go#L172)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,

@@ -432,3 +432,24 @@ func TestRepeatableQuestCommitsEachAcceptedInstanceOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestTradeKeepsSingleActivePair(t *testing.T) {
+	a, b := auditTradePair(t)
+	startTrade(a.player, b.player)
+	active := tradeFor(a.char.ID)
+	if active == nil || tradeFor(b.char.ID) != active {
+		t.Fatal("trade was not registered for both players")
+	}
+	startTrade(b.player, a.player)
+	if tradeFor(a.char.ID) != active || tradeFor(b.char.ID) != active {
+		t.Fatal("starting a second trade replaced the active pair")
+	}
+	if !endTrade(active) {
+		t.Fatal("active trade could not be canceled")
+	}
+	startTrade(b.player, a.player)
+	next := tradeFor(a.char.ID)
+	if next == nil || next == active || endTrade(active) || tradeFor(b.char.ID) != next {
+		t.Fatal("stale cancellation changed the current trade")
+	}
+}

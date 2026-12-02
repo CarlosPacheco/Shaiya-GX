@@ -66,11 +66,15 @@ func tradeFor(id uint32) *tradeSession {
 	return tradeSessions[id]
 }
 
-func endTrade(a, b uint32) {
+func endTrade(t *tradeSession) bool {
 	tradeMu.Lock()
-	delete(tradeSessions, a)
-	delete(tradeSessions, b)
-	tradeMu.Unlock()
+	defer tradeMu.Unlock()
+	if tradeSessions[t.a] != t || tradeSessions[t.b] != t {
+		return false
+	}
+	delete(tradeSessions, t.a)
+	delete(tradeSessions, t.b)
+	return true
 }
 
 func tradePacket(op packet.Opcode, b ...byte) []byte {
@@ -127,7 +131,9 @@ func tradeCancelForDisconnect(id uint32, log *logx.Logger) {
 		return
 	}
 	partner := t.partner(id)
-	endTrade(id, partner)
+	if !endTrade(t) {
+		return
+	}
 	if p := FindPlayerByID(partner); p != nil {
 		sendTradeCancel(p)
 	}
@@ -140,10 +146,22 @@ func buildTradeStart(partner uint32) []byte {
 	return w.MustFinish()
 }
 
+func tradePeersEligible(a, b *ConnectedPlayer) bool {
+	return a != b && a.canSee(b) && b.canSee(a) && a.MapID() == b.MapID() && a.Faction() == b.Faction()
+}
+
 func startTrade(a, b *ConnectedPlayer) {
+	if !tradePeersEligible(a, b) {
+		return
+	}
 	t := &tradeSession{a: a.CharacterID, b: b.CharacterID}
 	tradeMu.Lock()
-	tradeSessions[a.CharacterID], tradeSessions[b.CharacterID] = t, t
+	if tradeSessions[t.a] != nil || tradeSessions[t.b] != nil ||
+		FindPlayerByID(t.a) != a || FindPlayerByID(t.b) != b {
+		tradeMu.Unlock()
+		return
+	}
+	tradeSessions[t.a], tradeSessions[t.b] = t, t
 	tradeMu.Unlock()
 	accepted := tradePacket(packet.ExchangeAnswer, 0)
 	a.Send(accepted, "0x0A02 exchange accepted")
@@ -162,7 +180,7 @@ func (s *Session) handleTradeRequest(target uint32) {
 	// CUser::PacketExchange 0x0A01: a user of the same zone and country
 	// that is not trading.
 	other := FindPlayerByID(target)
-	if other == nil || !me.canSee(other) || other.MapID() != me.MapID() || other.Faction() != me.Faction() || tradeFor(target) != nil {
+	if other == nil || !tradePeersEligible(me, other) || tradeFor(target) != nil {
 		return
 	}
 	tradeMu.Lock()
@@ -171,6 +189,15 @@ func (s *Session) handleTradeRequest(target uint32) {
 		delete(tradeRequests, target)
 		delete(tradeRequests, me.CharacterID)
 	} else {
+		// A legacy answer carries no requester ID. Keep at most one
+		// outstanding invitation per recipient so it has a single meaning.
+		for _, recipient := range tradeRequests {
+			if recipient == target {
+				tradeMu.Unlock()
+				me.Send(tradePacket(packet.ExchangeAnswer, 1), "0x0A02 exchange invitation pending")
+				return
+			}
+		}
 		tradeRequests[me.CharacterID] = target
 	}
 	tradeMu.Unlock()
@@ -194,6 +221,7 @@ func (s *Session) handleTradeAnswer(accepted bool) {
 	for r, t := range tradeRequests {
 		if t == me.CharacterID {
 			requester = r
+			break
 		}
 	}
 	delete(tradeRequests, requester)
@@ -347,7 +375,9 @@ func (s *Session) handleTradeReady(v uint8) {
 	partnerID := t.partner(me.CharacterID)
 	partner := FindPlayerByID(partnerID)
 	if v >= 2 {
-		endTrade(me.CharacterID, partnerID)
+		if !endTrade(t) {
+			return
+		}
 		sendTradeCancel(me)
 		if partner != nil {
 			sendTradeCancel(partner)
@@ -397,9 +427,21 @@ func offerValid(items []db.Item, o *tradeOffer, money uint32) bool {
 	}
 	totals := map[int64]int{}
 	for _, it := range o.items {
-		if it != nil {
-			totals[it.Item.UID] += int(it.Count)
+		if it == nil {
+			continue
 		}
+		i := findItemByUID(items, it.Item.UID)
+		if i < 0 || it.Count == 0 {
+			return false
+		}
+		current := items[i]
+		original := it.Item
+		if current.Bag == 0 || !isValidItemPosition(current.Bag, current.Slot) ||
+			current.Type != original.Type || current.TypeID != original.TypeID ||
+			current.Quality != original.Quality || current.Gems != original.Gems || current.CraftName != original.CraftName {
+			return false
+		}
+		totals[current.UID] += int(it.Count)
 	}
 	for uid, n := range totals {
 		i := findItemByUID(items, uid)
@@ -523,7 +565,7 @@ func (s *Session) finalizeTrade(trade *tradeSession, partner *ConnectedPlayer) {
 	if refresh := partner.TakeTradeRefresh(); refresh != nil {
 		other.applyTradeRefresh(refresh)
 	}
-	if !offerValid(s.items, &mine, s.char.Money) || !offerValid(other.items, &theirs, other.char.Money) || !offerFits(other.items, &mine) || !offerFits(s.items, &theirs) {
+	if !tradePeersEligible(me, partner) || !offerValid(s.items, &mine, s.char.Money) || !offerValid(other.items, &theirs, other.char.Money) || !offerFits(other.items, &mine) || !offerFits(s.items, &theirs) {
 		cancel(fmt.Errorf("offer no longer valid"))
 		return
 	}

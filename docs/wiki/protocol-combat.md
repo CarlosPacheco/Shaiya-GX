@@ -58,7 +58,7 @@ Accepts client movement input and broadcasts character movement state to observe
 
 Declarations: [packet.CharacterMove](../../server/internal/packet/packet.go#L100), [proto.CharacterMove](../../internal/proto/opcodes.go#L83).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L218)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L215)
 
 **S→C serializers:** [buildCharacterMove (server/internal/world/character.go)](../../server/internal/world/character.go#L522)
 
@@ -290,9 +290,9 @@ func (s *Session) handleCharacterMove(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:218</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:215</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L218)
+[Source branch](../../server/internal/world/dispatch.go#L215)
 
 ```go
 case packet.CharacterMove:
@@ -449,7 +449,7 @@ Requests auto-attacking a player and broadcasts the authoritative player attack 
 
 Declarations: [packet.CharacterUserAutoAttack](../../server/internal/packet/packet.go#L102), [proto.CharacterUserAutoAttack](../../internal/proto/opcodes.go#L85).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L263)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L260)
 
 **S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L318)
 
@@ -524,9 +524,9 @@ type AttackResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -537,9 +537,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:263</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:260</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L263)
+[Source branch](../../server/internal/world/dispatch.go#L260)
 
 ```go
 case packet.CharacterUserAutoAttack:
@@ -657,7 +657,7 @@ Requests auto-attacking a mob and broadcasts the authoritative attack outcome.
 
 Declarations: [packet.CharacterMobAutoAttack](../../server/internal/packet/packet.go#L103), [proto.CharacterMobAutoAttack](../../internal/proto/opcodes.go#L86).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L254)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L251)
 
 **S→C serializers:** [buildCharacterMobAttack (server/internal/world/entities.go)](../../server/internal/world/entities.go#L1465)
 
@@ -732,9 +732,9 @@ type AttackResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -745,9 +745,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:254</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:251</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L254)
+[Source branch](../../server/internal/world/dispatch.go#L251)
 
 ```go
 case packet.CharacterMobAutoAttack:
@@ -1103,7 +1103,7 @@ Requests or broadcasts character motion state for animation.
 
 Declarations: [packet.CharacterMotion](../../server/internal/packet/packet.go#L105), [proto.CharacterMotion](../../internal/proto/opcodes.go#L88).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L220)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L217)
 
 **S→C serializers:** [buildCharacterMotion (server/internal/world/character.go)](../../server/internal/world/character.go#L534)
 
@@ -1207,7 +1207,7 @@ func GestureAction(motion uint8) (int, bool) {
 
 <details><summary>handleMotion — server/internal/world/session.go</summary>
 
-[Source definition](../../server/internal/world/session.go#L1051)
+[Source definition](../../server/internal/world/session.go#L1056)
 
 ```go
 func (s *Session) handleMotion(p []byte) {
@@ -1260,9 +1260,9 @@ func (s *Session) handleMotion(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -1273,9 +1273,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:220</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:217</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L220)
+[Source branch](../../server/internal/world/dispatch.go#L217)
 
 ```go
 case packet.CharacterMotion:
@@ -1628,7 +1628,7 @@ Requests use of an item in inventory and reports the result.
 
 Declarations: [packet.UseItem](../../server/internal/packet/packet.go#L122), [proto.UseItem](../../internal/proto/opcodes.go#L105).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L88)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L85)
 
 **S→C serializers:** [buildUseItemResult (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L114)
 
@@ -1926,9 +1926,9 @@ func (s *Session) handleUseItem(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -1939,9 +1939,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:88</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:85</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L88)
+[Source branch](../../server/internal/world/dispatch.go#L85)
 
 ```go
 case packet.UseItem:
@@ -3768,7 +3768,7 @@ Requests or broadcasts use of a skill that takes no explicit target.
 
 Declarations: [packet.SkillUseNoTarget](../../server/internal/packet/packet.go#L150), [proto.SkillUseNoTarget](../../internal/proto/opcodes.go#L134).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L275)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L272)
 
 **S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L121)
 
@@ -3921,9 +3921,9 @@ func (s *Session) handleUseSkill(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -3934,9 +3934,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:275</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:272</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L275)
+[Source branch](../../server/internal/world/dispatch.go#L272)
 
 ```go
 case packet.SkillUse, packet.SkillUseNoTarget:
@@ -5075,7 +5075,7 @@ Requests a targeted skill and broadcasts the outcome with target and combat data
 
 Declarations: [packet.SkillUse](../../server/internal/packet/packet.go#L199), [proto.SkillUse](../../internal/proto/opcodes.go#L185).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L275)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L272)
 
 **S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L121)
 
@@ -5777,9 +5777,9 @@ func (s *Session) handleUseSkill(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -5790,9 +5790,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:275</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:272</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L275)
+[Source branch](../../server/internal/world/dispatch.go#L272)
 
 ```go
 case packet.SkillUse, packet.SkillUseNoTarget:
@@ -8212,7 +8212,7 @@ Requests the applicable resurrection action from the world.
 
 Declarations: [packet.ResurrectRequest](../../server/internal/packet/packet.go#L152), [proto.ResurrectRequest](../../internal/proto/opcodes.go#L141).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L240)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L237)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -8268,9 +8268,9 @@ func (s *Session) handleResurrect(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:240</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:237</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L240)
+[Source branch](../../server/internal/world/dispatch.go#L237)
 
 ```go
 case packet.ResurrectRequest:
@@ -8287,7 +8287,7 @@ Carries the legacy repair request and response. GX ignores repair requests becau
 
 Declarations: [packet.ItemRepair](../../server/internal/packet/packet.go#L153), [proto.ItemRepair](../../internal/proto/opcodes.go#L142).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L242)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L239)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -8328,9 +8328,9 @@ type ItemRepairResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:242</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:239</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L242)
+[Source branch](../../server/internal/world/dispatch.go#L239)
 
 ```go
 case packet.ItemRepair:
@@ -8372,7 +8372,7 @@ An opcode-only return-to-town request schedules a living character's bind-point 
 
 Declarations: [packet.ReturnToTown](../../server/internal/packet/packet.go#L154), [proto.ReturnToTown](../../internal/proto/opcodes.go#L143).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L244)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L22), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L241)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -8408,9 +8408,9 @@ func (a *App) sendTown(command string) bool {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:25</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:22</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L25)
+[Source branch](../../server/internal/world/dispatch.go#L22)
 
 ```go
 case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
@@ -8421,9 +8421,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:244</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:241</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L244)
+[Source branch](../../server/internal/world/dispatch.go#L241)
 
 ```go
 case packet.ReturnToTown:

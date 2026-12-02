@@ -47,7 +47,10 @@ All policy values are validated at startup. Defaults are 200 login connections,
 1,200 world connections, 32 concurrent connections/IP, 120 new connections/IP/minute,
 30 login attempts/IP/minute and 10/account/minute. World input allows 512 frames
 and 1 MiB/second; ordered output allows 256 packets and 1 MiB including in-flight
-bytes. Economy commands allow 20/second. Slow clients disconnect on overflow.
+bytes. Economy commands allow 20/second per world connection, including trade,
+market, social, PvP reward claims, and shortcut updates. The server ends the
+connection when the budget is exceeded and discards remaining buffered commands.
+Slow clients disconnect on output overflow.
 
 Overrides: RAPTURE_LOGIN_MAX_CONNECTIONS, RAPTURE_WORLD_MAX_CONNECTIONS,
 RAPTURE_CONNECTIONS_PER_IP, RAPTURE_CONNECTIONS_PER_IP_PER_MINUTE,
