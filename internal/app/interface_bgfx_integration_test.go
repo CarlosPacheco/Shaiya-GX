@@ -1082,9 +1082,29 @@ func TestAppInterfaceWithBGFX(t *testing.T) {
 	if err := client.Preview("chars"); err != nil {
 		t.Fatal(err)
 	}
+	client.state.SelfID, client.state.InventoryReady = 1, true
+	slot := client.state.Slots[0]
+	slot.EquipType[5], slot.EquipTypeID[5] = 1, 1
+	client.state.Slots[0] = slot
+	client.state.Inventory[[2]uint8{0, 5}] = proto.InventoryItem{Craft: "00000000000000000005"}
+	client.chars.SetChars(client.state.Slots)
+	client.frameDT = 0
 	drawClient()
 	if renderer.live != nil || renderer.roster["select_a"] == nil {
 		t.Fatal("returning to character selection did not exchange the live map for the roster")
+	}
+	if client.actor == nil || len(client.actor.WeaponEnchantRecords()) == 0 {
+		t.Fatal("roster fixture did not load the equipped enchant")
+	}
+	client.actor.ReleaseAction()
+	client.actor.SetClip("000_normal")
+	client.actor.Update(.8)
+	settings.EnchantEffects = false
+	withoutEnchant := drawClient()
+	settings.EnchantEffects = true
+	withEnchant := drawClient()
+	if bytes.Equal(withoutEnchant[w*4*40:], withEnchant[w*4*40:]) {
+		t.Fatal("character selection did not render the equipped enchant")
 	}
 
 }

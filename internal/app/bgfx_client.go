@@ -420,7 +420,9 @@ func (r *BGFXClient) drawRoster(w, h int) error {
 	}
 	r.rosterTime += a.frameDT
 	light := render.V3{-.513, -1, .858}
+	var view render.M4
 	drawMap := func(eye, target render.V3, aspect float32, actor func() error) error {
+		view = render.LookAtLH(eye, target, render.V3{0, 1, 0})
 		return stage.DrawPreview(r.device, r.models.WithPlacementLight(light), r.particles, eye, target, aspect, r.rosterTime, a.frameDT, actor)
 	}
 	var receivers *scene.World
@@ -432,7 +434,15 @@ func (r *BGFXClient) drawRoster(w, h int) error {
 		if err != nil || actor == nil {
 			return err
 		}
-		return r.selfShadow.DrawPreview(r.models, actor, matrix, light, receivers)
+		if err := r.selfShadow.DrawPreview(r.models, actor, matrix, light, receivers); err != nil {
+			return err
+		}
+		if !a.clientSettings().EnchantEffects {
+			return nil
+		}
+		return r.effects.Submit(r.models, r.particles, func(submit func(scene.EffectPacket) error) error {
+			return pose.SubmitWeaponEffectsPortable(view, submit)
+		})
 	}
 	if a.creating {
 		return a.drawDeviceCreation(w, h, drawMap, func(pose *scene.Character, appearance scene.Appearance, aspect, fov float32) (float32, float32, error) {
