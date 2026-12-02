@@ -1,17 +1,58 @@
 package app
 
-import "log"
+import (
+	"fmt"
+	"log"
+	"time"
 
-// logDrawBreakdown writes, every ten seconds in the world, where the frame's
-// draw calls go. It is always on so a plain client.log carries the evidence.
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/ui"
+)
+
+// renderSettingsText lists every setting that changes what the renderer does.
+func renderSettingsText(s ui.ClientSettings) string {
+	return fmt.Sprintf("display=%dx%d vsync=%t aa_msaa4=%t details=%d distance=%d glow=%d brightness=%d shadows=%t other_shadows=%t water=%t "+
+		"map_fx=%t mob_fx=%t skill_fx=%t other_skill_fx=%t enchant_fx=%t other_enchant_fx=%t hide_cloak=%t hide_helmet=%t hide_other_cloak=%t hide_other_helmet=%t shake=%t",
+		s.DisplayMode.Width, s.DisplayMode.Height, s.VSync, s.AntiAliasing, s.Details, s.VisualDistance, s.Glow, s.Brightness, s.Shadows, s.OtherShadows, s.Water,
+		s.MapEffects, s.MobEffects, s.SkillEffects, s.OtherSkillEffects, s.EnchantEffects, s.OtherEnchantEffects,
+		s.HideCloak, s.HideHelmet, s.HideOtherCloak, s.HideOtherHelmet, s.ShakeScreen)
+}
+
+// logWorldLoad records what the map the player just entered is made of.
+func (a *App) logWorldLoad(mapID uint16, took time.Duration) {
+	w := a.wv
+	if w == nil || w.world == nil {
+		log.Printf("world: map %d failed to load after %s", mapID, took.Round(time.Millisecond))
+		return
+	}
+	size, dungeon := uint32(0), false
+	if w.world.WLD != nil {
+		size, dungeon = w.world.WLD.MapSize, w.world.WLD.Dungeon
+	}
+	log.Printf("world: map %d loaded in %s size=%d dungeon=%t terrain=%t water=%t fog=%.0f..%.0f",
+		mapID, took.Round(time.Millisecond), size, dungeon, w.world.HasTerrain(), w.world.HasWater(), w.world.FogStart, w.world.FogEnd)
+}
+
+// logDrawBreakdown writes, every ten seconds in the world, the frame cost, the
+// memory in use, where the draw calls go and any driver error. It is always on
+// so a plain client.log carries the evidence of a rendering report.
 func (a *App) logDrawBreakdown(w, h int) {
 	v := a.wv
 	if v == nil || v.world == nil || a.clock < v.drawLogAt {
 		return
 	}
 	v.drawLogAt = a.clock + 10
-	s := a.clientSettings()
-	log.Printf("draws: total=%d world=%d map=%d reflection=%d(reused=%t) ui=%d fps=%.0f view=%dx%d distance=%d details=%d water=%t mobfx=%t aa=%t entities=%d",
-		a.performance.calls, v.draws.WorldScene, v.draws.WorldGeometry, v.draws.Reflected, v.draws.ReflectionReused, v.draws.UI,
-		a.performance.fps, w, h, s.VisualDistance, s.Details, s.Water, s.MobEffects, s.AntiAliasing, len(a.state.Entities))
+	p := &a.performance
+	log.Printf("frame: fps=%.0f ms=%.1f cpu=%.1f gpu=%.1f worst=%.0fms hitches=%d ram=%dMiB vram=%dMiB/%dMiB view=%dx%d entities=%d",
+		p.fps, p.frameMS, p.cpuMS, p.gpuMS, p.worstDT*1000, p.hitches, p.ram>>20, p.vram>>20, p.vramTotal>>20, w, h, len(a.state.Entities))
+	p.worstDT, p.hitches = 0, 0
+	log.Printf("draws: total=%d world=%d map=%d reflection=%d(reused=%t) ui=%d",
+		p.calls, v.draws.WorldScene, v.draws.WorldGeometry, v.draws.Reflected, v.draws.ReflectionReused, v.draws.UI)
+	if text := renderSettingsText(a.clientSettings()); text != v.drawLogSettings {
+		v.drawLogSettings = text
+		log.Printf("render settings: %s", text)
+	}
+	if errs := render.TakeGLErrors(); errs != "" {
+		log.Printf("OpenGL errors since the last report: %s", errs)
+	}
 }

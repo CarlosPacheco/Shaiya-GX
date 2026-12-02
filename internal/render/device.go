@@ -77,8 +77,11 @@ func initDevice(debug bool, resolve func(string) unsafe.Pointer) error {
 	clipExtension := false
 	var extensionCount int32
 	gl.GetIntegerv(gl.NUM_EXTENSIONS, &extensionCount)
+	var extensionNames []string
 	for i := int32(0); i < extensionCount; i++ {
-		switch gl.GoStr(gl.GetStringi(gl.EXTENSIONS, uint32(i))) {
+		name := gl.GoStr(gl.GetStringi(gl.EXTENSIONS, uint32(i)))
+		extensionNames = append(extensionNames, name)
+		switch name {
 		case "GL_ARB_clip_control":
 			clipExtension = true
 		case "GL_KHR_debug":
@@ -105,6 +108,7 @@ func initDevice(debug bool, resolve func(string) unsafe.Pointer) error {
 	skinCrowdSupported = limit >= MaxBones*4
 	configureTextureFormats(s3tc, dxt1)
 	log.Printf("OpenGL 3.3 renderer: native clip control=%t, texture buffer texels=%d, compressed DDS=%v", nativeClipDepth, limit, compressedDDS[1:])
+	reportCapabilities(extensionNames)
 	fallbackDiffuse = nil
 	if debug && debugExtension && gl.LoadDebugExtension(address) {
 		gl.Enable(gl.DEBUG_OUTPUT)

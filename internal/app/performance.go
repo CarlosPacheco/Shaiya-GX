@@ -19,6 +19,8 @@ type performanceHUD struct {
 	ram, vram                  uint64
 	ramTotal, vramTotal        uint64
 	calls                      int
+	worstDT                    float64
+	hitches                    int
 	system                     []systemInfoItem
 	systemIcons                [systemIconCount]*render.Texture
 }
@@ -32,6 +34,10 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	}
 	p.elapsed += dt
 	p.frames++
+	p.worstDT = max(p.worstDT, dt)
+	if dt > .1 {
+		p.hitches++
+	}
 	p.cpuTotal += float64(p.updateCPU+p.drawCPU) / float64(time.Millisecond)
 	p.callsTotal += calls
 	if p.elapsed < .25 {

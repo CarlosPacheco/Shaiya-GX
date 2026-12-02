@@ -89,6 +89,7 @@ func Open(c Config) (*Window, error) {
 	} else {
 		glfw.SwapInterval(0)
 	}
+	reportDisplay(w, c.VSync)
 	win := &Window{Window: w, rememberSize: c.RememberSize && !c.Hidden,
 		normalSize: windowState{Width: c.Width, Height: c.Height}}
 	if win.rememberSize {

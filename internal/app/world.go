@@ -22,6 +22,7 @@ import (
 type worldView struct {
 	draws                       worldDrawBreakdown
 	drawLogAt                   float64
+	drawLogSettings             string
 	dashes                      map[uint32]proto.SkillDash
 	requestedSkills             []*requestedSkillPresentation
 	ladderFinishing             bool
@@ -180,6 +181,7 @@ func (a *App) enterWorld() {
 	a.sweepActorAssets(true) // the previous map's actors are released
 	st := a.state
 	v := &worldView{mapID: st.MapID, pos: render.V3{st.Self.X, st.Self.Y, st.Self.Z}}
+	loadStart := time.Now()
 	w, err := scene.LoadMap(a.assets, st.MapID)
 	if err != nil {
 		log.Printf("map %d: %v", st.MapID, err)
@@ -207,6 +209,7 @@ func (a *App) enterWorld() {
 	}
 	v.resetCamera()
 	a.wv = v
+	a.logWorldLoad(st.MapID, time.Since(loadStart))
 	a.chatBubbles = nil
 	a.loadLocalActions()
 }
