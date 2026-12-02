@@ -214,7 +214,7 @@ Source notes: Opcodes not named in Rapture's catalog. client handler 0x0059cf70 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildUserLeave (server/internal/world/view.go)](../../server/internal/world/view.go#L234)
+**S→C serializers:** [buildUserLeave (server/internal/world/view.go)](../../server/internal/world/view.go#L235)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1311), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L40), [confirmedSummonRune (internal/app/summon_rune.go)](../../internal/app/summon_rune.go#L16), [confirmedVehicle (internal/app/vehicle.go)](../../internal/app/vehicle.go#L52), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L193)
 
@@ -224,7 +224,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildUserLeave — server/internal/world/view.go</summary>
 
-[Source definition](../../server/internal/world/view.go#L234)
+[Source definition](../../server/internal/world/view.go#L235)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -1245,7 +1245,7 @@ Declarations: [packet.ExpGain](../../server/internal/packet/packet.go#L41), [pro
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildExpGain (server/internal/world/combat.go)](../../server/internal/world/combat.go#L632)
+**S→C serializers:** [buildExpGain (server/internal/world/combat.go)](../../server/internal/world/combat.go#L633)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L974), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L158)
 
@@ -1255,7 +1255,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildExpGain — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L632)
+[Source definition](../../server/internal/world/combat.go#L633)
 
 **Field operations in source order** — `w.U32(credited.base)` → `w.U32(credited.perfect)`.
 

@@ -45,8 +45,9 @@ func equippedWeaponCombat(items []db.Item) (weaponCombat, bool) {
 }
 
 func sendNear(mapID uint16, x, z, radius float32, frame []byte, label string) {
+	var encoded []byte
 	for _, p := range PlayersNear(mapID, x, z, radius) {
-		p.Send(frame, label)
+		p.sendSharedFrame(frame, &encoded)
 	}
 }
 

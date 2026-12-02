@@ -1464,7 +1464,7 @@ Declarations: [packet.LevelUpSelf](../../server/internal/packet/packet.go#L79), 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L641)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L642)
 
 **Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L980), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L173), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L101)
 
@@ -1474,7 +1474,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L641)
+[Source definition](../../server/internal/world/combat.go#L642)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 
@@ -7065,7 +7065,7 @@ Declarations: [packet.CharacterMountShape](../../server/internal/packet/packet.g
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [enterFrames (server/internal/world/view.go)](../../server/internal/world/view.go#L345)
+**S→C serializers:** [enterFrames (server/internal/world/view.go)](../../server/internal/world/view.go#L346)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L487)
 
@@ -7075,7 +7075,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>enterFrames — server/internal/world/view.go</summary>
 
-[Source definition](../../server/internal/world/view.go#L345)
+[Source definition](../../server/internal/world/view.go#L346)
 
 **Field operations in source order** — `w.U32(p.CharacterID)` → `w.U8(shape)`.
 
@@ -7182,7 +7182,7 @@ Declarations: [packet.LevelUpOther](../../server/internal/packet/packet.go#L80),
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L641)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L642)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L980), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L41), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L173)
 
@@ -7192,7 +7192,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L641)
+[Source definition](../../server/internal/world/combat.go#L642)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 

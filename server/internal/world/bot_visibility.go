@@ -40,7 +40,7 @@ func tickWorldBots(now time.Time) {
 		clearWorldBots()
 		return
 	}
-	a.updateObservers(AllPlayers())
+	a.updateObservers(PlayersOnMap(a.bots[0].char.MapID))
 	for i := range a.bots {
 		a.advance(i, now)
 		if a.failed {
@@ -98,9 +98,13 @@ func (observer *botObserver) add(frame []byte) {
 }
 
 func (a *worldBotArena) emit(frame []byte, subject, target int) {
+	var encoded []byte
 	for _, observer := range a.visible {
 		if observer.visible[subject] && (target < 0 || observer.visible[target]) {
-			observer.add(frame)
+			if encoded == nil {
+				encoded = appendWorldFrame(nil, frame)
+			}
+			observer.pending = append(observer.pending, encoded...)
 		}
 	}
 }

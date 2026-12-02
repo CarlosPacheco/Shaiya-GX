@@ -874,3 +874,38 @@ and unchanged chat had no measured heap allocations. The Lua idle callback
 still allocates 664 bytes per call in the fixture. Raid and combat tests verify
 behavior. Server tick latency and presented frame percentiles under a large
 connected raid still require a load test.
+
+### Follow-up at 300 actors
+
+The same offline fixture at 1280×720 used 300 cloaked characters and three
+alternating runs per revision. Each run measured 24 frames after warmup.
+
+| Frame measurement | Before | After |
+| --- | ---: | ---: |
+| Median | 16.19 ms | 15.35 ms |
+| Median of run p95 values | 18.61 ms | 17.59 ms |
+| Draw calls on the last frame | 354 | 354 |
+
+Transient cloak draws reuse immutable index data across poses. They retain their
+own vertex positions and draw order. A separate experiment combined cloaks on
+the CPU and cut the count to 55–69 draws. It was dropped after its frame
+times failed to improve consistently.
+
+World visibility checks now find character IDs in the existing map buckets.
+In the 300-lookup benchmark the change removed 2,100 allocations and about
+2.8 MB of temporary memory per iteration. Combat broadcasts and bot updates
+also share encoded frames across eligible recipients. Eligibility and party
+position redaction are evaluated for each recipient.
+
+Two local combat sessions at 1280×720 used a disposable server running
+`/bots 300`. Each run sampled 120 frames after warmup. Bot gear and combat
+varied between runs. Grouping opaque skinned draws by culling mode reduced
+draw calls without adding CPU-side mesh assembly.
+
+| Combat measurement | Before grouping | After grouping |
+| --- | ---: | ---: |
+| Median draw calls per frame | 764 | 653 |
+| p95 draw calls per frame | 847 | 733 |
+| Skinned draw calls in the sampled frame | 162 | 54 |
+| Median frame time | 19.19 ms | 18.38 ms |
+| p95 frame time | 31.64 ms | 25.86 ms |

@@ -18,7 +18,7 @@ type realmState struct {
 	grids                map[uint16]mapGrid
 	nextNpcID, nextMobID atomic.Uint32
 	nextMapItem          atomic.Uint32
-	registryMu           sync.Mutex
+	registryMu           sync.RWMutex
 	registry             map[uint16]map[uint32]*ConnectedPlayer
 	activeAccountsMu     sync.Mutex
 	activeAccounts       map[uint32]bool

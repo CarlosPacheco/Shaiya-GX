@@ -236,9 +236,12 @@ func TestStreamedMeshesMatchDirectDraws(t *testing.T) {
 		t.Fatal(err)
 	}
 	frame.Reset()
-	frame.AddStreamedMesh(data[0], indices, uniforms, MeshMaterial{}, raster)
+	frame.AddStreamedPose(data[0], indices, uniforms, MeshMaterial{}, raster)
 	frame.AddMesh(meshes[1], uniforms, MeshMaterial{}, raster)
-	frame.AddStreamedMesh(data[1], indices, uniforms, MeshMaterial{}, raster)
+	frame.AddStreamedPose(data[1], indices, uniforms, MeshMaterial{}, raster)
+	if len(frame.meshIndices) != len(indices) {
+		t.Fatal("poses duplicated their shared indices")
+	}
 	streamed, err := frame.Capture(clear)
 	if err != nil {
 		t.Fatal(err)

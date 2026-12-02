@@ -316,32 +316,40 @@ func (s *Scene3D) drawVulkanSkinBatches(geometry *vulkan.MapGeometry, groups []S
 			run = run[:0]
 		}
 	}
-	for _, group := range groups {
-		placed, ok := geometry.Include(group.Mesh.vulkan, 48<<20, 16<<20)
-		if !ok {
-			flush()
-			s.drawVulkanSkinGroup(group, instances, base, ambient)
-			continue
+	// Translucent actors have already taken the serial path. Group the
+	// remaining depth-writing parts by raster state so alternating helmets
+	// do not split the draws for the rest of the crowd.
+	for _, doubleSided := range []bool{false, true} {
+		twoSided = doubleSided
+		for _, group := range groups {
+			if group.TwoSided != twoSided {
+				continue
+			}
+			placed, ok := geometry.Include(group.Mesh.vulkan, 48<<20, 16<<20)
+			if !ok {
+				flush()
+				s.drawVulkanSkinGroup(group, instances, base, ambient)
+				continue
+			}
+			if len(run) == limit {
+				flush()
+			}
+			material, ok := s.vulkanMaterial([8]*Texture{group.Texture})
+			if !ok {
+				break
+			}
+			light := ambient
+			if group.Unlit {
+				light = 1
+			}
+			run = append(run, vulkan.SkinBatchDraw{
+				Range: placed, Instances: instances[group.First : group.First+group.Count],
+				Texture:  vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
+				AlphaRef: group.AlphaRef, Ambient: light,
+			})
 		}
-		if twoSided != group.TwoSided || len(run) == limit {
-			flush()
-		}
-		twoSided = group.TwoSided
-		material, ok := s.vulkanMaterial([8]*Texture{group.Texture})
-		if !ok {
-			break
-		}
-		light := ambient
-		if group.Unlit {
-			light = 1
-		}
-		run = append(run, vulkan.SkinBatchDraw{
-			Range: placed, Instances: instances[group.First : group.First+group.Count],
-			Texture:  vulkan.MapBatchTexture{Image: material.Textures[0], Repeat: material.Repeat[0], NearestMip: material.NearestMip[0]},
-			AlphaRef: group.AlphaRef, Ambient: light,
-		})
+		flush()
 	}
-	flush()
 	return len(matrices) * 64
 }
 
@@ -398,10 +406,10 @@ func (s *Scene3D) DrawStreamedTinted(vertices []Vertex, indices []uint32, textur
 	}
 	style := vulkanSceneStyle{mode: 3, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
 	style.textures[0] = texture
-	s.queueStreamedWorld(vertices, indices, Identity(), style)
+	s.queueStreamedWorld(vertices, indices, Identity(), style, false)
 }
 
-// DrawStreamedCloth snapshots a deformed cloak into the frame's vertex stream.
+// DrawStreamedCloth snapshots an already visible cloak into the vertex stream.
 func (s *Scene3D) DrawStreamedCloth(vertices []Vertex, indices []uint32, texture *Texture, world M4, alphaRef, opacity float32) {
 	if opacity < 1 && s.Shadow {
 		return
@@ -414,7 +422,7 @@ func (s *Scene3D) DrawStreamedCloth(vertices []Vertex, indices []uint32, texture
 		style.tint = [4]float32{1, 1, 1, opacity}
 	}
 	style.textures[0] = texture
-	s.drawStreamedCloth(vertices, indices, world, style)
+	s.queueStreamedWorld(vertices, indices, world, style, true)
 }
 
 func (s *Scene3D) DrawStreamedClothOverlay(vertices []Vertex, indices []uint32, texture *Texture, world M4, tint [4]float32) {
@@ -423,10 +431,10 @@ func (s *Scene3D) DrawStreamedClothOverlay(vertices []Vertex, indices []uint32, 
 	}
 	style := vulkanSceneStyle{mode: 3, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
 	style.textures[0] = texture
-	s.drawStreamedCloth(vertices, indices, world, style)
+	s.drawStreamedClothOverlay(vertices, indices, world, style)
 }
 
-func (s *Scene3D) drawStreamedCloth(vertices []Vertex, indices []uint32, world M4, style vulkanSceneStyle) {
+func (s *Scene3D) drawStreamedClothOverlay(vertices []Vertex, indices []uint32, world M4, style vulkanSceneStyle) {
 	if s.ActiveOcclusion() != nil {
 		var bounds Mesh
 		bounds.updateBounds(vertices)
@@ -434,10 +442,10 @@ func (s *Scene3D) drawStreamedCloth(vertices []Vertex, indices []uint32, world M
 			return
 		}
 	}
-	s.queueStreamedWorld(vertices, indices, world, style)
+	s.queueStreamedWorld(vertices, indices, world, style, false)
 }
 
-func (s *Scene3D) queueStreamedWorld(vertices []Vertex, indices []uint32, world M4, style vulkanSceneStyle) {
+func (s *Scene3D) queueStreamedWorld(vertices []Vertex, indices []uint32, world M4, style vulkanSceneStyle, sharedTopology bool) {
 	if len(vertices) == 0 || len(indices) == 0 {
 		return
 	}
@@ -449,6 +457,10 @@ func (s *Scene3D) queueStreamedWorld(vertices []Vertex, indices []uint32, world 
 	raster := s.vulkanDrawRaster(style)
 	uniforms := s.vulkanUniforms(world, view, view.Mul(s.projection), style, raster.DepthTest)
 	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*vertexSize)
-	s.vulkanFrame.AddStreamedMesh(data, indices, uniforms, material, raster)
+	if sharedTopology {
+		s.vulkanFrame.AddStreamedPose(data, indices, uniforms, material, raster)
+	} else {
+		s.vulkanFrame.AddStreamedMesh(data, indices, uniforms, material, raster)
+	}
 	drawCalls++
 }

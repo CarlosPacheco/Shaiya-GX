@@ -64,7 +64,7 @@ Direct GX dependencies: `internal/proto`, `server/internal/db`, `server/internal
 | [`updateObserver`](../../server/internal/world/bot_visibility.go#L73)<br>`func (a *worldBotArena) updateObserver(observer *botObserver, viewer *ConnectedPlayer)` | See the source definition and the subsystem ownership contract. |
 | [`add`](../../server/internal/world/bot_visibility.go#L96)<br>`func (observer *botObserver) add(frame []byte)` | See the source definition and the subsystem ownership contract. |
 | [`emit`](../../server/internal/world/bot_visibility.go#L100)<br>`func (a *worldBotArena) emit(frame []byte, subject, target int)` | See the source definition and the subsystem ownership contract. |
-| [`flush`](../../server/internal/world/bot_visibility.go#L108)<br>`func (a *worldBotArena) flush()` | See the source definition and the subsystem ownership contract. |
+| [`flush`](../../server/internal/world/bot_visibility.go#L112)<br>`func (a *worldBotArena) flush()` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -375,26 +375,26 @@ Direct GX dependencies: `internal/attackspeed`, `internal/proto`, `server/intern
 | [`weaponCombat`](../../server/internal/world/combat.go#L23)<br>`type weaponCombat` | See the source definition and the subsystem ownership contract. |
 | [`equippedWeaponCombat`](../../server/internal/world/combat.go#L28)<br>`func equippedWeaponCombat(items []db.Item) (weaponCombat, bool)` | See the source definition and the subsystem ownership contract. |
 | [`sendNear`](../../server/internal/world/combat.go#L47)<br>`func sendNear(mapID uint16, x, z, radius float32, frame []byte, label string)` | See the source definition and the subsystem ownership contract. |
-| [`autoAttackSwing`](../../server/internal/world/combat.go#L54)<br>`func (s *Session) autoAttackSwing(target uint32) bool` | autoAttackSwing resolves one swing; false cancels the auto-attack. |
-| [`resolveMobDamage`](../../server/internal/world/combat.go#L157)<br>`func (s *Session) resolveMobDamage(r *MobDamageResult) bool` | resolveMobDamage handles the aftermath of any damage to a mob: death, drops and exp, or an HP sync. Returns whether the mob is still alive. |
-| [`sendMobDeath`](../../server/internal/world/combat.go#L173)<br>`func sendMobDeath(mapID uint16, m *MapMob, killerID uint32, label string)` | See the source definition and the subsystem ownership contract. |
-| [`applyIncomingMobDamage`](../../server/internal/world/combat.go#L183)<br>`func (s *Session) applyIncomingMobDamage(d pendingDamage) bool` | applyIncomingMobDamage applies one queued mob attack; true when it killed. Slot attacks with a skill (Attacktype = a level-100 Skills row) go through CMob::AttackUser(skill); others are CMob::Attack. |
-| [`applyMobSkill`](../../server/internal/world/combat.go#L261)<br>`func (s *Session) applyMobSkill(d pendingDamage, md *db.MobDef, mc *mobCombat, sk *db.SkillDef, stats *CharacterStats) bool` | applyMobSkill sends the cast with its animation slot (0x060B or 0x060C) and any subsequent results without a slot (0x060D). |
-| [`buildMobSkillPacket`](../../server/internal/world/combat.go#L388)<br>`func buildMobSkillPacket(op packet.Opcode, result uint8, mobID, target uint32, sk *db.SkillDef, damage [3]uint16, healed *[3]uint16, attackSlot ...uint8) []byte` | buildMobSkillPacket: result, mob id, target id, a byte the client reads before the skill id (0x060B/0x060C only), skill id, level, HP/SP/MP damage and, for 0x060C, the healed HP/SP/MP. |
-| [`takeMobDamage`](../../server/internal/world/combat.go#L414)<br>`func (s *Session) takeMobDamage(d pendingDamage, damage uint32, stats *CharacterStats) bool` | takeMobDamage lowers the character's HP; true when it died. |
-| [`afterMobDamage`](../../server/internal/world/combat.go#L442)<br>`func (s *Session) afterMobDamage(d pendingDamage, killed bool)` | See the source definition and the subsystem ownership contract. |
-| [`persist`](../../server/internal/world/combat.go#L466)<br>`func (s *Session) persist()` | persist saves the active character (usp_Save_Char_Info_E) and refreshes the shared snapshot. |
-| [`applyExpGain`](../../server/internal/world/combat.go#L488)<br>`func applyExpGain(ch *db.Character, gained uint32) (levels uint16, credited uint32)` | applyExpGain returns the levels gained and experience actually credited. |
-| [`experienceCredit`](../../server/internal/world/combat.go#L508)<br>`type experienceCredit` | See the source definition and the subsystem ownership contract. |
-| [`applyExperienceAward`](../../server/internal/world/combat.go#L513)<br>`func applyExperienceAward(ch *db.Character, amount uint32, perfect bool) experienceCredit` | CUser::AddExpFromUser (0x458240) grants an equal extra amount to a normal seven-member party when the base award alone is below the next threshold. Process any level crossed by the bonus immediately using the GX curve. |
-| [`expBounds`](../../server/internal/world/combat.go#L527)<br>`func expBounds(ch *db.Character) (prev, next uint32)` | expBounds returns the cumulative thresholds used by the character's bar. |
-| [`rewardKill`](../../server/internal/world/combat.go#L540)<br>`func rewardKill(killer *ConnectedPlayer, killerID uint32, mapID uint16, m *MapMob, log logPrinter)` | rewardKill hands out a kill's loot and exp: drops on the ground, gold split across the party (or dropped for a solo killer) and each share of exp queued to its recipient's session. An offline DoT caster gets the solo exp straight in the database. |
-| [`experienceBonus`](../../server/internal/world/combat.go#L599)<br>`func (s *Session) experienceBonus() uint32` | Active skill IDs are unique within each skill catalog. Each EXP ability contributes percentage points to the total applied to monster rewards. |
-| [`notifyExpGain`](../../server/internal/world/combat.go#L611)<br>`func (s *Session) notifyExpGain(credited experienceCredit, levels uint16)` | See the source definition and the subsystem ownership contract. |
-| [`buildExpGain`](../../server/internal/world/combat.go#L632)<br>`func buildExpGain(credited experienceCredit) []byte` | buildExpGain (0x0207): base experience and the extra Perfect Party EXP. |
-| [`buildLevelUp`](../../server/internal/world/combat.go#L641)<br>`func buildLevelUp(op packet.Opcode, ch *db.Character) []byte` | buildLevelUp (0x0508 self / 0x051E others): character id, level, stat points, skill points, exp at the level's start and for the next level. |
-| [`grantOfflineKillExp`](../../server/internal/world/combat.go#L654)<br>`func grantOfflineKillExp(characterID uint32, mobID, mobLevel uint16, mobExp uint32, log logPrinter)` | grantOfflineKillExp credits a DoT kill to a caster who went offline. |
-| [`logPrinter`](../../server/internal/world/combat.go#L671)<br>`type logPrinter` | See the source definition and the subsystem ownership contract. |
+| [`autoAttackSwing`](../../server/internal/world/combat.go#L55)<br>`func (s *Session) autoAttackSwing(target uint32) bool` | autoAttackSwing resolves one swing; false cancels the auto-attack. |
+| [`resolveMobDamage`](../../server/internal/world/combat.go#L158)<br>`func (s *Session) resolveMobDamage(r *MobDamageResult) bool` | resolveMobDamage handles the aftermath of any damage to a mob: death, drops and exp, or an HP sync. Returns whether the mob is still alive. |
+| [`sendMobDeath`](../../server/internal/world/combat.go#L174)<br>`func sendMobDeath(mapID uint16, m *MapMob, killerID uint32, label string)` | See the source definition and the subsystem ownership contract. |
+| [`applyIncomingMobDamage`](../../server/internal/world/combat.go#L184)<br>`func (s *Session) applyIncomingMobDamage(d pendingDamage) bool` | applyIncomingMobDamage applies one queued mob attack; true when it killed. Slot attacks with a skill (Attacktype = a level-100 Skills row) go through CMob::AttackUser(skill); others are CMob::Attack. |
+| [`applyMobSkill`](../../server/internal/world/combat.go#L262)<br>`func (s *Session) applyMobSkill(d pendingDamage, md *db.MobDef, mc *mobCombat, sk *db.SkillDef, stats *CharacterStats) bool` | applyMobSkill sends the cast with its animation slot (0x060B or 0x060C) and any subsequent results without a slot (0x060D). |
+| [`buildMobSkillPacket`](../../server/internal/world/combat.go#L389)<br>`func buildMobSkillPacket(op packet.Opcode, result uint8, mobID, target uint32, sk *db.SkillDef, damage [3]uint16, healed *[3]uint16, attackSlot ...uint8) []byte` | buildMobSkillPacket: result, mob id, target id, a byte the client reads before the skill id (0x060B/0x060C only), skill id, level, HP/SP/MP damage and, for 0x060C, the healed HP/SP/MP. |
+| [`takeMobDamage`](../../server/internal/world/combat.go#L415)<br>`func (s *Session) takeMobDamage(d pendingDamage, damage uint32, stats *CharacterStats) bool` | takeMobDamage lowers the character's HP; true when it died. |
+| [`afterMobDamage`](../../server/internal/world/combat.go#L443)<br>`func (s *Session) afterMobDamage(d pendingDamage, killed bool)` | See the source definition and the subsystem ownership contract. |
+| [`persist`](../../server/internal/world/combat.go#L467)<br>`func (s *Session) persist()` | persist saves the active character (usp_Save_Char_Info_E) and refreshes the shared snapshot. |
+| [`applyExpGain`](../../server/internal/world/combat.go#L489)<br>`func applyExpGain(ch *db.Character, gained uint32) (levels uint16, credited uint32)` | applyExpGain returns the levels gained and experience actually credited. |
+| [`experienceCredit`](../../server/internal/world/combat.go#L509)<br>`type experienceCredit` | See the source definition and the subsystem ownership contract. |
+| [`applyExperienceAward`](../../server/internal/world/combat.go#L514)<br>`func applyExperienceAward(ch *db.Character, amount uint32, perfect bool) experienceCredit` | CUser::AddExpFromUser (0x458240) grants an equal extra amount to a normal seven-member party when the base award alone is below the next threshold. Process any level crossed by the bonus immediately using the GX curve. |
+| [`expBounds`](../../server/internal/world/combat.go#L528)<br>`func expBounds(ch *db.Character) (prev, next uint32)` | expBounds returns the cumulative thresholds used by the character's bar. |
+| [`rewardKill`](../../server/internal/world/combat.go#L541)<br>`func rewardKill(killer *ConnectedPlayer, killerID uint32, mapID uint16, m *MapMob, log logPrinter)` | rewardKill hands out a kill's loot and exp: drops on the ground, gold split across the party (or dropped for a solo killer) and each share of exp queued to its recipient's session. An offline DoT caster gets the solo exp straight in the database. |
+| [`experienceBonus`](../../server/internal/world/combat.go#L600)<br>`func (s *Session) experienceBonus() uint32` | Active skill IDs are unique within each skill catalog. Each EXP ability contributes percentage points to the total applied to monster rewards. |
+| [`notifyExpGain`](../../server/internal/world/combat.go#L612)<br>`func (s *Session) notifyExpGain(credited experienceCredit, levels uint16)` | See the source definition and the subsystem ownership contract. |
+| [`buildExpGain`](../../server/internal/world/combat.go#L633)<br>`func buildExpGain(credited experienceCredit) []byte` | buildExpGain (0x0207): base experience and the extra Perfect Party EXP. |
+| [`buildLevelUp`](../../server/internal/world/combat.go#L642)<br>`func buildLevelUp(op packet.Opcode, ch *db.Character) []byte` | buildLevelUp (0x0508 self / 0x051E others): character id, level, stat points, skill points, exp at the level's start and for the next level. |
+| [`grantOfflineKillExp`](../../server/internal/world/combat.go#L655)<br>`func grantOfflineKillExp(characterID uint32, mobID, mobLevel uint16, mobExp uint32, log logPrinter)` | grantOfflineKillExp credits a DoT kill to a caster who went offline. |
+| [`logPrinter`](../../server/internal/world/combat.go#L672)<br>`type logPrinter` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -3276,19 +3276,20 @@ Direct GX dependencies: `server/internal/crypto`, `server/internal/db`, `server/
 | [`MovePacket`](../../server/internal/world/players.go#L531)<br>`func (p *ConnectedPlayer) MovePacket() []byte` | See the source definition and the subsystem ownership contract. |
 | [`EquipmentPacket`](../../server/internal/world/players.go#L537)<br>`func (p *ConnectedPlayer) EquipmentPacket(slot uint8) []byte` | See the source definition and the subsystem ownership contract. |
 | [`Send`](../../server/internal/world/players.go#L545)<br>`func (p *ConnectedPlayer) Send(frame []byte, label string) error` | Send writes a frame to this player with the post-handshake expanded XOR encoding, which is stateless and safe from any goroutine. |
-| [`appendWorldFrame`](../../server/internal/world/players.go#L553)<br>`func appendWorldFrame(dst, frame []byte) []byte` | See the source definition and the subsystem ownership contract. |
-| [`playersWhere`](../../server/internal/world/players.go#L561)<br>`func playersWhere(mapID uint16, keep func(*ConnectedPlayer) bool) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`PlayersOnMap`](../../server/internal/world/players.go#L577)<br>`func PlayersOnMap(mapID uint16) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`PlayersNear`](../../server/internal/world/players.go#L581)<br>`func PlayersNear(mapID uint16, x, z, radius float32) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`PlayersNearExcluding`](../../server/internal/world/players.go#L588)<br>`func PlayersNearExcluding(mapID uint16, characterID uint32, x, z, radius float32) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`AllPlayers`](../../server/internal/world/players.go#L598)<br>`func AllPlayers() []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`FindPlayerByName`](../../server/internal/world/players.go#L610)<br>`func FindPlayerByName(name string) *ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`FindPlayerByID`](../../server/internal/world/players.go#L619)<br>`func FindPlayerByID(id uint32) *ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
-| [`canSeeCharacter`](../../server/internal/world/players.go#L629)<br>`func canSeeCharacter(viewerIsAdmin, subjectIsAdmin, subjectGMVisible bool) bool` | Hidden GMs are visible only to other GMs. |
-| [`broadcast`](../../server/internal/world/players.go#L634)<br>`func broadcast(players []*ConnectedPlayer, frame []byte, label string, log *logx.Logger)` | broadcast sends frame to each player, logging failures. |
-| [`UpdateElements`](../../server/internal/world/players.go#L644)<br>`func (p *ConnectedPlayer) UpdateElements(attack, defense uint8)` | UpdateElements publishes the owning session's native event state for detection; no other session reads or mutates its applied skill list. |
-| [`QueueTradeCommit`](../../server/internal/world/players.go#L651)<br>`func (p *ConnectedPlayer) QueueTradeCommit(trade *tradeSession)` | See the source definition and the subsystem ownership contract. |
-| [`takeTradeCommit`](../../server/internal/world/players.go#L656)<br>`func (p *ConnectedPlayer) takeTradeCommit() *tradeSession` | See the source definition and the subsystem ownership contract. |
+| [`sendSharedFrame`](../../server/internal/world/players.go#L556)<br>`func (p *ConnectedPlayer) sendSharedFrame(frame []byte, encoded *[]byte) error` | sendSharedFrame reuses one encoded broadcast across recipients. Visibility remains per player, and party frames with redacted positions are encoded separately for the recipient that needs them. |
+| [`appendWorldFrame`](../../server/internal/world/players.go#L570)<br>`func appendWorldFrame(dst, frame []byte) []byte` | See the source definition and the subsystem ownership contract. |
+| [`playersWhere`](../../server/internal/world/players.go#L578)<br>`func playersWhere(mapID uint16, keep func(*ConnectedPlayer) bool) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`PlayersOnMap`](../../server/internal/world/players.go#L594)<br>`func PlayersOnMap(mapID uint16) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`PlayersNear`](../../server/internal/world/players.go#L598)<br>`func PlayersNear(mapID uint16, x, z, radius float32) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`PlayersNearExcluding`](../../server/internal/world/players.go#L605)<br>`func PlayersNearExcluding(mapID uint16, characterID uint32, x, z, radius float32) []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`AllPlayers`](../../server/internal/world/players.go#L615)<br>`func AllPlayers() []*ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`FindPlayerByName`](../../server/internal/world/players.go#L627)<br>`func FindPlayerByName(name string) *ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`FindPlayerByID`](../../server/internal/world/players.go#L636)<br>`func FindPlayerByID(id uint32) *ConnectedPlayer` | See the source definition and the subsystem ownership contract. |
+| [`canSeeCharacter`](../../server/internal/world/players.go#L648)<br>`func canSeeCharacter(viewerIsAdmin, subjectIsAdmin, subjectGMVisible bool) bool` | Hidden GMs are visible only to other GMs. |
+| [`broadcast`](../../server/internal/world/players.go#L653)<br>`func broadcast(players []*ConnectedPlayer, frame []byte, label string, log *logx.Logger)` | broadcast sends frame to each player, logging failures. |
+| [`UpdateElements`](../../server/internal/world/players.go#L664)<br>`func (p *ConnectedPlayer) UpdateElements(attack, defense uint8)` | UpdateElements publishes the owning session's native event state for detection; no other session reads or mutates its applied skill list. |
+| [`QueueTradeCommit`](../../server/internal/world/players.go#L671)<br>`func (p *ConnectedPlayer) QueueTradeCommit(trade *tradeSession)` | See the source definition and the subsystem ownership contract. |
+| [`takeTradeCommit`](../../server/internal/world/players.go#L676)<br>`func (p *ConnectedPlayer) takeTradeCommit() *tradeSession` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -3940,7 +3941,7 @@ type realmState struct {
 	grids                map[uint16]mapGrid
 	nextNpcID, nextMobID atomic.Uint32
 	nextMapItem          atomic.Uint32
-	registryMu           sync.Mutex
+	registryMu           sync.RWMutex
 	registry             map[uint16]map[uint32]*ConnectedPlayer
 	activeAccountsMu     sync.Mutex
 	activeAccounts       map[uint32]bool
@@ -5207,26 +5208,26 @@ Direct GX dependencies: `server/internal/db`, `server/internal/packet`.
 | [`viewing`](../../server/internal/world/view.go#L135)<br>`func (p *ConnectedPlayer) viewing(c cell) bool` | viewing reports whether the player's 5x5 view covers the cell. |
 | [`PlayersViewing`](../../server/internal/world/view.go#L141)<br>`func PlayersViewing(mapID uint16, c cell) []*ConnectedPlayer` | PlayersViewing are the users whose view covers the cell. |
 | [`sendView`](../../server/internal/world/view.go#L147)<br>`func sendView(mapID uint16, x, z float32, frame []byte, label string)` | sendView is CZone::SendView: the frame to the users viewing the cell of (x, z). |
-| [`viewEnter`](../../server/internal/world/view.go#L154)<br>`func viewEnter(p *ConnectedPlayer, kind viewKind, id uint32, frame []byte, label string)` | viewEnter sends an entity's enter packet to a user that did not know it. |
-| [`viewLeave`](../../server/internal/world/view.go#L161)<br>`func viewLeave(p *ConnectedPlayer, kind viewKind, id uint32, frame []byte, label string)` | viewLeave sends an entity's leave packet to a user that knew it. |
-| [`entityMove`](../../server/internal/world/view.go#L169)<br>`type entityMove` | entityMove is one mob or NPC update for the users around it: a cell change (or an appearance with Fresh), then its move packet. |
-| [`leaveFrame`](../../server/internal/world/view.go#L180)<br>`func leaveFrame(kind viewKind, id uint32) []byte` | See the source definition and the subsystem ownership contract. |
-| [`dispatchEntityMove`](../../server/internal/world/view.go#L193)<br>`func dispatchEntityMove(e entityMove)` | dispatchEntityMove is SendMoveMob / SendMoveNpc followed by the move. |
-| [`dispatchEntityLeave`](../../server/internal/world/view.go#L218)<br>`func dispatchEntityLeave(mapID uint16, kind viewKind, id uint32, label string)` | dispatchEntityLeave removes an entity from every user that knows it (a mob's corpse disappearing, an item picked up or expired). |
-| [`dispatchItemEnter`](../../server/internal/world/view.go#L226)<br>`func dispatchItemEnter(mapID uint16, it *MapItem, label string)` | dispatchItemEnter shows a new map item to the users viewing its cell. |
-| [`buildUserLeave`](../../server/internal/world/view.go#L234)<br>`func buildUserLeave(id uint32) []byte` | buildUserLeave (0x0202): the character id. |
-| [`refreshView`](../../server/internal/world/view.go#L244)<br>`func (s *Session) refreshView()` | refreshView is CZone::SendMoveUser for the user's own cell change (and its first placement): the leave packets of what left the 5x5 view, the enter packets of what entered it (SendCellInfoLeave / SendCellInfoEnter), and the user's own enter or leave for the other users concerned. |
-| [`refreshUserView`](../../server/internal/world/view.go#L249)<br>`func (s *Session) refreshUserView()` | refreshUserView re-evaluates only who can see whom: a visibility change never alters the monsters, NPCs and items in view, and walking all of them on every toggle is wasted work on crowded maps. |
-| [`refreshViewFor`](../../server/internal/world/view.go#L251)<br>`func (s *Session) refreshViewFor(usersOnly bool)` | See the source definition and the subsystem ownership contract. |
-| [`refreshUsers`](../../server/internal/world/view.go#L309)<br>`func (s *Session) refreshUsers(p *ConnectedPlayer, ch *db.Character, c cell)` | See the source definition and the subsystem ownership contract. |
-| [`enterFrames`](../../server/internal/world/view.go#L345)<br>`func (p *ConnectedPlayer) enterFrames() [][]byte` | enterFrames is what CCell::SendCellInfoEnter shows of a user. |
-| [`userEnterFrames`](../../server/internal/world/view.go#L375)<br>`func (s *Session) userEnterFrames() [][]byte` | See the source definition and the subsystem ownership contract. |
-| [`clearView`](../../server/internal/world/view.go#L384)<br>`func (s *Session) clearView(sendLeaves bool)` | clearView forgets the user's view: every known entity gets its leave packet (sendLeaves) and the other users that saw it get 0x0202. |
-| [`dropFromOthers`](../../server/internal/world/view.go#L407)<br>`func (p *ConnectedPlayer) dropFromOthers()` | dropFromOthers sends 0x0202 to every user that knows this one. |
-| [`sendToViewers`](../../server/internal/world/view.go#L417)<br>`func (s *Session) sendToViewers(frame []byte, label string)` | sendToViewers is CZone::SendView for the user's own updates: the users that currently show it. |
-| [`placeView`](../../server/internal/world/view.go#L437)<br>`func (s *Session) placeView()` | placeView puts the user at its current position and sends its view. |
-| [`setMountShape`](../../server/internal/world/view.go#L445)<br>`func (p *ConnectedPlayer) setMountShape(shape uint8)` | See the source definition and the subsystem ownership contract. |
-| [`mountShape`](../../server/internal/world/view.go#L451)<br>`func (p *ConnectedPlayer) mountShape() uint8` | See the source definition and the subsystem ownership contract. |
+| [`viewEnter`](../../server/internal/world/view.go#L155)<br>`func viewEnter(p *ConnectedPlayer, kind viewKind, id uint32, frame []byte, label string)` | viewEnter sends an entity's enter packet to a user that did not know it. |
+| [`viewLeave`](../../server/internal/world/view.go#L162)<br>`func viewLeave(p *ConnectedPlayer, kind viewKind, id uint32, frame []byte, label string)` | viewLeave sends an entity's leave packet to a user that knew it. |
+| [`entityMove`](../../server/internal/world/view.go#L170)<br>`type entityMove` | entityMove is one mob or NPC update for the users around it: a cell change (or an appearance with Fresh), then its move packet. |
+| [`leaveFrame`](../../server/internal/world/view.go#L181)<br>`func leaveFrame(kind viewKind, id uint32) []byte` | See the source definition and the subsystem ownership contract. |
+| [`dispatchEntityMove`](../../server/internal/world/view.go#L194)<br>`func dispatchEntityMove(e entityMove)` | dispatchEntityMove is SendMoveMob / SendMoveNpc followed by the move. |
+| [`dispatchEntityLeave`](../../server/internal/world/view.go#L219)<br>`func dispatchEntityLeave(mapID uint16, kind viewKind, id uint32, label string)` | dispatchEntityLeave removes an entity from every user that knows it (a mob's corpse disappearing, an item picked up or expired). |
+| [`dispatchItemEnter`](../../server/internal/world/view.go#L227)<br>`func dispatchItemEnter(mapID uint16, it *MapItem, label string)` | dispatchItemEnter shows a new map item to the users viewing its cell. |
+| [`buildUserLeave`](../../server/internal/world/view.go#L235)<br>`func buildUserLeave(id uint32) []byte` | buildUserLeave (0x0202): the character id. |
+| [`refreshView`](../../server/internal/world/view.go#L245)<br>`func (s *Session) refreshView()` | refreshView is CZone::SendMoveUser for the user's own cell change (and its first placement): the leave packets of what left the 5x5 view, the enter packets of what entered it (SendCellInfoLeave / SendCellInfoEnter), and the user's own enter or leave for the other users concerned. |
+| [`refreshUserView`](../../server/internal/world/view.go#L250)<br>`func (s *Session) refreshUserView()` | refreshUserView re-evaluates only who can see whom: a visibility change never alters the monsters, NPCs and items in view, and walking all of them on every toggle is wasted work on crowded maps. |
+| [`refreshViewFor`](../../server/internal/world/view.go#L252)<br>`func (s *Session) refreshViewFor(usersOnly bool)` | See the source definition and the subsystem ownership contract. |
+| [`refreshUsers`](../../server/internal/world/view.go#L310)<br>`func (s *Session) refreshUsers(p *ConnectedPlayer, ch *db.Character, c cell)` | See the source definition and the subsystem ownership contract. |
+| [`enterFrames`](../../server/internal/world/view.go#L346)<br>`func (p *ConnectedPlayer) enterFrames() [][]byte` | enterFrames is what CCell::SendCellInfoEnter shows of a user. |
+| [`userEnterFrames`](../../server/internal/world/view.go#L376)<br>`func (s *Session) userEnterFrames() [][]byte` | See the source definition and the subsystem ownership contract. |
+| [`clearView`](../../server/internal/world/view.go#L385)<br>`func (s *Session) clearView(sendLeaves bool)` | clearView forgets the user's view: every known entity gets its leave packet (sendLeaves) and the other users that saw it get 0x0202. |
+| [`dropFromOthers`](../../server/internal/world/view.go#L408)<br>`func (p *ConnectedPlayer) dropFromOthers()` | dropFromOthers sends 0x0202 to every user that knows this one. |
+| [`sendToViewers`](../../server/internal/world/view.go#L418)<br>`func (s *Session) sendToViewers(frame []byte, label string)` | sendToViewers is CZone::SendView for the user's own updates: the users that currently show it. |
+| [`placeView`](../../server/internal/world/view.go#L438)<br>`func (s *Session) placeView()` | placeView puts the user at its current position and sends its view. |
+| [`setMountShape`](../../server/internal/world/view.go#L446)<br>`func (p *ConnectedPlayer) setMountShape(shape uint8)` | See the source definition and the subsystem ownership contract. |
+| [`mountShape`](../../server/internal/world/view.go#L452)<br>`func (p *ConnectedPlayer) mountShape() uint8` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 

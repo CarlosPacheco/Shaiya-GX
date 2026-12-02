@@ -96,6 +96,7 @@ type Frame struct {
 	mapTextures                []MapBatchTexture
 	meshVertices               []byte
 	meshIndices                []uint32
+	streamedTopologies         map[streamedTopologyKey]streamedTopology
 	scene                      *scenePass
 	depth                      float32
 	post                       *postEffects
@@ -239,6 +240,7 @@ func (f *Frame) Reset() {
 	f.mapTextures = f.mapTextures[:0]
 	f.meshVertices = f.meshVertices[:0]
 	f.meshIndices = f.meshIndices[:0]
+	clear(f.streamedTopologies)
 	clear(f.colorCopies)
 	f.colorCopies = f.colorCopies[:0]
 	f.paletteMatrices = f.paletteMatrices[:0]
@@ -679,34 +681,74 @@ func (f *Frame) AddStreamedMeshInstances(vertices []byte, indices []uint32, unif
 	}
 }
 
+type streamedTopologyKey struct {
+	indices *uint32
+	count   int
+}
+type streamedTopology struct {
+	first    uint32
+	maxIndex uint32
+}
+
 // AddStreamedMesh copies one transient triangle list into the frame's shared buffers.
 func (f *Frame) AddStreamedMesh(vertices []byte, indices []uint32, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster) {
+	f.addStreamedMesh(vertices, indices, uniforms, material, raster, false)
+}
+
+// AddStreamedPose reuses an immutable index slice across transient poses in one frame.
+func (f *Frame) AddStreamedPose(vertices []byte, indices []uint32, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster) {
+	f.addStreamedMesh(vertices, indices, uniforms, material, raster, true)
+}
+
+func (f *Frame) addStreamedMesh(vertices []byte, indices []uint32, uniforms SceneUniforms, material MeshMaterial, raster MeshRaster, shared bool) {
 	if f.err != nil || len(vertices) == 0 || len(indices) == 0 {
 		return
 	}
 	const maxVertex = 1<<31 - 1
 	const maxIndex = 1<<32 - 1
 	base, count := len(f.meshVertices)/meshStride, len(vertices)/meshStride
-	if len(vertices)%meshStride != 0 || uint64(base)+uint64(count) > maxVertex ||
-		uint64(len(f.meshIndices))+uint64(len(indices)) > maxIndex {
-		f.err = fmt.Errorf("invalid Vulkan streamed mesh size")
+	if verticesInvalid := len(vertices)%meshStride != 0 || uint64(base)+uint64(count) > maxVertex; verticesInvalid {
+		f.err = fmt.Errorf("invalid Vulkan streamed vertex count")
 		return
 	}
-	for _, index := range indices {
-		if uint64(index) >= uint64(count) {
-			f.err = fmt.Errorf("Vulkan streamed mesh index %d is outside its vertex range", index)
+	topology := streamedTopology{first: uint32(len(f.meshIndices))}
+	key := streamedTopologyKey{&indices[0], len(indices)}
+	found := false
+	if shared {
+		if f.streamedTopologies == nil {
+			f.streamedTopologies = make(map[streamedTopologyKey]streamedTopology)
+		}
+		if cached, ok := f.streamedTopologies[key]; ok {
+			topology, found = cached, true
+		}
+	}
+	if !found {
+		if uint64(len(f.meshIndices))+uint64(len(indices)) > maxIndex {
+			f.err = fmt.Errorf("invalid Vulkan streamed index count")
 			return
 		}
+		for _, index := range indices {
+			topology.maxIndex = max(topology.maxIndex, index)
+		}
+	}
+	if uint64(topology.maxIndex) >= uint64(count) {
+		f.err = fmt.Errorf("Vulkan streamed mesh index %d is outside its vertex range", topology.maxIndex)
+		return
 	}
 	if !f.retainMeshMaterial(material) {
 		return
 	}
 	f.meshes = append(f.meshes, sceneDraw{
 		uniforms: uniforms, material: material, raster: raster,
-		first: uint32(len(f.meshIndices)), count: uint32(len(indices)), baseVertex: int32(base),
+		first: topology.first, count: uint32(len(indices)), baseVertex: int32(base),
 	})
 	f.meshVertices = append(f.meshVertices, vertices...)
-	f.meshIndices = append(f.meshIndices, indices...)
+	if !found {
+		f.meshIndices = append(f.meshIndices, indices...)
+		if shared {
+			f.streamedTopologies[key] = topology
+		}
+	}
 }
 
 type skinPalette struct {

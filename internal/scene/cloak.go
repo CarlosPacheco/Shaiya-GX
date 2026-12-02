@@ -383,7 +383,9 @@ func (c *cloakInstance) drawInPass(s *render.Scene3D, world render.M4, concealed
 		opacity = render.StealthOpacity
 	}
 	if s.UsesVulkan() {
-		s.DrawStreamedCloth(c.vertices, c.geometry.indices, c.geometry.texture, world, .5, opacity)
+		if !s.ModelBoundsOccluded(c.min, c.max, world) {
+			s.DrawStreamedCloth(c.vertices, c.geometry.indices, c.geometry.texture, world, .5, opacity)
+		}
 	} else {
 		c.assets.updatePoseMesh(c.geometry.mesh, c.vertices, c.geometry.indices)
 		s.DrawCloth(c.geometry.mesh, c.geometry.texture, world, .5, opacity)

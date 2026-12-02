@@ -214,6 +214,10 @@ func TestHiddenBroadcastsAndPartyCoordinates(t *testing.T) {
 		if viewer.canReceiveWorldPacket(frame) {
 			t.Fatalf("hidden identity leaked in opcode %x", binary.LittleEndian.Uint16(frame[2:4]))
 		}
+		var shared []byte
+		if err := viewer.sendSharedFrame(frame, &shared); err != nil || shared != nil {
+			t.Fatalf("hidden broadcast reached encoding for opcode %x", binary.LittleEndian.Uint16(frame[2:4]))
+		}
 	}
 	roster := packet.New(packet.PartyRoster)
 	roster.U8(0)
@@ -289,5 +293,36 @@ func TestAttackOnMakesMonstersIgnoreTheGM(t *testing.T) {
 	s.setGMAttack(false)
 	if snap := snapshotCombatPlayers([]*ConnectedPlayer{s.player}); snap[0].Invisible {
 		t.Fatal("attackable GM must be detectable again")
+	}
+}
+
+func BenchmarkWorldVisibilityLookup300(b *testing.B) {
+	const first = 990100
+	for i := range 300 {
+		player := RegisterPlayer(db.Character{ID: uint32(first + i), MapID: 60082}, nil, false, 0, nil, nil)
+		b.Cleanup(player.Unregister)
+	}
+	for _, scan := range []bool{true, false} {
+		name := "by_map_bucket"
+		if scan {
+			name = "all_players"
+		}
+		b.Run(name, func(b *testing.B) {
+			b.ReportAllocs()
+			for range b.N {
+				for i := range 300 {
+					id := uint32(first + i)
+					if scan {
+						for _, p := range AllPlayers() {
+							if p.CharacterID == id {
+								break
+							}
+						}
+					} else if FindPlayerByID(id) == nil {
+						b.Fatal("missing registered player")
+					}
+				}
+			}
+		})
 	}
 }

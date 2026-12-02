@@ -550,6 +550,23 @@ func (p *ConnectedPlayer) Send(frame []byte, label string) error {
 	return p.out.write(appendWorldFrame(nil, frame))
 }
 
+// sendSharedFrame reuses one encoded broadcast across recipients. Visibility
+// remains per player, and party frames with redacted positions are encoded
+// separately for the recipient that needs them.
+func (p *ConnectedPlayer) sendSharedFrame(frame []byte, encoded *[]byte) error {
+	if !p.canReceiveWorldPacket(frame) {
+		return nil
+	}
+	visible := p.redactPartyPositions(frame)
+	if len(frame) != 0 && &visible[0] != &frame[0] {
+		return p.out.write(appendWorldFrame(nil, visible))
+	}
+	if *encoded == nil {
+		*encoded = appendWorldFrame(nil, frame)
+	}
+	return p.out.write(*encoded)
+}
+
 func appendWorldFrame(dst, frame []byte) []byte {
 	if len(frame) <= 2 {
 		return append(dst, frame...)
@@ -559,12 +576,12 @@ func appendWorldFrame(dst, frame []byte) []byte {
 }
 
 func playersWhere(mapID uint16, keep func(*ConnectedPlayer) bool) []*ConnectedPlayer {
-	realm.registryMu.Lock()
+	realm.registryMu.RLock()
 	candidates := make([]*ConnectedPlayer, 0, len(realm.registry[mapID]))
 	for _, p := range realm.registry[mapID] {
 		candidates = append(candidates, p)
 	}
-	realm.registryMu.Unlock()
+	realm.registryMu.RUnlock()
 	out := candidates[:0]
 	for _, p := range candidates {
 		if keep(p) {
@@ -596,8 +613,8 @@ func PlayersNearExcluding(mapID uint16, characterID uint32, x, z, radius float32
 }
 
 func AllPlayers() []*ConnectedPlayer {
-	realm.registryMu.Lock()
-	defer realm.registryMu.Unlock()
+	realm.registryMu.RLock()
+	defer realm.registryMu.RUnlock()
 	var out []*ConnectedPlayer
 	for _, b := range realm.registry {
 		for _, p := range b {
@@ -617,9 +634,11 @@ func FindPlayerByName(name string) *ConnectedPlayer {
 }
 
 func FindPlayerByID(id uint32) *ConnectedPlayer {
-	for _, p := range AllPlayers() {
-		if p.CharacterID == id {
-			return p
+	realm.registryMu.RLock()
+	defer realm.registryMu.RUnlock()
+	for _, players := range realm.registry {
+		if player := players[id]; player != nil {
+			return player
 		}
 	}
 	return nil
@@ -632,8 +651,9 @@ func canSeeCharacter(viewerIsAdmin, subjectIsAdmin, subjectGMVisible bool) bool 
 
 // broadcast sends frame to each player, logging failures.
 func broadcast(players []*ConnectedPlayer, frame []byte, label string, log *logx.Logger) {
+	var encoded []byte
 	for _, p := range players {
-		if err := p.Send(frame, label); err != nil && log != nil {
+		if err := p.sendSharedFrame(frame, &encoded); err != nil && log != nil {
 			log.Printf("GX Server World failed to deliver %s to character_id=%d: %v", label, p.CharacterID, err)
 		}
 	}

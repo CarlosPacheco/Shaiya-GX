@@ -145,8 +145,9 @@ func PlayersViewing(mapID uint16, c cell) []*ConnectedPlayer {
 // sendView is CZone::SendView: the frame to the users viewing the cell of
 // (x, z).
 func sendView(mapID uint16, x, z float32, frame []byte, label string) {
+	var encoded []byte
 	for _, p := range PlayersViewing(mapID, cellFor(x, z)) {
-		p.Send(frame, label)
+		p.sendSharedFrame(frame, &encoded)
 	}
 }
 
