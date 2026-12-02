@@ -1072,3 +1072,30 @@ Median frame time changed from 32.39 to 32.12 ms, and p95 changed
 from 34.83 to 35.11 ms. The effect pass still has frequent blend
 state or geometry transitions. The map-only count was 99 before
 and 94 after, with 189 and 184 calls for the gameplay frame without bots.
+
+#### Headroom for batching animated combat effects
+
+A diagnostic run alternated 200 rendered frames and 200 frames with only
+the resolved EFT draw commands suppressed. Both modes recorded the same
+scene and ran the effects simulation, preparation and resource uploads.
+Physical projectile models remained visible. The camera, map, RTX 3050
+and resolution (1920×1006) matched the previous 300-bot combat fixture.
+
+| GPU frame timestamp | Full scene | Resolved EFT draws suppressed |
+| --- | ---: | ---: |
+| Median | 17.73 ms | 15.88 ms |
+| p95 | 18.35 ms | 16.87 ms |
+
+While recording the full scene, the resolved effects pass averaged
+185.3 Vulkan calls and 322.9 indexed draw or subdraw commands. It
+included 66.0 animated submissions and no streamed-geometry submissions.
+Physical projectiles made another 18.9 calls outside that pass.
+
+Preserving command order and splitting only at blend or raster state
+changes left an average of 85.4 runs. Limiting each indirect submission
+to 16 subdraws gives an estimated 90.2 calls if one pipeline and shared
+keyframe storage can handle both static and animated effect geometry.
+That is potential savings of about 95 API calls per frame, or 11% of
+the 862.5 total calls in this capture. The GPU timestamp difference
+measures the cost of removing the draws entirely. Indirect batching
+continues to render the same geometry and fragments.
