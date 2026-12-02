@@ -37,11 +37,17 @@ type hoverDepthReadback struct {
 // Copy a small region so the next frame can test the exact pointer pixel even
 // after a short move. Clicks use NameVisibleAt for the current frame's depth.
 func (s *Sprites) NameHoverVisibleAt(x, y, width, height int, depth float32) bool {
+	if s != nil && s.backend != nil {
+		return s.backendDepth != nil && s.backendDepth.NameHoverVisibleAt(x, y, width, height, depth)
+	}
 	return s.nameHoverVisibleAt(x, y, width, height, depth, false)
 }
 
 // NameAttackHoverVisibleAt bridges a short transfer delay at the original sample point.
 func (s *Sprites) NameAttackHoverVisibleAt(x, y, width, height int, depth float32) bool {
+	if s != nil && s.backend != nil {
+		return s.backendDepth != nil && s.backendDepth.NameAttackHoverVisibleAt(x, y, width, height, depth)
+	}
 	return s.nameHoverVisibleAt(x, y, width, height, depth, true)
 }
 
@@ -117,6 +123,12 @@ func (s *Sprites) nameHoverVisibleAt(x, y, width, height int, depth float32, att
 
 // ResetHoverDepth drops samples across map changes, resizes and shutdown.
 func (s *Sprites) ResetHoverDepth() {
+	if s != nil && s.backend != nil {
+		if s.backendDepth != nil {
+			s.backendDepth.ResetHoverDepth()
+		}
+		return
+	}
 	if s == nil {
 		return
 	}

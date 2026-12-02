@@ -9,6 +9,12 @@ import (
 // CaptureNameDepth copies the current frame's depth once before annotations,
 // like Phoenix's classic overlay. No per-label CPU readback or raycasts.
 func (s *Sprites) CaptureNameDepth(w, h int) {
+	if s.backend != nil {
+		if s.backendDepth != nil {
+			s.backendDepth.CaptureNameDepth(w, h)
+		}
+		return
+	}
 	s.InvalidateNameDepth()
 	if w <= 0 || h <= 0 {
 		return
@@ -56,6 +62,12 @@ func (s *Sprites) CaptureNameDepth(w, h int) {
 // InvalidateNameDepth prevents clicks from using a previous frame when no
 // depth copy was needed in the current one.
 func (s *Sprites) InvalidateNameDepth() {
+	if s != nil && s.backend != nil {
+		if s.backendDepth != nil {
+			s.backendDepth.InvalidateNameDepth()
+		}
+		return
+	}
 	if s != nil {
 		s.depthValid, s.depthReadValid = false, false
 	}
@@ -63,12 +75,21 @@ func (s *Sprites) InvalidateNameDepth() {
 
 // NameDepth scopes depth-tested text; all ordinary HUD sprites stay in 2D.
 func (s *Sprites) NameDepth(depth float32) {
+	if s.backend != nil {
+		if s.backendDepth != nil {
+			s.backendDepth.NameDepth(depth)
+		}
+		return
+	}
 	s.nameDepth = depth
 }
 
 // NameVisibleAt samples one pixel only on a click, using the same depth and
 // tolerance as the label shader. It avoids allowing clicks through walls.
 func (s *Sprites) NameVisibleAt(x, y, width, height int, depth float32) bool {
+	if s != nil && s.backend != nil {
+		return s.backendDepth != nil && s.backendDepth.NameVisibleAt(x, y, width, height, depth)
+	}
 	if s == nil || !s.depthValid || s.depth == nil || s.depth.W != width || s.depth.H != height || x < 0 || y < 0 || x >= width || y >= height {
 		return false
 	}

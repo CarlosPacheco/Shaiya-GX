@@ -3,6 +3,10 @@ package render
 // DrawCooldown follows the native 0x4a27d0 eight-triangle square sweep. The
 // dark remaining sector unwinds clockwise from the top; no extra art is needed.
 func (s *Sprites) DrawCooldown(t *Texture, x, y, size, remaining float32, rgba [4]float32) {
+	if s.backend != nil {
+		s.backend.DrawCooldown(t, x, y, size, remaining, rgba)
+		return
+	}
 	CooldownTriangles(remaining, func(triangle [3][2]float32) {
 		s.reserve(t, 3)
 		for _, v := range triangle {

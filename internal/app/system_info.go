@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
@@ -107,7 +108,7 @@ func (a *App) drawSystemInfo(w, y int) {
 		}
 		p.system = detectSystemInfo(ram)
 		for i, name := range systemIconFiles {
-			p.systemIcons[i] = a.assets.Texture("icon/system/" + name + ".png")
+			p.systemIcons[i] = a.systemIconTexture(name)
 		}
 	}
 	const gap = 3
@@ -135,6 +136,23 @@ func (a *App) drawSystemInfo(w, y int) {
 		a.font.DrawOutlined(a.sprites, item.text, x, y, performanceNeutral)
 		x += a.font.Width(item.text)
 	}
+}
+
+func (a *App) systemIconTexture(name string) *render.Texture {
+	file := "icon/system/" + name + ".png"
+	if a.uploadUI == nil {
+		return a.assets.Texture(file)
+	}
+	raw, err := a.arc.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	icon, err := img.DecodeResource(file, raw)
+	if err != nil {
+		return nil
+	}
+	texture, _ := a.uploadInterfaceTexture(icon)
+	return texture
 }
 
 func (a *App) drawSystemIcon(icon, x, y int) {

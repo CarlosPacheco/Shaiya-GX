@@ -78,7 +78,8 @@ func run(frames int, data, modelFile, terrainName, screenshot string, poseTime f
 		if err != nil {
 			return err
 		}
-		defer painter.Close()
+		sprites := render.NewDeviceSprites(painter, nil)
+		defer sprites.Delete()
 		assets, err := archive.OpenDirectory(data)
 		if err != nil {
 			return err
@@ -183,8 +184,9 @@ func run(frames int, data, modelFile, terrainName, screenshot string, poseTime f
 					form.Message = "Offline graphics test"
 				}
 				previous = now
-				form.Draw(painter, font, width, height)
-				painter.Flush()
+				sprites.Begin(width, height)
+				form.Draw(sprites, font, width, height)
+				sprites.End()
 				return painter.Err()
 			}
 		} else if drawScene == nil {
@@ -197,9 +199,11 @@ func run(frames int, data, modelFile, terrainName, screenshot string, poseTime f
 				return err
 			}
 			draw = func() error {
-				painter.DrawImage(panel, 24, 24)
-				painter.DrawImage(logo, 80, 44)
-				painter.Flush()
+				width, height := window.GetFramebufferSize()
+				sprites.Begin(width, height)
+				sprites.DrawImage(panel, 24, 24)
+				sprites.DrawImage(logo, 80, 44)
+				sprites.End()
 				return painter.Err()
 			}
 		}

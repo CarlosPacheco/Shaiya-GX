@@ -17,7 +17,7 @@ type UI struct {
 	err     error
 }
 
-var _ render.ClippedQuadDrawer = (*UI)(nil)
+var _ render.SpriteBackend = (*UI)(nil)
 
 func (d *Device) NewUI(vertex, fragment []byte) (*UI, error) {
 	sprites, err := d.NewSprites(vertex, fragment)
@@ -49,6 +49,15 @@ func (u *UI) upload(src gximage.Texture, wrap bool) (*render.Texture, error) {
 	}
 	w, h := texture.Size()
 	return render.NewExternalTexture(w, h, texture), nil
+}
+
+func (u *UI) Begin(w, h int) {
+	u.sprites.clip.Reset()
+	u.device.SetUIResolution(w, h)
+}
+
+func (u *UI) DrawFlat(texture *render.Texture, x, y, w, h float32, tint [4]float32) {
+	u.Draw(texture, x, y, w, h, 0, 0, 1, 1, tint)
 }
 
 func (u *UI) ClipRect(x, y, w, h float32) func() { return u.sprites.clip.Push(x, y, w, h) }
@@ -200,7 +209,32 @@ func (u *UI) DrawMaskedTarget(target *RenderTarget, mask *render.Texture, x, y f
 		u.err = fmt.Errorf("UI mask belongs to a different renderer")
 		return
 	}
-	u.err = u.sprites.drawMaskedTarget(target, resource, x, y)
+	u.err = u.sprites.drawSnapshot(&target.color, resource, x, y, float32(resource.width), float32(resource.height))
+}
+
+func (u *UI) DrawMasked(texture, mask *render.Texture, x, y float32) {
+	if u.err != nil {
+		return
+	}
+	image, imageOK := texture.Resource().(*Texture)
+	clip, clipOK := mask.Resource().(*Texture)
+	if !imageOK || !clipOK {
+		u.err = fmt.Errorf("UI snapshot or mask belongs to a different renderer")
+		return
+	}
+	u.err = u.sprites.drawSnapshot(image, clip, x, y, float32(clip.width), float32(clip.height))
+}
+
+func (u *UI) DrawPortrait(texture *render.Texture, x, y, w, h float32) {
+	if u.err != nil {
+		return
+	}
+	resource, ok := texture.Resource().(*Texture)
+	if !ok {
+		u.err = fmt.Errorf("UI portrait belongs to a different renderer")
+		return
+	}
+	u.err = u.sprites.drawSnapshot(resource, nil, x, y, w, h)
 }
 
 func (u *UI) SetNameDepth(target *RenderTarget, depth float32) {

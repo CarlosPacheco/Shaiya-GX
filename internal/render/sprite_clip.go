@@ -3,6 +3,9 @@ package render
 // ClipRect clips queued axis-aligned quads in CPU space, including glyph UVs.
 // It adds no draw calls or GL state changes. Restore before drawing other UI.
 func (s *Sprites) ClipRect(x, y, w, h float32) func() {
+	if s.backend != nil {
+		return s.backend.ClipRect(x, y, w, h)
+	}
 	return s.clip.Push(x, y, w, h)
 }
 

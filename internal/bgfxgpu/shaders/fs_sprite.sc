@@ -21,7 +21,14 @@ void main()
 				face += texture2D(s_tex, clamp(uv + offset.x * dx + offset.y * dy, vec2_splat(0.0), vec2_splat(1.0)));
 			}
 		}
-		face.a *= texture2D(s_worldDepth, v_texcoord0).a;
+		if (u_depthSettings.z < 1.5)
+		{
+			face.a *= texture2D(s_worldDepth, v_texcoord0).a;
+		}
+		else
+		{
+			face.a *= 1.0 - smoothstep(0.88, 0.96, length((v_texcoord0 - vec2_splat(0.5)) * 2.0));
+		}
 		gl_FragColor = face * (1.0 / 16.0) * v_color0;
 		return;
 	}

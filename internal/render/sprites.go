@@ -10,6 +10,8 @@ import (
 // the space the original UI is laid out in. Blending is the D3D9 UI state
 // SRCALPHA / INVSRCALPHA.
 type Sprites struct {
+	backend                SpriteBackend
+	backendDepth           SpriteDepth
 	clip                   QuadClip
 	prog                   uint32
 	vao, vbo               uint32
@@ -136,7 +138,16 @@ func NewSprites(maxQuads int) (*Sprites, error) {
 }
 
 func (s *Sprites) Delete() {
-	if s == nil || s.prog == 0 {
+	if s == nil {
+		return
+	}
+	if s.backend != nil {
+		s.ResetHoverDepth()
+		s.backend.Close()
+		*s = Sprites{}
+		return
+	}
+	if s.prog == 0 {
 		return
 	}
 	s.ResetHoverDepth()
@@ -150,6 +161,10 @@ func (s *Sprites) Delete() {
 
 // Begin starts a frame of w x h pixels.
 func (s *Sprites) Begin(w, h int) {
+	if s.backend != nil {
+		s.backend.Begin(w, h)
+		return
+	}
 	s.clip.Reset()
 	gl.UseProgram(s.prog)
 	gl.Uniform2f(s.uScreen, float32(w), float32(h))
@@ -162,11 +177,19 @@ func (s *Sprites) Begin(w, h int) {
 
 // Draw queues a quad at (x,y) of size (w,h) with texture rect (u0,v0)-(u1,v1).
 func (s *Sprites) Draw(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, rgba [4]float32) {
+	if s.backend != nil {
+		s.backend.Draw(t, x, y, w, h, u0, v0, u1, v1, rgba)
+		return
+	}
 	s.draw(t, x, y, w, h, u0, v0, u1, v1, rgba, 0)
 }
 
 // DrawFlat draws a solid quad without interrupting the active texture batch.
 func (s *Sprites) DrawFlat(fallback *Texture, x, y, w, h float32, rgba [4]float32) {
+	if s.backend != nil {
+		s.backend.DrawFlat(fallback, x, y, w, h, rgba)
+		return
+	}
 	t := s.tex
 	if t == nil {
 		t = fallback
@@ -200,11 +223,19 @@ func (s *Sprites) reserve(t *Texture, vertices int) {
 
 // DrawImage draws a whole texture at its pixel size.
 func (s *Sprites) DrawImage(t *Texture, x, y float32) {
+	if s.backend != nil {
+		s.backend.DrawImage(t, x, y)
+		return
+	}
 	s.Draw(t, x, y, float32(t.W), float32(t.H), 0, 0, 1, 1, [4]float32{1, 1, 1, 1})
 }
 
 // DrawAdditive blends this quad over the previous draws.
 func (s *Sprites) DrawAdditive(texture *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32) {
+	if s.backend != nil {
+		s.backend.DrawAdditive(texture, x, y, w, h, u0, v0, u1, v1, tint)
+		return
+	}
 	s.Flush()
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE)
 	s.Draw(texture, x, y, w, h, u0, v0, u1, v1, tint)
@@ -214,6 +245,10 @@ func (s *Sprites) DrawAdditive(texture *Texture, x, y, w, h, u0, v0, u1, v1 floa
 
 // DrawMasked draws a framebuffer snapshot through the original UI alpha mask.
 func (s *Sprites) DrawMasked(t, mask *Texture, x, y float32) {
+	if s.backend != nil {
+		s.backend.DrawMasked(t, mask, x, y)
+		return
+	}
 	s.Flush()
 	gl.Uniform1i(s.uMasked, 1)
 	gl.BindTextureUnit(1, mask.ID)
@@ -225,6 +260,10 @@ func (s *Sprites) DrawMasked(t, mask *Texture, x, y float32) {
 // DrawPortrait uses Phoenix's final 55x53 ellipse; the offscreen snapshot
 // remains square. The original 64px mask includes unrelated rim padding.
 func (s *Sprites) DrawPortrait(t *Texture, x, y, w, h float32) {
+	if s.backend != nil {
+		s.backend.DrawPortrait(t, x, y, w, h)
+		return
+	}
 	s.Flush()
 	gl.Uniform1i(s.uMasked, 2)
 	s.Draw(t, x, y, w, h, 0, 0, 1, 1, [4]float32{1, 1, 1, 1})
@@ -233,6 +272,10 @@ func (s *Sprites) DrawPortrait(t *Texture, x, y, w, h float32) {
 }
 
 func (s *Sprites) Flush() {
+	if s.backend != nil {
+		s.backend.Flush()
+		return
+	}
 	if len(s.verts) == 0 || s.tex == nil {
 		s.verts = s.verts[:0]
 		return
@@ -249,6 +292,10 @@ func (s *Sprites) End() { s.Flush() }
 
 // DrawGrayscale scopes desaturation to this quad and restores color batching.
 func (s *Sprites) DrawGrayscale(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, rgba [4]float32) {
+	if s.backend != nil {
+		s.backend.DrawGrayscale(t, x, y, w, h, u0, v0, u1, v1, rgba)
+		return
+	}
 	s.Flush()
 	gl.ProgramUniform1i(s.prog, s.uGrayscale, 1)
 	s.Draw(t, x, y, w, h, u0, v0, u1, v1, rgba)

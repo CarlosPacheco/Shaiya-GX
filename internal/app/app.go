@@ -211,6 +211,7 @@ type App struct {
 	msg                                 text.SysMsg
 	white                               *render.Texture
 	cache                               map[string]*render.Texture
+	uploadUI                            func(img.Texture) (*render.Texture, error)
 	assets                              *scene.Assets
 	scene3d                             *render.Scene3D
 	frameTarget                         *render.WaterTarget
@@ -331,22 +332,27 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.sprites, err = render.NewSprites(8192); err != nil {
 		return nil, err
 	}
+	a.aaSamples = render.SupportedMSAASamples()
+	return a.initialize(cfg, arc)
+}
+
+func (a *App) initialize(cfg Config, arc *archive.Archive) (*App, error) {
 	fonts, err := ui.LoadFontSource(arc.ReadFile)
 	if err != nil {
 		return nil, err
 	}
-	if a.font, err = fonts.Load(13); err != nil {
+	if a.font, err = fonts.LoadWithUpload(13, a.uploadInterfaceTexture); err != nil {
 		return nil, err
 	}
-	if a.tooltipFont, err = fonts.Load(14); err != nil {
+	if a.tooltipFont, err = fonts.LoadWithUpload(14, a.uploadInterfaceTexture); err != nil {
 		return nil, err
 	}
-	if a.tooltipHeadingFont, err = fonts.LoadEmphasis(14); err != nil {
+	if a.tooltipHeadingFont, err = fonts.LoadEmphasisWithUpload(14, a.uploadInterfaceTexture); err != nil {
 		return nil, err
 	}
 
 	// Chat is larger than the 13px UI cell.
-	if a.chatTextFont, err = fonts.Load(17); err != nil {
+	if a.chatTextFont, err = fonts.LoadWithUpload(17, a.uploadInterfaceTexture); err != nil {
 		return nil, err
 	}
 	a.chatTextFont.SetBorder(.5)
@@ -360,7 +366,10 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if b, err := arc.ReadFile("Filter.INI"); err == nil {
 		a.chatFilter = text.ParseWordFilter(b)
 	}
-	a.white = render.Upload(img.Texture{RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{255, 255, 255, 255}}})
+	a.white, err = a.uploadInterfaceTexture(img.Texture{RGBA: &img.RGBA{W: 1, H: 1, Pix: []byte{255, 255, 255, 255}}})
+	if err != nil {
+		return nil, err
+	}
 	if a.login, err = ui.NewLogin(a); err != nil {
 		return nil, err
 	}
@@ -385,7 +394,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.hud, err = ui.NewHUD(a); err != nil {
 		return nil, err
 	}
-	if a.hud.NumberFont, err = fonts.Load(12); err != nil {
+	if a.hud.NumberFont, err = fonts.LoadWithUpload(12, a.uploadInterfaceTexture); err != nil {
 		return nil, err
 	}
 	if a.minimap, err = ui.NewMinimap(a); err != nil {
@@ -400,7 +409,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
 	}
-	a.aaSamples = render.SupportedMSAASamples()
 	if a.relogMessage, err = ui.NewMessage(a); err != nil {
 		return nil, err
 	}
@@ -632,9 +640,19 @@ func (a *App) Interface(name string) (*render.Texture, error) {
 		a.missingInterfaces++
 		t = missingInterfaceTexture()
 	}
-	tex := render.Upload(t)
+	tex, err := a.uploadInterfaceTexture(t)
+	if err != nil {
+		return nil, fmt.Errorf("upload interface/%s: %w", name, err)
+	}
 	a.cache[key] = tex
 	return tex, nil
+}
+
+func (a *App) uploadInterfaceTexture(texture img.Texture) (*render.Texture, error) {
+	if a.uploadUI != nil {
+		return a.uploadUI(texture)
+	}
+	return render.Upload(texture), nil
 }
 
 // Update runs one frame of logic.
@@ -806,6 +824,13 @@ func (a *App) drawFrame(w, h int) {
 		return
 	}
 	uiBefore := render.DrawCalls()
+	a.drawInterface(w, h)
+	if a.screen == screenWorld && a.wv != nil {
+		a.wv.draws.UI = render.DrawCalls() - uiBefore
+	}
+}
+
+func (a *App) drawInterface(w, h int) {
 	a.physW, a.physH = w, h
 	render.SetUIScale(1)
 	if scale := a.uiScale(w, h); scale < 1 {
@@ -873,9 +898,6 @@ func (a *App) drawFrame(w, h int) {
 	}
 	a.drawPerformance(w)
 	a.sprites.End()
-	if a.screen == screenWorld && a.wv != nil {
-		a.wv.draws.UI = render.DrawCalls() - uiBefore
-	}
 }
 
 func (a *App) submitLogin() {

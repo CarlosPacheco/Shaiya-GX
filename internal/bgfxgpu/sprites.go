@@ -75,6 +75,7 @@ type Sprites struct {
 	depthSampler, depthSettings C.bgfx_uniform_handle_t
 	depthTarget                 *RenderTarget
 	mask                        *Texture
+	portrait                    bool
 	labelDepth                  float32
 	grayscale                   bool
 	layout                      C.bgfx_vertex_layout_t
@@ -167,13 +168,13 @@ func (s *Sprites) SetNameDepth(target *RenderTarget, depth float32) error {
 	return nil
 }
 
-func (s *Sprites) drawMaskedTarget(target *RenderTarget, mask *Texture, x, y float32) error {
+func (s *Sprites) drawSnapshot(texture, mask *Texture, x, y, w, h float32) error {
 	if err := s.Flush(); err != nil {
 		return err
 	}
-	s.mask = mask
-	defer func() { s.mask = nil }()
-	if err := s.Draw(&target.color, x, y, float32(mask.width), float32(mask.height), 0, 0, 1, 1, [4]float32{1, 1, 1, 1}); err != nil {
+	s.mask, s.portrait = mask, mask == nil
+	defer func() { s.mask, s.portrait = nil, false }()
+	if err := s.Draw(texture, x, y, w, h, 0, 0, 1, 1, [4]float32{1, 1, 1, 1}); err != nil {
 		return err
 	}
 	return s.Flush()
@@ -230,8 +231,12 @@ func (s *Sprites) Flush() error {
 			settings[1] = 1
 		}
 	}
-	if s.mask != nil {
-		depth, settings[2] = s.mask.handle, 1
+	if s.mask != nil || s.portrait {
+		if s.mask != nil {
+			depth, settings[2] = s.mask.handle, 1
+		} else {
+			depth, settings[2] = s.texture.handle, 2
+		}
 		if bool(C.bgfx_get_caps().originBottomLeft) {
 			settings[0] = 1
 		}
