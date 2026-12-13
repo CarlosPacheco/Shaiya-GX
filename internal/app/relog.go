@@ -117,10 +117,15 @@ func (a *App) updateRelog(in *platform.Input, w, h int) bool {
 	}
 	if a.relogMessage.Update(in, w, h) == ui.MessageCancel {
 		a.cancelRelog()
-		if a.state.Self.Dead {
-			_ = a.world.Send(proto.MotionPacket(proto.MotionStandUp))
-		} else {
-			a.requestPosture(proto.MotionStandUp)
+		// Always send 0x0506 = 0 immediately so the server clears s.logoutAt even
+		// if the sit-down clip (action 10) is still playing (Game.exe 0x51bfb0).
+		if err := a.world.Send(proto.MotionPacket(proto.MotionStandUp)); err != nil {
+			a.backToLoginID(12171)
+			return true
+		}
+		if !a.state.Self.Dead {
+			a.wv.sitPending = true
+			a.wv.sitDeadline = a.clock + 30
 		}
 	}
 	return true
