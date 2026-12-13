@@ -33,7 +33,7 @@ type ActionBar struct {
 	pages                 [ActionBars]int // offset from each bar’s initial page
 	HideSecond, ShowThird bool
 	Position              [ActionBars]WindowPosition
-	Hover, held           int
+	Hover, held, mousePressed int
 	dragging, controlHeld int
 	control               int // one-based; zero means idle
 	offsetX, offsetY      int
@@ -45,7 +45,7 @@ type ActionBar struct {
 
 func NewActionBar(t Textures, plus *render.Texture) (*ActionBar, error) {
 	ld := &loader{t: t}
-	return &ActionBar{plus: plus, frames: [2]*render.Texture{ld.get("main_slot_1.png"), ld.get("main_slot_2.png")}, change: ld.get("main_slot_change.png"), Hover: -1, held: -1}, ld.err
+	return &ActionBar{plus: plus, frames: [2]*render.Texture{ld.get("main_slot_1.png"), ld.get("main_slot_2.png")}, change: ld.get("main_slot_change.png"), Hover: -1, held: -1, mousePressed: -1}, ld.err
 }
 func (b *ActionBar) Size(bar int) (int, int) {
 	if b.Position[bar].Vertical {
@@ -162,7 +162,7 @@ func (b *ActionBar) Contains(mx, my, w, h int) bool {
 	return b.barAt(mx, my, w, h) >= 0
 }
 func (b *ActionBar) LayoutActive() bool { return b.dragging > 0 || b.controlHeld > 0 }
-func (b *ActionBar) CancelHeld()        { b.held = -1 }
+func (b *ActionBar) CancelHeld()        { b.held, b.mousePressed = -1, -1 }
 
 // Layout captures the complete drag/release; changed requests persistence.
 func (b *ActionBar) Layout(in *platform.Input, w, h int) (captured, changed bool) {
@@ -231,8 +231,15 @@ func (b *ActionBar) Layout(in *platform.Input, w, h int) (captured, changed bool
 }
 func (b *ActionBar) Update(in *platform.Input, w, h int) (int, bool) {
 	b.Hover = b.SlotAt(in.MouseX, in.MouseY, w, h)
+	b.mousePressed = -1
+	if !in.MouseDown && !in.Clicked && !in.Pressed {
+		b.held = -1
+	}
 	if in.Pressed {
 		b.held = b.Hover
+	}
+	if b.Hover >= 0 && in.MouseDown {
+		b.mousePressed = b.Hover
 	}
 	click := -1
 	wasHeld := b.held >= 0
@@ -314,7 +321,7 @@ func (b *ActionBar) DrawBar(bar int, s *render.Sprites, f *Font, blank *render.T
 			f.DrawOutlined(s, fmt.Sprint(slot.Count), cx+12, cy+15, white)
 		}
 		drawShortcutCooldown(s, f, blank, cx, cy, slot.Cooldown, slot.CooldownDuration)
-		if slot.Pressed || b.held == index || heldKeys&(1<<(bar*ActionSlots+cell)) != 0 {
+		if slot.Pressed || b.mousePressed == index || heldKeys&(1<<(bar*ActionSlots+cell)) != 0 {
 			s.Draw(blank, float32(cx), float32(cy), 32, 32, 0, 0, 1, 1, [4]float32{1, 1, 1, 80.0 / 255})
 		}
 	}

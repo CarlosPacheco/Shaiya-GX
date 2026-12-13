@@ -137,7 +137,7 @@ func (l RevolverLayout) Draw(s *render.Sprites, f *Font, art [9]*render.Texture,
 	f.DrawOutlined(s, "R", mainCell.X+22, mainCell.Y+18, white)
 	pageControl := l.Controls()[7]
 	f.DrawOutlined(s, strconv.Itoa(page+1), pageControl.X, pageControl.Y, white)
-	icon := func(slot ActionSlot, b RevolverBox, tint [4]float32) {
+	icon := func(slot ActionSlot, b RevolverBox, tint [4]float32, pressed bool) {
 		if slot.Icon == nil {
 			return
 		}
@@ -145,13 +145,17 @@ func (l RevolverLayout) Draw(s *render.Sprites, f *Font, art [9]*render.Texture,
 		s.Draw(slot.Icon, float32(b.X), float32(b.Y), 32, 32, u.U0, u.V0, u.U1, u.V1, tint)
 		DrawSkillLevel(s, f, b.X, b.Y, slot.Level)
 		drawShortcutCooldown(s, f, blank, b.X, b.Y, slot.Cooldown, slot.CooldownDuration)
+		if pressed {
+			s.Draw(blank, float32(b.X), float32(b.Y), 32, 32, 0, 0, 1, 1, [4]float32{1, 1, 1, 80.0 / 255})
+		}
 	}
 	for i := range 3 {
 		tint := white
 		if i != 1 {
 			tint = [4]float32{.4, .4, .4, 1}
 		}
-		icon(slots[RevolverCompactSlot(i, selected, count)], l.Cell(i, false), tint)
+		slot := slots[RevolverCompactSlot(i, selected, count)]
+		icon(slot, l.Cell(i, false), tint, i == 1 && slot.Pressed)
 	}
 	if l.Editor.W == 0 {
 		return
@@ -172,7 +176,7 @@ func (l RevolverLayout) Draw(s *render.Sprites, f *Font, art [9]*render.Texture,
 		}
 		draw(art[parts+1], frame, white)
 		f.DrawOutlined(s, strconv.Itoa(i+1), b.X+22, b.Y+18, white)
-		icon(slots[i], b, white)
+		icon(slots[i], b, white, false)
 		if i == selected && art[5] != nil {
 			draw(art[5], RevolverBox{b.X - 4, b.Y - 4, 41, 41}, white)
 		}

@@ -47,6 +47,7 @@ type revolverView struct {
 	selected             int
 	held, startX, startY int
 	moving, dragging     bool
+	pressed              bool
 	cast                 revolverCast
 }
 
@@ -266,6 +267,9 @@ func (a *App) confirmRevolver(r proto.SkillResult) {
 
 func (a *App) updateRevolver(in *platform.Input, w, h int) bool {
 	v := a.revolverState()
+	layout := a.revolverLayout(w, h)
+	covered := a.revolverCovered(in, w, h)
+	v.pressed = !in.Alt && (in.Held('R') || in.MouseDown && !v.moving && !covered && layout.Cell(1, false).Contains(in.MouseX, in.MouseY))
 	for _, key := range in.Keys {
 		switch {
 		case key == platform.KeyRevolver:
@@ -281,7 +285,6 @@ func (a *App) updateRevolver(in *platform.Input, w, h int) bool {
 			return true
 		}
 	}
-	layout := a.revolverLayout(w, h)
 	inside := layout.Main.Contains(in.MouseX, in.MouseY) || layout.Editor.Contains(in.MouseX, in.MouseY)
 	hit := revolverBackground
 	for i, box := range layout.Controls() {
@@ -301,7 +304,6 @@ func (a *App) updateRevolver(in *platform.Input, w, h int) bool {
 			}
 		}
 	}
-	covered := a.revolverCovered(in, w, h)
 	if in.Pressed && inside && !covered {
 		v.held, v.startX, v.startY = hit, in.MouseX, in.MouseY
 		v.moving, v.dragging = false, false
@@ -316,6 +318,7 @@ func (a *App) updateRevolver(in *platform.Input, w, h int) bool {
 	if absInt(in.MouseX-v.startX) > 4 || absInt(in.MouseY-v.startY) > 4 {
 		if v.held == revolverBackground || v.held == revolverActiveCell {
 			v.moving = true // the R cell moves the bar when held and dragged, uses it when clicked
+			v.pressed = !in.Alt && in.Held('R')
 		} else if v.held >= revolverEditorCell {
 			v.dragging = true
 		}
@@ -418,6 +421,9 @@ func (a *App) drawRevolver(w, h int) {
 	// A shortcut picked up from the editor leaves its cell while it is carried.
 	if v.dragging && v.held >= revolverEditorCell && v.held-revolverEditorCell < v.count() {
 		slots[v.held-revolverEditorCell] = ui.ActionSlot{}
+	}
+	if v.selected >= 0 && v.selected < v.count() {
+		slots[v.selected].Pressed = v.pressed
 	}
 	layout := a.revolverLayout(w, h)
 	layout.Draw(a.sprites, a.font, art, a.white, slots, v.Page, v.selected, v.count())

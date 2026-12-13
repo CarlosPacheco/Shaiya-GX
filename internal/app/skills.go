@@ -31,7 +31,6 @@ type skillsView struct {
 	assign              *proto.QuickSlot
 	cooldowns           map[uint16]float64
 	cooldownTotal       map[uint16]float64 // full-bar seconds the server set for a running timer
-	pressedUntil        [ui.TotalActionSlots]float64
 	heldActions         uint32
 	barPointer          bool // this frame's pointer went to the skill bar, not the skill book
 	offset              int
@@ -301,10 +300,12 @@ func (a *App) sendLearnSkill(key sdata.SkillKey) bool {
 }
 
 func (a *App) updateActions(in *platform.Input, w, h int) bool {
-	a.skills.heldActions = in.ActionHeld
 	if a.state.Self.Dead {
+		a.skills.heldActions = 0
+		a.actionBar.CancelHeld()
 		return false
 	}
+	a.skills.heldActions = in.ActionHeld
 	pointer := *in
 	if a.barCovered(in, w, h) {
 		pointer.MouseX, pointer.MouseY = -10000, -10000
@@ -313,11 +314,6 @@ func (a *App) updateActions(in *platform.Input, w, h int) bool {
 		pointer.Wheel = 0
 	}
 	click, captured := a.actionBar.Update(&pointer, w, h)
-	if click < 0 && pointer.RightPressed && a.actionBar.Hover >= 0 {
-		if q, _ := a.shortcutAt(a.actionBar.Hover); q != nil && q.Bag <= 5 && q.Number < 24 {
-			click = a.actionBar.Hover
-		}
-	}
 	handled := captured
 	for _, index := range in.Actions {
 		if slot := a.actionBar.VisibleIndex(index); slot >= 0 {
@@ -510,9 +506,6 @@ func (a *App) useAction(index int) {
 	if a.world == nil {
 		return
 	}
-	if index >= 0 && index < ui.TotalActionSlots {
-		a.skills.pressedUntil[index] = a.clock + .15
-	}
 	if action, ok := a.localAction(index); ok {
 		a.activateSubAction(action)
 		return
@@ -578,9 +571,6 @@ func (a *App) actionBarSlots() [ui.TotalActionSlots]ui.ActionSlot {
 			u, v := float32(action%4)/4, float32(action/4)/4
 			slots[i] = ui.ActionSlot{Icon: a.assets.Texture("interface/icon/icon_sub.png"), UV: ui.UV{U0: u, V0: v, U1: u + .25, V1: v + .25}, Label: a.subActionName(uint8(action))}
 		}
-	}
-	for i := range slots {
-		slots[i].Pressed = a.skills.pressedUntil[i] > a.clock
 	}
 	return slots
 }
