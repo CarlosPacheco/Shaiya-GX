@@ -81,7 +81,7 @@ func (v *Inventory) Update(in *platform.Input, w, h int, bag uint8) (uint8, bool
 }
 func (v *Inventory) Draw(s render.QuadDrawer, f *Font, w, h int, bag uint8, money uint32, message string) {
 	x, y := v.Origin(w, h)
-	s.Draw(v.frame, float32(x), float32(y), 256, 486, 0, 0, 1, 486.0/512, white)
+	s.Draw(v.frame, float32(x), float32(y), 256, 512, 0, 0, 1, 1, white)
 	for i := 0; i < 5; i++ {
 		selected := uint8(i+1) == bag
 		sheet, dy, gx, gu := 1, 257, 16, float32(.5)
