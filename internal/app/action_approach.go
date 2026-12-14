@@ -120,16 +120,10 @@ func (a *App) updateActionApproach(in *platform.Input) bool {
 		}
 		reach = a.attackReachTo(e)
 		if len(v.approachSkill) > 0 {
-			var def sdata.Skill
-			var ok bool
-			if proto.Op(v.approachSkill) == proto.GXEvolutionCast {
-				def, ok = a.evolutionCastDefinition(v.approachSkill)
-			} else {
-				learned := v.approachLearned
-				current, known := a.state.Skills[learned.Number]
-				def = a.skillDefs[sdata.SkillKey{ID: learned.ID, Level: learned.Level}]
-				ok = known && current.ID == learned.ID && current.Level == learned.Level && a.skills.cooldowns[current.ID] <= a.clock
-			}
+			learned := v.approachLearned
+			current, known := a.state.Skills[learned.Number]
+			def := a.skillDefs[sdata.SkillKey{ID: learned.ID, Level: learned.Level}]
+			ok := known && current.ID == learned.ID && current.Level == learned.Level && a.skills.cooldowns[current.ID] <= a.clock
 			if !ok {
 				v.approachTarget, v.travel = 0, false
 				return true
@@ -203,12 +197,6 @@ func (a *App) updateActionApproach(in *platform.Input) bool {
 			// Walking into spell range may have stopped the server's repeat.
 			// Restore pursuit and submit a fresh basic request after recovery.
 			v.approachTarget, v.engagedID = id, 0
-		}
-		if proto.Op(packet) == proto.GXEvolutionCast {
-			if def, ok := a.evolutionCastDefinition(packet); ok && a.validSkillTarget(def, id) && a.skillResourcesAvailable(def) {
-				return a.sendEvolutionCast(packet, id)
-			}
-			return true
 		}
 		def := a.skillDefs[sdata.SkillKey{ID: v.approachLearned.ID, Level: v.approachLearned.Level}]
 		if !a.validSkillTarget(def, id) || !a.skillResourcesAvailable(def) {

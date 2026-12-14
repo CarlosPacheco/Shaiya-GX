@@ -50,7 +50,6 @@ type pendingCast struct {
 	readyAt     time.Time
 	targetPos   *[2]float32 // Non-nil marks an accepted prepared cast; distance is checked only at launch.
 	corpse      corpseTarget
-	evolution   uint32 // granting form generation for a temporary monster skill
 }
 
 type buffAbility struct {
@@ -189,7 +188,7 @@ func (s *Session) handleUseSkill(op packet.Opcode, p []byte) {
 	target, _ := packet.U32(p[3:])
 	s.pendingSkill = nil
 	s.cancelVehicleCast()
-	if s.ridingVehicle() || s.cast != nil || s.cannotAct() || s.evolutionGrant != 0 {
+	if s.ridingVehicle() || s.cast != nil || s.cannotAct() || s.activeForm().kind == proto.FormEvolution {
 		s.log.Printf("GX Server World rejected skill use (mounted, casting, stunned or asleep) character_id=%d", ch.ID)
 		if k, _, ok := s.knownSkill(number); ok {
 			s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
@@ -201,10 +200,10 @@ func (s *Session) handleUseSkill(op packet.Opcode, p []byte) {
 		s.log.Printf("GX Server World rejected skill use: no skill in slot number=%d", number)
 		return
 	}
-	s.beginSkill(op, k, def, target, 0, p)
+	s.beginSkill(op, k, def, target, p)
 }
 
-func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.SkillDef, target, evolution uint32, p []byte) {
+func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.SkillDef, target uint32, p []byte) {
 	if !s.attackMovementAllowed() {
 		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
@@ -227,7 +226,7 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 		return
 	}
 	if !s.skillActionReady(def, time.Now()) {
-		if evolution == 0 && s.holdSkillUse(def, op, p, time.Now()) {
+		if s.holdSkillUse(def, op, p, time.Now()) {
 			return
 		}
 		s.sendSkillMessage(k.SkillID, 215)
@@ -253,7 +252,7 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 		s.rejectSafeZoneSkill(k, false)
 		return
 	}
-	if !s.definitionReady(def) {
+	if !s.skillReady(def.SkillID) {
 		s.sendSkillMessage(k.SkillID, 215)
 		return
 	}
@@ -356,7 +355,7 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 	}
 	now := time.Now()
 	s.lastActionAt = now
-	s.cast = &pendingCast{targetMobID: target, number: number, op: op, readyAt: now.Add(castTime), targetPos: pos, corpse: corpse, evolution: evolution}
+	s.cast = &pendingCast{targetMobID: target, number: number, op: op, readyAt: now.Add(castTime), targetPos: pos, corpse: corpse}
 	s.syncPlayerSpeed(false)
 	s.log.Printf("GX Server World skill cast started skill_id=%d level=%d cast_time=%s", k.SkillID, k.Level, castTime)
 }
@@ -368,12 +367,6 @@ func (s *Session) processPendingCast() {
 	}
 	s.cast = nil
 	s.syncPlayerSpeed(false)
-	if c.evolution != 0 {
-		if def := s.evolutionSkill(c.evolution, c.number); def != nil {
-			s.resolveSkillDefinition(c.targetMobID, db.CharacterSkill{SkillID: def.SkillID, Level: def.SkillLevel, Number: c.number}, def, c.op, c)
-		}
-		return
-	}
 	s.resolveSkill(c.targetMobID, c.number, c.op, c)
 }
 
@@ -393,15 +386,6 @@ func (s *Session) startCooldown(k db.CharacterSkill, def *db.SkillDef, prepared 
 	}
 	s.lastSkillID, s.lastSkillAt = k.SkillID, s.lastActionAt
 	s.commitAttackStop(now)
-	if def.MobSkill {
-		if s.evolutionReadyAt == nil {
-			s.evolutionReadyAt = map[uint16]time.Time{}
-		}
-		s.evolutionReadyAt[k.SkillID] = now.Add(time.Duration(def.ResetTimeSeconds) * time.Second)
-		s.lastSkillID = 0
-		s.sendEvolutionBar()
-		return
-	}
 	reuse := skilltiming.ReuseSeconds(def.ResetTimeSeconds)
 	if reuse > 0 && !isPotential(def) {
 		if cut := s.cooldownCut(); cut > 0 {
@@ -429,7 +413,7 @@ func (s *Session) resolveSkill(target uint32, number uint8, op packet.Opcode, ca
 	if !ok {
 		return
 	}
-	if s.evolutionGrant != 0 {
+	if s.activeForm().kind == proto.FormEvolution {
 		return
 	}
 	s.resolveSkillDefinition(target, k, def, op, cast)
@@ -448,7 +432,7 @@ func (s *Session) resolveSkillDefinition(target uint32, k db.CharacterSkill, def
 		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return // triggers by itself (tickPotentials); it cannot be cast
 	}
-	if !s.definitionReady(def) {
+	if !s.skillReady(def.SkillID) {
 		s.sendSkillMessage(k.SkillID, 215)
 		return
 	}

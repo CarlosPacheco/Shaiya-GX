@@ -100,20 +100,17 @@ type Session struct {
 	points     uint32
 	player     *ConnectedPlayer
 
-	itemCooldowns                   map[uint8]time.Time
-	skillCooldowns                  map[uint16]time.Time
-	evolutionReadyAt                map[uint16]time.Time
-	evolutionSerial, evolutionGrant uint32
-	evolutionActions                [2]evolutionAction
-	buffs                           []ActiveBuff
-	cast                            *pendingCast
-	mounted                         bool
-	mountItemUID                    int64
-	dead                            bool
-	deathLoss                       int // CUser::Death exp-loss percent, kept until revive
-	statusItemProtection            uint16
-	rebirthAt                       time.Time // UpdateRebirth deadline while dead
-	rebirthParty                    bool      // 0x0553 mode 3 waiting for the party leader
+	itemCooldowns        map[uint8]time.Time
+	skillCooldowns       map[uint16]time.Time
+	buffs                []ActiveBuff
+	cast                 *pendingCast
+	mounted              bool
+	mountItemUID         int64
+	dead                 bool
+	deathLoss            int // CUser::Death exp-loss percent, kept until revive
+	statusItemProtection uint16
+	rebirthAt            time.Time // UpdateRebirth deadline while dead
+	rebirthParty         bool      // 0x0553 mode 3 waiting for the party leader
 
 	autoAttack       bool
 	autoAttackTarget uint32
@@ -385,6 +382,22 @@ func (s *Session) equipment() EquipmentStats {
 }
 func (s *Session) stats() CharacterStats {
 	st := StatsFor(s.char, s.equipment())
+	if form := s.activeForm(); form.kind == proto.FormEvolution {
+		if mob := db.MustDefs().Mobs[form.mob]; mob != nil {
+			st.Attack[attackMelee] = boundedCombatStat(int64(st.Attack[attackMelee]) + int64(mob.Attack))
+			st.Attack[attackRanged] = boundedCombatStat(int64(st.Attack[attackRanged]) + int64(mob.Attack))
+			st.Guard[attackMelee] = boundedCombatStat(int64(st.Guard[attackMelee]) + int64(mob.Defense))
+			st.Guard[attackRanged] = boundedCombatStat(int64(st.Guard[attackRanged]) + int64(mob.Defense))
+			st.Guard[attackMagic] = boundedCombatStat(int64(st.Guard[attackMagic]) + int64(mob.Magic))
+			kind := attackMelee
+			if st.RangedWeapon {
+				kind = attackRanged
+			}
+			st.MinAttack = uint32(st.Attack[kind])
+			st.MaxAttack = satAdd(st.MinAttack, st.Variance)
+			st.Defense, st.Resistance = uint32(st.Guard[attackMelee]), uint32(st.Guard[attackMagic])
+		}
+	}
 	if s.char != nil {
 		s.char.CurrentHP, s.char.CurrentMP, s.char.CurrentSP = st.CurrentHP, st.CurrentMP, st.CurrentSP
 	}
@@ -884,7 +897,6 @@ func (s *Session) selectCharacter(id uint32) {
 	s.pendingSkill = nil
 	s.lastSkillID = 0
 	s.skillCooldowns, s.itemCooldowns = map[uint16]time.Time{}, map[uint8]time.Time{}
-	s.evolutionReadyAt, s.evolutionGrant, s.evolutionActions = nil, 0, [2]evolutionAction{}
 	for i := range s.skills {
 		k := &s.skills[i]
 		if d := db.MustDefs().Skill(k.SkillID, k.Level); d != nil && skilltiming.ReuseSeconds(d.ResetTimeSeconds) == 0 {

@@ -55,7 +55,4 @@ func (s *Session) tickTransform() {
 		p.formLook.Store(&next)
 	}
 	s.publishForm(old, next)
-	if old.kind == proto.FormEvolution || next.kind == proto.FormEvolution {
-		s.updateEvolutionGrant(next)
-	}
 }

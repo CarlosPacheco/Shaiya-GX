@@ -119,13 +119,10 @@ func buildFormAppearance(id uint32, look formLook) []byte {
 	case proto.FormEvolution:
 		w.U16(look.skill)
 		w.U8(look.rank)
-		for _, action := range evolutionActions(db.MustDefs().Mobs[look.mob]) {
-			var id uint16
-			if action.skill != nil {
-				id = action.skill.SkillID
-			}
-			w.U16(id)
-			w.U8(action.slot)
+		// Preserve the appearance packet layout with two empty legacy slots.
+		for range 2 {
+			w.U16(0)
+			w.U8(0)
 		}
 	case proto.FormDisguise:
 		w.Bytes(look.disguise.shape[2:])

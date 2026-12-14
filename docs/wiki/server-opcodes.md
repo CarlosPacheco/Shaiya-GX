@@ -319,8 +319,8 @@ Read [wire conventions and session phases](server-protocol.md) first. The family
 | `0x7F1F` | [GXAuction](protocol-extensions.md#opcode-7f1f) | yes | yes | yes |
 | `0x7F20` | [GXLootNotice](protocol-extensions.md#opcode-7f20) | — | yes | yes |
 | `0x7F21` | [GXFormAppearance](protocol-extensions.md#opcode-7f21) | — | yes | yes |
-| `0x7F22` | [GXEvolutionBar](protocol-extensions.md#opcode-7f22) | — | yes | yes |
-| `0x7F23` | [GXEvolutionCast](protocol-extensions.md#opcode-7f23) | yes | — | yes |
+| `0x7F22` | [GXEvolutionBar](protocol-extensions.md#opcode-7f22) | — | — | yes |
+| `0x7F23` | [GXEvolutionCast](protocol-extensions.md#opcode-7f23) | — | — | — |
 | `0x7F24` | [GXFirecracker](protocol-extensions.md#opcode-7f24) | — | yes | yes |
 | `0x7F25` | [GXPlayerFeedback](protocol-extensions.md#opcode-7f25) | — | yes | yes |
 | `0x7F28` | [GXPartyAssist](protocol-extensions.md#opcode-7f28) | yes | yes | yes |

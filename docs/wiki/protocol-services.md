@@ -31,11 +31,11 @@ Requests a purchase from an NPC shop and returns the result.
 
 Declarations: [packet.ShopBuy](../../server/internal/packet/packet.go#L78), [proto.ShopBuy](../../internal/proto/opcodes.go#L62).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L112)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L110)
 
 **S→C serializers:** [buildShopBuyResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L132)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L767), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L142), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L354), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L357)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L767), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L142), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L360), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L363)
 
 ### Wire layouts and validation
 
@@ -104,9 +104,9 @@ type ShopResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:112</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:110</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L112)
+[Source branch](../../server/internal/world/dispatch.go#L110)
 
 ```go
 case packet.ShopBuy:
@@ -151,9 +151,9 @@ case proto.ShopBuy:
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:354</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:360</summary>
 
-[Source branch](../../internal/app/world_packets.go#L354)
+[Source branch](../../internal/app/world_packets.go#L360)
 
 ```go
 if op == proto.ShopBuy || op == proto.ShopSell {
@@ -173,9 +173,9 @@ if op == proto.ShopBuy || op == proto.ShopSell {
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:357</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:363</summary>
 
-[Source branch](../../internal/app/world_packets.go#L357)
+[Source branch](../../internal/app/world_packets.go#L363)
 
 ```go
 if op == proto.ShopBuy && a.state.LastShop.Result == 0 {
@@ -199,11 +199,11 @@ Requests sale of an inventory item to an NPC shop and returns the result.
 
 Declarations: [packet.ShopSell](../../server/internal/packet/packet.go#L149), [proto.ShopSell](../../internal/proto/opcodes.go#L133).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L110)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L108)
 
 **S→C serializers:** [buildShopSellResult (server/internal/world/warehouse.go)](../../server/internal/world/warehouse.go#L248)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L767), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L148), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L354)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L767), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L148), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L360)
 
 ### Wire layouts and validation
 
@@ -373,9 +373,9 @@ func (s *Session) handleShopSell(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:110</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:108</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L110)
+[Source branch](../../server/internal/world/dispatch.go#L108)
 
 ```go
 case packet.ShopSell:
@@ -420,9 +420,9 @@ case proto.ShopSell:
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:354</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:360</summary>
 
-[Source branch](../../internal/app/world_packets.go#L354)
+[Source branch](../../internal/app/world_packets.go#L360)
 
 ```go
 if op == proto.ShopBuy || op == proto.ShopSell {
@@ -573,7 +573,7 @@ Requests lapis insertion into an item and returns the result.
 
 Declarations: [packet.GemAdd](../../server/internal/packet/packet.go#L222), [proto.GemAdd](../../internal/proto/opcodes.go#L209).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L94)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L92)
 
 **S→C serializers:** [buildGemAddResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L190)
 
@@ -686,9 +686,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:94</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:92</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L94)
+[Source branch](../../server/internal/world/dispatch.go#L92)
 
 ```go
 case packet.GemAdd:
@@ -769,7 +769,7 @@ Requests lapis extraction from an item and returns the result.
 
 Declarations: [packet.GemRemove](../../server/internal/packet/packet.go#L223), [proto.GemRemove](../../internal/proto/opcodes.go#L210).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L96)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L94)
 
 **S→C serializers:** [planGemRemove (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L355)
 
@@ -981,9 +981,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:96</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:94</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L96)
+[Source branch](../../server/internal/world/dispatch.go#L94)
 
 ```go
 case packet.GemRemove:
@@ -1060,11 +1060,11 @@ Requests adding a cloak to a chest armor item and returns the result.
 
 Declarations: [packet.CloakAdd](../../server/internal/packet/packet.go#L224), [proto.CloakAdd](../../internal/proto/opcodes.go#L211).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L98)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L96)
 
 **S→C serializers:** [buildEmblemAddResult (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L15)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L594), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L381)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L594), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L387)
 
 ### Wire layouts and validation
 
@@ -1141,9 +1141,9 @@ type EmblemResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:98</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:96</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L98)
+[Source branch](../../server/internal/world/dispatch.go#L96)
 
 ```go
 case packet.CloakAdd:
@@ -1192,9 +1192,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:381</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:387</summary>
 
-[Source branch](../../internal/app/world_packets.go#L381)
+[Source branch](../../internal/app/world_packets.go#L387)
 
 ```go
 if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
@@ -1214,11 +1214,11 @@ Requests removing a cloak from chest armor and returns the result.
 
 Declarations: [packet.CloakRemove](../../server/internal/packet/packet.go#L225), [proto.CloakRemove](../../internal/proto/opcodes.go#L212).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L100)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L98)
 
 **S→C serializers:** [planCloakRemove (server/internal/world/emblem.go)](../../server/internal/world/emblem.go#L64)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L611), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L381)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L611), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L387)
 
 ### Wire layouts and validation
 
@@ -1297,9 +1297,9 @@ type EmblemRemoved struct{ Bag, Slot uint8 }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:100</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:98</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L100)
+[Source branch](../../server/internal/world/dispatch.go#L98)
 
 ```go
 case packet.CloakRemove:
@@ -1342,9 +1342,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:381</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:387</summary>
 
-[Source branch](../../internal/app/world_packets.go#L381)
+[Source branch](../../internal/app/world_packets.go#L387)
 
 ```go
 if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
@@ -1364,11 +1364,11 @@ Requests enchantment and returns the outcome of the server's enchant operation.
 
 Declarations: [packet.EnchantAdd](../../server/internal/packet/packet.go#L220), [proto.EnchantAdd](../../internal/proto/opcodes.go#L207).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L92)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L90)
 
 **S→C serializers:** [buildEnchantResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L44)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L546), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L56), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L381)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L546), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L56), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L387)
 
 ### Wire layouts and validation
 
@@ -1471,9 +1471,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:92</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:90</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L92)
+[Source branch](../../server/internal/world/dispatch.go#L90)
 
 ```go
 case packet.EnchantAdd:
@@ -1547,9 +1547,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:381</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:387</summary>
 
-[Source branch](../../internal/app/world_packets.go#L381)
+[Source branch](../../internal/app/world_packets.go#L387)
 
 ```go
 if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
@@ -1569,7 +1569,7 @@ Requests item composition or recreation and reports the result.
 
 Declarations: [packet.ItemCompose](../../server/internal/packet/packet.go#L221), [proto.ItemCompose](../../internal/proto/opcodes.go#L208).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L102)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L100)
 
 **S→C serializers:** [buildComposeResult (server/internal/world/crafting.go)](../../server/internal/world/crafting.go#L491)
 
@@ -1659,9 +1659,9 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:102</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:100</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L102)
+[Source branch](../../server/internal/world/dispatch.go#L100)
 
 ```go
 case packet.ItemCompose:

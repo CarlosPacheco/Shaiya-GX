@@ -186,7 +186,7 @@ Requests quest acceptance and reports the start of the quest.
 
 Declarations: [packet.QuestStart](../../server/internal/packet/packet.go#L135), [proto.QuestStart](../../internal/proto/opcodes.go#L119).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L114)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L112)
 
 **S→C serializers:** [startQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L446)
 
@@ -378,9 +378,9 @@ func (s *Session) handleQuestStart(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:114</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:112</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L114)
+[Source branch](../../server/internal/world/dispatch.go#L112)
 
 ```go
 case packet.QuestStart, packet.QuestStartAlt:
@@ -466,7 +466,7 @@ Requests quest completion and returns the outcome.
 
 Declarations: [packet.QuestEnd](../../server/internal/packet/packet.go#L136), [proto.QuestEnd](../../internal/proto/opcodes.go#L120).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L116)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L114)
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618), [awardQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L720)
 
@@ -729,9 +729,9 @@ func (s *Session) handleQuestEnd(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:116</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:114</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L116)
+[Source branch](../../server/internal/world/dispatch.go#L114)
 
 ```go
 case packet.QuestEnd:
@@ -860,7 +860,7 @@ Accepts the alternate quest-start request form.
 
 Declarations: [packet.QuestStartAlt](../../server/internal/packet/packet.go#L137), [proto.QuestStartAlt](../../internal/proto/opcodes.go#L121).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L114)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L112)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -925,9 +925,9 @@ func (s *Session) handleQuestStart(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:114</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:112</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L114)
+[Source branch](../../server/internal/world/dispatch.go#L112)
 
 ```go
 case packet.QuestStart, packet.QuestStartAlt:
@@ -1273,7 +1273,7 @@ Requests selection of a quest reward option and handles the corresponding result
 
 Declarations: [packet.QuestChoose](../../server/internal/packet/packet.go#L139), [proto.QuestChoose](../../internal/proto/opcodes.go#L123).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L118)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L116)
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618)
 
@@ -1427,9 +1427,9 @@ func (s *Session) handleQuestChoose(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:118</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:116</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L118)
+[Source branch](../../server/internal/world/dispatch.go#L116)
 
 ```go
 case packet.QuestChoose:
@@ -1500,7 +1500,7 @@ Requests abandonment of an active quest.
 
 Declarations: [packet.QuestAbandon](../../server/internal/packet/packet.go#L140), [proto.QuestAbandon](../../internal/proto/opcodes.go#L124).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L120)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L118)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1544,9 +1544,9 @@ func (s *Session) handleQuestAbandon(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:120</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:118</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L120)
+[Source branch](../../server/internal/world/dispatch.go#L118)
 
 ```go
 case packet.QuestAbandon:

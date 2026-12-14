@@ -60,7 +60,7 @@ Purchases an Item Mall product with account points and returns the purchase resu
 
 Declarations: [packet.PointBuy](../../server/internal/packet/packet.go#L204), [proto.PointBuy](../../internal/proto/opcodes.go#L191).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L289)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L287)
 
 **S→C serializers:** [buildPointBuyResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L29)
 
@@ -241,9 +241,9 @@ func (s *Session) handlePointBuy(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:289</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:287</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L289)
+[Source branch](../../server/internal/world/dispatch.go#L287)
 
 ```go
 case packet.PointBuy:
@@ -309,7 +309,7 @@ Sends an Item Mall gift to a recipient and reports the outcome.
 
 Declarations: [packet.PointGiftSend](../../server/internal/packet/packet.go#L205), [proto.PointGiftSend](../../internal/proto/opcodes.go#L192).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L291)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L289)
 
 **S→C serializers:** [buildGiftSendResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L44)
 
@@ -448,9 +448,9 @@ func (s *Session) handleGiftSend(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:291</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:289</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L291)
+[Source branch](../../server/internal/world/dispatch.go#L289)
 
 ```go
 case packet.PointGiftSend:
@@ -516,7 +516,7 @@ Queries or updates the Item Mall account points display.
 
 Declarations: [packet.CashPoint](../../server/internal/packet/packet.go#L208), [proto.CashPoint](../../internal/proto/opcodes.go#L195).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L299)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L297)
 
 **S→C serializers:** [buildCashPoints (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L103)
 
@@ -566,9 +566,9 @@ func DecodeU32(p []byte) (uint32, error) { r := NewReader(p); v := r.U32(); retu
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:299</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:297</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L299)
+[Source branch](../../server/internal/world/dispatch.go#L297)
 
 ```go
 case packet.CashPoint:
@@ -728,7 +728,7 @@ Requests claiming a stored Item Mall item and returns the claim result.
 
 Declarations: [packet.PointStoredItemGet](../../server/internal/packet/packet.go#L207), [proto.PointStoredItemGet](../../internal/proto/opcodes.go#L194).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L293)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L291)
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L117)
 
@@ -853,9 +853,9 @@ func (s *Session) handleGiftClaim(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:293</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:291</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L293)
+[Source branch](../../server/internal/world/dispatch.go#L291)
 
 ```go
 case packet.PointStoredItemGet:

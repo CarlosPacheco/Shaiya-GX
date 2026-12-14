@@ -443,7 +443,7 @@ func (a *App) actionPacket(index int) []byte {
 }
 
 func (a *App) learnedSkillPacket(k proto.LearnedSkill) []byte {
-	if a.state.CompulsionSource != 0 || a.state.Self.Mounted || a.state.Evolution.Generation != 0 {
+	if a.state.CompulsionSource != 0 || a.state.Self.Mounted || a.state.PlayerForms[a.state.SelfID].Kind == proto.FormEvolution {
 		return nil
 	}
 	def := a.skillDefs[sdata.SkillKey{ID: k.ID, Level: k.Level}]

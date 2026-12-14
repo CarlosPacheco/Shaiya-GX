@@ -656,7 +656,7 @@ Sends a friend invitation and presents it to the recipient.
 
 Declarations: [proto.FriendInvite](../../internal/proto/social.go#L7).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L113)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L113)
 
 **S→C serializers:** [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L90)
 
@@ -871,9 +871,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -964,7 +964,7 @@ Answers a friend invitation and reports the result.
 
 Declarations: [proto.FriendAnswer](../../internal/proto/social.go#L8).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L135)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L135)
 
 **S→C serializers:** [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L90)
 
@@ -1199,9 +1199,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -1431,7 +1431,7 @@ Requests removal of a friend and handles the resulting list update.
 
 Declarations: [proto.FriendDelete](../../internal/proto/social.go#L10).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L175)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L175)
 
 **S→C serializers:** [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L90)
 
@@ -1663,9 +1663,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -1768,7 +1768,7 @@ Requests changing a friend's memo and handles the resulting list update.
 
 Declarations: [proto.FriendMemo](../../internal/proto/social.go#L11).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L225)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L225)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2000,9 +2000,9 @@ func (s *Session) handleSocial(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -2333,7 +2333,7 @@ Adds a player to the block list and returns the result.
 
 Declarations: [proto.BlockAdd](../../internal/proto/social.go#L14).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L208)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L208)
 
 **S→C serializers:** [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L90)
 
@@ -2565,9 +2565,9 @@ func Op(payload []byte) Opcode {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -2665,7 +2665,7 @@ Requests removal of a block entry and handles the resulting list update.
 
 Declarations: [proto.BlockDelete](../../internal/proto/social.go#L15).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L175)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L175)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -2897,9 +2897,9 @@ func (s *Session) handleSocial(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -3002,7 +3002,7 @@ Requests editing a block entry memo and handles the resulting list update.
 
 Declarations: [proto.BlockMemo](../../internal/proto/social.go#L16).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L225)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L225)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3234,9 +3234,9 @@ func (s *Session) handleSocial(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -3328,7 +3328,7 @@ Requests the available entries for party search.
 
 Declarations: [proto.PartySearchRequest](../../internal/proto/social.go#L17).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L41), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L244)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L39), [handleSocial (server/internal/world/social.go)](../../server/internal/world/social.go#L244)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -3651,9 +3651,9 @@ func (s *Session) handleSocial(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:41</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:39</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L41)
+[Source branch](../../server/internal/world/dispatch.go#L39)
 
 ```go
 case 0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c:
@@ -3973,7 +3973,7 @@ Starts a duel invitation and delivers the offer to the opponent.
 
 Declarations: [proto.DuelRequest](../../internal/proto/duel.go#L4).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L258)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L258)
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L90)
 
@@ -4088,9 +4088,9 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L238)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
@@ -4172,7 +4172,7 @@ Answers a duel invitation and handles the resulting status in the client.
 
 Declarations: [proto.DuelAnswer](../../internal/proto/duel.go#L5).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L263)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L263)
 
 **S→C serializers:** [duelResult (server/internal/world/duel.go)](../../server/internal/world/duel.go#L98)
 
@@ -4309,9 +4309,9 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L238)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
@@ -4695,7 +4695,7 @@ Requests ending or leaving a duel and handles its end in the client.
 
 Declarations: [proto.DuelEnd](../../internal/proto/duel.go#L9).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L267)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L267)
 
 **S→C serializers:** [duelResult (server/internal/world/duel.go)](../../server/internal/world/duel.go#L98)
 
@@ -4822,9 +4822,9 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L238)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
@@ -5121,7 +5121,7 @@ Changes a participant's ready state and shares that state with the opponent.
 
 Declarations: [proto.DuelReady](../../internal/proto/duel.go#L12).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L269)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L269)
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L90)
 
@@ -5232,9 +5232,9 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L238)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
@@ -5313,7 +5313,7 @@ Offers a wager item and reports the local listing.
 
 Declarations: [proto.DuelAdd](../../internal/proto/duel.go#L13).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L273)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L273)
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L90)
 
@@ -5436,9 +5436,9 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L238)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
@@ -5517,7 +5517,7 @@ Removes a wager item and reports the change.
 
 Declarations: [proto.DuelRemove](../../internal/proto/duel.go#L14).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L281)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L281)
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L90)
 
@@ -5628,9 +5628,9 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L238)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
@@ -5711,7 +5711,7 @@ Changes the money offered as a duel wager and shares the update.
 
 Declarations: [proto.DuelMoney](../../internal/proto/duel.go#L15).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L285)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236), [handleDuel (server/internal/world/duel.go)](../../server/internal/world/duel.go#L285)
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L90)
 
@@ -5825,9 +5825,9 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L238)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case 0x2401, 0x2402, 0x2406, 0x2409, 0x240A, 0x240B, 0x240C:
@@ -6005,7 +6005,7 @@ Sends a guild duel invitation and delivers it to its recipient.
 
 Declarations: [proto.GuildDuelRequest](../../internal/proto/guild_duel.go#L4).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L240), [handleGuildDuel (server/internal/world/guildduel.go)](../../server/internal/world/guildduel.go#L125)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleGuildDuel (server/internal/world/guildduel.go)](../../server/internal/world/guildduel.go#L125)
 
 **S→C serializers:** [duelPacket (server/internal/world/duel.go)](../../server/internal/world/duel.go#L90)
 
@@ -6096,9 +6096,9 @@ func (s *Session) handleGuildDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:240</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L240)
+[Source branch](../../server/internal/world/dispatch.go#L238)
 
 ```go
 case 0x2501, 0x2502:
@@ -6182,7 +6182,7 @@ Answers a guild duel invitation and handles its status in the client.
 
 Declarations: [proto.GuildDuelAnswer](../../internal/proto/guild_duel.go#L5).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L240), [handleGuildDuel (server/internal/world/guildduel.go)](../../server/internal/world/guildduel.go#L130)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238), [handleGuildDuel (server/internal/world/guildduel.go)](../../server/internal/world/guildduel.go#L130)
 
 **S→C serializers:** [duelResult (server/internal/world/duel.go)](../../server/internal/world/duel.go#L98)
 
@@ -6278,9 +6278,9 @@ func (s *Session) handleGuildDuel(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:240</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L240)
+[Source branch](../../server/internal/world/dispatch.go#L238)
 
 ```go
 case 0x2501, 0x2502:

@@ -234,7 +234,7 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 	rightWindow, wheelZoom := false, false
 	a.skills.barPointer = false
 	stackTop := a.topPersonalAt(in.MouseX, in.MouseY, w, h)
-	for index, update := range []func(*platform.Input, int, int) bool{a.updateDropDialog, a.updateMall, a.updatePersonalMarket, a.updateGuild, a.updateEvolutionBar, a.updateQuickPotions, a.updateRevolver, a.updateBarEditing, a.updateQuestLog, a.updateStatus, a.updateSubActions, a.updateSkills, a.updateInspect, a.updateInventory, a.updateDuel, a.updateExchange, a.updateShop, a.updateQuestTracker, a.updateBottom, a.updateHUDPointer, a.updateChatPointer, a.updateBuffs, a.updateMinimap, a.updatePartyPointer} {
+	for index, update := range []func(*platform.Input, int, int) bool{a.updateDropDialog, a.updateMall, a.updatePersonalMarket, a.updateGuild, a.updateQuickPotions, a.updateRevolver, a.updateBarEditing, a.updateQuestLog, a.updateStatus, a.updateSubActions, a.updateSkills, a.updateInspect, a.updateInventory, a.updateDuel, a.updateExchange, a.updateShop, a.updateQuestTracker, a.updateBottom, a.updateHUDPointer, a.updateChatPointer, a.updateBuffs, a.updateMinimap, a.updatePartyPointer} {
 		if captured {
 			break
 		}
@@ -343,7 +343,6 @@ var rightDragWindows = []bool{
 	true,  // updateMall
 	true,  // updatePersonalMarket
 	true,  // updateGuild
-	true,  // updateEvolutionBar
 	true,  // updateQuickPotions
 	true,  // updateRevolver
 	true,  // updateBarEditing
@@ -377,7 +376,6 @@ var wheelZoomPanels = []bool{
 	false, // updateMall: scrolls
 	true,  // updatePersonalMarket
 	false, // updateGuild: scrolls
-	true,  // updateEvolutionBar
 	true,  // updateQuickPotions
 	true,  // updateRevolver
 	false, // updateBarEditing
@@ -404,22 +402,22 @@ var wheelZoomPanels = []bool{
 // entries) stays below all of them.
 var personalSlots = map[int][]int{
 	3:  {personalGuild},
-	5:  {layerQuickPotions},               // updateQuickPotions
-	6:  {layerRevolver},                   // updateRevolver
-	7:  {layerBar0, layerBar1, layerBar2}, // updateBarEditing
-	8:  {personalQuest},
-	9:  {personalStatus},
-	10: {personalSubActions},
-	11: {personalSkills, layerBar0, layerBar1, layerBar2}, // the book and its bars
-	12: {},                                                // updateInspect
-	13: {personalInventory},
-	14: {personalExchange},                               // updateDuel
-	15: {personalExchange},                               // updateExchange
-	16: {},                                               // updateShop
-	17: {},                                               // updateQuestTracker
-	19: {layerHUD, layerTarget},                          // updateHUDPointer
-	22: {layerMinimap},                                   // updateMinimap
-	23: {personalParty, personalRaidGrid, personalUnion}, // updatePartyPointer
+	4:  {layerQuickPotions},               // updateQuickPotions
+	5:  {layerRevolver},                   // updateRevolver
+	6:  {layerBar0, layerBar1, layerBar2}, // updateBarEditing
+	7:  {personalQuest},
+	8:  {personalStatus},
+	9:  {personalSubActions},
+	10: {personalSkills, layerBar0, layerBar1, layerBar2}, // the book and its bars
+	11: {},                                                // updateInspect
+	12: {personalInventory},
+	13: {personalExchange},                               // updateDuel
+	14: {personalExchange},                               // updateExchange
+	15: {},                                               // updateShop
+	16: {},                                               // updateQuestTracker
+	18: {layerHUD, layerTarget},                          // updateHUDPointer
+	21: {layerMinimap},                                   // updateMinimap
+	22: {personalParty, personalRaidGrid, personalUnion}, // updatePartyPointer
 }
 
 // ownsLayer reports whether a stack entry is one of an update's own.

@@ -159,8 +159,14 @@ func (a *App) applyWorldPacket(p []byte) {
 		a.beginCompulsion()
 	}
 	a.confirmedPlayerFeedback(p, previousLevel)
-	if ev.Op == proto.GXEvolutionBar {
-		a.confirmEvolutionBar()
+	if ev.Op == proto.GXFormAppearance && previousForm.Kind != proto.FormEvolution && a.state.PlayerForms[a.state.SelfID].Kind == proto.FormEvolution {
+		a.skills.queuedSkill = nil
+		if a.wv != nil && len(a.wv.approachSkill) != 0 {
+			a.wv.approachSkill, a.wv.approachTarget, a.wv.travel = nil, 0, false
+		}
+		if a.wv != nil && a.wv.landingAction.packet != nil {
+			a.wv.landingAction = landingAction{}
+		}
 	}
 	if ev.Op == proto.GXFormAppearance && a.wv != nil && previousForm != a.state.PlayerForms[a.state.SelfID] &&
 		(previousForm.Kind == proto.FormDisguise || a.state.PlayerForms[a.state.SelfID].Kind == proto.FormDisguise) {

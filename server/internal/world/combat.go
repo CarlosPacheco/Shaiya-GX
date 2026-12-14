@@ -80,7 +80,7 @@ func (s *Session) autoAttackSwing(target uint32) bool {
 	if time.Now().Before(s.nextBasicAttackAt) {
 		return true
 	}
-	stats := StatsFor(ch, s.equipment())
+	stats := s.stats()
 	mob, ok := MobByID(ch.MapID, target)
 	if !ok || mob.CurrentHP == 0 {
 		s.log.Printf("GX Server World cancelled auto attack on unavailable mob character_id=%d mob_global_id=%d", ch.ID, target)
@@ -199,8 +199,7 @@ func (s *Session) applyIncomingMobDamage(d pendingDamage) bool {
 	if ch == nil || d.fromMobAttack && ch.MapID != d.MapID {
 		return false
 	}
-	equip := s.equipment()
-	stats := StatsFor(ch, equip)
+	stats := s.stats()
 	if stats.CurrentHP == 0 {
 		return false
 	}

@@ -210,12 +210,9 @@ a template in range at the caster’s level or lower and end on combat or expiry
 The real character ID, equipment and faction continue to govern game rules.
 
 Evolution uses `ChangeLevel` for the monster on each side. The client selects
-the model from its player skill catalog. The server selects the NPC skills from
-the monster's three attack slots, skipping basic attacks and unused slots. The
-recipient retains its stats and basic attack, and uses the temporary NPC skills
-by clicking the bar above quick potions. An empty slot stays empty. The NPC
-skill uses its catalog’s damage, effects, range and reuse. The grant expires
-with the form, and recasting the buff does not reset an active reuse timer.
+the model from its player skill catalog. While the effect lasts, the player
+can use basic attacks and gains the monster's physical attack, physical defense
+and magical defense as bonuses. These bonuses are removed when the effect ends.
 
 ### Doubling poison
 

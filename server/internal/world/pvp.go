@@ -129,7 +129,7 @@ func (s *Session) userAttackSwing(target uint32) bool {
 	if time.Now().Before(s.nextBasicAttackAt) {
 		return true
 	}
-	stats := StatsFor(ch, s.equipment())
+	stats := s.stats()
 	p := s.hostileUser(target)
 	if p == nil {
 		return false

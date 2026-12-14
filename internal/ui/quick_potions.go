@@ -20,27 +20,18 @@ func QuickPotionCell(mx, my, x, y int) int {
 	return -1
 }
 func DrawQuickPotions(s *render.Sprites, f *Font, frame, blank *render.Texture, x, y int, slots [2]ActionSlot) {
-	drawQuickSlots(s, f, frame, blank, x, y, slots, true)
-}
 
-func DrawEvolutionBar(s *render.Sprites, f *Font, frame, blank *render.Texture, x, y int, slots [2]ActionSlot) {
-	drawQuickSlots(s, f, frame, blank, x, y, slots, false)
-}
-
-func drawQuickSlots(s *render.Sprites, f *Font, frame, blank *render.Texture, x, y int, slots [2]ActionSlot, potions bool) {
 	if frame != nil {
 		s.Draw(frame, float32(x), float32(y), 94, 54, 0, 0, 94.0/float32(frame.W), 54.0/float32(frame.H), white)
 	}
 	for i, slot := range slots {
 		cx, cy := x+11+i*40, y+13
 		// Native 0x4ddc30 draws shortcuts before item icons (filled cells cover them).
-		if potions {
-			f.DrawOutlined(s, [...]string{"Z", "X"}[i], x+30+i*40, y+32, white)
-		}
+		f.DrawOutlined(s, [...]string{"Z", "X"}[i], x+30+i*40, y+32, white)
 		if slot.Icon != nil {
 			u := slot.UV
 			tint := white
-			if potions && slot.Count == 0 {
+			if slot.Count == 0 {
 				tint = [4]float32{.45, .45, .45, .65}
 			}
 			s.Draw(slot.Icon, float32(cx), float32(cy), 32, 32, u.U0, u.V0, u.U1, u.V1, tint)
@@ -57,7 +48,7 @@ func drawQuickSlots(s *render.Sprites, f *Font, frame, blank *render.Texture, x,
 		if slot.Pressed && slot.Icon != nil {
 			s.Draw(blank, float32(cx), float32(cy), 32, 32, 0, 0, 1, 1, [4]float32{1, 1, 1, 80.0 / 255})
 		}
-		if potions && slot.Count > 0 {
+		if slot.Count > 0 {
 			// Native 0x4a3400 item-count anchor, called by the potion bar.
 			f.DrawOutlined(s, fmt.Sprint(slot.Count), cx+12, cy+16, white)
 		}

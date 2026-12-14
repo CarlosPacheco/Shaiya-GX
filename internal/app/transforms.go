@@ -162,24 +162,6 @@ func (a *App) playFormAttack(id uint32, slot uint8) bool {
 	return false
 }
 
-func (a *App) evolutionSkillEffects(r proto.SkillResult, animate bool) bool {
-	form := a.state.PlayerForms[r.Source]
-	if a.wv == nil || r.Level != 100 || form.Kind != proto.FormEvolution {
-		return false
-	}
-	if animate && r.Result <= 4 {
-		a.faceSkillTarget(r.Source, r.Target)
-		for _, attack := range form.Attacks {
-			if attack.Skill == r.ID {
-				a.playFormAttack(r.Source, attack.Slot)
-				break
-			}
-		}
-	}
-	a.startMobSkillEffects(r, false)
-	return true
-}
-
 func (a *App) drawTransforms() {
 	v := a.wv
 	if v == nil || len(v.transforms) == 0 {

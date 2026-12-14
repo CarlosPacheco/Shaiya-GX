@@ -37,7 +37,7 @@ func (a *App) deferAirAction(target uint32, packet []byte) bool {
 		return true
 	}
 	q := landingAction{target: target, selection: a.state.Target, packet: slices.Clone(packet)}
-	if packet != nil && proto.Op(packet) != proto.GXEvolutionCast {
+	if packet != nil {
 		k, ok := a.state.Skills[proto.NewReader(packet).U8()]
 		if !ok {
 			return true
@@ -69,14 +69,6 @@ func (a *App) updateLandingAction(in *platform.Input) {
 		if a.clock >= v.attackMoveUntil {
 			v.landingAction = landingAction{}
 			a.attackTarget()
-		}
-		return
-	}
-	if proto.Op(q.packet) == proto.GXEvolutionCast {
-		v.landingAction = landingAction{}
-		if d, ok := a.evolutionCastDefinition(q.packet); ok && a.validSkillTarget(d, q.target) && a.skillResourcesAvailable(d) &&
-			!a.approachEvolutionCast(q.packet, q.target, d.AttackRange, d) {
-			a.sendEvolutionCast(q.packet, q.target)
 		}
 		return
 	}
