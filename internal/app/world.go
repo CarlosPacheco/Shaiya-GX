@@ -566,10 +566,16 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 		}
 	}
 	if compelled && !blocked {
-		dir, remaining = a.compulsionDirection()
-		forward = dir.Len() > 0
-		if forward {
-			v.facing = dir.Norm()
+		casting := false
+		if v.self != nil {
+			_, _, casting = v.self.CastTiming()
+		}
+		if !casting {
+			dir, remaining = a.compulsionDirection()
+			forward = dir.Len() > 0
+			if forward {
+				v.facing = dir.Norm()
+			}
 		}
 	}
 	v.visualFacing = render.V3{}
@@ -729,7 +735,7 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 		if moving && v.self.PlayingDamageReaction() {
 			v.self.ReleaseAction()
 		}
-		if moving {
+		if moving && !compelled {
 			v.self.CancelCast()
 			if a.revolver.cast.preparing {
 				a.revolver.cast = revolverCast{}

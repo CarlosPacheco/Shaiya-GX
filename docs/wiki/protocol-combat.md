@@ -279,7 +279,7 @@ func (s *Session) handleCharacterMove(p []byte) {
 	moved := ch.PosX != oldX || ch.PosZ != oldZ
 	if proto.CastInterruptingMotion(motion) || moved {
 		s.cancelTravelCast()
-		if s.cast != nil {
+		if s.cast != nil && !(s.cast.hitGrace && s.compelled()) {
 			s.log.Printf("GX Server World cast interrupted by locomotion skill_number=%d motion=0x%02X from=(%.3f,%.3f) to=(%.3f,%.3f)", s.cast.number, motion, oldX, oldZ, ch.PosX, ch.PosZ)
 			s.cast = nil
 			s.syncPlayerSpeed(false)
@@ -525,7 +525,7 @@ Declarations: [packet.CharacterUserAutoAttack](../../server/internal/packet/pack
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L261)
 
-**S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L321)
+**S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L324)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1094), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L170), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L197)
 
@@ -535,7 +535,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterUserAttack — server/internal/world/pvp.go</summary>
 
-[Source definition](../../server/internal/world/pvp.go#L321)
+[Source definition](../../server/internal/world/pvp.go#L324)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(attackerID)` → `w.U32(targetID)` → `w.U16(damage)` → `w.U16(0)` → `w.U16(0)`.
 
@@ -1530,7 +1530,7 @@ Declarations: [packet.LevelUpSelf](../../server/internal/packet/packet.go#L79), 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L651)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L658)
 
 **Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L985), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L43), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L159), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L135)
 
@@ -1540,7 +1540,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L651)
+[Source definition](../../server/internal/world/combat.go#L658)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 
@@ -2248,7 +2248,7 @@ Declarations: [packet.SkillUsedSpMp](../../server/internal/packet/packet.go#L124
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildSkillUsedSpMp (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L139)
+**S→C serializers:** [buildSkillUsedSpMp (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L140)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L971)
 
@@ -2258,7 +2258,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildSkillUsedSpMp — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L139)
+[Source definition](../../server/internal/world/skillcast.go#L140)
 
 **Field operations in source order** — `w.U32(sp)` → `w.U32(mp)`.
 
@@ -2917,9 +2917,9 @@ Declarations: [packet.SkillCastStarted](../../server/internal/packet/packet.go#L
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [applyRequest (server/internal/world/bots.go)](../../server/internal/world/bots.go#L281), [beginSkill (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L206)
+**S→C serializers:** [applyRequest (server/internal/world/bots.go)](../../server/internal/world/bots.go#L281), [beginSkill (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L207)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L805), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L156), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L66), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L14), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L62), [applyWorldPresentation (internal/app/world_packets.go)](../../internal/app/world_packets.go#L329)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L805), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L156), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L66), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L14), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L66), [applyWorldPresentation (internal/app/world_packets.go)](../../internal/app/world_packets.go#L329)
 
 ### Wire layouts and validation
 
@@ -2990,7 +2990,7 @@ func (a *worldBotArena) applyRequest(i int, payload []byte, target int, now time
 
 <details><summary>beginSkill — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L206)
+[Source definition](../../server/internal/world/skillcast.go#L207)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U32(castTarget)` → `w.U16(k.SkillID)` → `w.U8(k.Level)`.
 
@@ -3807,9 +3807,9 @@ case proto.SkillCastStarted:
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:62</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:66</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L62)
+[Source branch](../../internal/app/skill_effects.go#L66)
 
 ```go
 case proto.SkillCastStarted:
@@ -3862,9 +3862,9 @@ Declarations: [packet.SkillUseNoTarget](../../server/internal/packet/packet.go#L
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L271)
 
-**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L126)
+**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L127)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L55), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L59), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
 ### Wire layouts and validation
 
@@ -3872,7 +3872,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildSkillUseResult — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L126)
+[Source definition](../../server/internal/world/skillcast.go#L127)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(sender)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(hp)` → `w.U16(sp)` → `w.U16(mp)`.
 
@@ -3976,7 +3976,7 @@ func Op(payload []byte) Opcode {
 
 <details><summary>handleUseSkill — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L176)
+[Source definition](../../server/internal/world/skillcast.go#L177)
 
 **Field operations in source order** — `packet.U32(p[3:])` → `packet.U32(p[3:])`.
 
@@ -4131,9 +4131,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:55</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:59</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L55)
+[Source branch](../../internal/app/skill_effects.go#L59)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain:
@@ -4300,7 +4300,7 @@ Declarations: [proto.SkillUserDrain](../../internal/proto/opcodes.go#L135).
 
 **S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L306)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L55), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L59), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
 ### Wire layouts and validation
 
@@ -4485,9 +4485,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:55</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:59</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L55)
+[Source branch](../../internal/app/skill_effects.go#L59)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain:
@@ -4652,9 +4652,9 @@ Declarations: [packet.SkillPartyMember](../../server/internal/packet/packet.go#L
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L126)
+**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L127)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L60), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L64), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220)
 
 ### Wire layouts and validation
 
@@ -4662,7 +4662,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildSkillUseResult — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L126)
+[Source definition](../../server/internal/world/skillcast.go#L127)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(sender)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(hp)` → `w.U16(sp)` → `w.U16(mp)`.
 
@@ -4760,9 +4760,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:60</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:64</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L60)
+[Source branch](../../internal/app/skill_effects.go#L64)
 
 ```go
 case proto.SkillPartyMember, proto.SkillMobOther:
@@ -4910,7 +4910,7 @@ Declarations: [proto.SkillUserExtraDamage](../../internal/proto/opcodes.go#L137)
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildUserSkillExtra (server/internal/world/pvpskill.go)](../../server/internal/world/pvpskill.go#L337)
+**S→C serializers:** [buildUserSkillExtra (server/internal/world/pvpskill.go)](../../server/internal/world/pvpskill.go#L340)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L959), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L65), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L299)
 
@@ -4920,7 +4920,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildUserSkillExtra — server/internal/world/pvpskill.go</summary>
 
-[Source definition](../../server/internal/world/pvpskill.go#L337)
+[Source definition](../../server/internal/world/pvpskill.go#L340)
 
 **Field operations in source order** — `w.U32(caster)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(uint16(v))`.
 
@@ -5091,6 +5091,9 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(h.Kind, nil)
+	if !mirrored {
+		s.interruptCastOnHit(time.Now())
+	}
 	value, crit := userDamage(&h.Stats, &stats, h.Kind)
 	damage := uint32(max(value, 0))
 	if stats.Absorption > 0 {
@@ -5195,9 +5198,9 @@ Declarations: [packet.SkillUse](../../server/internal/packet/packet.go#L199), [p
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L271)
 
-**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L126)
+**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L127)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L55), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L59), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
 ### Wire layouts and validation
 
@@ -5205,7 +5208,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildSkillUseResult — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L126)
+[Source definition](../../server/internal/world/skillcast.go#L127)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(sender)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(hp)` → `w.U16(sp)` → `w.U16(mp)`.
 
@@ -5867,7 +5870,7 @@ func Op(payload []byte) Opcode {
 
 <details><summary>handleUseSkill — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L176)
+[Source definition](../../server/internal/world/skillcast.go#L177)
 
 **Field operations in source order** — `packet.U32(p[3:])` → `packet.U32(p[3:])`.
 
@@ -6022,9 +6025,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:55</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:59</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L55)
+[Source branch](../../internal/app/skill_effects.go#L59)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain:
@@ -6191,7 +6194,7 @@ Declarations: [proto.SkillMobDrain](../../internal/proto/opcodes.go#L139).
 
 **S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L306)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L55), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L59), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
 ### Wire layouts and validation
 
@@ -6376,9 +6379,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:55</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:59</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L55)
+[Source branch](../../internal/app/skill_effects.go#L59)
 
 ```go
 case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain:
@@ -6543,9 +6546,9 @@ Declarations: [proto.SkillMobOther](../../internal/proto/opcodes.go#L140).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L126)
+**S→C serializers:** [buildSkillUseResult (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L127)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L60), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L64), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220)
 
 ### Wire layouts and validation
 
@@ -6553,7 +6556,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildSkillUseResult — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L126)
+[Source definition](../../server/internal/world/skillcast.go#L127)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(sender)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(hp)` → `w.U16(sp)` → `w.U16(mp)`.
 
@@ -6651,9 +6654,9 @@ case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMo
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:60</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:64</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L60)
+[Source branch](../../internal/app/skill_effects.go#L64)
 
 ```go
 case proto.SkillPartyMember, proto.SkillMobOther:
@@ -7350,7 +7353,7 @@ Declarations: [packet.LevelUpOther](../../server/internal/packet/packet.go#L80),
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L651)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L658)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L985), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L43), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L159)
 
@@ -7360,7 +7363,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L651)
+[Source definition](../../server/internal/world/combat.go#L658)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 

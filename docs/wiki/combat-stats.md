@@ -63,6 +63,15 @@ resource-based skills use their listed amounts or resource percentages.
 These immediate hits still use the hit check and any applicable PvE level
 adjustment. See [the element table and damage modes](elements.md).
 
+## Cast interruption
+
+A landed direct hostile attack or skill interrupts a spell being prepared,
+including an accepted debuff that deals no immediate damage. Misses, blocked
+or reflected hits, invulnerability, periodic damage, field traps and thorns
+do not interrupt a cast. A direct hit within 250 ms of the release deadline
+leaves that spell committed, including if the hit applies an action-blocking
+debuff. Death and voluntary movement retain their usual effects on casting.
+
 ## Critical chance
 
 **Critical chance = 0.2% × attacker LUC + critical bonuses − 0.01% × target

@@ -52,6 +52,10 @@ func (a *App) confirmedEffects(p []byte) {
 		}
 	case proto.CharacterDeath:
 		a.stopCastEffects(proto.NewReader(p).U32())
+	case proto.GXSkillFailure:
+		if a.state.LastSkillFailure.Message == 12061 && a.state.LastCast.Source == a.state.SelfID && a.state.LastSkillFailure.Skill == a.state.LastCast.ID {
+			a.stopCastEffects(a.state.SelfID)
+		}
 	case proto.SkillUse, proto.SkillUseNoTarget, proto.SkillUserDrain, proto.SkillMobDrain:
 		a.stopCastEffects(a.state.LastSkill.Source)
 		a.startSkillResultEffects(a.state.LastSkill)

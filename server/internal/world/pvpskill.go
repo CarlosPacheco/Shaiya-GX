@@ -193,6 +193,9 @@ func (s *Session) applyUserSkillHit(h pendingUserHit, stats CharacterStats) bool
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(kind, nil)
 	damage, crit := userSkillDamage(&h.Stats, &stats, sk, h.Caster)
+	if !mirrored && (damage != [3]int32{} || sk.TypeEffect != typeEffectDebuff || s.canAddEffect(sk, h.AttackerID)) {
+		s.interruptCastOnHit(time.Now())
+	}
 	words := func(d [3]int32) [3]uint16 {
 		var out [3]uint16
 		for i, v := range d {

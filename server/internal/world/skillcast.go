@@ -48,6 +48,7 @@ type pendingCast struct {
 	number      uint8
 	op          packet.Opcode
 	readyAt     time.Time
+	hitGrace    bool        // a landed hit reached an already committed release
 	targetPos   *[2]float32 // Non-nil marks an accepted prepared cast; distance is checked only at launch.
 	corpse      corpseTarget
 }
@@ -360,6 +361,33 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 	s.log.Printf("GX Server World skill cast started skill_id=%d level=%d cast_time=%s", k.SkillID, k.Level, castTime)
 }
 
+// interruptCastOnHit applies only to a confirmed direct hostile impact.
+func (s *Session) interruptCastOnHit(now time.Time) {
+	c := s.cast
+	if c == nil {
+		return
+	}
+	if !c.readyAt.After(now.Add(250 * time.Millisecond)) {
+		c.hitGrace = true
+		return
+	}
+	s.cancelPreparedCast("direct hit interrupted skill cast")
+}
+
+func (s *Session) cancelPreparedCast(reason string) {
+	c := s.cast
+	if c == nil {
+		return
+	}
+	s.cast = nil
+	s.syncPlayerSpeed(false)
+	if k, _, ok := s.knownSkill(c.number); ok && s.char != nil {
+		s.sendSkillMessage(k.SkillID, 12061)
+		frame := buildSkillUseResult(packet.SkillUseNoTarget, skillResultNotTarget, s.char.ID, 0, k.SkillID, k.Level, 0, 0, 0)
+		s.broadcastNear(frame, reason, false)
+	}
+}
+
 func (s *Session) processPendingCast() {
 	c := s.cast
 	if c == nil || c.readyAt.After(time.Now()) {
@@ -446,10 +474,13 @@ func (s *Session) resolveSkillDefinition(target uint32, k db.CharacterSkill, def
 		return
 	}
 	stats := s.stats()
-	if s.cannotAct() || stats.Disabled[min(int(def.Kind), 2)] > 0 {
+	if (cast == nil || !cast.hitGrace) && (s.cannotAct() || stats.Disabled[min(int(def.Kind), 2)] > 0) {
 		s.log.Printf("GX Server World rejected skill use: category disabled skill_id=%d", k.SkillID)
 		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
+	}
+	if cast != nil && cast.hitGrace {
+		stats.Disabled = [3]int32{}
 	}
 	if sp, mp := s.skillCosts(def, &stats); stats.CurrentMP < mp || stats.CurrentSP < sp {
 		s.log.Printf("GX Server World rejected skill use: not enough MP/SP skill_id=%d", k.SkillID)

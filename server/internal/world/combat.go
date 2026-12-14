@@ -243,6 +243,9 @@ func (s *Session) applyIncomingMobDamage(d pendingDamage) bool {
 	// CMob::Attack: a reflected hit spares the player and goes back to
 	// the mob (0x0605 then carries no damage).
 	reflected := result != attackResultMiss && s.reflects(attackMelee, def)
+	if result != attackResultMiss && !reflected {
+		s.interruptCastOnHit(time.Now())
+	}
 	killed := false
 	shown := damage
 	if reflected {
@@ -301,6 +304,10 @@ func (s *Session) applyMobSkill(d pendingDamage, md *db.MobDef, mc *mobCombat, s
 		// CMob::AttackUser: a landed skill goes through CUser::ChkMirror for its
 		// category; a mirrored hit spares the player and hurts the mob instead.
 		mirrored := result != attackResultMiss && s.reflects(min(int(sk.Kind), 2), md)
+		if result != attackResultMiss && !mirrored &&
+			(damage != [3]int32{} || sk.TypeEffect != typeEffectDebuff || s.canAddEffect(sk)) {
+			s.interruptCastOnHit(time.Now())
+		}
 		var back [3]uint16
 		if mirrored {
 			back = [3]uint16{uint16(min(hp, 65535)), uint16(min(max(damage[1], 0), 65535)), uint16(min(max(damage[2], 0), 65535))}

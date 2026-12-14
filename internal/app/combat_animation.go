@@ -80,7 +80,7 @@ func (a *App) confirmedAnimation(p []byte) {
 		}
 	case proto.GXSkillFailure:
 		r := a.state.LastSkillFailure
-		if r.Message == proto.MsgCannotUseSkill && a.state.LastCast.Source == a.state.SelfID &&
+		if (r.Message == proto.MsgCannotUseSkill || r.Message == 12061) && a.state.LastCast.Source == a.state.SelfID &&
 			a.state.LastCast.ID == r.Skill && v.self != nil {
 			v.self.CancelCast()
 		}

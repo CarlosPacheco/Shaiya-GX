@@ -195,6 +195,7 @@
 12056		"Unable to send the cape customization."
 12057		"Unable to request enchantment."
 12058		"Unable to refresh enchanted equipment."
+12061		"Casting interrupted."
 12062		"Unable to request trade."
 12063		"Unable to answer trade request."
 12064		"Unable to cancel trade."

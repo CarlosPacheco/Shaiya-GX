@@ -22,14 +22,17 @@ func (a *App) beginCompulsion() {
 	v.attackMoveUntil = 0
 	v.sitPending, v.jumpPending = false, false
 	v.forwardReleased, v.backReleased, v.sideReleased = false, false, [2]bool{}
+	casting := false
 	if v.self != nil {
-		v.self.CancelCast()
-		if !v.jumpActive {
+		_, _, casting = v.self.CastTiming()
+		if !casting && !v.jumpActive {
 			v.self.ReleaseAction()
 		}
 	}
-	a.revolver.cast = revolverCast{}
-	a.stopCastEffects(a.state.SelfID)
+	if !casting {
+		a.revolver.cast = revolverCast{}
+		a.stopCastEffects(a.state.SelfID)
+	}
 }
 
 func (a *App) compulsionDirection() (render.V3, float32) {

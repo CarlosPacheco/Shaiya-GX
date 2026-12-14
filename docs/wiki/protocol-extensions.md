@@ -1657,7 +1657,7 @@ Source notes: GXSkillFailure supplies a native SysMsg ID without inventing nativ
 
 **S→C serializers:** [sendSkillMessage (server/internal/world/skill_range.go)](../../server/internal/world/skill_range.go#L49)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L925), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L81), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L22), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L98), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L260)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L925), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L81), [confirmedSkills (internal/app/skill_cooldowns.go)](../../internal/app/skill_cooldowns.go#L22), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L55), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L98), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L260)
 
 ### Wire layouts and validation
 
@@ -1727,7 +1727,7 @@ case proto.GXSkillFailure:
 ```go
 case proto.GXSkillFailure:
 		r := a.state.LastSkillFailure
-		if r.Message == proto.MsgCannotUseSkill && a.state.LastCast.Source == a.state.SelfID &&
+		if (r.Message == proto.MsgCannotUseSkill || r.Message == 12061) && a.state.LastCast.Source == a.state.SelfID &&
 			a.state.LastCast.ID == r.Skill && v.self != nil {
 			v.self.CancelCast()
 		}
@@ -1744,6 +1744,19 @@ case proto.GXSkillFailure:
 		a.finishSkillReservation(a.state.LastSkillFailure.Skill, true)
 		if cast := a.revolver.cast; cast.deadline != 0 && cast.skill.ID == a.state.LastSkillFailure.Skill {
 			a.revolver.cast = revolverCast{}
+		}
+```
+
+</details>
+
+<details><summary>confirmedEffects — internal/app/skill_effects.go:55</summary>
+
+[Source branch](../../internal/app/skill_effects.go#L55)
+
+```go
+case proto.GXSkillFailure:
+		if a.state.LastSkillFailure.Message == 12061 && a.state.LastCast.Source == a.state.SelfID && a.state.LastSkillFailure.Skill == a.state.LastCast.ID {
+			a.stopCastEffects(a.state.SelfID)
 		}
 ```
 
@@ -3072,7 +3085,7 @@ Source notes: GXField announces a field left on the ground (Fire Bush's curtain 
 
 **S→C serializers:** [skillField (server/internal/world/trap.go)](../../server/internal/world/trap.go#L35)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L919), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L58)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L919), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L62)
 
 ### Wire layouts and validation
 
@@ -3167,9 +3180,9 @@ case proto.GXField:
 
 </details>
 
-<details><summary>confirmedEffects — internal/app/skill_effects.go:58</summary>
+<details><summary>confirmedEffects — internal/app/skill_effects.go:62</summary>
 
-[Source branch](../../internal/app/skill_effects.go#L58)
+[Source branch](../../internal/app/skill_effects.go#L62)
 
 ```go
 case proto.GXField:

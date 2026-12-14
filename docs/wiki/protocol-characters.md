@@ -1319,7 +1319,7 @@ Declarations: [packet.CharacterActiveBuffs](../../server/internal/packet/packet.
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterActiveBuffs (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L109)
+**S→C serializers:** [buildCharacterActiveBuffs (server/internal/world/skillcast.go)](../../server/internal/world/skillcast.go#L110)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L672), [confirmedBuffs (internal/app/buffs.go)](../../internal/app/buffs.go#L44)
 
@@ -1329,7 +1329,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterActiveBuffs — server/internal/world/skillcast.go</summary>
 
-[Source definition](../../server/internal/world/skillcast.go#L109)
+[Source definition](../../server/internal/world/skillcast.go#L110)
 
 **Field operations in source order** — `w.U8(uint8(len(buffs)))` → `w.U32(b.ID)` → `w.U16(b.SkillID)` → `w.U8(b.SkillLevel)` → `w.U32(0)` → `w.U32(uint32(max(time.Until(b.EndsAt), 0) / time.Second))`.
 

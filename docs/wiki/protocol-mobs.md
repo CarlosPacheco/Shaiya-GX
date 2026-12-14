@@ -992,7 +992,7 @@ Source notes: Monster skill results: native handlers 0x57add0/0x579b80/0x57a2c0.
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobSkillPacket (server/internal/world/combat.go)](../../server/internal/world/combat.go#L397)
+**S→C serializers:** [buildMobSkillPacket (server/internal/world/combat.go)](../../server/internal/world/combat.go#L404)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L165), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L241), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
@@ -1002,7 +1002,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobSkillPacket — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L397)
+[Source definition](../../server/internal/world/combat.go#L404)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(mobID)` → `w.U32(target)` → `w.U8(slot)` → `w.U16(sk.SkillID)` → `w.U8(sk.SkillLevel)` → `w.U16(v)` → `w.U16(v)`.
 
@@ -1306,7 +1306,7 @@ Source notes: Monster skill results: native handlers 0x57add0/0x579b80/0x57a2c0.
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobSkillPacket (server/internal/world/combat.go)](../../server/internal/world/combat.go#L397)
+**S→C serializers:** [buildMobSkillPacket (server/internal/world/combat.go)](../../server/internal/world/combat.go#L404)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L165), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L241), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
@@ -1316,7 +1316,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobSkillPacket — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L397)
+[Source definition](../../server/internal/world/combat.go#L404)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(mobID)` → `w.U32(target)` → `w.U8(slot)` → `w.U16(sk.SkillID)` → `w.U8(sk.SkillLevel)` → `w.U16(v)` → `w.U16(v)`.
 
@@ -1620,7 +1620,7 @@ Source notes: Monster skill results: native handlers 0x57add0/0x579b80/0x57a2c0.
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildMobSkillPacket (server/internal/world/combat.go)](../../server/internal/world/combat.go#L397)
+**S→C serializers:** [buildMobSkillPacket (server/internal/world/combat.go)](../../server/internal/world/combat.go#L404)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L165), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L47), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L241)
 
@@ -1630,7 +1630,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildMobSkillPacket — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L397)
+[Source definition](../../server/internal/world/combat.go#L404)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(mobID)` → `w.U32(target)` → `w.U8(slot)` → `w.U16(sk.SkillID)` → `w.U8(sk.SkillLevel)` → `w.U16(v)` → `w.U16(v)`.
 
@@ -1914,7 +1914,7 @@ Broadcasts the additional damage component of a monster skill to nearby players.
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [applyMobSkill (server/internal/world/combat.go)](../../server/internal/world/combat.go#L270)
+**S→C serializers:** [applyMobSkill (server/internal/world/combat.go)](../../server/internal/world/combat.go#L273)
 
 **Client receive paths:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1924,7 +1924,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>applyMobSkill — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L270)
+[Source definition](../../server/internal/world/combat.go#L273)
 
 **Field operations in source order** — `w.U32(d.MobGlobalID)` → `w.U32(ch.ID)` → `w.U16(sk.SkillID)` → `w.U8(sk.SkillLevel)` → `w.U16(shownAdd[0])` → `w.U16(shownAdd[1])` → `w.U16(shownAdd[2])`.
 
@@ -1963,6 +1963,10 @@ func (s *Session) applyMobSkill(d pendingDamage, md *db.MobDef, mc *mobCombat, s
 		// CMob::AttackUser: a landed skill goes through CUser::ChkMirror for its
 		// category; a mirrored hit spares the player and hurts the mob instead.
 		mirrored := result != attackResultMiss && s.reflects(min(int(sk.Kind), 2), md)
+		if result != attackResultMiss && !mirrored &&
+			(damage != [3]int32{} || sk.TypeEffect != typeEffectDebuff || s.canAddEffect(sk)) {
+			s.interruptCastOnHit(time.Now())
+		}
 		var back [3]uint16
 		if mirrored {
 			back = [3]uint16{uint16(min(hp, 65535)), uint16(min(max(damage[1], 0), 65535)), uint16(min(max(damage[2], 0), 65535))}

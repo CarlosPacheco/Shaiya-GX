@@ -95,10 +95,10 @@ func (s *Session) addEffect(def *db.SkillDef, casterMob uint32, sourceUser ...ui
 	if b.Form.kind != proto.FormNone {
 		s.tickTransform()
 	}
-	if c := s.cast; c != nil {
+	if c := s.cast; c != nil && !c.hitGrace {
 		_, pending, known := s.knownSkill(c.number)
 		if s.cannotAct() || known && s.stats().Disabled[min(int(pending.Kind), 2)] > 0 {
-			s.cast = nil
+			s.cancelPreparedCast("applied skill interrupted cast")
 			s.log.Printf("GX Server World prepared cast interrupted by applied skill skill_id=%d", def.SkillID)
 		}
 	}
