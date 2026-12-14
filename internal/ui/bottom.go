@@ -182,7 +182,7 @@ func (b *BottomBar) Draw(s *render.Sprites, f *Font, blank *render.Texture, w, h
 	if g.variant == 0 {
 		ex, ey, textX, uvEnd = 19, 53, 170, .4
 	}
-	n := expRatio(state.Exp, state.PrevExp, state.NextExp)
+	n := progress(state.Exp, state.PrevExp, state.NextExp)
 	s.Draw(b.bars[g.variant], float32(x)+float32(ex)*sc, float32(y)+float32(ey)*sc, 512*n*sc, 7*sc, 0, 0, 1, uvEnd, white)
 	drawExpPercent(s, f, b.digits, expPercent(state.Exp, state.PrevExp, state.NextExp), float32(x)+float32(textX)*sc, float32(y)+49*sc, sc)
 	active := state.BlessKnown && state.BlessRemainingMS > 0

@@ -292,7 +292,7 @@ func (v *Status) Draw(s render.QuadDrawer, f *Font, w, h int, state StatusState)
 	modeX := 150 + mainX - x
 	s.Draw(v.frames[variant], float32(mainX+150), float32(y+78), 107, 17, float32(modeX)/512, 115.0/512, float32(modeX+107)/512, 120.0/512, white)
 	// Phoenix stats_hud.gd: EXP (73,132) 183x15; pools (73,265+20i) 68x15.
-	xp := expRatio(state.Details.Exp, state.Details.PrevExp, state.Details.NextExp)
+	xp := progress(state.Details.Exp, state.Details.PrevExp, state.Details.NextExp)
 	s.Draw(v.expBar, float32(mainX+73), float32(y+132), 183*xp, 15, 0, 0, 428.0/512*xp, 6.0/16, white)
 	for i, pool := range []Resource{{state.HP, state.Details.MaxHP}, {state.MP, state.Details.MaxMP}, {state.SP, state.Details.MaxSP}} {
 		ratio := progress(pool.Current, 0, pool.Max)

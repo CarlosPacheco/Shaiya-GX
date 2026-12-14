@@ -6,20 +6,14 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// expRatio is the bar fill. At the level cap the server reports the last
-// threshold as current, previous and next, which Game.exe shows as 100%.
-func expRatio(exp, prev, next uint32) float32 {
-	if next > 0 && exp == next {
-		return 1
-	}
-	return progress(exp, prev, next)
-}
-
-// expPercent follows 0x484ef0: one decimal, never 100.0 before the cap.
+// expPercent follows 0x484ef0: one decimal, never 100.0 before the level cap.
+// At the cap the server reports one threshold as current, previous and next:
+// Game.exe forces the text to 100% while its bar (0/0) stays empty, as
+// progress does.
 func expPercent(exp, prev, next uint32) string {
-	p := expRatio(exp, prev, next) * 100
-	if next == 0 || exp != next {
-		p = min(p, 99.9)
+	p := min(progress(exp, prev, next)*100, 99.9)
+	if next > 0 && exp == next {
+		p = 100
 	}
 	return strconv.FormatFloat(float64(p), 'f', 1, 32) + "%"
 }
