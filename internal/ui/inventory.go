@@ -130,14 +130,17 @@ func commerceOrigin(x, y, w, serviceWidth int) (int, int) {
 	return x, y
 }
 
-// FreeAt reports whether a press at the absolute point is on empty frame
-// background. Native 0x4f54e0 resolves item cells, bag tabs and the close
-// control first and drags the whole 256x486 frame otherwise.
-func (v *Inventory) FreeAt(mx, my, w, h int, bag uint8) bool {
+// FreeAt reports whether a press at the absolute point can drag the frame.
+// Native Game.exe (0x51a0ee, 0x51a283, 0x51a55c) drags the whole 256x486
+// frame from any point except occupied item cells, bag tabs and the close
+// control — including empty equipment and bag cells.
+func (v *Inventory) FreeAt(mx, my, w, h int, bag uint8, occupied func([2]uint8) bool) bool {
 	x, y := v.Origin(w, h)
 	rx, ry := mx-x, my-y
-	// Every bag page shares one cell layout, so the grid is never free.
-	if _, ok := InventoryHit(rx, ry, max(bag, 1)); ok || InventoryBagTab(rx, ry) >= 0 {
+	if key, ok := InventoryHit(rx, ry, max(bag, 1)); ok && (occupied == nil || occupied(key)) {
+		return false
+	}
+	if InventoryBagTab(rx, ry) >= 0 {
 		return false
 	}
 	return !(rx >= 231 && rx < 253 && ry >= 8 && ry < 30) // native 22px close control

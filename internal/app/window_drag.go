@@ -226,7 +226,15 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 					position = &a.inventory.warehousePosition
 				}
 			}
-			if startFrame(position, x, y, ui.InventoryWidth, ui.InventoryHeight, func() bool { return a.inventoryUI.FreeAt(in.MouseX, in.MouseY, w, h, a.inventory.bag) }) {
+			if startFrame(position, x, y, ui.InventoryWidth, ui.InventoryHeight, func() bool {
+				return a.inventoryUI.FreeAt(in.MouseX, in.MouseY, w, h, a.inventory.bag, func(key [2]uint8) bool {
+					if a.state == nil {
+						return false
+					}
+					_, ok := a.state.Inventory[key]
+					return ok
+				})
+			}) {
 				return true, true
 			}
 			return pointInside(in, x, y, ui.InventoryWidth, ui.InventoryHeight), false
