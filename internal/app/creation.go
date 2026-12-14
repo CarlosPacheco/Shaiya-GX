@@ -40,15 +40,21 @@ func (a *App) drawCreation(width, height int) {
 	if w.Sky != nil {
 		w.Sky.Draw(s, eye)
 	}
-	w.DrawOpaque(s)
 	if actor != nil {
 		a.advanceCreationActor(actor, ap)
+	}
+	a.captureMenuSun(w, actor, creationPosition)
+	w.DrawOpaque(s)
+	if actor != nil {
 		actor.Draw(a.skinner, s)
-		a.drawMenuShadow(actor, w)
+		if !a.clientSettings().DynamicShadows {
+			a.drawMenuShadow(actor, w)
+		}
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)
 	w.DrawMapEffects(s, eye)
+	s.ClearSun()
 	s.End()
 }
 

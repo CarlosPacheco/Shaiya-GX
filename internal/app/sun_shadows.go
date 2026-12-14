@@ -1,6 +1,9 @@
 package app
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render"
+import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+)
 
 // sunShadowLight is the direction the sun shines for Dynamic Shadows: from
 // the side of the sky where GX draws it, 40 degrees high.
@@ -29,5 +32,21 @@ func (a *App) captureSunShadows() {
 		a.drawRemotePlayers()
 		a.drawMonsters()
 		a.drawTransforms()
+	})
+}
+
+// captureMenuSun shades the scene and its preview actor with the same sun as gameplay.
+func (a *App) captureMenuSun(w *scene.World, actor *scene.Character, center render.V3) {
+	s := a.scene3d
+	s.ClearSun()
+	if !a.clientSettings().DynamicShadows {
+		a.menuSunShadow.Delete()
+		return
+	}
+	s.CaptureSun(&a.menuSunShadow, sunShadowLight, center, .44, func() {
+		w.DrawOpaque(s)
+		if actor != nil {
+			actor.Draw(a.skinner, s)
+		}
 	})
 }

@@ -17,6 +17,7 @@ func (a *App) releaseMenuScenes() {
 	}
 	clear(a.worlds)
 	a.actor, a.createActor = nil, nil
+	a.menuSunShadow.Delete()
 	a.menuShadow.Delete()
 	a.menuShadow, a.menuShadowAttempted = nil, false
 }

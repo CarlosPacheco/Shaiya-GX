@@ -56,16 +56,23 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 	s.LightDir = render.V3{-0.513, -1, 0.858}
 	s.Begin()
 	w.Update(float32(a.frameDT))
+	actor := a.selectActor(w)
+	if actor != nil {
+		a.advanceSelectionActor(actor, w.Height)
+	}
+	a.captureMenuSun(w, actor, selectActorPos)
 	w.Sky.Draw(s, eye)
 	w.DrawOpaque(s)
-	if actor := a.selectActor(w); actor != nil {
-		a.advanceSelectionActor(actor, w.Height)
+	if actor != nil {
 		actor.Draw(a.skinner, s)
-		a.drawMenuShadow(actor, w)
+		if !settings.DynamicShadows {
+			a.drawMenuShadow(actor, w)
+		}
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)
 	w.DrawMapEffects(s, eye)
+	s.ClearSun()
 	s.End()
 }
 

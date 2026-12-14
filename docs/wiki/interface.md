@@ -280,7 +280,8 @@ persists them. Opening Options remains nonmodal.
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors
 receive them. It covers 120 units around the player and replaces Own and Other
-Shadows while active. Dungeons keep the original shadows. It needs about 100
+Shadows while active. Login, server selection, character selection and creation
+scenes also receive dynamic shadows when the option is enabled. Dungeons keep the original shadows. It needs about 100
 MiB of extra video memory and some frame time.
 
 Other Shadows uses the batched ground blob for visible remote players,

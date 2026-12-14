@@ -112,7 +112,7 @@ func LoginRockWorld() render.M4 {
 }
 
 // Draw renders the extended backdrop, then the world and floating rock.
-func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
+func (s *LoginScene) Draw(r *render.Scene3D, aspect float32, shadow *render.SunShadow, light render.V3) {
 	eye := s.Camera.Eye
 	r.SetCameraView(eye, LoginTarget, render.V3{0, 1, 0})
 	r.Proj = render.PerspectiveFovLH(math.Pi/4, aspect, 1, 400)
@@ -120,6 +120,17 @@ func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
 	r.FogStart, r.FogEnd = 0, 0 // the login draws without fog
 	r.LightDir = render.V3{-1, -1, -1}
 	r.Begin()
+	r.ClearSun()
+	if shadow != nil {
+		r.CaptureSun(shadow, light, LoginTarget, .44, func() {
+			s.World.DrawOpaque(r)
+			if s.rock != nil {
+				for _, part := range s.rock.Parts {
+					r.DrawModel(part.Mesh, part.Tex, LoginRockWorld(), 0.5, false)
+				}
+			}
+		})
+	}
 	// Native 0x4ba919..0x4bad21: sky, smoke and rear effect share the
 	// extended projection with depth disabled, before the world pass.
 	r.BeginSky()
@@ -152,5 +163,6 @@ func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
 	}
 	s.World.DrawTranslucentVANI(r)
 	s.World.DrawMapEffects(r, eye)
+	r.ClearSun()
 	r.End()
 }
