@@ -17,6 +17,7 @@ const (
 	chatNormalRadius = 30  // PSendViewChat
 	chatShoutRadius  = 100 // PSendViewRange
 	chatShoutDelay   = 30 * time.Second
+	chatTradeDelay   = 5 * time.Second
 	chatMaxLength    = 0x80
 )
 
@@ -79,6 +80,11 @@ func (s *Session) handlePublicChat(op packet.Opcode, message string, items proto
 		frame, to = buildChatByID(packet.ChatNormal, ch.ID, message), PlayersNear(ch.MapID, ch.PosX, ch.PosZ, chatNormalRadius)
 	case packet.ChatWorld, packet.ChatWorldAdmin:
 		// 0x1103 trade: name + text to the whole country (PSendAllCountry).
+		now := time.Now()
+		if now.Before(s.tradeReadyAt) {
+			return
+		}
+		s.tradeReadyAt = now.Add(chatTradeDelay)
 		frame, to = buildChatByName(packet.ChatWorld, ch.Name, message), AllPlayers()
 	case packet.ChatShout:
 		// 0x1107: char id + text within 100 units, once every 30 s.
