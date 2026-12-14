@@ -10,12 +10,6 @@ import (
 // the space the original UI is laid out in. Blending is the D3D9 UI state
 // SRCALPHA / INVSRCALPHA.
 type Sprites struct {
-	dx11Hover                  func(int, int, int, int) (float32, bool)
-	dx11QueueHover             func(int, int) error
-	dx11ResetHover             func()
-	dx11DepthAt                func(int, int, int, int) (float32, bool)
-	dx11Draw                   func([]spriteVertex, *Texture, *Texture, []*Texture, vulkan.SpriteOptions) error
-	dx11Error                  error
 	clipRect                   [4]float32
 	clipped                    bool
 	nameDepth                  float32
@@ -153,14 +147,7 @@ func (s *Sprites) Flush() {
 	}
 	options := s.vulkanOptions
 	options.Repeat = s.tex.repeat
-	if s.dx11Draw != nil {
-		if s.dx11Error == nil {
-			s.dx11Error = s.dx11Draw(s.verts, s.tex, s.vulkanMask, nil, options)
-			if s.dx11Error == nil {
-				drawCalls++
-			}
-		}
-	} else if s.vulkanFrame.Add(s.verts, s.tex.vulkan, s.vulkanMask.vulkanSprite(), options) {
+	if s.vulkanFrame.Add(s.verts, s.tex.vulkan, s.vulkanMask.vulkanSprite(), options) {
 		drawCalls++
 	}
 	s.verts = s.verts[:0]
@@ -210,5 +197,3 @@ func (s *Sprites) DrawAdditive(texture *Texture, x, y, w, h, u0, v0, u1, v1 floa
 	s.Flush()
 	s.vulkanOptions.Blend = vulkan.SpriteAlpha
 }
-
-func (s *Sprites) DX11Error() error { return s.dx11Error }

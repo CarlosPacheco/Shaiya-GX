@@ -7,8 +7,6 @@ import (
 )
 
 type Texture struct {
-	alternate       interface{ Close() } // Direct3D 11 texture
-	dx11World       bool
 	Opaque          bool // proven full alpha coverage at every authored mip
 	EmptyMask       bool // all terrain alpha samples are below the overlay threshold
 	W, H            int
@@ -20,7 +18,7 @@ type Texture struct {
 
 // Valid reports whether the texture is still available for new draws.
 func (t *Texture) Valid() bool {
-	return t != nil && (t.alternate != nil || t.vulkan.Valid())
+	return t != nil && t.vulkan.Valid()
 }
 
 // TextureUploader builds a texture from decoded game data.
@@ -62,11 +60,6 @@ func (t *Texture) vulkanSprite() *vulkan.SpriteTexture {
 }
 
 func (t *Texture) Delete() {
-	if t != nil && t.alternate != nil {
-		t.alternate.Close()
-		t.alternate = nil
-		return
-	}
 	if t != nil && t.vulkan != nil {
 		t.vulkan.Close()
 	}

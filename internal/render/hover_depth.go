@@ -6,10 +6,6 @@ import ()
 // Copy a small region so the next frame can test the exact pointer pixel even
 // after a short move. Clicks use NameVisibleAt for the current frame's depth.
 func (s *Sprites) NameHoverVisibleAt(x, y, width, height int, depth float32) bool {
-	if s != nil && s.dx11Hover != nil {
-		value, valid := s.dx11Hover(x, y, width, height)
-		return s.depthValid && valid && value+.000001 >= depth
-	}
 	if s == nil {
 		return false
 	}
@@ -45,9 +41,6 @@ func (s *Sprites) NameHoverVisibleAt(x, y, width, height int, depth float32) boo
 func (s *Sprites) ResetHoverDepth() {
 	if s == nil {
 		return
-	}
-	if s.dx11ResetHover != nil {
-		s.dx11ResetHover()
 	}
 	s.vulkanHoverPrevious, s.vulkanHoverRequested = nil, false
 	s.vulkanHoverLast = hoverMemory{}

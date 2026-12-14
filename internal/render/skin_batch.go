@@ -13,9 +13,6 @@ func (b *SkinCrowd) Delete() {
 // DrawCrowdIndirect shares one submission between several skin groups. It
 // reports false when the groups should be drawn one by one.
 func (k *Skinner) DrawCrowdIndirect(s *Scene3D, b *SkinCrowd, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes, ambient float32) (bool, int) {
-	if s.UsesDX11() {
-		return false, 0
-	}
 	if len(groups) < 2 || s.vulkanFrame.Device().MapBatchLimit() == 0 {
 		return false, 0
 	}

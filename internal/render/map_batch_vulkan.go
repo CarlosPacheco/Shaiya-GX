@@ -8,9 +8,6 @@ import (
 
 // WarmFieldMesh packs geometry without enqueuing a draw or changing visibility.
 func (b *MapBatch) WarmFieldMesh(s *Scene3D, mesh *Mesh) bool {
-	if s.UsesDX11() {
-		return true // nothing to prepare ahead of the draw
-	}
 	frame := s.vulkanFrame
 	if frame != s.vulkanMapPackingFrame {
 		return false

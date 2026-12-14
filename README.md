@@ -97,11 +97,7 @@ folder. Allow about 2 GB for the client and standard game data. The complete
 portable package also includes the server and tools and requires additional space.
 Memory and frame rate vary with resolution, graphics settings and crowd size.
 
-Vulkan is the default renderer. On Windows the client also includes a Direct3D 11
-compatibility renderer: it starts automatically when Vulkan cannot initialize, and
-can be chosen with `RENDERER=DX11` under `[GX]` in `CONFIG.INI` or with
-`-renderer dx11`. Dynamic Shadows are Vulkan only. Releases gx-v0.1.33 to
-gx-v0.1.34 were Vulkan only.
+Since gx-v0.1.33 Vulkan is the only renderer. Releases up to gx-v0.1.32 also offered OpenGL 3.3 and Direct3D 11 renderers.
 Their code remains in the history: revision `5852969` is the last one with all
 three, for anyone who wants to continue them.
 

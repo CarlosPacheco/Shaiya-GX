@@ -34,7 +34,6 @@ const skinVertexStride = int(unsafe.Sizeof(SkinVertex{}))
 
 // SkinMesh is a skinned triangle list.
 type SkinMesh struct {
-	alternate   interface{ Close() } // Direct3D 11 buffers
 	vulkan      *vulkan.Mesh
 	Count       int32
 	vertexCount int
@@ -58,9 +57,6 @@ func (m *SkinMesh) Delete() {
 	if m == nil {
 		return
 	}
-	if m.alternate != nil {
-		m.alternate.Close()
-	}
 	if m.vulkan != nil {
 		m.vulkan.Close()
 	}
@@ -69,10 +65,6 @@ func (m *SkinMesh) Delete() {
 
 // Skinner draws skinned meshes with the shared fragment stage.
 type Skinner struct {
-	dx11Close                            func()
-	dx11Crowd                            func(*Scene3D, []SkinGroup, []SkinInstance, *CrowdPalettes, float32) (int, error)
-	dx11Palette                          func([]M4) error
-	dx11Draw                             func(*SkinMesh, *Texture, M4, dx11SceneState, float32, float32, bool) error
 	nativeAmbient, nativeFade            float32
 	nativePalette                        int
 	uniformWorld, uniformView, uniformVP M4
@@ -112,22 +104,11 @@ func (k *Skinner) SetWorld(world M4) {
 // SetPalette selects the inverse-bind palette for subsequent parts.
 func (k *Skinner) SetPalette(bones []M4) {
 	n := min(len(bones), MaxBones)
-	if k.dx11Palette != nil {
-		if k.camera.dx11Error == nil {
-			k.camera.dx11Error = k.dx11Palette(bones[:n])
-		}
-		return
-	}
 
 	k.nativePalette = k.camera.vulkanFrame.AddSkinPalette(skinPaletteMatrices(bones[:n]))
 }
 
-func (k *Skinner) Delete() {
-	if k.dx11Close != nil {
-		k.dx11Close()
-		k.dx11Close = nil
-	}
-}
+func (k *Skinner) Delete() {}
 
 func (k *Skinner) Draw(m *SkinMesh, t *Texture, alphaRef float32) {
 	k.draw(m, t, alphaRef, false)
@@ -140,15 +121,6 @@ func (k *Skinner) DrawTwoSided(m *SkinMesh, t *Texture, alphaRef float32) {
 
 func (k *Skinner) draw(m *SkinMesh, t *Texture, alphaRef float32, twoSided bool) {
 	if m.Count == 0 {
-		return
-	}
-	if k.dx11Draw != nil {
-		if k.camera.dx11Error == nil {
-			state := k.camera.dx11State(k.uniformWorld, k.uniformView, k.nativeAmbient, true, true)
-			state.corpseFade, state.replaceAlpha = k.nativeFade, true
-			state.shadow = k.camera.Shadow
-			k.camera.dx11Error = k.dx11Draw(m, t, k.uniformVP, state, alphaRef, k.opacity, twoSided)
-		}
 		return
 	}
 
