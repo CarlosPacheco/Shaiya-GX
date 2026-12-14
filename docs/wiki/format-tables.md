@@ -143,7 +143,7 @@ component of damage over time.
 | 0 | No specific mechanic. |
 | 1 / 8 / 10 | Passive weapon attack, weapon speed or shield defense. Uses `Weapon1/2` and `Weaponvalue` as appropriate. |
 | 2 / 5 | Retired backpack and interpretation details. |
-| 4 / 6 | Passive ability bonuses and HP-triggered Potentials. Potentials use `LimitHP` and their own duration and reuse. |
+| 4 / 6 | Passive ability bonuses and HP-triggered Potentials. Potentials activate during combat below `LimitHP` and use their own duration and reuse. |
 | 21–27 | Single hit (21), repeat hits (22), caster sacrifice (23), ignore defense element (24), pool damage (25), generic attack handling (26), drain (27). The formula comes from `DamageType`. |
 | 41–43 | Heal, dispel and sacrifice heal. Use heal fields and legal friendly targeting. |
 | 61–63 | Periodic damage, ability reduction, and damage on expiry. |
