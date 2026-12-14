@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
@@ -30,6 +29,8 @@ type BottomBar struct {
 	buttons              [8]Button
 	hover                int
 	expHover             bool
+	digits               *render.Texture
+	mouseX, mouseY       int
 	blessActive          bool
 	blessStartedAt       float64
 	QuestOpen, GuildOpen bool
@@ -37,6 +38,11 @@ type BottomBar struct {
 
 func NewBottomBar(t Textures) (*BottomBar, error) {
 	b := &BottomBar{hover: -1}
+	digits, err := t.Interface("count.png")
+	if err != nil {
+		return nil, err
+	}
+	b.digits = digits
 	for i, suffix := range []string{"8", ""} {
 		for _, asset := range []struct {
 			name string
@@ -142,6 +148,7 @@ func (b *BottomBar) Update(in *platform.Input, w, h int, inventory, skills, stat
 		x0, y0, x1, y1 = 16, 50, 353, 60
 	}
 	b.expHover = in.MouseX >= g.x+x0 && in.MouseX < g.x+x1 && in.MouseY >= g.y+y0 && in.MouseY < g.y+y1
+	b.mouseX, b.mouseY = in.MouseX, in.MouseY
 	over := in.MouseX >= g.x && in.MouseX < g.x+g.width && in.MouseY >= g.y && in.MouseY < h
 	captured := over && (in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0)
 	return action, captured || held && in.Clicked
@@ -175,9 +182,9 @@ func (b *BottomBar) Draw(s *render.Sprites, f *Font, blank *render.Texture, w, h
 	if g.variant == 0 {
 		ex, ey, textX, uvEnd = 19, 53, 170, .4
 	}
-	n := progress(state.Exp, state.PrevExp, state.NextExp)
+	n := expRatio(state.Exp, state.PrevExp, state.NextExp)
 	s.Draw(b.bars[g.variant], float32(x)+float32(ex)*sc, float32(y)+float32(ey)*sc, 512*n*sc, 7*sc, 0, 0, 1, uvEnd, white)
-	f.Draw(s, fmt.Sprintf("%.1f%%", n*100), x+int(float32(textX)*sc), y+int(49*sc), white, int(70*sc))
+	drawExpPercent(s, f, b.digits, expPercent(state.Exp, state.PrevExp, state.NextExp), float32(x)+float32(textX)*sc, float32(y)+49*sc, sc)
 	active := state.BlessKnown && state.BlessRemainingMS > 0
 	if active && !b.blessActive {
 		b.blessStartedAt = state.Clock
@@ -215,6 +222,13 @@ func (b *BottomBar) Draw(s *render.Sprites, f *Font, blank *render.Texture, w, h
 	}
 	for i := range b.buttons {
 		b.buttons[i].Draw(s)
+	}
+	if b.expHover {
+		// 0x485ccc: the tooltip sits 18 px above the cursor.
+		cur, next := expValues(state.Exp, state.PrevExp, state.NextExp)
+		text := "Exp " + cur + " / " + next
+		s.Draw(blank, float32(b.mouseX), float32(b.mouseY-18), float32(f.Width(text)+10), 13+2, 0, 0, 1, 1, [4]float32{29.0 / 255, 31.0 / 255, 36.0 / 255, 205.0 / 255})
+		f.Draw(s, text, b.mouseX+5, b.mouseY-17, white, 0)
 	}
 }
 

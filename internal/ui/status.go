@@ -292,7 +292,7 @@ func (v *Status) Draw(s render.QuadDrawer, f *Font, w, h int, state StatusState)
 	modeX := 150 + mainX - x
 	s.Draw(v.frames[variant], float32(mainX+150), float32(y+78), 107, 17, float32(modeX)/512, 115.0/512, float32(modeX+107)/512, 120.0/512, white)
 	// Phoenix stats_hud.gd: EXP (73,132) 183x15; pools (73,265+20i) 68x15.
-	xp := progress(state.Details.Exp, state.Details.PrevExp, state.Details.NextExp)
+	xp := expRatio(state.Details.Exp, state.Details.PrevExp, state.Details.NextExp)
 	s.Draw(v.expBar, float32(mainX+73), float32(y+132), 183*xp, 15, 0, 0, 428.0/512*xp, 6.0/16, white)
 	for i, pool := range []Resource{{state.HP, state.Details.MaxHP}, {state.MP, state.Details.MaxMP}, {state.SP, state.Details.MaxSP}} {
 		ratio := progress(pool.Current, 0, pool.Max)
@@ -305,7 +305,11 @@ func (v *Status) Draw(s render.QuadDrawer, f *Font, w, h int, state StatusState)
 	}
 	text(state.Class, left, 79, columnWidth)
 	text(state.Title, left, 99, 183)
-	text(fmt.Sprintf("%d / %d", state.Details.Exp, state.Details.NextExp), left, 132, 183)
+	// 0x5045c7: in-level amounts centered on each half around the slash.
+	cur, next := expValues(state.Details.Exp, state.Details.PrevExp, state.Details.NextExp)
+	text(cur, 73, 132, 91)
+	f.Draw(s, "/", mainX+161, y+134, white, 0)
+	text(next, 164, 132, 91)
 	for i, attr := range state.displayedAttributes() {
 		// The original draw routine (0x503ee0) centers the combined
 		// text, then colors only the signed modifier.
