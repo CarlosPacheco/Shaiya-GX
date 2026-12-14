@@ -132,8 +132,12 @@ func itemElement(it *db.Item, d *db.ItemDef) uint8 {
 
 // activeLapis keeps all non-elemental lapis but excludes every inactive
 // elemental lapis from stats, recovery, speed and triggered-item effects.
+// Cloaks store their emblem pattern and palette in Gems, never lapis.
 func activeLapis(it *db.Item, definition *db.ItemDef) [6]*db.ItemDef {
 	var out [6]*db.ItemDef
+	if realType(it.Type) == 24 || (it.Bag == 0 && it.Slot == 7) {
+		return out
+	}
 	defs := db.MustDefs()
 	claimed := definition != nil && element.Normalize(definition.Attrib) != 0
 	for i, id := range it.Gems {
