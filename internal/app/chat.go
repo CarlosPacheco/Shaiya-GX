@@ -385,8 +385,12 @@ func chatEntry(messages text.SysMsg, c game.ChatLine) ui.ChatEntry {
 		}
 	}
 	rgb := ui.ChatRGB(style)
+	sender := ""
+	if c.Op != 0 && c.Op != proto.ChatError && c.Sender != "" && !c.ChatProtected {
+		sender = c.Sender
+	}
 
-	return ui.ChatEntry{Items: c.Items, ItemType: c.ItemType, ItemID: c.ItemID, Text: body, Repetitions: c.Repetitions, System: c.SystemPane(), Color: ui.RGBColor(rgb), Style: style, Markup: c.Op == 0}
+	return ui.ChatEntry{Items: c.Items, ItemType: c.ItemType, ItemID: c.ItemID, Sender: sender, Text: body, Repetitions: c.Repetitions, System: c.SystemPane(), Color: ui.RGBColor(rgb), Style: style, Markup: c.Op == 0}
 }
 
 // chatWorldInput keeps pointer routing and automatic travel active while the

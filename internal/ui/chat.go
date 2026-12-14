@@ -5,6 +5,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/textwire"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
@@ -14,6 +15,7 @@ import (
 type ChatEntry struct {
 	Items            proto.ChatItems
 	ItemType, ItemID uint8
+	Sender           string
 	Text             string
 	Repetitions      uint16
 	System           bool
@@ -27,9 +29,15 @@ func sameChatLine(a, b ChatEntry) bool {
 	return a == b
 }
 
+type chatSenderSpan struct {
+	name   string
+	x0, x1 int
+}
+
 type chatPane struct {
 	lines       []string
 	runs        [][]chatRun
+	senders     []chatSenderSpan
 	offset      int
 	arrows      [2]Button
 	arrowRepeat [2]time.Time
@@ -82,6 +90,7 @@ type ChatPanel struct {
 	modeButton                       Button
 	Typing, ModeOpen                 bool
 	Rows                             [2]int
+	lineFontHeight                   int
 	resizePane, resizeY, resizeStart int
 	resizing                         bool
 	Channel                          uint8
@@ -129,6 +138,9 @@ func (c *ChatPanel) paneGeometry(h, index int) (y, height, capacity int) {
 }
 
 func (c *ChatPanel) SetEntries(f *Font, entries []ChatEntry) {
+	if f != nil {
+		c.lineFontHeight = f.Height
+	}
 	if c.appliedFilters == c.Filters && slices.Equal(c.entries, entries) {
 		return
 	}
@@ -157,6 +169,8 @@ func (c *ChatPanel) SetEntries(f *Font, entries []ChatEntry) {
 		c.panes[i].lines = c.panes[i].lines[:0]
 		clear(c.panes[i].runs)
 		c.panes[i].runs = c.panes[i].runs[:0]
+		clear(c.panes[i].senders)
+		c.panes[i].senders = c.panes[i].senders[:0]
 	}
 	var seen [2]int
 	for _, entry := range entries {
@@ -184,6 +198,22 @@ func (c *ChatPanel) SetEntries(f *Font, entries []ChatEntry) {
 		}
 		pane.runs = append(pane.runs, runs...)
 		pane.lines = append(pane.lines, rows...)
+		var firstSpan chatSenderSpan
+		if entry.Sender != "" && len(rows) > 0 {
+			if colon := strings.IndexByte(rows[0], ':'); colon > 0 {
+				if at := strings.Index(rows[0][:colon], entry.Sender); at >= 0 {
+					x0 := f.Width(rows[0][:at])
+					firstSpan = chatSenderSpan{name: entry.Sender, x0: x0, x1: x0 + f.Width(entry.Sender)}
+				}
+			}
+		}
+		for row := range rows {
+			if row == 0 {
+				pane.senders = append(pane.senders, firstSpan)
+			} else {
+				pane.senders = append(pane.senders, chatSenderSpan{})
+			}
+		}
 	}
 	for i := range c.panes {
 		p := &c.panes[i]
@@ -351,6 +381,26 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 				p.offset += 3
 			} else if in.Wheel < 0 {
 				p.offset -= 3
+			}
+			if i == 1 && in.Pressed && in.MouseX >= 25 && in.MouseX < chatWidth && len(p.senders) == len(p.lines) {
+				end := max(0, len(p.lines)-p.offset)
+				start := max(0, end-capacity)
+				fh := max(1, c.lineFontHeight)
+				row := end - 1 - (y+height-1-in.MouseY)/16
+				if row >= start && row < end {
+					yText := c.lineY(h, i, row, end, fh)
+					if span := p.senders[row]; span.name != "" &&
+						in.MouseY >= yText && in.MouseY < yText+16 &&
+						in.MouseX >= 25+span.x0 && in.MouseX < 25+span.x1 {
+						c.Channel = 5
+						c.Recipient = span.name
+						c.ChannelChanged = true
+						c.FocusRequested = true
+						c.RecipientFocus = false
+						c.ModeOpen = false
+						c.recipientsOpen = false
+					}
+				}
 			}
 			captured = captured || in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0
 		}
