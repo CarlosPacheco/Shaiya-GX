@@ -394,6 +394,13 @@ func (m *Minimap) DragHandleAt(mx, my, w, h int) bool {
 	return !m.compactButtonAt(mx, my) && m.compactBodyAt(mx, my)
 }
 
+// ButtonAt tells whether a compact-map control, not the map, is under the
+// pointer. Some controls overlap the circle.
+func (m *Minimap) ButtonAt(mx, my, w, h int) bool {
+	x, y := m.Origin(w, h)
+	return m.compactButtonAt(mx-x, my-y)
+}
+
 func (m *Minimap) compactButtonAt(x, y int) bool {
 	for _, b := range m.buttons {
 		if x >= b.OffX && x < b.OffX+b.HitW && y >= b.OffY && y < b.OffY+b.HitH {

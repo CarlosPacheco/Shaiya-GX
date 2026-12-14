@@ -309,7 +309,7 @@ func (a *App) updateMinimap(in *platform.Input, w, h int) bool {
 		projection := a.mapProjection(v)
 		fx, fy := float32(in.MouseX-x-16)/ui.MinimapImageSize, float32(in.MouseY-y-16)/ui.MinimapImageSize
 		dx, dy := fx-.5, fy-.5
-		if v.click.update(in, dx*dx+dy*dy <= .25) {
+		if v.click.update(in, dx*dx+dy*dy <= .25 && !a.minimap.ButtonAt(in.MouseX, in.MouseY, w, h)) {
 			_, _, ok := projection.Position(a.wv.pos[0], a.wv.pos[2])
 			if ok {
 				a.gmMapTeleport(a.wv.mapID, projection.MinimapWindow(a.wv.pos[0], a.wv.pos[2], v.smallZoom), fx, fy)
