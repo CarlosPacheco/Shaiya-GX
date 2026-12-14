@@ -72,6 +72,9 @@ type Minimap struct {
 	Alarm   float32
 	buttons [3]Button
 	close   Button
+	// ClockHidden collapses the clock plate. It starts open, as in Game.exe.
+	ClockHidden           bool
+	clockClose, clockOpen Button
 }
 
 func NewMinimap(t Textures) (*Minimap, error) {
@@ -97,6 +100,16 @@ func NewMinimap(t Textures) (*Minimap, error) {
 	}
 	m.relicPortal = ld.get("portal.png")
 	m.plate = ld.get("main_servertime.png")
+	// 0x4c6030: a 43x20 tab at (56,143) from the frame, drawn in a 64x32 cell;
+	// the top atlas row closes the clock and the bottom row opens it.
+	if tex, err := t.Interface("main_servertime_button.png"); err == nil {
+		for row, b := range []*Button{&m.clockClose, &m.clockOpen} {
+			*b = Button{Tex: tex, OffX: 4 + 56, OffY: 4 + 143, DrawW: 64, DrawH: 32, HitW: 43, HitH: 20}
+			for state, col := range []int{0, 1, 2, 2, 0} {
+				b.UV[state] = UV{float32(col) / 4, float32(row) / 2, float32(col+1) / 4, float32(row+1) / 2}
+			}
+		}
+	}
 	tex := ld.get("main_map_button.png")
 	for i, angle := range []float64{-45, -27, 40} {
 		pos := [2]int{int(math.Round(68 + 84*math.Cos(angle*math.Pi/180))), int(math.Round(68 + 84*math.Sin(angle*math.Pi/180)))}
@@ -153,6 +166,12 @@ func (m *Minimap) Update(in *platform.Input, w, h int, full bool) MapAction {
 		}
 		if clicked && i == 2 {
 			action.Toggle = true
+		}
+	}
+	if b := m.clockButton(); b != nil {
+		b.OriginX, b.OriginY = x, y
+		if b.Update(in) {
+			m.ClockHidden = !m.ClockHidden
 		}
 	}
 	return action
@@ -281,7 +300,13 @@ func (m *Minimap) Draw(s *render.Sprites, f *Font, image, solid *render.Texture,
 		m.drawSmallMarkers(s, markers, view, float32(x+16), float32(y+16), true)
 	}
 	s.DrawImage(m.frame, float32(x+4), float32(y+4))
-	s.Draw(m.plate, float32(x+9), float32(y+157), 150, 40, 0, 0, 150.0/256, 40.0/64, white)
+	if !m.ClockHidden {
+		s.Draw(m.plate, float32(x+9), float32(y+157), 150, 40, 0, 0, 150.0/256, 40.0/64, white)
+	}
+	if b := m.clockButton(); b != nil {
+		b.OriginX, b.OriginY = x, y
+		b.Draw(s)
+	}
 	for i := range m.buttons {
 		m.buttons[i].OriginX, m.buttons[i].OriginY = x, y
 		m.buttons[i].Draw(s)
@@ -303,7 +328,9 @@ func (m *Minimap) Draw(s *render.Sprites, f *Font, image, solid *render.Texture,
 	// at the same origin, which this window places at (x+4, y+4).
 	// Vertically it sits in the middle of the visible plate (rows 3..33 of the
 	// 40px strip drawn at y+157), on whole pixels.
-	f.Draw(s, label, x+4+46, y+157+18-f.Height/2, white, 0)
+	if !m.ClockHidden {
+		f.Draw(s, label, x+4+46, y+157+18-f.Height/2, white, 0)
+	}
 }
 
 func (m *Minimap) DrawFull(s *render.Sprites, f *Font, image, solid *render.Texture, w, h int, view UV, u, v, heading float32, mapID uint16, markers []MapMarker) {
@@ -358,13 +385,13 @@ func (m *Minimap) FullRect(w, h int) (int, int, float32) {
 func (m *Minimap) Contains(mx, my, w, h int) bool {
 	x, y := m.Origin(w, h)
 	mx, my = mx-x, my-y
-	return m.compactButtonAt(mx, my) || compactMinimapBodyAt(mx, my)
+	return m.compactButtonAt(mx, my) || m.compactBodyAt(mx, my)
 }
 
 func (m *Minimap) DragHandleAt(mx, my, w, h int) bool {
 	x, y := m.Origin(w, h)
 	mx, my = mx-x, my-y
-	return !m.compactButtonAt(mx, my) && compactMinimapBodyAt(mx, my)
+	return !m.compactButtonAt(mx, my) && m.compactBodyAt(mx, my)
 }
 
 func (m *Minimap) compactButtonAt(x, y int) bool {
@@ -373,12 +400,25 @@ func (m *Minimap) compactButtonAt(x, y int) bool {
 			return true
 		}
 	}
-	return false
+	b := m.clockButton()
+	return b != nil && x >= b.OffX && x < b.OffX+b.HitW && y >= b.OffY && y < b.OffY+b.HitH
 }
 
-func compactMinimapBodyAt(x, y int) bool {
+// clockButton is nil when the data has no tab art.
+func (m *Minimap) clockButton() *Button {
+	b := &m.clockClose
+	if m.ClockHidden {
+		b = &m.clockOpen
+	}
+	if b.Tex == nil {
+		return nil
+	}
+	return b
+}
+
+func (m *Minimap) compactBodyAt(x, y int) bool {
 	dx, dy := x-84, y-84
-	return dx*dx+dy*dy <= 76*76 || x >= 9 && x < 159 && y >= 157 && y < 197
+	return dx*dx+dy*dy <= 76*76 || !m.ClockHidden && x >= 9 && x < 159 && y >= 157 && y < 197
 }
 
 func (m *Minimap) DrawWorldMarker(s render.QuadDrawer, x, y, scale, alpha float32) {
