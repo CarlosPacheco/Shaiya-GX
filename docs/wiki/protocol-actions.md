@@ -1246,7 +1246,7 @@ Declarations: [packet.ExpGain](../../server/internal/packet/packet.go#L41), [pro
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildExpGain (server/internal/world/combat.go)](../../server/internal/world/combat.go#L641)
+**S→C serializers:** [buildExpGain (server/internal/world/combat.go)](../../server/internal/world/combat.go#L642)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L979), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L144)
 
@@ -1256,7 +1256,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildExpGain — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L641)
+[Source definition](../../server/internal/world/combat.go#L642)
 
 **Field operations in source order** — `w.U32(credited.base)` → `w.U32(credited.perfect)`.
 

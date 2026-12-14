@@ -192,7 +192,7 @@ func (s *Session) applyUserSkillHit(h pendingUserHit, stats CharacterStats) bool
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(kind, nil)
-	damage, crit := userSkillDamage(&h.Stats, &stats, sk, h.Caster, DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
+	damage, crit := userSkillDamage(&h.Stats, &stats, sk, h.Caster)
 	words := func(d [3]int32) [3]uint16 {
 		var out [3]uint16
 		for i, v := range d {
@@ -206,6 +206,11 @@ func (s *Session) applyUserSkillHit(h pendingUserHit, stats CharacterStats) bool
 		hp = max(satSub(hp, stats.Absorption), 1)
 		dealt[0] = uint16(hp) // Damage display, drain and reflection use the absorbed hit.
 	}
+	closeRanged := kind == attackRanged && DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance
+	for i, amount := range dealt {
+		dealt[i] = uint16(closeRangedDamage(uint32(amount), closeRanged))
+	}
+	hp = uint32(dealt[0])
 	code := uint8(attackSuccessNormal)
 	if crit {
 		code = attackResultCritical
@@ -235,6 +240,9 @@ func (s *Session) applyUserSkillHit(h pendingUserHit, stats CharacterStats) bool
 	}
 	if !drain && !killed && (sk.AddDamageHP != 0 || sk.AddDamageSP != 0 || sk.AddDamageMP != 0) {
 		add := extraSkillDamage(sk, 100)
+		for i := range add {
+			add[i] = closeRangedDamage(add[i], closeRanged)
+		}
 		shownAdd, addMirrored := add, mirrored || s.reflects(kind, nil)
 		if addMirrored {
 			shownAdd = [3]uint32{}

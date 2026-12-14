@@ -201,12 +201,16 @@ func (s *Session) skillHit(target uint32, def *db.SkillDef, k db.CharacterSkill,
 		s.addHitAggro(ch.MapID, target, 0)
 	}
 	s.lastCombatAt = time.Now()
+	closeRanged := def.Kind == attackRanged && DistanceXZ(ch.PosX, ch.PosZ, mob.PosX, mob.PosZ) <= closeRangeDistance
 	var r MobDamageResult
 	var damage [3]int32
 	var crit bool
 	miss := mob.returningHome || !playerSkillHits(&stats, &mc, md, def)
 	if !miss {
-		damage, crit = playerSkillDamage(&stats, &mc, def, damagePools{mob.CurrentHP}, damagePools{mob.MaxHP}, DistanceXZ(ch.PosX, ch.PosZ, mob.PosX, mob.PosZ) <= closeRangeDistance)
+		damage, crit = playerSkillDamage(&stats, &mc, def, damagePools{mob.CurrentHP}, damagePools{mob.MaxHP})
+		for i, amount := range damage {
+			damage[i] = int32(closeRangedDamage(uint32(max(amount, 0)), closeRanged))
+		}
 		r, ok = DamageMobFrom(ch.MapID, target, uint32(max(damage[0], 0)), ch.ID)
 		miss = r.Mob.returningHome
 	}
@@ -257,6 +261,7 @@ func (s *Session) skillHit(target uint32, def *db.SkillDef, k db.CharacterSkill,
 	alive := s.resolveMobDamage(&r)
 	if alive && !drain && def.AddDamageHP != 0 {
 		add := extraSkillDamage(def, 100-mobLevelPenalty(stats.Level, mc.Level))
+		add[0] = closeRangedDamage(add[0], closeRanged)
 		if x, ok := DamageMobFrom(ch.MapID, target, add[0], ch.ID); ok {
 			w := packet.New(packet.SkillExtraDamage)
 			w.U32(ch.ID)

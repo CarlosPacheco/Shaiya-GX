@@ -169,6 +169,15 @@ func userSkillHits(att, def *CharacterStats, sk *db.SkillDef) bool {
 
 const closeRangeDistance = 3.0
 
+// closeRangedDamage rounds 70% to the nearest whole point, preserving a
+// minimum of one for nonzero damage.
+func closeRangedDamage(damage uint32, close bool) uint32 {
+	if !close || damage == 0 {
+		return damage
+	}
+	return max(uint32((uint64(damage)*7+5)/10), 1)
+}
+
 type hitDamage struct {
 	attack       int64
 	variance     uint32
@@ -178,8 +187,6 @@ type hitDamage struct {
 	attackAttr   uint8
 	defenseAttr  uint8
 	levelPercent int64
-	closeRanged  bool
-	userTarget   bool
 }
 
 // criticalChance is the attacker's critical chance (0.2 points per LUC plus
@@ -188,9 +195,7 @@ func criticalChance(critical, targetLuc int64) int64 {
 	return min(max(critical-targetLuc, 0), fullChance)
 }
 
-// weaponHit uses GX's common damage formula with the original close-range
-// ranged adjustments. PvE reduces attack before defense; PvP reduces damage
-// after defense. Both paths apply a second reduction on a critical hit.
+// weaponHit calculates weapon damage before the close-range penalty.
 func (h hitDamage) weaponHit(bonus, multiplier int64) (int32, bool) {
 	attack := h.attack + bonus
 	if h.variance != 0 {
@@ -205,23 +210,7 @@ func (h hitDamage) weaponHit(bonus, multiplier int64) (int32, bool) {
 	// Even at the lowest element and level multipliers, this much base
 	// damage reaches the ceiling. Bounding it also bounds every product.
 	base := min(max(attack-int64(h.guard), 0), maxDamage*5)
-	if h.closeRanged {
-		if h.userTarget {
-			base = int64(float64(float32(base)) * float64(float32(0.7)))
-			amount := base * elementTenths * critHalves * h.levelPercent / 2000
-			if crit {
-				amount = int64(float64(float32(amount)) * float64(float32(0.7)))
-			}
-			return int32(min(max(amount*multiplier, 1), maxDamage)), crit
-		}
-		reduced := float32(float64(float32(attack)) * float64(float32(0.7)))
-		value := max(float64(reduced)-float64(h.guard), 0)
-		amount := value * float64(elementTenths*critHalves*h.levelPercent) / 2000
-		if crit {
-			amount = float64(float32(amount * float64(float32(0.7))))
-		}
-		return int32(min(max(int64(amount)*multiplier, 1), maxDamage)), crit
-	}
+
 	amount := base * elementTenths * critHalves * multiplier * h.levelPercent / 2000
 	return int32(min(max(amount, 1), maxDamage)), crit
 }
@@ -322,31 +311,25 @@ func characterHitDamage(s *CharacterStats, kind int, guard int32, defenseAttr ui
 	}
 }
 
-func playerDamage(s *CharacterStats, m *mobCombat, kind int, closeRanged ...bool) (int32, bool) {
+func playerDamage(s *CharacterStats, m *mobCombat, kind int) (int32, bool) {
 	h := characterHitDamage(s, kind, m.Guard[kind], m.Attrib, 100-mobLevelPenalty(s.Level, m.Level), m.Luc)
-	h.closeRanged = kind == attackRanged && len(closeRanged) > 0 && closeRanged[0]
 	return h.weaponHit(0, 1)
 }
 
-func playerSkillDamage(s *CharacterStats, m *mobCombat, def *db.SkillDef, current, maximum damagePools, closeRanged ...bool) ([3]int32, bool) {
+func playerSkillDamage(s *CharacterStats, m *mobCombat, def *db.SkillDef, current, maximum damagePools) ([3]int32, bool) {
 	kind := int(def.Kind)
 	h := characterHitDamage(s, kind, m.Guard[kind], m.Attrib, 100-mobLevelPenalty(s.Level, m.Level), m.Luc)
-	h.closeRanged = kind == attackRanged && len(closeRanged) > 0 && closeRanged[0]
 	return h.skillHitWithREC(def, currentDamagePools(s), current, maximum, s.Rec)
 }
 
-func userDamage(att, def *CharacterStats, kind int, closeRanged ...bool) (int32, bool) {
+func userDamage(att, def *CharacterStats, kind int) (int32, bool) {
 	h := characterHitDamage(att, kind, def.Guard[kind], def.DefenseAttr, 100, int64(def.Luc))
-	h.closeRanged = kind == attackRanged && len(closeRanged) > 0 && closeRanged[0]
-	h.userTarget = true
 	return h.weaponHit(0, 1)
 }
 
-func userSkillDamage(att, def *CharacterStats, sk *db.SkillDef, caster damagePools, closeRanged ...bool) ([3]int32, bool) {
+func userSkillDamage(att, def *CharacterStats, sk *db.SkillDef, caster damagePools) ([3]int32, bool) {
 	kind := int(sk.Kind)
 	h := characterHitDamage(att, kind, def.Guard[kind], def.DefenseAttr, 100, int64(def.Luc))
-	h.closeRanged = kind == attackRanged && len(closeRanged) > 0 && closeRanged[0]
-	h.userTarget = true
 	return h.skillHitWithREC(sk, caster, currentDamagePools(def), maximumDamagePools(def), att.Rec)
 }
 

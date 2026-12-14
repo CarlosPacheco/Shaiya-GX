@@ -41,12 +41,14 @@ bonus adds protection against ranged attacks. Magic resistance includes WIS,
 equipment resistance and magic defense bonuses. Every point of the applicable
 defense removes one point before element and critical multipliers.
 
-Ranged weapon-based hits within 3 world units receive a close-range penalty. The attack roll is multiplied by 0.7 before monster
-defense. Against players, the first 0.7 multiplier applies after physical
-defense. A critical hit receives a second 0.7 multiplier. The rule also applies to
-ranged weapon-based skills, while fixed and resource-based damage modes are
-unaffected. GX applies the penalty regardless of learned passives and retains
-its existing base damage formula.
+Ranged attacks within 3 world units deal 70% of their final calculated damage
+to monsters and players. The reduction is applied once, including for critical
+hits, after defense, elemental and level adjustments, the damage cap and any
+flat absorption. The result is rounded to the nearest whole point, with halves
+rounded up and nonzero hits dealing at least 1 damage. It applies to direct
+ranged skill damage, including fixed and resource-based damage and additional
+hits. Periodic effects use their own damage rules. No passive removes the
+penalty.
 
 **Worked example.** At a distance above 3 units, the attack roll is 1,200, including the weapon. The skill
 adds 200 and the target has 500 defense. Fire I against Wind I gives ×1.4.

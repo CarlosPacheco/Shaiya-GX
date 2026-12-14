@@ -525,7 +525,7 @@ Declarations: [packet.CharacterUserAutoAttack](../../server/internal/packet/pack
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L261)
 
-**S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L320)
+**S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L321)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1094), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L170), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L197)
 
@@ -535,7 +535,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterUserAttack — server/internal/world/pvp.go</summary>
 
-[Source definition](../../server/internal/world/pvp.go#L320)
+[Source definition](../../server/internal/world/pvp.go#L321)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(attackerID)` → `w.U32(targetID)` → `w.U16(damage)` → `w.U16(0)` → `w.U16(0)`.
 
@@ -1530,7 +1530,7 @@ Declarations: [packet.LevelUpSelf](../../server/internal/packet/packet.go#L79), 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L650)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L651)
 
 **Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L985), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L43), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L159), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L135)
 
@@ -1540,7 +1540,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L650)
+[Source definition](../../server/internal/world/combat.go#L651)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 
@@ -2443,7 +2443,7 @@ Declarations: [packet.BuffRemove](../../server/internal/packet/packet.go#L127), 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [removeEffectsInternal (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L250), [clearBuffsOnDeath (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L325)
+**S→C serializers:** [removeEffectsInternal (server/internal/world/playereffects.go)](../../server/internal/world/playereffects.go#L250), [clearBuffsOnDeath (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L330)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L692)
 
@@ -2507,7 +2507,7 @@ func (s *Session) removeEffectsInternal(match func(*ActiveBuff) bool, why string
 
 <details><summary>clearBuffsOnDeath — server/internal/world/skillattack.go</summary>
 
-[Source definition](../../server/internal/world/skillattack.go#L325)
+[Source definition](../../server/internal/world/skillattack.go#L330)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -4298,7 +4298,7 @@ Declarations: [proto.SkillUserDrain](../../internal/proto/opcodes.go#L135).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L301)
+**S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L306)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L55), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
@@ -4308,7 +4308,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildDrainPacket — server/internal/world/skillattack.go</summary>
 
-[Source definition](../../server/internal/world/skillattack.go#L301)
+[Source definition](../../server/internal/world/skillattack.go#L306)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(sender)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(v)` → `w.U16(v)`.
 
@@ -4910,7 +4910,7 @@ Declarations: [proto.SkillUserExtraDamage](../../internal/proto/opcodes.go#L137)
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildUserSkillExtra (server/internal/world/pvpskill.go)](../../server/internal/world/pvpskill.go#L329)
+**S→C serializers:** [buildUserSkillExtra (server/internal/world/pvpskill.go)](../../server/internal/world/pvpskill.go#L337)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L959), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L65), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L299)
 
@@ -4920,7 +4920,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildUserSkillExtra — server/internal/world/pvpskill.go</summary>
 
-[Source definition](../../server/internal/world/pvpskill.go#L329)
+[Source definition](../../server/internal/world/pvpskill.go#L337)
 
 **Field operations in source order** — `w.U32(caster)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(uint16(v))`.
 
@@ -5091,11 +5091,12 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(h.Kind, nil)
-	value, crit := userDamage(&h.Stats, &stats, h.Kind, DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
+	value, crit := userDamage(&h.Stats, &stats, h.Kind)
 	damage := uint32(max(value, 0))
 	if stats.Absorption > 0 {
 		damage = max(satSub(damage, stats.Absorption), 1)
 	}
+	damage = closeRangedDamage(damage, h.Kind == attackRanged && DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
 	code := uint8(attackSuccessNormal)
 	if crit {
 		code = attackResultCritical
@@ -6188,7 +6189,7 @@ Declarations: [proto.SkillMobDrain](../../internal/proto/opcodes.go#L139).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L301)
+**S→C serializers:** [buildDrainPacket (server/internal/world/skillattack.go)](../../server/internal/world/skillattack.go#L306)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L953), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L159), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L87), [confirmedEffects (internal/app/skill_effects.go)](../../internal/app/skill_effects.go#L55), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L31), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L220), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L247)
 
@@ -6198,7 +6199,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildDrainPacket — server/internal/world/skillattack.go</summary>
 
-[Source definition](../../server/internal/world/skillattack.go#L301)
+[Source definition](../../server/internal/world/skillattack.go#L306)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(sender)` → `w.U32(target)` → `w.U16(skillID)` → `w.U8(level)` → `w.U16(v)` → `w.U16(v)`.
 
@@ -6841,12 +6842,16 @@ func (s *Session) skillHit(target uint32, def *db.SkillDef, k db.CharacterSkill,
 		s.addHitAggro(ch.MapID, target, 0)
 	}
 	s.lastCombatAt = time.Now()
+	closeRanged := def.Kind == attackRanged && DistanceXZ(ch.PosX, ch.PosZ, mob.PosX, mob.PosZ) <= closeRangeDistance
 	var r MobDamageResult
 	var damage [3]int32
 	var crit bool
 	miss := mob.returningHome || !playerSkillHits(&stats, &mc, md, def)
 	if !miss {
-		damage, crit = playerSkillDamage(&stats, &mc, def, damagePools{mob.CurrentHP}, damagePools{mob.MaxHP}, DistanceXZ(ch.PosX, ch.PosZ, mob.PosX, mob.PosZ) <= closeRangeDistance)
+		damage, crit = playerSkillDamage(&stats, &mc, def, damagePools{mob.CurrentHP}, damagePools{mob.MaxHP})
+		for i, amount := range damage {
+			damage[i] = int32(closeRangedDamage(uint32(max(amount, 0)), closeRanged))
+		}
 		r, ok = DamageMobFrom(ch.MapID, target, uint32(max(damage[0], 0)), ch.ID)
 		miss = r.Mob.returningHome
 	}
@@ -6897,6 +6902,7 @@ func (s *Session) skillHit(target uint32, def *db.SkillDef, k db.CharacterSkill,
 	alive := s.resolveMobDamage(&r)
 	if alive && !drain && def.AddDamageHP != 0 {
 		add := extraSkillDamage(def, 100-mobLevelPenalty(stats.Level, mc.Level))
+		add[0] = closeRangedDamage(add[0], closeRanged)
 		if x, ok := DamageMobFrom(ch.MapID, target, add[0], ch.ID); ok {
 			w := packet.New(packet.SkillExtraDamage)
 			w.U32(ch.ID)
@@ -7344,7 +7350,7 @@ Declarations: [packet.LevelUpOther](../../server/internal/packet/packet.go#L80),
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L650)
+**S→C serializers:** [buildLevelUp (server/internal/world/combat.go)](../../server/internal/world/combat.go#L651)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L985), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L43), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L159)
 
@@ -7354,7 +7360,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildLevelUp — server/internal/world/combat.go</summary>
 
-[Source definition](../../server/internal/world/combat.go#L650)
+[Source definition](../../server/internal/world/combat.go#L651)
 
 **Field operations in source order** — `w.U32(ch.ID)` → `w.U16(ch.Level)` → `w.U16(ch.StatPoint)` → `w.U16(ch.SkillPoint)` → `w.U32(prev)` → `w.U32(next)`.
 

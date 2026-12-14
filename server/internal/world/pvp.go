@@ -238,11 +238,12 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(h.Kind, nil)
-	value, crit := userDamage(&h.Stats, &stats, h.Kind, DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
+	value, crit := userDamage(&h.Stats, &stats, h.Kind)
 	damage := uint32(max(value, 0))
 	if stats.Absorption > 0 {
 		damage = max(satSub(damage, stats.Absorption), 1)
 	}
+	damage = closeRangedDamage(damage, h.Kind == attackRanged && DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
 	code := uint8(attackSuccessNormal)
 	if crit {
 		code = attackResultCritical
