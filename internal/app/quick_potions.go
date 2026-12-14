@@ -21,7 +21,6 @@ type quickPotionView struct {
 	held           int
 	keyHeld        [2]bool    // Z / X down
 	mouseHeld      [2]bool    // pointer held on the cell
-	tap            [2]float64 // a use keeps the highlight visible this long
 	queued         [2]float64 // a tap made while the previous use awaited its reply; expiry time
 }
 
@@ -113,9 +112,6 @@ func (a *App) useQuickPotion(cell int) {
 			return
 		}
 		a.quickPotions.queued[cell] = 0
-		// Original 0x4ddc30 shades the slot (0x50ffffff) while it is pressed;
-		// a quick tap keeps it visible for a moment so the use is seen.
-		a.quickPotions.tap[cell] = a.clock + .12
 		a.useInventoryItem(key)
 	}
 }
@@ -183,7 +179,7 @@ func (a *App) updateQuickPotions(in *platform.Input, w, h int) bool {
 	}
 	a.quickPotions.keyHeld = [2]bool{in.Held('Z'), in.Held('X')}
 	a.quickPotions.mouseHeld = [2]bool{}
-	if in.MouseDown && a.quickPotions.held >= 0 && a.quickPotions.held == cell {
+	if in.MouseDown && cell >= 0 && !a.barCovered(in, w, h) && !a.quickPotions.dragging {
 		a.quickPotions.mouseHeld[cell] = true
 	}
 	handled := false
@@ -211,9 +207,6 @@ func (a *App) updateQuickPotions(in *platform.Input, w, h int) bool {
 	if in.Pressed {
 		a.quickPotions.held = cell
 		a.quickPotions.pressX, a.quickPotions.pressY = in.MouseX, in.MouseY
-	}
-	if in.RightPressed && cell >= 0 {
-		a.useQuickPotion(cell) // right click uses the potion
 	}
 	if in.Clicked {
 		// A left click that did not drag uses the potion, as on any bar.
@@ -259,7 +252,7 @@ func (a *App) drawQuickPotions(w, h int) {
 			slots[i].Count = a.itemCount(it.Type, it.TypeID, it.Count)
 			slots[i].Cooldown = a.itemCooldown(it)
 			slots[i].CooldownDuration = itemReuseSeconds(d.ReqIg)
-			slots[i].Pressed = a.quickPotions.keyHeld[i] || a.quickPotions.mouseHeld[i] || a.clock < a.quickPotions.tap[i]
+			slots[i].Pressed = a.quickPotions.keyHeld[i] || a.quickPotions.mouseHeld[i]
 		}
 	}
 	x, y := ui.QuickPotionOrigin(a.quickPotions.Position, w, h)

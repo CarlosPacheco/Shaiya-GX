@@ -84,6 +84,7 @@ type Input struct {
 	WindowClosed     func() // presentation callback for native close controls
 	ButtonClicked    func() // presentation callback for every other button
 	Shift            bool
+	Alt              bool
 	MiddlePressed    bool    // middle button pressed this frame
 	Released         string  // released A..Z, for native double-tap controls
 	RightDown        bool    // right button held
@@ -105,7 +106,7 @@ func (in Input) WithoutKeyboard() Input {
 	in.Chars, in.CharRepeats, in.Keys, in.Actions = nil, nil, nil, nil
 	in.KeyPresses, in.charKeys, in.keyReleases, in.heldKeys = nil, nil, nil, 0
 	in.Down, in.Released = "", ""
-	in.Space, in.Shift, in.ActionHeld = false, false, 0
+	in.Space, in.Shift, in.Alt, in.ActionHeld = false, false, false, 0
 	return in
 }
 
@@ -385,6 +386,7 @@ func (q *InputQueue) Frame() Input {
 			mods |= modifier.flag
 		}
 	}
+	in.Alt = mods&glfw.ModAlt != 0
 	for digit := 0; digit < 10; digit++ {
 		slot := (digit + 9) % 10
 		key := glfw.Key0 + glfw.Key(digit)
