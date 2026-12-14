@@ -237,7 +237,6 @@ type App struct {
 	portraitCapture                     func(scene.Appearance, render.M4, render.M4) (*render.Texture, error)
 	scene3d                             *render.Scene3D
 	aaSamples                           []int
-	menuSunShadow                       render.SunShadow
 	menuShadow                          *render.ShadowMap
 	menuShadowAttempted                 bool
 	frameWidth, frameHeight             int
@@ -841,13 +840,7 @@ func (a *App) drawFrame(w, h int) error {
 	if a.screen == screenLogin || a.screen == screenServers {
 		if ls := a.loginBackdrop(); ls != nil {
 			ls.Update(a.frameDT)
-			var shadow *render.SunShadow
-			if a.clientSettings().DynamicShadows {
-				shadow = &a.menuSunShadow
-			} else {
-				a.menuSunShadow.Delete()
-			}
-			ls.Draw(a.scene3d, projectionAspect(sw, sh), shadow, sunShadowLight)
+			ls.Draw(a.scene3d, projectionAspect(sw, sh))
 		}
 	}
 	if a.screen == screenWorld {
