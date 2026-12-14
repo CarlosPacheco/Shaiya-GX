@@ -3672,7 +3672,7 @@ Source notes: GXServerNotice carries a global announcement as native length-pref
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [broadcastNotice (server/internal/world/notices.go)](../../server/internal/world/notices.go#L107)
+**S→C serializers:** [broadcastNotice (server/internal/world/notices.go)](../../server/internal/world/notices.go#L16)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L418), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L130)
 
@@ -3682,7 +3682,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>broadcastNotice — server/internal/world/notices.go</summary>
 
-[Source definition](../../server/internal/world/notices.go#L107)
+[Source definition](../../server/internal/world/notices.go#L16)
 
 ```go
 func broadcastNotice(message string) {

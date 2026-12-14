@@ -86,16 +86,6 @@ func StartSweeps(ctx context.Context, log *logx.Logger, onFatal ...context.Cance
 	})
 	started := time.Now()
 
-	notices := scheduleNotices(noticeCatalog, started)
-	if len(notices) > 0 {
-		add("notices", time.Second, func(now time.Time) {
-			for i := range notices {
-				if notices[i].due(now) {
-					broadcastNotice(notices[i].message)
-				}
-			}
-		})
-	}
 	engine := scheduler.New(started, jobs)
 	go func() {
 		defer close(r.done)

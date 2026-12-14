@@ -153,20 +153,6 @@ Do not downgrade to plaintext-only password handling or mix login/world versions
 
 ## Global server notices
 
-`data/game/Notices.ini` uses `[Notice_N]` sections with `Message`,
-`Frequency` and `FixedHour1` through `FixedHour5`. GX World reads them at
-startup. All connected players receive each announcement in the system chat
-and the on-screen news panel, with the same sound as an altar notice.
+GMs send one with `/notice message`. All connected players receive it in the
+system chat and the on-screen news panel.
 
-- `Frequency` is an interval in minutes measured from world startup. The
-  first send occurs after one interval. Zero leaves the row available for
-  manual use.
-- Fixed times use `day/hour/minute` in the server's local time zone, with
-  Sunday = 0 through Saturday = 6. For example, `1/20/30` is Monday at 20:30.
-  Leave unused slots empty. One valid slot switches the row to fixed
-  times. Duplicate slots send once, and invalid slots are ignored.
-- `/notice message` sends text immediately. `/notice index1` sends the
-  configured message with index 1. Manual sends leave the schedule intact.
-
-The starter row sends `GX Automatic Notice - Test` every 60 minutes. Edit
-the INI and restart GX World to apply catalog changes.

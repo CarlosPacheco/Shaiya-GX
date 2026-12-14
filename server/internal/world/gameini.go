@@ -143,9 +143,6 @@ func LoadGameConfig(log *logx.Logger) error {
 	if err := loadTeleportRunes(); err != nil {
 		return fmt.Errorf("teleport runes: %w", err)
 	}
-	if err := loadServerNotices(log); err != nil {
-		return fmt.Errorf("server notices: %w", err)
-	}
 	if err := loadKillStatus(log); err != nil {
 		return fmt.Errorf("goddess blessing: %w", err)
 	}

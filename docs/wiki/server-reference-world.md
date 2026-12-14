@@ -1435,9 +1435,9 @@ Direct GX dependencies: `internal/catalogfiles`, `internal/maprules`, `server/in
 | [`loadMapProperties`](../../server/internal/world/gameini.go#L62)<br>`func loadMapProperties(log *logx.Logger) error` | See the source definition and the subsystem ownership contract. |
 | [`buildMapProperties`](../../server/internal/world/gameini.go#L77)<br>`func buildMapProperties(c maprules.Catalog) (MapConfig, error)` | See the source definition and the subsystem ownership contract. |
 | [`LoadGameConfig`](../../server/internal/world/gameini.go#L112)<br>`func LoadGameConfig(log *logx.Logger) error` | LoadGameConfig loads the original PS_Game ini files from data/game/. |
-| [`rebirthPosition`](../../server/internal/world/gameini.go#L159)<br>`func rebirthPosition(mapID uint16, faction uint8) (MapPos, bool)` | rebirthPosition is where a character of faction revives on mapID, per CMap::LoadConfig: Light and Fury have independent destinations. |
-| [`bindPosition`](../../server/internal/world/gameini.go#L177)<br>`func bindPosition(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32)` | bindPosition is CMap::GetBindPos 0x004295a0: the configured faction rebirth point when its map exists and the point lies inside it (0.9 above), else a random point of the nearest svmap rebirth group of this map, else the current position (zeroed if outside the map). |
-| [`bindPositionFound`](../../server/internal/world/gameini.go#L184)<br>`func bindPositionFound(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32, bool)` | bindPositionFound is bindPosition with GetBindPos's result: false when neither a configured point nor a rebirth group applies. |
+| [`rebirthPosition`](../../server/internal/world/gameini.go#L156)<br>`func rebirthPosition(mapID uint16, faction uint8) (MapPos, bool)` | rebirthPosition is where a character of faction revives on mapID, per CMap::LoadConfig: Light and Fury have independent destinations. |
+| [`bindPosition`](../../server/internal/world/gameini.go#L174)<br>`func bindPosition(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32)` | bindPosition is CMap::GetBindPos 0x004295a0: the configured faction rebirth point when its map exists and the point lies inside it (0.9 above), else a random point of the nearest svmap rebirth group of this map, else the current position (zeroed if outside the map). |
+| [`bindPositionFound`](../../server/internal/world/gameini.go#L181)<br>`func bindPositionFound(mapID uint16, faction uint8, x, y, z float32) (uint16, float32, float32, float32, bool)` | bindPositionFound is bindPosition with GetBindPos's result: false when neither a configured point nor a rebirth group applies. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -2883,37 +2883,13 @@ type myShop struct {
 
 [server/internal/world/notices.go](../../server/internal/world/notices.go#L1)
 
-Direct GX dependencies: `internal/catalogfiles`, `internal/proto`, `server/internal/logx`, `server/internal/packet`.
+Direct GX dependencies: `internal/proto`, `server/internal/packet`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`noticeCatalog`](../../server/internal/world/notices.go#L16)<br>`var noticeCatalog []catalogfiles.Notice` | See the source definition and the subsystem ownership contract. |
-| [`loadServerNotices`](../../server/internal/world/notices.go#L18)<br>`func loadServerNotices(log *logx.Logger) error` | See the source definition and the subsystem ownership contract. |
-| [`noticeHour`](../../server/internal/world/notices.go#L37)<br>`type noticeHour` | See the source definition and the subsystem ownership contract. |
-| [`parseNoticeHour`](../../server/internal/world/notices.go#L39)<br>`func parseNoticeHour(text string) (noticeHour, bool)` | See the source definition and the subsystem ownership contract. |
-| [`scheduledNotice`](../../server/internal/world/notices.go#L51)<br>`type scheduledNotice` | See the source definition and the subsystem ownership contract. |
-| [`scheduleNotices`](../../server/internal/world/notices.go#L58)<br>`func scheduleNotices(rows []catalogfiles.Notice, start time.Time) []scheduledNotice` | See the source definition and the subsystem ownership contract. |
-| [`due`](../../server/internal/world/notices.go#L81)<br>`func (n *scheduledNotice) due(now time.Time) bool` | See the source definition and the subsystem ownership contract. |
-| [`validNoticeMessage`](../../server/internal/world/notices.go#L102)<br>`func validNoticeMessage(message string) bool` | See the source definition and the subsystem ownership contract. |
-| [`broadcastNotice`](../../server/internal/world/notices.go#L107)<br>`func broadcastNotice(message string)` | See the source definition and the subsystem ownership contract. |
-| [`gmNotice`](../../server/internal/world/notices.go#L116)<br>`func (s *Session) gmNotice(message string) error` | See the source definition and the subsystem ownership contract. |
-
-<details><summary>Type definitions and owned fields</summary>
-
-```go
-type noticeHour struct{ day, hour, minute int }
-```
-
-```go
-type scheduledNotice struct {
-	message  string
-	interval time.Duration
-	next     time.Time
-	fixed    map[noticeHour]int // Last calendar date sent per weekly slot.
-}
-```
-
-</details>
+| [`validNoticeMessage`](../../server/internal/world/notices.go#L11)<br>`func validNoticeMessage(message string) bool` | See the source definition and the subsystem ownership contract. |
+| [`broadcastNotice`](../../server/internal/world/notices.go#L16)<br>`func broadcastNotice(message string)` | See the source definition and the subsystem ownership contract. |
+| [`gmNotice`](../../server/internal/world/notices.go#L25)<br>`func (s *Session) gmNotice(message string) error` | See the source definition and the subsystem ownership contract. |
 
 ### npc_guard.go
 
@@ -5058,12 +5034,12 @@ Direct GX dependencies: `server/internal/db`, `server/internal/logx`, `server/in
 | [`Runtime`](../../server/internal/world/sweeps.go#L16)<br>`type Runtime` | StartSweeps launches the background world ticks: map item despawn, mob roam/respawn/combat, NPC patrol and mob DoTs. |
 | [`Close`](../../server/internal/world/sweeps.go#L25)<br>`func (r *Runtime) Close()` | Close stops producers before storage closes and waits for the current job. |
 | [`StartSweeps`](../../server/internal/world/sweeps.go#L35)<br>`func StartSweeps(ctx context.Context, log *logx.Logger, onFatal ...context.CancelFunc) *Runtime` | See the source definition and the subsystem ownership contract. |
-| [`snapshotCombatPlayers`](../../server/internal/world/sweeps.go#L142)<br>`func snapshotCombatPlayers(players []*ConnectedPlayer) []PlayerCombatSnapshot` | See the source definition and the subsystem ownership contract. |
-| [`queueMobAttack`](../../server/internal/world/sweeps.go#L159)<br>`func queueMobAttack(a MobAttackAction)` | queueMobAttack hands a mob's attack to its target, or for an area mob skill (TargetType 6 around the mob, 7 around the target) to every living player within ApplyRange. |
-| [`viewersByMap`](../../server/internal/world/sweeps.go#L199)<br>`func viewersByMap() map[uint16][][2]float32` | See the source definition and the subsystem ownership contract. |
-| [`dispatchMoves`](../../server/internal/world/sweeps.go#L208)<br>`func dispatchMoves(list []entityMove)` | See the source definition and the subsystem ownership contract. |
-| [`runDotSweep`](../../server/internal/world/sweeps.go#L214)<br>`func runDotSweep(log *logx.Logger)` | See the source definition and the subsystem ownership contract. |
-| [`storageFailure`](../../server/internal/world/sweeps.go#L236)<br>`func storageFailure(err error)` | See the source definition and the subsystem ownership contract. |
+| [`snapshotCombatPlayers`](../../server/internal/world/sweeps.go#L132)<br>`func snapshotCombatPlayers(players []*ConnectedPlayer) []PlayerCombatSnapshot` | See the source definition and the subsystem ownership contract. |
+| [`queueMobAttack`](../../server/internal/world/sweeps.go#L149)<br>`func queueMobAttack(a MobAttackAction)` | queueMobAttack hands a mob's attack to its target, or for an area mob skill (TargetType 6 around the mob, 7 around the target) to every living player within ApplyRange. |
+| [`viewersByMap`](../../server/internal/world/sweeps.go#L189)<br>`func viewersByMap() map[uint16][][2]float32` | See the source definition and the subsystem ownership contract. |
+| [`dispatchMoves`](../../server/internal/world/sweeps.go#L198)<br>`func dispatchMoves(list []entityMove)` | See the source definition and the subsystem ownership contract. |
+| [`runDotSweep`](../../server/internal/world/sweeps.go#L204)<br>`func runDotSweep(log *logx.Logger)` | See the source definition and the subsystem ownership contract. |
+| [`storageFailure`](../../server/internal/world/sweeps.go#L226)<br>`func storageFailure(err error)` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 

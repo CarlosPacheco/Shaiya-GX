@@ -26,7 +26,6 @@ const (
 	Map           = "Map.ini"
 	NPCQuest      = "NpcQuest.SData"
 	TeleportRunes = "TeleportRunes.ini"
-	Notices       = "Notices.ini"
 )
 
 // TeleportRunesPath accepts the original filename when upgrading a server
