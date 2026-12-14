@@ -11,7 +11,8 @@ const (
 // MapBatch retains immutable geometry and placements for one map. Each camera
 // uploads only its ordered draw commands, materials and placement IDs.
 type MapBatch struct {
-	Transforms []M4
+	dx11Geometry interface{ Close() }
+	Transforms   []M4
 
 	draws            []mapDraw
 	visible          []uint32
@@ -70,7 +71,13 @@ func (b *MapBatch) Draw(s *Scene3D) {
 	mapMaterial := s.vulkanRaster.MapMaterial
 	s.vulkanRaster.MapMaterial = !s.Silhouette()
 	defer func() { s.vulkanRaster.MapMaterial = mapMaterial }()
-	if !s.Silhouette() && len(b.draws) >= 4 && s.vulkanFrame.Device().MapBatchLimit() > 0 {
+	if s.UsesDX11() {
+		if s.dx11MapBatch == nil || s.Shadow {
+			b.drawSerial(s, b.draws)
+		} else if s.dx11Error == nil {
+			s.dx11Error = s.dx11MapBatch(s, b, false)
+		}
+	} else if !s.Silhouette() && len(b.draws) >= 4 && s.vulkanFrame.Device().MapBatchLimit() > 0 {
 		b.drawVulkan(s, false)
 	} else {
 		b.drawSerial(s, b.draws)
@@ -92,7 +99,9 @@ func (b *MapBatch) DrawTranslucent(s *Scene3D) {
 	s.BeginTranslucentWorldModels()
 	s.vulkanRaster.MapMaterial = true
 	defer func() { s.vulkanRaster.MapMaterial = mapMaterial }()
-	if len(b.draws) >= 2 && s.vulkanFrame.Device().MapBatchLimit() > 0 {
+	// Direct3D 11 draws these one by one: its batched path renders the
+	// translucent map overlays too opaque.
+	if !s.UsesDX11() && len(b.draws) >= 2 && s.vulkanFrame.Device().MapBatchLimit() > 0 {
 		b.drawVulkan(s, true)
 	} else {
 		for _, d := range b.draws {
@@ -146,6 +155,9 @@ func (b *MapBatch) Trim() {
 }
 
 func (b *MapBatch) Delete() {
+	if b.dx11Geometry != nil {
+		b.dx11Geometry.Close()
+	}
 	b.vulkanGeometry.Close()
 	if b.vulkanStream != nil {
 		b.vulkanStream.Close()

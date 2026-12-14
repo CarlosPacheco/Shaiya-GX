@@ -63,6 +63,7 @@ type GameMenu struct {
 // Only settings with a runtime consumer are editable. Other original controls
 // remain visible in their original art until their subsystems are implemented.
 type ClientSettings struct {
+	Renderer                                  platform.RendererPreference // GX/RENDERER, read at startup
 	DisplayMode                               platform.DisplayMode
 	ScreenMode                                platform.ScreenMode
 	ChatRows                                  [2]int

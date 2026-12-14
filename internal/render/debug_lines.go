@@ -17,6 +17,9 @@ func (s *Scene3D) NewDebugLines() (*DebugLines, error) {
 // Draw is an x-ray diagnostic pass. It restores the raster/binding state and
 // does not write depth, shadow, reflection or picking buffers.
 func (d *DebugLines) Draw(scene *Scene3D, vertices []DebugLineVertex) {
+	if scene.UsesDX11() {
+		return // collision lines are a Vulkan diagnostic
+	}
 	if d == nil || len(vertices) == 0 {
 		return
 	}

@@ -14,6 +14,9 @@ type EquipmentCrowd struct {
 }
 
 func (b *EquipmentCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, worlds []M4, alphaRef float32) bool {
+	if s.UsesDX11() {
+		return false
+	}
 
 	if s.vulkanFrame.Device().MapBatchLimit() < 2 || mesh == nil || mesh.vulkan == nil || (alphaRef != -1 && alphaRef != .5) || len(worlds) == 0 {
 		return false

@@ -418,7 +418,19 @@ func (s *Scene3D) DrawStreamedTinted(vertices []Vertex, indices []uint32, textur
 	if texture == nil {
 		return
 	}
-
+	if s.UsesDX11() {
+		if s.dx11Error != nil || len(vertices) == 0 || len(indices) == 0 {
+			return
+		}
+		mesh, err := s.dx11Mesh(vertices, indices)
+		if err != nil {
+			s.dx11Error = err
+			return
+		}
+		defer mesh.Delete()
+		s.DrawTinted(mesh, texture, Identity(), tint, true, false)
+		return
+	}
 	style := vulkanSceneStyle{mode: 3, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
 	style.textures[0] = texture
 	s.queueStreamedWorld(vertices, indices, Identity(), style, false)
@@ -426,6 +438,10 @@ func (s *Scene3D) DrawStreamedTinted(vertices []Vertex, indices []uint32, textur
 
 // DrawStreamedCloth snapshots an already visible cloak into the vertex stream.
 func (s *Scene3D) DrawStreamedCloth(vertices []Vertex, indices []uint32, texture *Texture, world M4, alphaRef, opacity float32) {
+	if s.UsesDX11() {
+		s.withDX11Mesh(vertices, indices, func(m *Mesh) { s.DrawCloth(m, texture, world, alphaRef, opacity) })
+		return
+	}
 	if opacity < 1 && s.Shadow {
 		return
 	}
@@ -441,6 +457,10 @@ func (s *Scene3D) DrawStreamedCloth(vertices []Vertex, indices []uint32, texture
 }
 
 func (s *Scene3D) DrawStreamedClothOverlay(vertices []Vertex, indices []uint32, texture *Texture, world M4, tint [4]float32) {
+	if s.UsesDX11() {
+		s.withDX11Mesh(vertices, indices, func(m *Mesh) { s.DrawClothOverlay(m, texture, world, tint) })
+		return
+	}
 	if s.Shadow {
 		return
 	}
@@ -478,4 +498,19 @@ func (s *Scene3D) queueStreamedWorld(vertices []Vertex, indices []uint32, world 
 		s.vulkanFrame.AddStreamedMesh(data, indices, uniforms, material, raster)
 	}
 	drawCalls++
+}
+
+// withDX11Mesh draws geometry that changes every frame through a temporary
+// Direct3D 11 mesh.
+func (s *Scene3D) withDX11Mesh(vertices []Vertex, indices []uint32, draw func(*Mesh)) {
+	if s.dx11Error != nil || len(vertices) == 0 || len(indices) == 0 {
+		return
+	}
+	mesh, err := s.dx11Mesh(vertices, indices)
+	if err != nil {
+		s.dx11Error = err
+		return
+	}
+	defer mesh.Delete()
+	draw(mesh)
 }

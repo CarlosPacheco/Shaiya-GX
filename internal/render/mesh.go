@@ -17,7 +17,8 @@ const vertexSize = int(unsafe.Sizeof(Vertex{}))
 
 // Mesh is an indexed triangle list on the GPU.
 type Mesh struct {
-	CullBack         bool // World mesh contains authored coincident front/back faces.
+	alternate        interface{ Close() } // Direct3D 11 buffers
+	CullBack         bool                 // World mesh contains authored coincident front/back faces.
 	minimum, maximum V3
 	boundsValid      bool
 	Count            int32
@@ -55,6 +56,10 @@ func newVulkanMesh(upload func([]byte, []uint32) (*vulkan.Mesh, error), vertices
 func (m *Mesh) Delete() {
 	if m == nil {
 		return
+	}
+	if m.alternate != nil {
+		m.alternate.Close()
+		m.alternate = nil
 	}
 	if m.vulkan != nil {
 		m.vulkan.Close()

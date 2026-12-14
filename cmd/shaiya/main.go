@@ -47,6 +47,11 @@ func clientMain() (code int) {
 	volume := flag.Float64("volume", 0.6, "master audio volume (0..1; screenshots are silent)")
 	verbose := flag.Bool("verbose", false, "include detailed client diagnostics")
 	vkCheck := flag.Bool("vk-check", false, "check Vulkan 1.3 device and sprite drawing without game data and exit")
+	rendererChoices := "auto, vulkan"
+	if platform.DX11Supported {
+		rendererChoices += ", dx11"
+	}
+	rendererOption := flag.String("renderer", "", "graphics API for this launch ("+rendererChoices+")")
 	vkValidation := flag.Bool("vk-validation", false, "enable the Vulkan validation layer")
 	shot := flag.String("screenshot", "", "render offscreen to this PNG and exit")
 	shotScreen := flag.String("screenshot-screen", "login", "offscreen scene: login | servers | chars | create | faction | world-*")
@@ -117,12 +122,24 @@ func clientMain() (code int) {
 		LoginAddr: *login, WorldPort: *worldPort, Version: proto.ClientVersion,
 		Volume: *volume, ParityCapture: *shotParity, WorldMips: img.MipReference(*worldMips),
 	}
-	var err error
-	if *shot != "" && *autoplay == "" {
-		err = runVulkanScreenshot(*dataDir, cfg, *width, *height, *shot, *shotScreen, *vkValidation)
-	} else {
-		err = run(*dataDir, cfg, *width, *height, *vkValidation, *shot, *shotScreen, *autoplay, *autoSelect, *autoCast)
+	preference, err := app.StartupRenderer()
+	if err != nil {
+		log.Printf("Renderer setting: %v", err)
 	}
+	if *rendererOption != "" {
+		var ok bool
+		preference, ok = platform.ParseRenderer(*rendererOption)
+		if !ok {
+			diagnostics.fail(fmt.Errorf("invalid -renderer %q (available: %s)", *rendererOption, rendererChoices), interactive, nil)
+			return 1
+		}
+	}
+	err = tryClientRenderer(preference, func(api platform.RendererPreference) error {
+		if *shot != "" && *autoplay == "" && api == platform.RendererVulkan {
+			return runVulkanScreenshot(*dataDir, cfg, *width, *height, *shot, *shotScreen, *vkValidation)
+		}
+		return run(*dataDir, cfg, *width, *height, api, *vkValidation, *shot, *shotScreen, *autoplay, *autoSelect, *autoCast)
+	})
 	if err != nil {
 		diagnostics.fail(err, interactive, nil)
 		return 1
@@ -130,7 +147,7 @@ func clientMain() (code int) {
 	return 0
 }
 
-func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotScreen, autoUser string, autoSelect, autoCast int) error {
+func run(dataDir string, cfg app.Config, w, h int, api platform.RendererPreference, validation bool, shot, shotScreen, autoUser string, autoSelect, autoCast int) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	arc, err := archive.OpenDirectory(dataDir)
@@ -153,9 +170,16 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h,
 		Hidden: autoUser != "" || shot != "", RememberSize: true, RestoreSize: restoreSize,
 	}
-	win, graphics, err := openVulkanClient(windowConfig, &cfg, validation)
+	var win *platform.Window
+	var graphics clientGraphics
+	switch api {
+	case platform.RendererDX11:
+		win, graphics, err = openDX11Client(windowConfig, &cfg)
+	default:
+		win, graphics, err = openVulkanClient(windowConfig, &cfg, validation)
+	}
 	if err != nil {
-		return err
+		return graphicsStartupError{err}
 	}
 	defer win.Close()
 	defer graphics.close()
@@ -181,7 +205,12 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 	defer cursors.Close()
 	queue := win.InstallInput()
 	queue.SetSwapMouse(a.MouseButtonsSwapped())
-	gpu := cfg.VulkanFrame.Device().Name()
+	gpu := ""
+	if cfg.DX11 != nil {
+		gpu = cfg.DX11.Adapter
+	} else {
+		gpu = cfg.VulkanFrame.Device().Name()
+	}
 	var auto *app.Autoplay
 	inWorld := false
 	if autoUser != "" {
@@ -220,7 +249,7 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		}
 		if !started {
 			started = true
-			log.Printf("Client ready Vulkan 1.3 GPU=%q framebuffer=%dx%d", gpu, fw, fh)
+			log.Printf("Client ready %s GPU=%q framebuffer=%dx%d", api.Label(), gpu, fw, fh)
 		}
 		if saveOffline {
 			return saveCapturePNG(shot, pixels)

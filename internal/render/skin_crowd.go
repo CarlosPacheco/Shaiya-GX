@@ -46,6 +46,14 @@ func (k *Skinner) DrawCrowd(s *Scene3D, groups []SkinGroup, instances []SkinInst
 	if len(instances) == 0 {
 		return 0
 	}
+	if k.dx11Crowd != nil {
+		if s.dx11Error != nil {
+			return 0
+		}
+		written, err := k.dx11Crowd(s, groups, instances, palettes, ambient)
+		s.dx11Error = err
+		return written
+	}
 
 	return s.drawVulkanSkinCrowd(groups, instances, palettes, ambient)
 }
@@ -58,5 +66,8 @@ func (s *Scene3D) RigidInstanceVisible(mesh *Mesh, world M4) bool {
 
 func (s *Scene3D) CrowdLimits() (paletteMatrices, instances int) {
 
+	if s.UsesDX11() {
+		return 32768, 4096
+	}
 	return 1 << 20, 1 << 14
 }

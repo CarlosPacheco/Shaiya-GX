@@ -5,6 +5,9 @@ import ()
 // CaptureTexture renders a snapshot with its own depth buffer, following
 // Phoenix PlayerFrameHud.
 func (s *Scene3D) CaptureTexture(w, h int, draw func()) (*Texture, error) {
+	if s.UsesDX11() {
+		return s.dx11Capture(w, h, draw)
+	}
 	frame, err := s.vulkanFrame.Device().NewPortraitFrame(uint32(w), uint32(h))
 	if err != nil {
 		return nil, err

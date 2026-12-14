@@ -30,6 +30,9 @@ type ClothCrowd struct {
 func (b *ClothCrowd) Begin(actors int) { b.Uploaded, b.UploadOps = 0, 0 }
 
 func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version uint64, vertices []Vertex, world M4) bool {
+	if s.UsesDX11() {
+		return false // Direct3D 11 draws each cloak on its own.
+	}
 	return b.queueVulkan(s, mesh, texture, vertices, world)
 }
 

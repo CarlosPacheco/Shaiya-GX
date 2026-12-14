@@ -9,6 +9,10 @@ var sunShadowLight = render.V3{0, -.643, -.766}
 // sunShadowsActive: Dynamic Shadows covers outdoor maps and replaces the
 // original silhouette and blob shadows there.
 func (a *App) sunShadowsActive() bool {
+	// Dynamic Shadows is Vulkan only; Direct3D 11 keeps the blob shadows.
+	if a.scene3d.UsesDX11() {
+		return false
+	}
 	v := a.wv
 	return a.clientSettings().DynamicShadows && v != nil && v.world != nil && v.world.Sky != nil && !a.editorPreview
 }
