@@ -39,10 +39,16 @@ Physical defense includes REC, equipment defense and existing melee defense
 bonuses. All of it also protects against ranged hits. A ranged-only defense
 bonus adds protection against ranged attacks. Magic resistance includes WIS,
 equipment resistance and magic defense bonuses. Every point of the applicable
-defense removes one point before element and critical multipliers. Bows use
-the same damage formula at every valid attack distance.
+defense removes one point before element and critical multipliers.
 
-**Worked example.** The attack roll is 1,200, including the weapon. The skill
+Ranged weapon-based hits within 3 world units receive a close-range penalty. The attack roll is multiplied by 0.7 before monster
+defense. Against players, the first 0.7 multiplier applies after physical
+defense. A critical hit receives a second 0.7 multiplier. The rule also applies to
+ranged weapon-based skills, while fixed and resource-based damage modes are
+unaffected. GX applies the penalty regardless of learned passives and retains
+its existing base damage formula.
+
+**Worked example.** At a distance above 3 units, the attack roll is 1,200, including the weapon. The skill
 adds 200 and the target has 500 defense. Fire I against Wind I gives ×1.4.
 The hit deals **(1,200 + 200 − 500) × 1.4 = 1,260**. A critical deals
 **1,890**. With 30 absorption, the defender loses **1,230** or **1,860** HP,

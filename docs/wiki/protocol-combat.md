@@ -525,7 +525,7 @@ Declarations: [packet.CharacterUserAutoAttack](../../server/internal/packet/pack
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L261)
 
-**S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L319)
+**S→C serializers:** [buildCharacterUserAttack (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L320)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1094), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L170), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L197)
 
@@ -535,7 +535,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterUserAttack — server/internal/world/pvp.go</summary>
 
-[Source definition](../../server/internal/world/pvp.go#L319)
+[Source definition](../../server/internal/world/pvp.go#L320)
 
 **Field operations in source order** — `w.U8(result)` → `w.U32(attackerID)` → `w.U32(targetID)` → `w.U16(damage)` → `w.U16(0)` → `w.U16(0)`.
 
@@ -5025,7 +5025,7 @@ Declarations: [proto.SkillUserReflectedDamage](../../internal/proto/opcodes.go#L
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [applyUserHit (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L189)
+**S→C serializers:** [applyUserHit (server/internal/world/pvp.go)](../../server/internal/world/pvp.go#L190)
 
 **Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L965), [confirmedSkillFeedback (internal/app/skill_feedback.go)](../../internal/app/skill_feedback.go#L68)
 
@@ -5035,7 +5035,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>applyUserHit — server/internal/world/pvp.go</summary>
 
-[Source definition](../../server/internal/world/pvp.go#L189)
+[Source definition](../../server/internal/world/pvp.go#L190)
 
 **Field operations in source order** — `w.U32(h.AttackerID)` → `w.U32(ch.ID)` → `w.U16(uint16(min(v, 65535)))`.
 
@@ -5091,7 +5091,7 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(h.Kind, nil)
-	value, crit := userDamage(&h.Stats, &stats, h.Kind)
+	value, crit := userDamage(&h.Stats, &stats, h.Kind, DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
 	damage := uint32(max(value, 0))
 	if stats.Absorption > 0 {
 		damage = max(satSub(damage, stats.Absorption), 1)
@@ -6846,7 +6846,7 @@ func (s *Session) skillHit(target uint32, def *db.SkillDef, k db.CharacterSkill,
 	var crit bool
 	miss := mob.returningHome || !playerSkillHits(&stats, &mc, md, def)
 	if !miss {
-		damage, crit = playerSkillDamage(&stats, &mc, def, damagePools{mob.CurrentHP}, damagePools{mob.MaxHP})
+		damage, crit = playerSkillDamage(&stats, &mc, def, damagePools{mob.CurrentHP}, damagePools{mob.MaxHP}, DistanceXZ(ch.PosX, ch.PosZ, mob.PosX, mob.PosZ) <= closeRangeDistance)
 		r, ok = DamageMobFrom(ch.MapID, target, uint32(max(damage[0], 0)), ch.ID)
 		miss = r.Mob.returningHome
 	}

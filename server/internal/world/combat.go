@@ -132,7 +132,7 @@ func (s *Session) autoAttackSwing(target uint32) bool {
 	miss := mob.returningHome || !playerHits(&stats, &mc, kind)
 	if !miss {
 		var damage int32
-		damage, crit = playerDamage(&stats, &mc, kind)
+		damage, crit = playerDamage(&stats, &mc, kind, distance <= closeRangeDistance)
 		result, ok = DamageMobFrom(ch.MapID, target, uint32(damage), ch.ID)
 		miss = result.Mob.returningHome
 	}

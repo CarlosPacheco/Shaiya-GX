@@ -153,7 +153,7 @@ func (s *Session) queueSkillHits(p *ConnectedPlayer, def *db.SkillDef, first boo
 	stats := s.stats()
 	caster := currentDamagePools(&stats)
 	for i := uint8(0); i < n; i++ {
-		p.QueueUserHit(pendingUserHit{AttackerID: ch.ID, Stats: stats, Kind: int(def.Kind),
+		p.QueueUserHit(pendingUserHit{AttackerID: ch.ID, Stats: stats, Kind: int(def.Kind), X: ch.PosX, Z: ch.PosZ,
 			Skill: def, First: first, Caster: caster})
 	}
 }
@@ -192,7 +192,7 @@ func (s *Session) applyUserSkillHit(h pendingUserHit, stats CharacterStats) bool
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(kind, nil)
-	damage, crit := userSkillDamage(&h.Stats, &stats, sk, h.Caster)
+	damage, crit := userSkillDamage(&h.Stats, &stats, sk, h.Caster, DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
 	words := func(d [3]int32) [3]uint16 {
 		var out [3]uint16
 		for i, v := range d {

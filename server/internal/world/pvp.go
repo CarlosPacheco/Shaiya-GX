@@ -34,6 +34,7 @@ const (
 type pendingUserHit struct {
 	AttackerID uint32
 	Stats      CharacterStats // the attacker's, at the swing
+	X, Z       float32        // attacker position at the swing
 	Kind       int
 	Reflected  bool // a mirrored hit: Damage is final
 	Execute    bool // GM /kill: the target dies at once; the kill is credited to AttackerID
@@ -159,7 +160,7 @@ func (s *Session) userAttackSwing(target uint32) bool {
 	s.commitBasicAttack(time.Now(), attackspeed.Tier(wc.AttackTime, stats.AttackSpeed))
 	s.breakCombatForm()
 	s.breakStealth()
-	p.QueueUserHit(pendingUserHit{AttackerID: ch.ID, Stats: stats, Kind: kind})
+	p.QueueUserHit(pendingUserHit{AttackerID: ch.ID, Stats: stats, Kind: kind, X: ch.PosX, Z: ch.PosZ})
 	return true
 }
 
@@ -237,7 +238,7 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	mirrored := s.reflects(h.Kind, nil)
-	value, crit := userDamage(&h.Stats, &stats, h.Kind)
+	value, crit := userDamage(&h.Stats, &stats, h.Kind, DistanceXZ(h.X, h.Z, ch.PosX, ch.PosZ) <= closeRangeDistance)
 	damage := uint32(max(value, 0))
 	if stats.Absorption > 0 {
 		damage = max(satSub(damage, stats.Absorption), 1)
