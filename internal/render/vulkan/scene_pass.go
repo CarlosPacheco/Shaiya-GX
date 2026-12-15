@@ -68,6 +68,7 @@ type MeshMaterial struct {
 }
 
 type sceneDraw struct {
+	markActor bool // write the ambient occlusion actor mark
 	indirectFirst, indirectCount     int
 	instanceFirst                    int
 	instanceCount                    uint32
@@ -90,6 +91,7 @@ type scenePipelineKey struct {
 	instanced      bool
 	mapBatch       bool
 	terrainOverlay bool
+	markActor      bool
 }
 
 func (d sceneDraw) pipelineKey() scenePipelineKey {
@@ -97,6 +99,7 @@ func (d sceneDraw) pipelineKey() scenePipelineKey {
 	return scenePipelineKey{
 		samples: d.samples, raster: d.raster, skinned: d.skinned(),
 		instanced: d.instanceCount != 0 || batch, mapBatch: batch, terrainOverlay: d.terrainOverlay,
+		markActor: d.markActor && d.skinned(),
 	}
 }
 
@@ -557,7 +560,7 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 		depth: vk.PipelineDepthStencilStateCreateInfo{
 			DepthTestEnable: state.DepthTest, DepthWriteEnable: state.DepthWrite, DepthCompareOp: depth,
 		},
-		blend:        []vk.PipelineColorBlendAttachmentState{sceneBlend(state, p.writeAlpha, key.skinned)},
+		blend:        []vk.PipelineColorBlendAttachmentState{sceneBlend(state, p.writeAlpha, key.markActor)},
 		colorFormats: []vk.Format{colorFormat}, depthFormat: p.target.depthFormat,
 		samples: key.samples, layout: layout,
 	})

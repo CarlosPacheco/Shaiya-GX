@@ -1200,6 +1200,9 @@ func (f *Frame) prepare() error {
 		sceneEnd := f.sceneEnd()
 		for i := range f.meshes {
 			f.meshes[i].samples = vk.SAMPLE_COUNT_1_BIT
+			// Only the scene the occlusion pass reads is marked: elsewhere,
+			// as in portraits, alpha is part of the picture.
+			f.meshes[i].markActor = i < sceneEnd && f.occlusionNear > 0
 			if i < sceneEnd {
 				f.meshes[i].samples = f.sceneTarget().samples
 			}

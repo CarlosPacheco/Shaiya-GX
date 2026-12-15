@@ -27,7 +27,11 @@ vec3 tangent(ivec2 p, vec3 centre, ivec2 axis) {
  return abs(a.z) < abs(b.z) ? a : b;
 }
 
+// Alpha below one marks an actor.
+bool actorAt(ivec2 p) { return texelFetch(sceneTexture, clamp(p, ivec2(0), last), 0).a < 0.99; }
+
 float occlusion(ivec2 p, vec3 centre) {
+ bool actor = actorAt(p);
  vec3 n = normalize(cross(tangent(p, centre, ivec2(1,0)), tangent(p, centre, ivec2(0,1))));
  if (dot(n, centre) > 0.0) n = -n;
  // World units around the pixel that can shade it.
@@ -42,7 +46,8 @@ float occlusion(ivec2 p, vec3 centre) {
   float angle = turn + float(i)*2.39996;
   ivec2 q = p + ivec2(round(vec2(cos(angle), sin(angle))*radius*t));
   float sd = depthAt(q);
-  if (sd <= 0.0) continue;
+  // Actors never shade the scenery: it read as smoke trailing them.
+  if (sd <= 0.0 || (!actor && actorAt(q))) continue;
   vec3 v = position(q, sd) - centre;
   float len = length(v);
   // The bias keeps flat and gently curved ground clean.
