@@ -382,9 +382,11 @@ func (b *CharacterBatch) flush(k *render.Skinner, s *render.Scene3D) {
 		s.BeginEffects()
 		for _, job := range b.weaponFX {
 			if enchant := job.attachment.enchant; enchant != nil && !job.attachment.hideEnchant {
+				addEnchantLight(s, enchant)
 				job.actor.submitWeaponEnchant(s, enchant)
 			}
 			if glow := job.attachment.glow; glow != nil && !job.attachment.hideGlow {
+				addGlowLight(s, glow, job.world)
 				glow.submitDraw(s)
 			}
 		}

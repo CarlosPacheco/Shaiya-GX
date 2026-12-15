@@ -58,6 +58,7 @@ type worldView struct {
 	grass                       grassBend
 	fog                         fogView
 	painted                     bool // this frame uses Better Skies
+	lamps                       []vulkan.NightLight
 	palette                     render.M4
 	mapView                     mapView
 	portrait                    *render.Texture
@@ -932,12 +933,14 @@ func (a *App) drawWorldView(w, h int) {
 	// Better Skies lights the whole outdoor map for the time of day.
 	s.DayLight, s.DayLift = [4]float32{}, [4]float32{}
 	v.painted = settings.BetterSkies && v.world.Sky != nil
+	s.NightGlow, s.Lights = 0, s.Lights[:0]
 	if v.painted {
 		sky := v.day.update(float32(a.frameDT))
 		weatherColor = sky.fog(v.weather.blend)
 		v.palette = sky.palette(v.weather.blend, v.day.seconds)
 		s.DayLight = [4]float32{sky.light[0], sky.light[1], sky.light[2], 1}
 		s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
+		s.NightGlow = sky.lamps
 	}
 	s.FogColor, s.FogStart, s.FogEnd = weatherColor, weatherNear, weatherFar
 	if v.weather.blend > 0 || v.painted {
@@ -1140,6 +1143,15 @@ func (a *App) drawWorldView(w, h int) {
 		}
 		s.SetWeather(w)
 	}
+	if !underwater && s.NightGlow > 0.01 {
+		v.lamps = render.PickNightLights(v.lamps, s.Lights, eye, render.ViewFrustum(s.View, s.VisibilityProjection()), s.NightGlow)
+		s.SetNightLights(vulkan.NightLights{
+			Right: [3]float32{s.View[0], s.View[4], s.View[8]}, Up: [3]float32{s.View[1], s.View[5], s.View[9]},
+			Forward: [3]float32{s.View[2], s.View[6], s.View[10]}, Eye: eye,
+			TanHalfY: float32(math.Tan(float64(nativeWorldFOV) / 2)), Near: .1, Far: far, Lights: v.lamps,
+		})
+	}
+	s.NightGlow, s.Lights = 0, s.Lights[:0]
 	if !underwater && v.painted && settings.BetterIllumination {
 		s.SetSunRays(v.day.current.sunRays(s.View, w, h, nativeWorldFOV, v.weather.blend))
 	}

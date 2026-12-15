@@ -286,7 +286,9 @@ Terrain, Better Weather, Better Skies, Volumetric Fog and Better Illumination.
 Better Skies paints outdoor skies and lights the map for morning, afternoon,
 sunset, dusk or night, following the computer's clock. Game masters can pick one
 with `/day 1` to `/day 5`; `/day 0` follows the clock again. A badge at the lower left of the minimap shows the
-time of day in force.
+time of day in force. At night, and faintly at dusk, map effects and weapon
+enchantments light their surroundings with their own colour. Skill and monster
+effects do not.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.

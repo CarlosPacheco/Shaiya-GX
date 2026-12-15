@@ -17,6 +17,7 @@ type daySky struct {
 	sun                   render.V3 // towards the sun, or the moon at night
 	disc, stars           float32
 	rays                  float32 // strength of Better Illumination's shafts
+	lamps                 float32 // how much effects light their surroundings at night
 }
 
 // Morning, afternoon, sunset, dusk and night, in the order of /day 1..5.
@@ -28,9 +29,9 @@ var daySkies = [5]daySky{
 	{zenith: render.V3{.29, .28, .56}, horizon: render.V3{1, .53, .27}, glow: render.V3{1, .66, .28},
 		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .03, rays: 1.25},
 	{zenith: render.V3{.09, .10, .29}, horizon: render.V3{.60, .34, .55}, glow: render.V3{.95, .50, .52},
-		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35, rays: .85},
+		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35, rays: .85, lamps: .3},
 	{zenith: render.V3{.035, .065, .17}, horizon: render.V3{.17, .26, .44}, glow: render.V3{.70, .78, .95},
-		light: render.V3{.64, .73, .99}, lift: render.V3{.022, .038, .075}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55},
+		light: render.V3{.64, .73, .99}, lift: render.V3{.022, .038, .075}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55, lamps: 1},
 }
 
 // clockSky follows the player's own clock, as the minimap does.
@@ -86,6 +87,7 @@ func (d *dayView) update(dt float32) daySky {
 	c.disc += (want.disc - c.disc) * t
 	c.stars += (want.stars - c.stars) * t
 	c.rays += (want.rays - c.rays) * t
+	c.lamps += (want.lamps - c.lamps) * t
 	return d.current
 }
 

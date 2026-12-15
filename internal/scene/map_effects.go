@@ -226,6 +226,9 @@ func (w *World) PrepareMapEffects(s *render.Scene3D, eye render.V3, additional .
 		}
 		f.updates = append(f.updates, EffectUpdate{placed.instance, w.frameDT})
 		f.active = append(f.active, i)
+		if light := placed.instance.light; s.NightGlow > 0 && light.lit() {
+			addLight(s, transformPoint(light.offset, placed.world), light.color, min(max(placed.radius*1.3, 5), 12))
+		}
 	}
 	UpdateEffects(f.updates)
 	clear(f.updates)

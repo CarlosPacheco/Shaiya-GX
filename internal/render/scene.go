@@ -17,6 +17,9 @@ type Scene3D struct {
 	occlusionWorlds      []M4
 	occlusionColors      [][4]float32
 	HideWeaponEffects    bool
+	// NightGlow is how strongly effects light their surroundings; zero is off.
+	NightGlow float32
+	Lights    []vulkan.NightLight
 	ReverseDepth         bool
 	cameraView           M4
 	cameraEye            V3
@@ -74,6 +77,13 @@ const GrassPushers = 8
 func (s *Scene3D) SetWeather(w vulkan.Weather) {
 	if s.vulkanFrame != nil {
 		s.vulkanFrame.SetWeather(w)
+	}
+}
+
+// SetNightLights forwards the frame's effect lights.
+func (s *Scene3D) SetNightLights(l vulkan.NightLights) {
+	if s.vulkanFrame != nil {
+		s.vulkanFrame.SetNightLights(l)
 	}
 }
 

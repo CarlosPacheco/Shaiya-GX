@@ -164,6 +164,10 @@ type postEffects struct {
 	weatherOutput, weatherLayer        attachment
 	weatherFilter                      vk.Pipeline
 	weatherInput                       [2]vk.DescriptorSet
+	lightScreen                        *screenPass
+	lightOutput, lightLayer            attachment
+	lightFilter                        vk.Pipeline
+	lightInput                         [2]vk.DescriptorSet
 	raysScreen                         *screenPass
 	raysOutput, rays                   attachment
 	raysFilter                         vk.Pipeline
@@ -283,6 +287,14 @@ func (p *postEffects) close() {
 		p.occlusionScreen.close()
 	}
 	p.occlusionOutput.close(d)
+	if p.lightFilter != 0 {
+		vk.DestroyPipeline(d.logical, p.lightFilter, nil)
+	}
+	if p.lightScreen != nil {
+		p.lightScreen.close()
+	}
+	p.lightOutput.close(d)
+	p.lightLayer.close(d)
 	if p.raysFilter != 0 {
 		vk.DestroyPipeline(d.logical, p.raysFilter, nil)
 	}

@@ -7,6 +7,7 @@ import _ "embed"
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o tone.frag.spv tone.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o ambient_occlusion.frag.spv ambient_occlusion.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o sun_rays.frag.spv sun_rays.frag
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o night_lights.frag.spv night_lights.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o weather.frag.spv weather.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o fxaa.frag.spv fxaa.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o temporal.frag.spv temporal.frag
@@ -30,6 +31,9 @@ var AmbientOcclusionFragmentSPIRV []byte
 
 //go:embed sun_rays.frag.spv
 var SunRaysFragmentSPIRV []byte
+
+//go:embed night_lights.frag.spv
+var NightLightsFragmentSPIRV []byte
 
 //go:embed weather.frag.spv
 var WeatherFragmentSPIRV []byte
