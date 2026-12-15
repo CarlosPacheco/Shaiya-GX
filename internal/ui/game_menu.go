@@ -107,9 +107,6 @@ type ClientSettings struct {
 	AntiAliasing                           bool // MSAA 4x, the only GX antialiasing mode
 	VSync                                  bool
 	FPSCap                                 bool // limits the game to FPSCapLimit
-	// Unlabeled reserve checkboxes of the graphics page: six of them are
-	// shown and nothing reads them yet. The size keeps the saved-file layout.
-	Spare [13]bool `json:",omitempty"`
 	// "Other Setup" of the User Option page. The original's All Windows and
 	// Re-open UI checkboxes had no effect and were removed.
 	WarningMsg                             bool
@@ -170,7 +167,7 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
-		return 308, 734 // the native width; the Display panel holds a third row
+		return 308, 686 // the native width; the Display panel holds a third row
 	case MenuEffects:
 		return 256, 560
 	case MenuSound:
@@ -241,7 +238,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	positions := [3][2]int{}
 	switch m.Page {
 	case MenuGraphics:
-		positions = [3][2]int{{149, 682}, {219, 682}, {21, 682}}
+		positions = [3][2]int{{149, 634}, {219, 634}, {21, 634}}
 	case MenuEffects:
 		positions = [3][2]int{{105, 504}, {175, 504}, {15, 504}}
 	case MenuSound:
@@ -370,7 +367,6 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.OtherSkillEffects, m.Settings.OtherEnchantEffects = true, true
 			m.Settings.DisplayMode = platform.DisplayMode{}
 			m.Settings.AntiAliasing, m.Settings.MobEffects = defaults.AntiAliasing, defaults.MobEffects
-			m.Settings.Spare = defaults.Spare
 			m.Settings.VSync, m.Settings.FPSCap = defaults.VSync, defaults.FPSCap
 			m.Settings.ScreenMode = defaults.ScreenMode
 		}
@@ -492,10 +488,8 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(3), &s.SkillEffects}, {right, row(3), &s.OtherSkillEffects},
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
-			{left, row(6), &s.MobEffects}, {right, row(6), &s.Spare[0]},
-			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.Spare[1]},
-			{left, row(8), &s.Spare[2]}, {right, row(8), &s.Spare[3]},
-			{left, row(9), &s.Spare[4]}, {right, row(9), &s.Spare[5]},
+			{left, row(6), &s.MobEffects},
+			{left, row(7), &s.AntiAliasing},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}

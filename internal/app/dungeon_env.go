@@ -8,17 +8,18 @@ import (
 // Dungeon Environments: dungeons have no day, so they are always dim and cool,
 // and their map effects and the enchantments light them as they do at night.
 var (
-	dungeonLight = [4]float32{.34, .36, .46, 1} // scenery multiplier
-	dungeonLift  = [4]float32{.008, .010, .022, 0}
+	dungeonLight = [4]float32{.54, .56, .66, 1} // scenery multiplier
+	dungeonLift  = [4]float32{.016, .018, .032, 0}
 )
 
-const dungeonLamps = .6
+// Lamps are stronger and reach further than under the night sky.
+const dungeonLamps, dungeonReach = 1.5, 1.4
 
 // darkenDungeon dims the frame's scenery and returns its darkened fog.
 func (a *App) darkenDungeon(fog render.V3) render.V3 {
 	s := a.scene3d
 	s.DayLight, s.DayLift, s.NightGlow = dungeonLight, dungeonLift, dungeonLamps
-	return render.V3{fog[0] * .30, fog[1] * .30, fog[2] * .38}
+	return render.V3{fog[0] * .50, fog[1] * .50, fog[2] * .60}
 }
 
 // addTorchLight keeps the way ahead readable: a soft warm light over the

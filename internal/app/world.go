@@ -1153,6 +1153,11 @@ func (a *App) drawWorldView(w, h int) {
 	}
 	if !underwater && s.NightGlow > 0.01 {
 		v.lamps = render.PickNightLights(v.lamps, s.Lights, eye, render.ViewFrustum(s.View, s.VisibilityProjection()), s.NightGlow)
+		if dungeon {
+			for i := range v.lamps {
+				v.lamps[i].Radius *= dungeonReach
+			}
+		}
 		s.SetNightLights(vulkan.NightLights{
 			Right: [3]float32{s.View[0], s.View[4], s.View[8]}, Up: [3]float32{s.View[1], s.View[5], s.View[9]},
 			Forward: [3]float32{s.View[2], s.View[6], s.View[10]}, Eye: eye,

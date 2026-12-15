@@ -206,23 +206,6 @@ var configFields = func() []iniField {
 		boolField("GX", "OTHER_SKILL_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.OtherSkillEffects }, false),
 		boolField("GX", "OTHER_ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.OtherEnchantEffects }, false),
 		boolField("GX", "MAP_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MapEffects }, false),
-		{"GX", "SPARE",
-			func(s *ui.ClientSettings) string {
-				var bits uint32
-				for i, on := range s.Spare {
-					if on {
-						bits |= 1 << i
-					}
-				}
-				return strconv.FormatUint(uint64(bits), 10)
-			},
-			func(s *ui.ClientSettings, v string) error {
-				bits, err := strconv.ParseUint(v, 10, 32)
-				for i := range s.Spare {
-					s.Spare[i] = bits&(1<<i) != 0
-				}
-				return err
-			}},
 	}
 	for i := range len(platform.KeyBindings{}) {
 		f = append(f, iniField{"KEYS", fmt.Sprintf("KEY_%02d", i),
