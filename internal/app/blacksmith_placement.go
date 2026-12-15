@@ -93,6 +93,28 @@ func (a *App) selectBlacksmithRecreationItem(key [2]uint8, it proto.InventoryIte
 	return true
 }
 
+// selectBlacksmithEnchantItem places a right-clicked component of the Enchant
+// page: the lapisia, the material the server names for the chosen piece, or the
+// equipment itself, worn or carried.
+func (a *App) selectBlacksmithEnchantItem(key [2]uint8, it proto.InventoryItem) bool {
+	if !a.blacksmithOpen() || a.blacksmithUI.Mode != ui.ForgeEnchant {
+		return false
+	}
+	a.syncBlacksmithItems()
+	v := &a.blacksmith
+	slot := 0
+	switch rt := itemtype.Real(it.Type); {
+	case it.Type == 95:
+		slot = 1
+	case key[0] != 0 && v.quote.known && v.quote.value.Material == uint32(it.Type)*1000+uint32(it.TypeID):
+		slot = 2
+	case rt < 1 || rt > 25:
+		return false
+	}
+	a.placeBlacksmithItem(slot, key, it)
+	return true
+}
+
 func (a *App) placeBlacksmithItem(slot int, key [2]uint8, it proto.InventoryItem) bool {
 	v := &a.blacksmith
 	accepted := false

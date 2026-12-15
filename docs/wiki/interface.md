@@ -632,7 +632,8 @@ information are removed.
 
 In Link Lapis, right-click compatible equipment, a hammer or a lapis in the inventory
 to place it in the corresponding slot. In Recreation, right-click places the
-equipment or the recreation rune the same way. Dropping a lapis on any socket stages it
+equipment or the recreation rune the same way, and in Enchant the equipment
+(worn or carried), the lapisia and its material. Dropping a lapis on any socket stages it
 for the first free socket. An equipment piece cannot link another copy of a
 lapis it already contains.
 
