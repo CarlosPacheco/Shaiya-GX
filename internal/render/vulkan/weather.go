@@ -28,6 +28,7 @@ type Weather struct {
 	HazeEnd   float32
 	Far       float32    // the camera far plane
 	Fog       float32    // volumetric fog amount; zero is off
+	FogStart  float32    // distance from the eye where it begins
 	FogBase   float32    // world height the fog lies on
 	Sun       [3]float32 // towards the sun, for the light the fog scatters
 }
@@ -88,7 +89,7 @@ func (p *postEffects) weather(cmd vk.CommandBuffer, w Weather) {
 		w.Falling, w.Settled, w.Lightning, w.keepMark,
 		w.Haze[0], w.Haze[1], w.Haze[2], w.HazeEnd,
 		w.Far, 0, w.FogBase, w.Fog,
-		w.Sun[0], w.Sun[1], w.Sun[2], 0,
+		w.Sun[0], w.Sun[1], w.Sun[2], w.FogStart,
 	}
 	for i, v := range values {
 		binary.NativeEndian.PutUint32(data[i*4:], math.Float32bits(v))

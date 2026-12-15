@@ -28,5 +28,7 @@ func (f *fogView) apply(w *vulkan.Weather, view render.M4, eye, target render.V3
 		w.Seconds = f.seconds
 	}
 	w.Fog, w.FogBase = 1, f.base
+	// Measured past the character, so that zooming out does not bring it closer.
+	w.FogStart = target.Sub(eye).Len() + 22
 	w.Sun = daySkies[1].sun.Norm()
 }
