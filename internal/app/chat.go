@@ -336,9 +336,22 @@ func (a *App) formattedChat() []ui.ChatEntry {
 		if filter && line.Op != 0 && line.Op != proto.ChatError && line.Direction != 1 {
 			line.Text = a.chatFilter.Censor(line.Text)
 		}
-		a.chatEntries = append(a.chatEntries, chatEntry(a.msg, line))
+		entry := chatEntry(a.msg, line)
+		if a.ownChatName(entry.Sender) {
+			entry.Sender = "" // Your own nickname never starts a whisper.
+		}
+		a.chatEntries = append(a.chatEntries, entry)
 	}
 	return a.chatEntries
+}
+
+func (a *App) ownChatName(name string) bool {
+	for _, slot := range a.state.Slots {
+		if slot.ID == a.state.SelfID {
+			return name != "" && strings.EqualFold(slot.Name, name)
+		}
+	}
+	return false
 }
 
 // Native prefixes use the runtime message table, never a translated copy.
