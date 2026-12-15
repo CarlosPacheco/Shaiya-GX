@@ -286,8 +286,8 @@ Water Surface on, the reflection.
 
 Cinematic View (off by default) finishes the 3D scene, not the interface, on
 the login, character and world screens: contact shading from depth, local
-contrast, a little light bleed and sharpening, a soft filmic grade with cool
-shade and warm light, bluer distance and a vignette.
+contrast, a little light bleed and sharpening, a soft filmic curve on brightness
+without any colour cast, hazier distance and a light vignette.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors

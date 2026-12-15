@@ -46,8 +46,8 @@ void main() {
   }
   occlusion = clamp(occlusion/8.0*1.7, 0.0, 1.0) * (1.0 - smoothstep(22.0, 60.0, z));
  }
- // Shade takes the cool of the sky rather than turning grey.
- c *= mix(vec3(1.0), vec3(0.50, 0.53, 0.62), occlusion*(1.0 - smoothstep(0.75, 1.0, luma(c))));
+ // Neutral shade: the grade never leans toward a colour.
+ c *= 1.0 - 0.38*occlusion*(1.0 - smoothstep(0.75, 1.0, luma(c)));
 
  // Light bleeding off the brightest parts; the same ring gives the local mean.
  vec3 bloom = vec3(0.0), mean = vec3(0.0);
@@ -60,23 +60,19 @@ void main() {
  }
  // Local contrast models faces, armour and bark that flat lighting leaves even.
  c += clamp((luma(texelFetch(sceneTexture, p, 0).rgb) - luma(mean/12.0))*0.28, -0.07, 0.07);
- c += bloom*0.12*vec3(1.05, 1.0, 0.92);
+ c += bloom*0.12;
 
- // Far ground sinks a little into blue air.
- if (d > 0.0) c = mix(c, vec3(luma(c))*vec3(0.92, 0.99, 1.12), 0.22*smoothstep(45.0, 260.0, z));
+ // Far ground loses a little colour to the air.
+ if (d > 0.0) c = mix(c, vec3(luma(c)), 0.12*smoothstep(45.0, 260.0, z));
 
- // Filmic grade: soft shoulder, deeper mids, cool shade and warm light.
- vec3 x = max(c, 0.0);
- // The shoulder rolls bright surfaces off instead of clipping them.
- x = mix(x, 0.74 + 0.26*(1.0 - exp(-(x - 0.74)/0.26)), step(0.74, x));
- x = mix(x, x*x*(3.0 - 2.0*x), 0.34);
- float l = luma(x);
- x *= mix(vec3(0.93, 0.99, 1.09), vec3(1.07, 1.01, 0.91), smoothstep(0.15, 0.75, l));
- // Lift dull colours more than vivid ones.
- float spread = max(x.r, max(x.g, x.b)) - min(x.r, min(x.g, x.b));
- x = mix(vec3(luma(x)), x, 1.0 + 0.18*(1.0 - spread));
-
+ // Filmic grade on brightness alone, so hues stay as the art has them: open
+ // shadows, gentle contrast and a shoulder that rolls highlights off.
+ float l = luma(max(c, 0.0));
+ float graded = pow(l, 0.93);
+ graded = mix(graded, graded*graded*(3.0 - 2.0*graded), 0.16*step(graded, 1.0));
+ if (graded > 0.78) graded = 0.78 + 0.22*(1.0 - exp(-(graded - 0.78)/0.22));
+ vec3 x = max(c, 0.0)*(graded/max(l, 0.001));
  vec2 edge = uv - 0.5;
- x *= 1.0 - 0.34*smoothstep(0.22, 0.75, dot(edge*vec2(1.0, 0.82), edge*vec2(1.0, 0.82))*1.8);
+ x *= 1.0 - 0.16*smoothstep(0.22, 0.75, dot(edge*vec2(1.0, 0.82), edge*vec2(1.0, 0.82))*1.8);
  frag = vec4(clamp(x, 0.0, 1.0), 1.0);
 }
