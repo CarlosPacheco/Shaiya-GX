@@ -76,6 +76,23 @@ func (a *App) selectBlacksmithLapisItem(key [2]uint8, it proto.InventoryItem) bo
 	return true
 }
 
+// selectBlacksmithRecreationItem places a right-clicked recreation rune, or
+// the equipment to recreate, in the Recreation page.
+func (a *App) selectBlacksmithRecreationItem(key [2]uint8, it proto.InventoryItem) bool {
+	if !a.blacksmithOpen() || a.blacksmithUI.Mode != ui.ForgeRemake {
+		return false
+	}
+	slot := 0
+	if d := a.forgeDefinition(it); d != nil && d.Special == 62 {
+		slot = 2
+	} else if rt := itemtype.Real(it.Type); rt < 1 || rt > 25 {
+		return false
+	}
+	a.syncBlacksmithItems()
+	a.placeBlacksmithItem(slot, key, it)
+	return true
+}
+
 func (a *App) placeBlacksmithItem(slot int, key [2]uint8, it proto.InventoryItem) bool {
 	v := &a.blacksmith
 	accepted := false

@@ -631,7 +631,8 @@ clears stale selections without sending requests. Repair actions and durability
 information are removed.
 
 In Link Lapis, right-click compatible equipment, a hammer or a lapis in the inventory
-to place it in the corresponding slot. Dropping a lapis on any socket stages it
+to place it in the corresponding slot. In Recreation, right-click places the
+equipment or the recreation rune the same way. Dropping a lapis on any socket stages it
 for the first free socket. An equipment piece cannot link another copy of a
 lapis it already contains.
 

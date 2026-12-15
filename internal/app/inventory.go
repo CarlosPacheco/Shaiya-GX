@@ -104,11 +104,11 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 		}
 	}
 	v.hover, v.hovered = ui.InventoryHit(in.MouseX-x, in.MouseY-y, v.bag)
-	// Right click places linking materials at the forge. Elsewhere it equips
+	// Right click places linking and recreation materials at the forge. Elsewhere it equips
 	// equipment or uses the item.
 	if in.RightPressed && v.hovered && !a.state.Self.Dead {
 		if it, ok := a.state.Inventory[v.hover]; ok && !a.itemBusy(v.hover) {
-			if a.selectBlacksmithLapisItem(v.hover, it) {
+			if a.selectBlacksmithLapisItem(v.hover, it) || a.selectBlacksmithRecreationItem(v.hover, it) {
 				return true
 			}
 			if v.hover[0] != 0 && len(inventoryEquipSlots(it.Type)) > 0 {
