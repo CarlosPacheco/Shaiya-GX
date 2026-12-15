@@ -90,8 +90,8 @@ type ClientSettings struct {
 	AntiAliasing                           bool // MSAA 4x, the only GX antialiasing mode
 	VSync                                  bool
 	FPSCap                                 bool // limits the game to FPSCapLimit
-	// Former unlabeled reserve checkboxes of the graphics page. They are no
-	// longer shown; the array keeps the saved-file layout.
+	// Unlabeled reserve checkboxes of the graphics page: the first five are
+	// shown and nothing reads them yet. The size keeps the saved-file layout.
 	Spare [13]bool `json:",omitempty"`
 	// "Other Setup" of the User Option page. The original's All Windows and
 	// Re-open UI checkboxes had no effect and were removed.
@@ -156,7 +156,7 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
-		return 308, 686 // the native width; the Display panel holds a third row
+		return 308, 734 // the native width; the Display panel holds a third row
 	case MenuSound:
 		return 256, 418
 	case MenuUser, MenuKeys:
@@ -225,7 +225,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	positions := [3][2]int{}
 	switch m.Page {
 	case MenuGraphics:
-		positions = [3][2]int{{149, 634}, {219, 634}, {21, 634}}
+		positions = [3][2]int{{149, 682}, {219, 682}, {21, 682}}
 	case MenuSound:
 		positions = [3][2]int{{105, 362}, {175, 362}, {15, 362}}
 	case MenuUser, MenuKeys:
@@ -463,7 +463,9 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
 			{left, row(6), &s.MobEffects}, {right, row(6), &s.DynamicShadows},
-			{left, row(7), &s.AntiAliasing},
+			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.Spare[0]},
+			{left, row(8), &s.Spare[1]}, {right, row(8), &s.Spare[2]},
+			{left, row(9), &s.Spare[3]}, {right, row(9), &s.Spare[4]},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}
