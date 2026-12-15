@@ -36,7 +36,10 @@ vec4 realisticWater(vec2 spot, vec3 toEye, float depth, vec3 body, vec2 pattern,
  float gust = texture(waterNormalB, turnA*spot*0.0053 + vec2(0.7,0.3)*clock*speed*0.25 + swell*0.04).x
             + texture(waterNormalA, turnC*spot*0.0091 + vec2(-0.2,0.9)*clock*speed*0.3).y - 1.0;
  gust = clamp(gust*2.2, -1.0, 1.0);
- lean += (swell*0.55 + vec2(gust, gust*0.6)*0.12)*far*open;
+ // Out there a mid-sized wave stands in for the lost ripples, so that open
+ // water keeps the grain of the near water instead of turning into smudges.
+ vec2 wave = texture(waterNormalA, turnB*spot*0.029 + vec2(0.6,0.8)*clock*speed*0.9).xy - 0.5;
+ lean += (swell*0.22 + wave*0.55 + vec2(gust, gust*0.6)*0.05)*far*open;
  vec3 n = normalize(vec3(lean.x, 1.0, lean.y));
  float fade = 1.0 - exp(-max(depth, 0.0)/2.2);
  // A pale authored texture must not turn the water milky.
@@ -45,15 +48,18 @@ vec4 realisticWater(vec2 spot, vec3 toEye, float depth, vec3 body, vec2 pattern,
 
  // The map keeps its own hue: clearer and greener over the bed, denser below.
  vec3 shallow = mix(body, vec3(0.10,0.33,0.32), 0.5);
- vec3 deep = mix(body, vec3(0.02,0.09,0.15), 0.65);
+ vec3 deep = mix(body, vec3(0.01,0.12,0.17), 0.7);
  vec3 albedo = mix(shallow, deep, fade);
  // The authored pattern, drifting with the ripples, as soft surface movement.
  vec3 drawn = texture(tex0, pattern + ripple*0.12).rgb*tint.rgb;
- albedo += clamp(drawn - body, -0.2, 0.2)*0.35*detail*shore;
+ albedo += clamp(drawn - body, -0.2, 0.2)*0.35*detail*shore*(1.0 - 0.65*fade);
  albedo += vec3(0.5,0.68,0.75)*clamp(dot(ripple, vec2(0.8,-0.6)), -0.5, 0.5)*0.07*near*shore;
  // Light through the thin tops of the swells, shade in the troughs.
- albedo += vec3(0.09,0.27,0.24)*(crest-0.45)*open*calm;
- albedo *= 1.0 + gust*0.22*far*open;
+ // Strong over the shallows; in deep water it would read as dark stains.
+ albedo += vec3(0.09,0.27,0.24)*(crest-0.45)*open*calm*(1.0 - 0.45*fade);
+ albedo *= 1.0 + gust*0.10*far*open;
+ // The mid-sized waves shade themselves, lit side and trough.
+ albedo += vec3(0.06,0.20,0.21)*clamp(wave.x - wave.y, -0.4, 0.4)*far*open;
  // Sunlight woven over the shallow bed where two ripple layers cross.
  float weave = 1.0 - smoothstep(0.0, 0.16, abs(ripple.x + chop.y));
  albedo += vec3(0.20,0.30,0.22)*weave*(1.0-fade)*smoothstep(0.1,0.5,depth)*detail*sunLit;
@@ -62,15 +68,16 @@ vec4 realisticWater(vec2 spot, vec3 toEye, float depth, vec3 body, vec2 pattern,
  // Without a reflection target the surface mirrors haze at grazing angles and
  // a soft sky blue from above.
  vec3 sky = mix(mix(fogColor, vec3(0.36,0.55,0.76), 0.55), vec3(0.20,0.38,0.60), clamp(v.y*1.6, 0.0, 1.0));
- vec3 mirrored = hasWaterReflection != 0 ? texture(waterReflection, screen + n.xz*0.06*calm*shore).rgb : sky;
- float reflectance = (0.04 + fresnel*0.42*(1.0 - 0.25*far)*(1.0 + gust*0.45*far))*shore;
+ vec3 mirrored = hasWaterReflection != 0 ? texture(waterReflection, screen + n.xz*0.06*calm*shore*(1.0 - 0.6*far)).rgb : sky;
+ float reflectance = (0.04 + fresnel*0.42*(1.0 - 0.4*far)*(1.0 + gust*0.18*far))*shore;
  vec3 color = mix(albedo, mirrored, reflectance);
 
  // The sun 40 degrees high, on the side of the sky where GX draws it.
  const vec3 sun = vec3(0.0, 0.643, 0.766);
  float facing = max(dot(n, normalize(v+sun)), 0.0);
  float glint = (pow(facing, 700.0)*0.55 + pow(facing, 90.0)*0.05) * near * shore * calm*calm;
- glint *= smoothstep(0.55,1.0,sunLit);
+ // Over deep water the sharp highlights turn into white scribbles.
+ glint *= smoothstep(0.55,1.0,sunLit) * (1.0 - 0.75*fade);
 
  // Clear at the edge, so the bed shows and the shoreline has no hard cut.
  float alpha = mix(0.22, 0.9, fade);
