@@ -115,6 +115,7 @@ type Frame struct {
 	streamedTopologies         map[streamedTopologyKey]streamedTopology
 	scene                      *scenePass
 	depth                      float32
+	cinematic                  float32 // camera near plane; zero is off
 	post                       *postEffects
 	fxaa                       bool
 	temporal                   *temporalAA
@@ -279,6 +280,7 @@ func (f *Frame) Reset() {
 	f.temporalInput = nil
 	f.sceneScissor = vk.Rect2D{}
 	f.SetDistortion(0, 0, 0)
+	f.cinematic = 0
 	f.err = nil
 }
 
@@ -1233,7 +1235,7 @@ func (f *Frame) sceneEnd() int {
 }
 
 func (f *Frame) preparePostProcess() (err error) {
-	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 {
+	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 && f.cinematic <= 0 {
 		return nil
 	}
 	if f.post == nil {
@@ -1253,6 +1255,9 @@ func (f *Frame) preparePostProcess() (err error) {
 	}
 	if err == nil && f.distortion > 0 && f.post.distortionFilter == 0 {
 		err = f.post.initDistortion()
+	}
+	if err == nil && f.cinematic > 0 && f.post.cinematicFilter == 0 {
+		err = f.post.initCinematic()
 	}
 	if err != nil {
 		f.post.close()
@@ -1313,6 +1318,10 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 	}
 	if f.distortion > 0 {
 		f.post.distort(cmd, f.distortion, f.distortionPhase, f.distortionSeed)
+	}
+	// Reversed depth only: the sky and cleared pixels are zero.
+	if f.cinematic > 0 && f.depth == 0 {
+		f.post.cinematic(cmd, f.cinematic)
 	}
 	viewport(cmd, f.target.width, f.target.height)
 	f.drawOverlays(cmd)

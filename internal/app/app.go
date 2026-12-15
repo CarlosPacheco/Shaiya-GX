@@ -806,6 +806,13 @@ func (a *App) Draw(w, h int) {
 		glow = 0
 	}
 	frame.SetPostProcess(glow, settings.Brightness)
+	if settings.CinematicView && !a.loading.active {
+		near := float32(.1)
+		if a.screen == screenLogin || a.screen == screenServers {
+			near = 1 // the login scene's camera
+		}
+		frame.SetCinematic(near)
+	}
 	strength, phase, seed := a.worldDistortion()
 	frame.SetDistortion(strength, phase, seed)
 	sw, sh := scaledSize(w, h, settings.Details)

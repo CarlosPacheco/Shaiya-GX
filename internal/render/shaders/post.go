@@ -5,6 +5,7 @@ import _ "embed"
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o fullscreen.vert.spv fullscreen.vert
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o glow.frag.spv glow.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o tone.frag.spv tone.frag
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o cinematic.frag.spv cinematic.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o fxaa.frag.spv fxaa.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o temporal.frag.spv temporal.frag
 
@@ -21,6 +22,9 @@ var GlowFragmentSPIRV []byte
 
 //go:embed tone.frag.spv
 var ToneFragmentSPIRV []byte
+
+//go:embed cinematic.frag.spv
+var CinematicFragmentSPIRV []byte
 
 //go:embed fxaa.frag.spv
 var FXAAFragmentSPIRV []byte

@@ -44,13 +44,21 @@ type screenPass struct {
 }
 
 func (d *Device) newScreenPass(inputs uint32) (*screenPass, error) {
+	return d.newScreenPassBindings(inputs, 1)
+}
+
+// newScreenPassBindings is a fullscreen pass whose sets each hold several
+// textures, at bindings 0..bindings-1.
+func (d *Device) newScreenPassBindings(inputs, bindings uint32) (*screenPass, error) {
 	p := &screenPass{device: d}
 	const kind = vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+	layoutBindings := make([]vk.DescriptorSetLayoutBinding, bindings)
+	for i := range layoutBindings {
+		layoutBindings[i] = vk.DescriptorSetLayoutBinding{Binding: uint32(i), DescriptorType: kind, DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT}
+	}
 	var err error
 	p.setLayout, err = vk.CreateDescriptorSetLayout(d.logical, &vk.DescriptorSetLayoutCreateInfo{
-		PBindings: []vk.DescriptorSetLayoutBinding{{
-			DescriptorType: kind, DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT,
-		}},
+		PBindings: layoutBindings,
 	}, nil)
 	if err == nil {
 		p.layout, err = vk.CreatePipelineLayout(d.logical, &vk.PipelineLayoutCreateInfo{
@@ -62,7 +70,7 @@ func (d *Device) newScreenPass(inputs uint32) (*screenPass, error) {
 	if err == nil {
 		p.pool, err = vk.CreateDescriptorPool(d.logical, &vk.DescriptorPoolCreateInfo{
 			Flags:   vk.DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
-			MaxSets: inputs, PPoolSizes: []vk.DescriptorPoolSize{{Typ: kind, DescriptorCount: inputs}},
+			MaxSets: inputs, PPoolSizes: []vk.DescriptorPoolSize{{Typ: kind, DescriptorCount: inputs * bindings}},
 		}, nil)
 	}
 	if err == nil {
@@ -147,6 +155,10 @@ func (p *screenPass) draw(cmd vk.CommandBuffer, pipeline vk.Pipeline, input vk.D
 }
 
 type postEffects struct {
+	cinematicScreen                    *screenPass
+	cinematicColor                     attachment
+	cinematicFilter                    vk.Pipeline
+	cinematicInput                     vk.DescriptorSet
 	aaColor                            attachment
 	distortionColor                    attachment
 	distortionFilter                   vk.Pipeline
@@ -251,6 +263,13 @@ func (p *postEffects) close() {
 			vk.DestroyPipeline(d.logical, pipeline, nil)
 		}
 	}
+	if p.cinematicFilter != 0 {
+		vk.DestroyPipeline(d.logical, p.cinematicFilter, nil)
+	}
+	if p.cinematicScreen != nil {
+		p.cinematicScreen.close()
+	}
+	p.cinematicColor.close(d)
 	p.screen.close()
 	p.aaColor.close(d)
 	p.distortionColor.close(d)
