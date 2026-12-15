@@ -14,7 +14,7 @@ layout(push_constant) uniform Weather {
  vec4 eye;     // w: 1 rain, 2 snow
  vec4 amount;  // x: falling, y: settled, z: lightning, w: keep the alpha mark
  vec4 haze;    // rgb: fog colour, w: fog end
- vec4 extra;   // x: far plane, y: mode, w: fog amount
+ vec4 extra;   // x: far plane, y: mode, z: depth over which the fog eases in, w: fog amount
  vec4 sun;     // xyz: towards the sun, w: distance from the eye where fog begins
 } w;
 layout(location=0) out vec4 frag;
@@ -135,17 +135,17 @@ float precipitation(vec3 dir, float distance_, bool snow) {
 vec3 volumetricFog(vec3 c, ivec2 p, bool sky) {
  vec3 v = viewAt(p);
  vec3 dir = normalize(toWorld(v));
- float t = min(length(v), 220.0);
- // Nothing near the player; from there it builds up with distance.
- float reach = max(t - w.sun.w, 0.0);
- // Banks: two readings along the ray, so they shift in depth as one walks.
+ float t = length(v);
+ // Only the far distance: none up to sun.w, then easing in over extra.z.
+ float reach = smoothstep(w.sun.w, w.sun.w + w.extra.z, t);
+ if (reach <= 0.0) return c;
+ // Banks that drift, read where the mist begins.
  vec2 drift = vec2(w.forward.w*0.55, w.forward.w*0.21);
- vec3 near_ = w.eye.xyz + dir*min(t, 40.0), far_ = w.eye.xyz + dir*min(t, 90.0);
- float banks = noise((near_.xz + drift)*0.085)*0.6 + noise((far_.xz - drift*1.7)*0.033)*0.4;
- float depth_ = 0.014*reach*(0.5 + banks)*w.extra.w;
- float amount = min(1.0 - exp(-depth_), 0.55)*smoothstep(0.0, 70.0, reach);
+ vec3 at = w.eye.xyz + dir*w.sun.w;
+ float banks = noise((at.xz + drift)*0.045)*0.6 + noise((at.xz - drift*1.7)*0.018)*0.4;
+ float amount = reach*(0.28 + 0.30*banks)*w.extra.w;
  // Only the sky thins upwards; the land keeps its mist at any height.
- if (sky) amount *= 1.0 - smoothstep(0.0, 0.14, dir.y);
+ if (sky) amount *= 1.0 - smoothstep(0.0, 0.08, dir.y);
  float glow = pow(max(dot(dir, w.sun.xyz), 0.0), 8.0);
  // Mist is mostly grey; a strongly coloured map fog only tints it.
  vec3 haze = mix(w.haze.rgb, vec3(dot(w.haze.rgb, vec3(0.2126, 0.7152, 0.0722))), 0.55);

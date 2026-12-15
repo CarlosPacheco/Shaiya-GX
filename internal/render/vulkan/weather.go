@@ -29,6 +29,7 @@ type Weather struct {
 	Far       float32    // the camera far plane
 	Fog       float32    // volumetric fog amount; zero is off
 	FogStart  float32    // distance from the eye where it begins
+	FogRamp   float32    // further distance over which it eases in
 	Sun       [3]float32 // towards the sun, for the light the fog scatters
 }
 
@@ -87,7 +88,7 @@ func (p *postEffects) weather(cmd vk.CommandBuffer, w Weather) {
 		w.Eye[0], w.Eye[1], w.Eye[2], w.Kind,
 		w.Falling, w.Settled, w.Lightning, w.keepMark,
 		w.Haze[0], w.Haze[1], w.Haze[2], w.HazeEnd,
-		w.Far, 0, 0, w.Fog,
+		w.Far, 0, w.FogRamp, w.Fog,
 		w.Sun[0], w.Sun[1], w.Sun[2], w.FogStart,
 	}
 	for i, v := range values {
