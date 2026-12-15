@@ -51,7 +51,12 @@ func (d *Device) newGraphicsPipeline(config graphicsPipeline) (vk.Pipeline, erro
 		PColorAttachmentFormats: config.colorFormats,
 		DepthAttachmentFormat:   config.depthFormat,
 	}).Vulkanize()
-	pipelines, err := vk.CreateGraphicsPipelines(d.logical, 0, []vk.GraphicsPipelineCreateInfo{{
+	if d.pipelineCache == 0 {
+		// Cache driver compilation shared by scene, sprite and post pipelines.
+		// A failed cache allocation still permits compiling the pipeline.
+		d.makePipelineCache()
+	}
+	pipelines, err := vk.CreateGraphicsPipelines(d.logical, d.pipelineCache, []vk.GraphicsPipelineCreateInfo{{
 		PNext: unsafe.Pointer(rendering),
 		PStages: []vk.PipelineShaderStageCreateInfo{
 			{Stage: vk.SHADER_STAGE_VERTEX_BIT, Module: vertex, PName: "main"},

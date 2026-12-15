@@ -36,6 +36,8 @@ const (
 	MallGift
 	MallShowGifts
 	MallCloseGifts
+	MallShowHistory
+	MallCloseHistory
 )
 
 // Mall uses the 1024x1024 ps0085 layout sheet (translated) and the EP5
@@ -52,10 +54,17 @@ type Mall struct {
 	PreviewYaw                           float32
 	Category, Scroll, Selected, GiftPage int
 	GiftOpen                             bool
-	heldProduct, heldGift, heldTab       int
-	selectedGift                         int
-	lastGift                             int
-	lastGiftClick                        float64
+	// HistoryOpen swaps the product list for the purchase history: one line
+	// per operation instead of two products per line.
+	HistoryOpen                    bool
+	history                        Button
+	HistoryRows                    []MallHistoryRow
+	HistoryReady                   bool
+	HistoryTexts                   MallHistoryTexts
+	heldProduct, heldGift, heldTab int
+	selectedGift                   int
+	lastGift                       int
+	lastGiftClick                  float64
 }
 
 func NewMall(t Textures, blank *render.Texture) (*Mall, error) {
@@ -93,6 +102,11 @@ func NewMall(t Textures, blank *render.Texture) (*Mall, error) {
 	closeTex := ld.get("talk1_close_button.png")
 	m.close = nativeClose(closeTex, MallWidth-26, 3)
 	m.giftClose = nativeClose(closeTex, 307, 4)
+	// The sheet carries a History plate under Buy Points.
+	m.history = Button{Tex: ld.get("ins_market_button.png"), OffX: MallHistoryX, OffY: mallButtonY, DrawW: 128, DrawH: 32, HitW: 80, HitH: 26}
+	for state, row := range []int{0, 1, 2, 2, 3} {
+		m.history.UV[state] = UV{.5, float32(4+row) / 8, 1, float32(5+row) / 8}
+	}
 	return m, ld.err
 }
 func (m *Mall) Origin(w, h int) (int, int) {
@@ -103,7 +117,7 @@ func (m *Mall) GiftOrigin(w, h int) (int, int) {
 }
 func (m *Mall) Reset() {
 	m.Category, m.Scroll, m.Selected, m.GiftPage = 0, 0, -1, 0
-	m.GiftOpen = false
+	m.GiftOpen, m.HistoryOpen = false, false
 	m.scrolling, m.turning, m.PreviewYaw = false, false, 0
 	m.heldProduct, m.heldGift, m.heldTab, m.selectedGift, m.lastGift = -1, -1, -1, -1, -1
 }
@@ -126,6 +140,7 @@ const (
 	mallTrack        = mallScrollBottom - mallListTop - 20
 	mallProductWide  = mallColumn - 12
 	mallPointsY      = 484
+	MallHistoryX     = MallGiftX + mallButtonStep
 	// Bottom buttons: gifts on the left, buy and cancel on the right.
 	MallGiftBoxX = 16
 	MallGiftX    = MallGiftBoxX + 113
@@ -165,7 +180,7 @@ func (m *Mall) Update(in *platform.Input, w, h, count int, busy bool) (MallActio
 		b := &m.tabs[i]
 		b.OriginX, b.OriginY, b.Checked = x, y, i == m.Category
 		if b.Update(in) {
-			m.Category, m.Scroll, m.Selected = i, 0, -1
+			m.Category, m.Scroll, m.Selected, m.HistoryOpen = i, 0, -1, false
 		}
 	}
 	m.close.OriginX, m.close.OriginY = x, y
@@ -178,8 +193,16 @@ func (m *Mall) Update(in *platform.Input, w, h, count int, busy bool) (MallActio
 		m.GiftOpen = true
 		return MallShowGifts, true
 	}
+	m.history.OriginX, m.history.OriginY, m.history.Checked = x, y, m.HistoryOpen
+	if m.history.Update(in) {
+		m.HistoryOpen, m.Scroll = !m.HistoryOpen, 0
+		if m.HistoryOpen {
+			return MallShowHistory, true
+		}
+		return MallNone, true
+	}
 	for i, b := range []*Button{&m.buy, &m.gift} {
-		b.OriginX, b.OriginY, b.Disabled = x, y, busy || m.Selected < 0 || m.Selected >= count
+		b.OriginX, b.OriginY, b.Disabled = x, y, busy || m.HistoryOpen || m.Selected < 0 || m.Selected >= count
 		if b.Update(in) {
 			if i == 0 {
 				return MallBuy, true
@@ -188,7 +211,11 @@ func (m *Mall) Update(in *platform.Input, w, h, count int, busy bool) (MallActio
 		}
 	}
 	insideList := in.MouseX >= x+mallListLeft && in.MouseX < x+mallListRight && in.MouseY >= y+mallListTop && in.MouseY < y+mallListBottom
-	maxScroll := max(0, (count+1)/2-mallListRows)
+	columns := 2
+	if m.HistoryOpen {
+		columns = 1
+	}
+	maxScroll := max(0, (count+columns-1)/columns-mallListRows)
 	for i := range m.arrows {
 		b := &m.arrows[i]
 		b.OriginX, b.OriginY, b.Disabled = x, y, maxScroll == 0 || i == 0 && m.Scroll == 0 || i == 1 && m.Scroll >= maxScroll
@@ -227,6 +254,9 @@ func (m *Mall) Update(in *platform.Input, w, h, count int, busy bool) (MallActio
 		}
 	}
 	hit := m.listCell(x, y, in.MouseX, in.MouseY, count)
+	if m.HistoryOpen {
+		hit = -1
+	}
 	if in.Pressed {
 		m.heldProduct = hit
 	}
@@ -260,6 +290,10 @@ func (m *Mall) Draw(s render.QuadDrawer, f *Font, w, h int, products []MallProdu
 		b.OriginX, b.OriginY, b.Checked = x, y, i == m.Category
 		b.Draw(s)
 	}
+	if m.HistoryOpen {
+		m.drawHistory(s, f, x, y)
+		products = nil
+	}
 	for i := 0; i < 2*mallListRows; i++ {
 		index := m.Scroll*2 + i
 		if index >= len(products) {
@@ -281,14 +315,19 @@ func (m *Mall) Draw(s render.QuadDrawer, f *Font, w, h int, products []MallProdu
 		f.Draw(s, fmt.Sprintf("%d points", p.Cost), x+dx+60, y+dy+20+len(lines)*15, [4]float32{.95, .8, .45, 1}, mallProductWide-62)
 	}
 	for _, b := range []*Button{&m.buy, &m.gift} {
-		b.OriginX, b.OriginY, b.Disabled = x, y, busy || m.Selected < 0 || m.Selected >= len(products)
+		b.OriginX, b.OriginY, b.Disabled = x, y, busy || m.HistoryOpen || m.Selected < 0 || m.Selected >= len(products)
 		b.Draw(s)
 	}
 	for _, b := range []*Button{&m.giftBox, &m.cancel, &m.close} {
 		b.OriginX, b.OriginY = x, y
 		b.Draw(s)
 	}
+	m.history.OriginX, m.history.OriginY, m.history.Checked = x, y, m.HistoryOpen
+	m.history.Draw(s)
 	last := max(0, (len(products)+1)/2-mallListRows)
+	if m.HistoryOpen {
+		last = max(0, len(m.HistoryRows)-mallListRows)
+	}
 	for i := range m.arrows {
 		b := &m.arrows[i]
 		b.OriginX, b.OriginY, b.Disabled = x, y, last == 0 || i == 0 && m.Scroll == 0 || i == 1 && m.Scroll >= last
@@ -405,4 +444,60 @@ func wrapWords(f *Font, text string, width, lines int) []string {
 func MallControlRects() [][4]int {
 	px, py, pw, ph := MallPreviewRect()
 	return [][4]int{{mallListLeft, mallListTop, 2 * mallColumn, mallListBottom - mallListTop}, {mallScrollX, mallListTop, 15, mallScrollBottom - mallListTop + 19}, {px, py, pw, ph}}
+}
+
+// MallHistoryRow is one line of the purchase history: the product's icon and
+// the details of the operation, already formatted.
+type MallHistoryRow struct {
+	Icon                        *render.Texture
+	UV                          UV
+	Badge                       ItemBadge
+	Name, Date, Amount, Balance string
+	Gift, Credit                bool
+}
+
+// MallHistoryTexts are the list's own messages.
+type MallHistoryTexts struct{ Empty, Loading string }
+
+// drawHistory fills the list with one line per operation, newest first, in the
+// same cells and with the same icon box as the products.
+func (m *Mall) drawHistory(s render.QuadDrawer, f *Font, x, y int) {
+	if !m.HistoryReady {
+		f.Draw(s, m.HistoryTexts.Loading, x+mallListLeft+20, y+mallListTop+24, white, 400)
+		return
+	}
+	if len(m.HistoryRows) == 0 {
+		f.Draw(s, m.HistoryTexts.Empty, x+mallListLeft+20, y+mallListTop+24, white, 400)
+		return
+	}
+	// One operation takes both cells of its line: what was bought on the left,
+	// what it cost on the right.
+	for i := 0; i < mallListRows; i++ {
+		index := m.Scroll + i
+		if index >= len(m.HistoryRows) {
+			break
+		}
+		row := m.HistoryRows[index]
+		dx, dy := MallProductRect(2 * i)
+		rx, _ := MallProductRect(2*i + 1)
+		if row.Icon != nil {
+			s.Draw(row.Icon, float32(x+dx+14), float32(y+dy+21), 32, 32, row.UV.U0, row.UV.V0, row.UV.U1, row.UV.V1, white)
+			row.Badge.Draw(s, x+dx+14, y+dy+21, 32, white)
+		}
+		name := white
+		if row.Gift {
+			name = [4]float32{.7, .88, 1, 1}
+		}
+		f.Draw(s, row.Name, x+dx+60, y+dy+16, name, mallProductWide-62)
+		f.Draw(s, row.Date, x+dx+60, y+dy+36, [4]float32{.75, .75, .75, 1}, mallProductWide-62)
+		amount := [4]float32{.95, .8, .45, 1}
+		if row.Credit {
+			amount = [4]float32{.55, .9, .55, 1}
+		}
+		// The sheet frames an icon in every cell; the cost has none, so that
+		// frame is covered with plain sheet taken from beside it.
+		s.Draw(m.frame, float32(x+rx+6), float32(y+dy+14), 48, 46, float32(rx+110)/1024, float32(dy+14)/1024, float32(rx+110+48)/1024, float32(dy+14+46)/1024, white)
+		f.Draw(s, row.Amount, x+rx+20, y+dy+16, amount, mallProductWide-40)
+		f.Draw(s, row.Balance, x+rx+20, y+dy+36, [4]float32{.8, .8, .8, 1}, mallProductWide-40)
+	}
 }

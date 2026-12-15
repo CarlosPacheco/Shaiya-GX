@@ -1,96 +1,154 @@
-// Realistic Water: depth-coloured, rippled water lit from GX's sun.
+// Rain on the water: rings spreading from where drops land, on two scales, each
+// cell on its own clock. Returns the slope they add and, in z, a flash of the
+// splash itself.
+vec3 rainOnWater(vec2 spot, float clock) {
+ vec3 total = vec3(0.0);
+ for (int layer = 0; layer < 2; layer++) {
+  float scale = layer == 0 ? 0.55 : 0.95;
+  vec2 at = spot*scale + float(layer)*17.0;
+  vec2 cell = floor(at);
+  for (int i = 0; i < 2; i++) { // the cell and the one beside it, so rings cross cell borders
+   vec2 c = cell + vec2(float(i), 0.0);
+   float seed = fract(sin(dot(c, vec2(127.1, 311.7)))*43758.5453);
+   float phase = fract(clock*(1.1 + 0.5*float(layer)) + seed*7.0);
+   vec2 centre = c + vec2(fract(seed*13.7), fract(seed*91.3));
+   vec2 away = at - centre;
+   float r = length(away);
+   float radius = phase*0.9;
+   float band = r - radius;
+   float fade = (1.0 - phase)*(1.0 - phase);
+   float wave = sin(band*16.0)*exp(-band*band*26.0)*fade;
+   total.xy += away/max(r, 0.001)*wave*0.9/scale;
+   total.z += exp(-r*r*160.0)*(1.0 - smoothstep(0.0, 0.12, phase))*0.8; // the splash itself
+  }
+ }
+ return total;
+}
 
-// toEye points from the surface to the eye, in world space. body is the map's
-// average water colour and pattern the coordinates of its authored texture.
+// GX water with broad traveling swells and shallow light focused by the waves.
 vec4 realisticWater(vec2 spot, vec3 toEye, float depth, vec3 body, vec2 pattern, float clock, vec2 screen, float sunLit) {
- const float speed = 0.04;
- float dist = length(toEye);
- vec3 v = toEye/max(dist, 0.001);
- // Ripples smaller than a pixel only sparkle: calm the surface far away, and
- // drop the fine detail altogether before it can form a pattern.
- float near = 1.0/(1.0 + dist/70.0);
- float detail = 1.0 - smoothstep(22.0, 75.0, dist);
- // Past the near water the fine ripples quieten and the broad movement takes
- // over, so the distance is neither a grid nor one flat sheet.
- float far = smoothstep(16.0, 60.0, dist);
- float calm = 1.0 - 0.65*far;
- // Every layer is turned its own way, so their tiles never line up.
- const mat2 turnA = mat2(0.80, 0.60, -0.60, 0.80), turnB = mat2(0.28, -0.96, 0.96, 0.28), turnC = mat2(-0.66, 0.75, -0.75, -0.66);
- vec2 ripple = texture(waterNormalA, turnA*spot*0.047 + vec2(1.0,0.35)*clock*speed).xy
-             + texture(waterNormalB, turnB*spot*0.081 + vec2(-0.6,0.8)*clock*speed*0.8).xy - 1.0;
- // A finer, faster chop over the broad ripples.
- vec2 chop = (texture(waterNormalA, turnC*spot*0.173 + vec2(-0.4,-1.0)*clock*speed*1.7).xy - 0.5)*detail;
- // The swell is the same ripples drawn large and slow.
- vec2 swell = texture(waterNormalB, turnC*spot*0.0173 + vec2(0.3,1.0)*clock*speed*0.55 + ripple*0.02).xy
-            + texture(waterNormalA, turnB*spot*0.0119 + vec2(1.0,-0.2)*clock*speed*0.4).xy - 1.0;
- float crest = clamp(0.45 + dot(swell, vec2(0.8,0.6))*1.6, 0.0, 1.0);
- // The first metre has no reflection or highlights of its own, so the coast
- // never turns white.
- float shore = smoothstep(0.0, 1.0, depth);
- float open = smoothstep(0.1, 1.6, depth);
- float relief = mix(0.14, 0.4, near);
- vec2 lean = ripple*relief + chop*0.3 + swell*0.75*open*(0.45+0.55*near);
- lean *= calm;
- // Wind patches: two very large, turned layers that never repeat in step.
- // Mipmapping keeps them soft at any distance.
- float gust = texture(waterNormalB, turnA*spot*0.0053 + vec2(0.7,0.3)*clock*speed*0.25 + swell*0.04).x
-            + texture(waterNormalA, turnC*spot*0.0091 + vec2(-0.2,0.9)*clock*speed*0.3).y - 1.0;
- gust = clamp(gust*2.2, -1.0, 1.0);
- // Out there a mid-sized wave stands in for the lost ripples, so that open
- // water keeps the grain of the near water instead of turning into smudges.
- vec2 wave = texture(waterNormalA, turnB*spot*0.029 + vec2(0.6,0.8)*clock*speed*0.9).xy - 0.5;
- lean += (swell*0.22 + wave*0.55 + vec2(gust, gust*0.6)*0.05)*far*open;
- vec3 n = normalize(vec3(lean.x, 1.0, lean.y));
- float fade = 1.0 - exp(-max(depth, 0.0)/2.2);
- // A pale authored texture must not turn the water milky.
- body *= min(1.0, 0.34/max(dot(body, vec3(0.3,0.59,0.11)), 0.001));
- float fresnel = pow(1.0-clamp(dot(v,n),0.0,1.0), 4.0);
+ // Sky parameters come from GX's current dome. Their strength and colour
+ // modulate the same two specular lobes used for sun and moon.
+ float skyLevel = gx.projector[0].x;
+ float astroStrength = gx.projector[0].y;
+ vec3 astroColor = gx.projector[1].rgb;
+ vec3 astroDirection = gx.projector[2].xyz;
+ const vec3 shallowTint = vec3(0.82,0.94,0.99);
+ vec3 deepTint = mix(vec3(0.009,0.026,0.039),vec3(0.029,0.25,0.46),skyLevel);
+ clock *= 1.28;
+ float distanceToEye = max(length(toEye),0.001);
+ vec3 view = toEye/distanceToEye;
+ float shore = smoothstep(0.0,0.35,depth);
+ float detail = 1.0-smoothstep(23.0,47.0,distanceToEye);
+ float sparkle = 1.0-smoothstep(10.0,26.0,distanceToEye);
+ float swellFade = 1.0-0.65*smoothstep(24.0,420.0,distanceToEye);
+ const mat2 broadTurn = mat2(0.8,0.6,-0.6,0.8);
+ const mat2 fineTurn = mat2(0.35,-0.937,0.937,0.35);
 
- // The map keeps its own hue: clearer and greener over the bed, denser below.
- vec3 shallow = mix(body, vec3(0.10,0.33,0.32), 0.5);
- vec3 deep = mix(body, vec3(0.01,0.12,0.17), 0.7);
- vec3 albedo = mix(shallow, deep, fade);
- // The authored pattern, drifting with the ripples, as soft surface movement.
- vec3 drawn = texture(tex0, pattern + ripple*0.12).rgb*tint.rgb;
- albedo += clamp(drawn - body, -0.2, 0.2)*0.35*detail*shore*(1.0 - 0.65*fade);
- albedo += vec3(0.5,0.68,0.75)*clamp(dot(ripple, vec2(0.8,-0.6)), -0.5, 0.5)*0.07*near*shore;
- // Light through the thin tops of the swells, shade in the troughs.
- // Strong over the shallows; in deep water it would read as dark stains.
- albedo += vec3(0.09,0.27,0.24)*(crest-0.45)*open*calm*(1.0 - 0.45*fade);
- albedo *= 1.0 + gust*0.10*far*open;
- // The mid-sized waves shade themselves, lit side and trough.
- albedo += vec3(0.06,0.20,0.21)*clamp(wave.x - wave.y, -0.4, 0.4)*far*open;
- // Sunlight woven over the shallow bed where two ripple layers cross.
- float weave = 1.0 - smoothstep(0.0, 0.16, abs(ripple.x + chop.y));
- albedo += vec3(0.20,0.30,0.22)*weave*(1.0-fade)*smoothstep(0.1,0.5,depth)*detail*sunLit;
- albedo *= mix(0.65,1.0,sunLit);
+ // Slowly advect two finer wave layers through the broad swell.
+ vec2 swell = texture(waterNormalB,broadTurn*spot*0.023 + clock*vec2(0.014,0.007)).xy - 0.5;
+ vec2 warped = spot + swell*2.8;
+ // Far from the eye only the broad shapes matter: the fine layers are not read.
+ vec2 first = vec2(0.0), second = vec2(0.0);
+ if (detail > 0.0) {
+  first = texture(waterNormalA,warped*0.081 + clock*vec2(0.031,-0.012)).xy - 0.5;
+  second = texture(waterNormalB,fineTurn*warped*0.173 + clock*vec2(-0.017,0.022)).xy - 0.5;
+ }
+ // A very long swell, so open water keeps its shape and its light at any range.
+ vec2 vast = texture(waterNormalA,broadTurn*spot*0.0071 - clock*vec2(0.007,0.004)).xy - 0.5;
+ float rain = gx.rain.x;
+ vec3 drops = vec3(0.0);
+ if (rain > 0.0 && detail > 0.0) drops = rainOnWater(spot, gx.rain.y)*rain*detail;
+ // Rain also stirs the whole surface.
+ vec2 slope = (swell*0.30*swellFade + vast*0.30)*(1.0 + 0.5*rain) + (first*0.42 + second*0.33)*detail*(1.0 + 0.4*rain) + drops.xy*1.3;
+ vec3 normal = normalize(vec3(slope.x,1.0,slope.y));
 
- // Without a reflection target the surface mirrors haze at grazing angles and
- // a soft sky blue from above.
- vec3 sky = mix(mix(fogColor, vec3(0.36,0.55,0.76), 0.55), vec3(0.20,0.38,0.60), clamp(v.y*1.6, 0.0, 1.0));
- vec3 mirrored = hasWaterReflection != 0 ? texture(waterReflection, screen + n.xz*0.06*calm*shore*(1.0 - 0.6*far)).rgb : sky;
- float reflectance = (0.04 + fresnel*0.42*(1.0 - 0.4*far)*(1.0 + gust*0.18*far))*shore;
- vec3 color = mix(albedo, mirrored, reflectance);
+ float incidence = clamp(view.y,0.0,1.0);
+ float grazing = 1.0-incidence;
+ float fresnel = grazing*grazing;
+ fresnel *= fresnel*grazing;
+ float path = depth/max(incidence,0.35);
+ float fade = path/(path+3.7);
+ float crest = dot(swell,vec2(0.8,0.6))*0.18*swellFade;
+ float reflectance = clamp((0.07 + 0.72*fresnel)*1.14 + crest,0.025,0.95)*shore;
 
- // The sun 40 degrees high, on the side of the sky where GX draws it.
- const vec3 sun = vec3(0.0, 0.643, 0.766);
- float facing = max(dot(n, normalize(v+sun)), 0.0);
- float glint = (pow(facing, 700.0)*0.55 + pow(facing, 90.0)*0.05) * near * shore * calm*calm;
- // Over deep water the sharp highlights turn into white scribbles.
- glint *= smoothstep(0.55,1.0,sunLit) * (1.0 - 0.75*fade);
+ // Keep the cloud silhouette stable while the swells move its reflection.
+ vec3 reflected = hasWaterReflection != 0
+     ? texture(waterReflection,screen + (first + second)*0.003*shore*detail).rgb : fogColor;
+ body *= min(1.0,0.28/max(dot(body,vec3(0.299,0.587,0.114)),0.001));
+ vec3 water = mix(body,vec3(dot(body,vec3(0.299,0.587,0.114))),0.7);
+ water = mix(water*vec3(0.52,0.91,0.86),deepTint,fade*0.80);
 
- // Clear at the edge, so the bed shows and the shoreline has no hard cut.
- float alpha = mix(0.22, 0.9, fade);
- alpha = clamp(mix(alpha, 1.0, reflectance), 0.0, 1.0) * smoothstep(0.0, 0.35, depth);
- color += vec3(1.0,0.93,0.78)*glint;
- alpha = clamp(alpha + glint, 0.0, 1.0);
- // A thin broken line of foam that laps the shore, and flecks on the tallest
- // crests of the open water.
- float lap = sin(depth*11.0 + clock*1.7 + ripple.x*5.0)*0.5 + 0.5;
- float foam = smoothstep(0.02,0.12,depth) * (1.0-smoothstep(0.12,0.6,depth)) * smoothstep(0.55,0.95,lap);
- foam += smoothstep(0.75,0.98,crest)*open*0.3;
- foam *= smoothstep(-0.08,0.14,chop.x+ripple.y*0.5) * detail;
- color = mix(color, vec3(0.80,0.88,0.88)*mix(0.6,1.0,sunLit), foam*0.75);
- alpha = max(alpha, foam*0.5);
- return vec4(clamp(color,0.0,1.0), alpha);
+ // Narrow light bands cross where opposing slopes focus the light.
+ float warp = swell.y*0.08;
+ float crossingA = 1.0-smoothstep(0.016,0.095,abs(first.x + second.y + warp));
+ float crossingB = 1.0-smoothstep(0.016,0.095,abs(first.y - second.x - warp));
+ float focus = max(crossingA,crossingB);
+ // GX's authored flipbook contributes the small mesh of surface ripples.
+ vec2 grainUV = pattern + first*0.07;
+ vec2 grainDX = dFdx(grainUV);
+ vec2 grainDY = dFdy(grainUV);
+ float grain = 0.0;
+ if (detail > 0.0) {
+  vec3 drawn = textureGrad(tex0,grainUV,grainDX,grainDY).rgb*tint.rgb;
+  grain = clamp(dot(drawn,vec3(0.299,0.587,0.114))-0.32,-0.16,0.16)*detail*shore;
+ }
+ float bottomLight = focus*shore*(1.0-fade)*(1.0-fade)*detail*sunLit*0.82*skyLevel;
+ water += vec3(0.19,0.26,0.21)*bottomLight;
+ water *= 1.0 + grain*0.74;
+
+ // The sun's road: the sky's light bounced off the swells towards the eye. A
+ // low sun lines the reflections up along one long path that widens and
+ // brightens with distance, with sparkles inside it where the small waves tip.
+ float far_ = smoothstep(8.0,160.0,distanceToEye);
+ vec3 bounced = reflect(-view,normal);
+ float align = max(dot(bounced,astroDirection),0.0);
+ float road = pow(align,mix(15.0,3.5,far_))*mix(0.42,0.72,far_);
+ // A faint broad halo makes the road read as a cone opening towards the sun.
+ float halo = pow(align,1.6)*0.13*far_;
+ float sparkles = pow(align,mix(480.0,85.0,far_))*mix(1.2,1.8,far_);
+ float low = 1.0 - smoothstep(0.35,0.9,astroDirection.y); // the lower the sun, the longer the road
+ float glint = ((road + halo)*(0.45 + 0.55*low) + sparkles)*shore*sunLit*astroStrength;
+ glint = clamp(glint,0.0,0.95);
+
+ // The water takes the light: faces turned to the sun are brighter, the far side deeper.
+ float sunFace = dot(normal,astroDirection);
+ water *= 1.0 + (clamp(sunFace*1.6 - 0.15,-0.5,0.8))*0.32*sunLit*astroStrength;
+ float absorption = (0.18 + 0.64*fade)*shore*mix(0.45,1.0,skyLevel);
+ float tintWeight = absorption*(1.0-reflectance);
+ float alpha = tintWeight + reflectance;
+ vec3 color = (water*tintWeight + reflected*reflectance)/max(alpha,0.001);
+ color = mix(color,astroColor,glint);
+ alpha += (1.0-alpha)*glint;
+ if (hasWaterReflection != 0 && hasWaterNormals != 0) {
+  // Refraction uses GX's existing regional copy of the opaque scene.
+  vec2 bend = clamp(slope*0.009,vec2(-0.008),vec2(0.008))*shore;
+  vec3 bed = texture(waterBackground,screen+bend).rgb;
+  vec3 dye = mix(vec3(1.0),mix(shallowTint, mix(shallowTint,deepTint,0.72),fade),skyLevel);
+  vec3 clearBed = bed*dye*(1.0 + bottomLight*0.40 + grain*0.74);
+  vec3 transmitted = mix(clearBed,deepTint,fade*mix(0.20,0.78,skyLevel));
+  color = mix(transmitted,reflected,reflectance);
+  color = mix(color,astroColor,glint);
+  alpha = shore;
+ } else if (hasWaterReflection != 0) {
+  // No copy of the scene: the bed shows through the blend. The same terms as
+  // above, the bed's share kept as what the water lets through.
+  vec3 dye = mix(vec3(1.0),mix(shallowTint, mix(shallowTint,deepTint,0.72),fade),skyLevel);
+  float gain = dot(dye,vec3(0.3333))*(1.0 + bottomLight*0.40 + grain*0.74);
+  float murk = fade*mix(0.20,0.78,skyLevel);
+  float keep = min((1.0-murk)*(1.0-reflectance)*(1.0-glint)*gain,1.0);
+  vec3 shown = (deepTint*murk*(1.0-reflectance) + reflected*reflectance)*(1.0-glint) + astroColor*glint;
+  keep = 1.0 - shore*(1.0-keep);
+  alpha = 1.0 - keep;
+  color = shown*shore/max(alpha,0.001);
+ }
+ // Foam follows the nearby shoreline in short patches.
+ float washDepth = depth + dot(swell,vec2(0.48,0.26))*swellFade;
+ float wash = 1.0-smoothstep(0.045,0.25,abs(washDepth-0.28));
+ float breaks = smoothstep(-0.09,0.17,first.x + second.y + swell.x*0.55);
+ float foam = wash*breaks*shore*detail;
+ vec3 foamColor = mix(vec3(0.85,0.93,0.95),reflected,0.24);
+ color = mix(color,foamColor,foam*0.40*mix(0.38,1.0,skyLevel));
+ alpha = max(alpha,foam*0.48*skyLevel);
+ return vec4(clamp(color,0.0,1.0),alpha);
 }

@@ -16,12 +16,13 @@ float sunVisibility(vec4 p) {
  ivec2 base = ivec2(floor(at));
  vec2 f = fract(at);
  float occluded = 0.0;
- // 3x3 bilinear percentage-closer filter.
- for (int y=-1; y<=2; y++) for (int x=-1; x<=2; x++) {
-  float w = (x==-1 ? 1.0-f.x : x==2 ? f.x : 1.0) * (y==-1 ? 1.0-f.y : y==2 ? f.y : 1.0);
+ // Bilinear percentage-closer filter over the four nearest texels: the map is
+ // fine enough (about 7 cm a texel) that a wider kernel only costs reads.
+ for (int y=0; y<=1; y++) for (int x=0; x<=1; x++) {
+  float w = (x==0 ? 1.0-f.x : f.x) * (y==0 ? 1.0-f.y : f.y);
   ivec2 t = clamp(base+ivec2(x,y), ivec2(0), ivec2(size)-1);
   if (dot(texelFetch(sunDepth,t,0).rgb, vec3(1.0,1.0/255.0,1.0/65025.0)) < z) occluded += w;
  }
  vec2 edge = smoothstep(vec2(0.0),vec2(0.08),min(uv,1.0-uv));
- return 1.0 - gx.sunParams.y*(occluded/9.0)*edge.x*edge.y;
+ return 1.0 - gx.sunParams.y*(occluded)*edge.x*edge.y;
 }

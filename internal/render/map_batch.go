@@ -53,6 +53,10 @@ func (b *MapBatch) AddTranslucent(mesh *Mesh, tex *Texture, lit bool, first, cou
 // way of walkers. No texel is ever that transparent.
 const grassAlpha = -2
 
+// WindFoliageMark added to a packed draw's alpha reference tells the map shader
+// the model is a tree whose crown may sway; the shader removes it again.
+const WindFoliageMark = 4
+
 // AddGrass is AddTranslucent for grass.
 func (b *MapBatch) AddGrass(mesh *Mesh, tex *Texture, lit bool, first, count int) {
 	b.add(mesh, tex, nil, grassAlpha, !lit, first, count)

@@ -76,7 +76,7 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)
-	w.DrawMapEffects(s, eye)
+	w.DrawMenuMapEffects(s)
 	a.endSelectAtmosphere(w, eye, target, width, height, settings)
 	s.End()
 	s.ClearSun()

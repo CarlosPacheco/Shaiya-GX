@@ -47,13 +47,81 @@ vec3 viewAt(ivec2 p) {
 }
 vec3 toWorld(vec3 v) { return w.right.xyz*v.x + w.up.xyz*v.y + w.forward.xyz*v.z; }
 
-// Ripples where drops land: one growing ring per cell, each on its own clock.
+// Splashes where drops land: one small ring per cell, each on its own clock,
+// quick and thin so they read as impacts and not as standing water.
 float ripples(vec2 at, float time) {
  vec2 cell = floor(at);
- float phase = fract(time*1.3 + hash(cell));
+ float phase = fract(time*1.9 + hash(cell));
  vec2 centre = vec2(hash(cell+17.0), hash(cell+43.0))*0.5 + 0.25;
- float ring = abs(length(at - cell - centre) - phase*0.24);
- return (1.0 - smoothstep(0.01, 0.045, ring))*(1.0 - phase);
+ float r = length(at - cell - centre);
+ float ring = abs(r - phase*0.32);
+ float inner = abs(r - phase*0.20);
+ float rings = (1.0 - smoothstep(0.012, 0.06, ring)) + 0.5*(1.0 - smoothstep(0.010, 0.045, inner));
+ return rings*(1.0 - phase)*(1.0 - phase*0.6);
+}
+
+// A bolt in the sky: a jagged channel at one bearing with a branch, its glow
+// and the lit cloud around it. The bearing rides in the fraction of eye.w.
+vec3 lightning(vec3 dir, float strength) {
+ if (strength <= 0.0 || dir.y < 0.0) return vec3(0.0);
+ float bearing = fract(w.eye.w)/0.39*TAU - 3.14159265;
+ float x = atan(sin(atan(dir.x, dir.z) - bearing), cos(atan(dir.x, dir.z) - bearing));
+ float y = dir.y;
+ float seed = bearing*3.1;
+ // The channel wanders more the longer it runs.
+ float jag = (noise(vec2(y*8.0, seed)) - 0.5)*0.15 + (noise(vec2(y*21.0, seed + 9.0)) - 0.5)*0.05 + (noise(vec2(y*3.0, seed + 4.0)) - 0.5)*0.22;
+ float reach = smoothstep(0.0, 0.05, y)*(1.0 - smoothstep(0.62, 0.86, y));
+ float d = abs(x - jag);
+ float core = exp(-d*d/0.00006)*reach;
+ float glow = exp(-d*d/0.004)*reach;
+ // One branch leaves the channel part way down and bends away.
+ float forkAt = 0.30 + 0.10*hash(vec2(seed, 3.0));
+ float side = hash(vec2(seed, 5.0)) > 0.5 ? 1.0 : -1.0;
+ float branch = max(y - forkAt, 0.0);
+ float db = abs(x - (noise(vec2(forkAt*8.0, seed)) - 0.5)*0.15 - side*branch*0.9 - (noise(vec2(y*17.0, seed + 2.0)) - 0.5)*0.05);
+ float fork = exp(-db*db/0.00005)*smoothstep(0.0, 0.03, branch)*(1.0 - smoothstep(0.05, 0.22, branch))*reach;
+ // The cloud around lights up, brightest at the channel.
+ float cloud = exp(-x*x/0.35)*smoothstep(0.0, 0.5, y + 0.2)*(0.4 + 0.6*noise(vec2(x*5.0, y*9.0 + seed)));
+ return strength*(vec3(0.82, 0.88, 1.0)*(core*1.4 + fork*0.9) + vec3(0.45, 0.55, 0.95)*glow*0.55 + vec3(0.34, 0.40, 0.62)*cloud*0.65);
+}
+
+// Snow as real flakes in the world: each cell of a three-dimensional grid holds
+// at most one, which drifts with the blizzard and flutters. A ray looks through
+// the cells along its length and meets a flake where it truly passes, so the
+// flakes stay where they are as the camera turns and moves, near ones sliding
+// past faster than far ones. Three grids of different grain give near, middle
+// and far flakes; each flake is never thinner than a half resolution pixel.
+float snowfall(vec3 dir, float distance_, float pixel) {
+ float time = w.forward.w;
+ vec3 eye = w.eye.xyz;
+ const vec3 blow = vec3(2.2, -1.3, 0.9);
+ const float grain[3] = float[3](0.9, 2.2, 5.5);
+ float total = 0.0;
+ for (int layer = 0; layer < 3; layer++) {
+  float cs = grain[layer];
+  int first = layer == 0 ? 0 : 2;
+  for (int k = 0; k < 6; k++) {
+   float t = (float(k + first) + 0.5)*cs;
+   if (t > distance_ || t > 26.0) break;
+   vec3 cell = floor((eye + dir*t - blow*time)/cs);
+   float seed = hash(vec2(cell.x + cell.y*57.0, cell.z + float(layer)*131.0));
+   if (seed > 0.92) continue;
+   vec3 jitter = vec3(hash(cell.xz + 3.0), hash(cell.yx + 8.0), hash(cell.zy + 13.0));
+   vec3 flake = (cell + 0.15 + 0.7*jitter)*cs;
+   flake.x += sin(time*(0.8 + seed) + seed*40.0)*0.12*cs;
+   vec3 away = flake + blow*time - eye;
+   float along = dot(away, dir);
+   if (along < 0.2) continue;
+   float perp = length(away - dir*along);
+   float r = max(cs*(0.011 + 0.009*seed), along*pixel*0.6);
+   float soft = 1.0 - smoothstep(0.0, r, perp);
+   soft *= soft;
+   // Flakes thin out with distance and the near, large ones are fainter.
+   float strength = (1.0 - smoothstep(6.0, 26.0, along))*(0.45 + 0.4*seed);
+   total += soft*strength*0.8;
+  }
+ }
+ return total;
 }
 
 // One curtain of falling drops or flakes on a cylinder of this radius around
@@ -61,12 +129,13 @@ float ripples(vec2 at, float time) {
 float curtain(vec3 dir, float radius, float layer, float pixel, bool snow) {
  float time = w.forward.w;
  float flat_ = max(length(dir.xz), 0.2);
- vec2 at = vec2(atan(dir.x, dir.z)*radius, w.eye.y + dir.y/flat_*radius);
+ float bearing = atan(dir.x, dir.z);
+ vec2 at = vec2(bearing*radius, w.eye.y + dir.y/flat_*radius);
  vec2 cellSize = snow ? vec2(0.55, 0.6) : vec2(0.55, 4.2);
  // A whole number of cells around, so no seam shows behind the camera.
  float columns = floor(TAU*radius/cellSize.x);
  cellSize.x = TAU*radius/columns;
- at.x += snow ? sin(time*0.4 + layer)*0.6 : at.y*0.07; // drift, or wind slant
+ at.x += snow ? time*(1.5 + layer*0.25) + sin(time*0.4 + layer)*0.5 : at.y*0.07; // blown across, or wind slant
  at.y += time*(snow ? 1.1 + layer*0.12 : 15.0 + layer);
  float column = mod(floor(at.x/cellSize.x), columns);
  at.y += hash(vec2(column, layer))*cellSize.y; // columns never fall in step
@@ -83,7 +152,7 @@ float curtain(vec3 dir, float radius, float layer, float pixel, bool snow) {
  }
  // A drop as the eye smears it: a soft bright head and a tail that fades
  // upwards, never thinner than the half resolution can hold.
- float length_ = 0.8 + seed*1.7, halfWidth = max(0.008, pixel*1.25);
+ float length_ = 0.8 + seed*1.7, halfWidth = max(0.007, pixel*1.1);
  float across = 1.0 - smoothstep(0.0, halfWidth, abs(local.x - spot.x));
  float along = (local.y - spot.y)/length_;
  if (along < 0.0 || along > 1.0) return 0.0;
@@ -91,35 +160,63 @@ float curtain(vec3 dir, float radius, float layer, float pixel, bool snow) {
  return across*tail*(0.75 + 0.45*hash(cell+3.0));
 }
 
-// What the surface carries. Snow: r how much it can hold, g drift pattern,
-// b fog. Rain: r wetness, g sky mirrored (doubled), b ripples.
-vec3 surface(ivec2 p, vec3 v, vec3 dir, float alpha, bool snow) {
- float settled = w.amount.y;
- if (v.z > 180.0 || settled <= 0.0 || alpha < 0.99) return vec3(0.0);
- // The normal from two neighbours, a few pixels away so that grass does not
- // turn into speckle. The nearer one in depth is on the same surface.
- vec3 a = viewAt(p+ivec2(3,0)) - v, b = v - viewAt(p-ivec2(3,0));
- vec3 across = abs(a.z) < abs(b.z) ? a : b;
- a = viewAt(p+ivec2(0,3)) - v; b = v - viewAt(p-ivec2(0,3));
- vec3 down = abs(a.z) < abs(b.z) ? a : b;
- vec3 n = normalize(toWorld(cross(across, down)));
- if (dot(n, dir) > 0.0) n = -n;
- vec3 at = w.eye.xyz + toWorld(v);
- float range_ = 1.0 - smoothstep(110.0, 180.0, v.z);
- if (snow) {
-  float patches = noise(at.xz*0.22)*0.62 + noise(at.xz*1.3)*0.38;
-  float cover = smoothstep(0.55, 0.9, n.y + (patches - 0.5)*0.4)*range_;
-  return vec3(cover, patches, clamp(v.z/max(w.haze.w, 1.0), 0.0, 1.0));
+// Soft, rounded patches: three octaves, each turned from the last so no
+// direction of the grid shows, read through a gentle warp of the position.
+float patchNoise(vec2 p) {
+ p += (vec2(noise(p*0.31), noise(p*0.31 + 7.0)) - 0.5)*3.2;
+ const mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+ float amp = 0.5, sum = 0.0;
+ for (int i = 0; i < 3; i++) {
+  sum += amp*noise(p);
+  p = turn*p*2.03 + 17.0;
+  amp *= 0.5;
  }
- float flat_ = smoothstep(0.55, 0.9, n.y);
+ return sum/0.875;
+}
+
+// What lies on the ground and on upward faces, drawn in the full resolution
+// pass. The face's tilt comes free from how depth changes between neighbouring
+// pixels, so it costs one depth read; across an edge the tilt is unknown and
+// the surface is left alone. Snow gathers in world-fixed patches, more of it
+// on bright, upward surfaces as it builds. Rain darkens everything a little
+// and, once it has lasted, stands as shallow puddles that mirror the sky and
+// ring where drops land.
+vec3 settle(vec3 c, vec3 v, vec3 dx, vec3 dy, bool snow) {
+ float settled = w.amount.y;
+ if (settled <= 0.0 || v.z > 140.0) return c;
+ float edge = max(abs(dx.z), abs(dy.z))/max(v.z, 0.1);
+ float sure = 1.0 - smoothstep(0.05, 0.16, edge);
+ vec3 n = normalize(toWorld(cross(dx, dy)));
+ vec3 ray = normalize(toWorld(v));
+ if (dot(n, ray) > 0.0) n = -n;
+ float range_ = 1.0 - smoothstep(60.0, 130.0, v.z);
+ vec3 at = w.eye.xyz + toWorld(v);
+ float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+ if (snow) {
+  float up = smoothstep(0.35, 0.90, n.y)*sure*range_;
+  float patches = patchNoise(at.xz*0.17);
+  float catch_ = patches*0.88 + clamp(luma*1.2, 0.0, 1.0)*0.12;
+  // Wide edges so the drifts melt into the ground instead of ending on a line.
+  float cover = up*smoothstep(0.92 - settled*0.55, 1.12 - settled*0.25, catch_);
+  vec3 white = vec3(0.80, 0.85, 0.93)*(0.66 + 0.40*luma);
+  return mix(c, white, cover*0.88);
+ }
  float wet = settled*range_;
- float puddle = smoothstep(0.60, 0.74, noise(at.xz*0.16));
- float graze = pow(1.0 - clamp(-dir.y, 0.0, 1.0), 4.0);
- float mirror = wet*flat_*(0.02 + 0.30*puddle)*(0.15 + 0.85*graze);
- float ring = 0.0;
- if (w.amount.x > 0.0 && v.z < 32.0)
-  ring = ripples(at.xz*1.6, w.forward.w)*flat_*w.amount.x*(1.0 - smoothstep(14.0, 32.0, v.z))*(0.5 + 1.4*puddle);
- return vec3(wet, mirror*2.0, ring);
+ float flat_ = smoothstep(0.55, 0.9, n.y)*sure;
+ c *= 1.0 - 0.24*wet;
+ float pools = patchNoise(at.xz*0.07);
+ float puddle = smoothstep(0.65, 0.80, pools)*flat_*wet*smoothstep(0.35, 1.0, settled);
+ float graze = pow(1.0 - clamp(-ray.y, 0.0, 1.0), 3.0);
+ vec3 sky = w.haze.rgb*1.1 + vec3(0.04, 0.05, 0.07) + w.amount.z*0.5;
+ // Clear water: the ground shows through, darker and glossy, with the sky
+ // only at grazing angles.
+ c *= 1.0 - 0.14*puddle;
+ c = mix(c, sky*(0.55 + 0.35*luma), puddle*(0.08 + 0.30*graze));
+ if (w.amount.x > 0.0 && v.z < 40.0)
+  // Rings read as a bright rim over a darker centre, strongest where the
+  // puddle is deepest and fading with distance.
+  c += ripples(at.xz*1.5, w.forward.w)*smoothstep(0.0, 0.6, puddle)*w.amount.x*(1.0 - smoothstep(12.0, 40.0, v.z))*(0.20 + 0.25*graze)*(0.6 + 0.8*luma);
+ return c;
 }
 
 float precipitation(vec3 dir, float distance_, bool snow) {
@@ -127,6 +224,7 @@ float precipitation(vec3 dir, float distance_, bool snow) {
  float pixel = 4.0*w.right.w/float(size.y); // of the half resolution target
  float steep = 1.0 - smoothstep(0.75, 0.95, abs(dir.y));
  const float radii[3] = float[3](3.5, 8.0, 17.0);
+ if (snow) return clamp(snowfall(dir, distance_, pixel), 0.0, 1.0)*w.amount.x*steep;
  float total = 0.0;
  for (int i = 0; i < 3; i++) {
   if (radii[i]/max(length(dir.xz), 0.2) > distance_) break;
@@ -158,9 +256,32 @@ vec3 volumetricFog(vec3 c, ivec2 p, bool sky) {
  return mix(c, tone, amount);
 }
 
+// The half resolution layer brought up to full resolution without smearing
+// across edges: each of the four nearest texels counts by how close its
+// depth is to this pixel's, so trees, roofs and the ground keep their own cover.
+vec4 upsampleLayer(ivec2 p) {
+ ivec2 half_ = textureSize(layerTexture, 0);
+ vec2 at = (vec2(p) + 0.5)*0.5 - 0.5;
+ ivec2 base = ivec2(floor(at));
+ vec2 f = at - vec2(base);
+ float z0 = viewAt(p).z;
+ vec4 sum = vec4(0.0);
+ float total = 0.0;
+ for (int i = 0; i < 4; i++) {
+  ivec2 o = ivec2(i & 1, i >> 1);
+  ivec2 q = clamp(base + o, ivec2(0), half_ - 1);
+  float zq = viewAt(q*2).z;
+  float near = abs(zq - z0)/(0.04*z0 + 0.05);
+  float wgt = (o.x == 0 ? 1.0 - f.x : f.x)*(o.y == 0 ? 1.0 - f.y : f.y)/(1.0 + near*near*8.0);
+  sum += texelFetch(layerTexture, q, 0)*wgt;
+  total += wgt;
+ }
+ return total > 1e-4 ? sum/total : texelFetch(layerTexture, clamp(p/2, ivec2(0), half_ - 1), 0);
+}
+
 void main() {
  size = textureSize(depthTexture, 0);
- bool snow = w.eye.w > 1.5;
+ bool snow = w.eye.w > 1.5; // the fraction of eye.w is the bolt's bearing, below 0.5
  if (w.extra.y < 0.5) {
   if (w.eye.w < 0.5) { // fog alone: nothing falls or settles
    frag = vec4(0.0);
@@ -169,43 +290,37 @@ void main() {
   ivec2 p = ivec2(gl_FragCoord.xy)*2;
   vec3 v = viewAt(p);
   vec3 dir = normalize(toWorld(v));
-  float alpha = texelFetch(sceneTexture, min(p, size-1), 0).a;
-  vec3 held = v.z > 9.0e4 ? vec3(0.0) : surface(p, v, dir, alpha, snow);
-  frag = vec4(held, precipitation(dir, length(v), snow));
+  frag = vec4(0.0, 0.0, 0.0, precipitation(dir, length(v), snow));
   return;
  }
 
  ivec2 p = ivec2(gl_FragCoord.xy);
  vec4 scene = texelFetch(sceneTexture, p, 0);
- vec4 layer = texture(layerTexture, gl_FragCoord.xy/vec2(2*textureSize(layerTexture, 0)));
+ vec4 layer = upsampleLayer(p);
+ vec3 vv = viewAt(p); // depth derivatives need every pixel of a quad here
  vec3 c = scene.rgb;
  bool sky = texelFetch(depthTexture, p, 0).r <= 0.0;
  float falling = w.amount.x, settled = w.amount.y;
  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
 
- if (!sky && scene.a > 0.99) {
-  if (snow) {
-   // Drifts gather in patches and grow; the ground's brighter blades and
-   // stones catch snow first, so its texture stays readable.
-   float catch_ = layer.g*0.9 + clamp(luma*1.4, 0.0, 1.0)*0.6;
-   float cover = layer.r*smoothstep(1.05 - settled*0.75, 1.35 - settled*0.55, catch_);
-   vec3 white = vec3(0.50, 0.53, 0.59) + luma*0.7;
-   c = mix(c, mix(white, w.haze.rgb, layer.b*0.6), cover*0.76);
-  } else {
-   c *= 1.0 - 0.28*layer.r;
-   c = mix(c, w.haze.rgb*0.8, layer.g*0.5);
-   c += layer.b*0.14;
-  }
- }
+ if (!sky && scene.a > 0.99 && w.eye.w > 0.5) c = settle(c, vv, dFdx(vv), dFdy(vv), snow);
 
  // Overcast light: a touch less colour, the same in every channel.
  float gloom = snow ? max(falling, settled)*0.5 : falling;
  c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.18*gloom);
  c *= 1.0 - (snow ? 0.0 : 0.08)*falling;
- c += w.amount.z*(sky ? 0.55 : 0.28);
+ if (sky) {
+  vec3 v = viewAt(p);
+  c += lightning(normalize(toWorld(v)), w.amount.z) + vec3(0.10, 0.12, 0.18)*w.amount.z;
+ } else {
+  // The land takes a cool, brief light, not a white-out.
+  c += vec3(0.62, 0.70, 0.95)*w.amount.z*0.17;
+ }
  if (w.extra.w > 0.0) c = volumetricFog(c, p, sky);
 
- vec3 drop = snow ? vec3(0.95, 0.96, 0.98) : vec3(0.74, 0.77, 0.82) + w.amount.z;
- c = mix(c, drop, layer.a*(snow ? 0.9 : 0.6));
+ // Rain is clear: it lightens and bends what lies behind it, with a cool
+ // tint, and only catches real light from lightning. Snow stays white.
+ vec3 drop = snow ? vec3(0.95, 0.96, 0.98) : c*1.35 + vec3(0.07, 0.085, 0.10) + w.amount.z*0.6;
+ c = mix(c, drop, layer.a*(snow ? 0.7 : 0.5));
  frag = vec4(clamp(c, 0.0, 1.0), w.amount.w > 0.5 ? scene.a : 1.0);
 }

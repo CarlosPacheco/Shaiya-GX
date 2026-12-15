@@ -2,7 +2,6 @@ package scene
 
 import (
 	"fmt"
-	"math"
 	"path"
 	"strings"
 
@@ -11,29 +10,23 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-func mapEffectCameraReach(proj render.M4) (float32, bool) {
-	denominator := 1 - proj[10]
-	if denominator >= 0 || proj[14] >= 0 || proj[0] == 0 || proj[5] == 0 {
-		return 0, false
-	}
-	far := proj[14] / denominator
-	if far <= 0 || math.IsInf(float64(far), 0) || math.IsNaN(float64(far)) {
-		return 0, false
-	}
-	x, y := float64(1/proj[0]), float64(1/proj[5])
-	return far * float32(math.Sqrt(1+x*x+y*y)), true
+type mapEffectCell struct{ x, z int }
+
+// EP5's placement list (0x44ed40) selects the center cell and its eight
+// neighbors. Login (0x4bda5e) uses the eye, while world (0x44f517) uses
+// the local actor when present. The cell uses truncation on X and Z.
+func effectCellAt(pos render.V3) mapEffectCell {
+	return mapEffectCell{int(pos[0]) / 100, int(pos[2]) / 100}
 }
 
-func mapEffectWithinReach(cameraReach float32, valid bool, distanceSquared, radius float32) bool {
-	if !valid {
-		return true
-	}
-	reach := cameraReach + radius
-	return distanceSquared <= reach*reach
+func (cell mapEffectCell) containsNeighbor(other mapEffectCell) bool {
+	dx, dz := other.x-cell.x, other.z-cell.z
+	return dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1
 }
 
 type mapEffect struct {
 	position render.V3
+	cell     mapEffectCell
 	world    render.M4
 	sequence int
 	radius   float32
@@ -150,7 +143,7 @@ func (f *mapEffects) setPlacements(placements []world.EffectInstance) {
 		}
 		pos := render.V3(placement.Pos)
 		key := placementKey{render.Basis(pos, render.V3(placement.Fwd), render.V3(placement.Up)), int(placement.Effect)}
-		entry := mapEffect{position: pos, world: key.transform, sequence: key.sequence, radius: radius}
+		entry := mapEffect{position: pos, cell: effectCellAt(pos), world: key.transform, sequence: key.sequence, radius: radius}
 		if matches := resident[key]; len(matches) > 0 {
 			entry.instance = matches[0]
 			resident[key] = matches[1:]
@@ -165,10 +158,17 @@ type EffectCamera struct {
 	View, Projection render.M4
 }
 
-// PrepareMapEffects advances effects once and keeps the union of camera views.
-// Instances outside every camera's range are released; drawing is a separate
+// PrepareMapEffects advances nearby effects once for all camera views.
+// Instances outside the anchor neighborhood are released; drawing is a separate
 // operation and may be repeated without advancing animation.
-func (w *World) PrepareMapEffects(s *render.Scene3D, eye render.V3, additional ...EffectCamera) {
+func (w *World) PrepareMapEffects(s *render.Scene3D, anchor render.V3, additional ...EffectCamera) {
+	center := effectCellAt(anchor)
+	w.prepareMapEffects(s, func(placed *mapEffect) bool {
+		return center.containsNeighbor(placed.cell)
+	}, additional...)
+}
+
+func (w *World) prepareMapEffects(s *render.Scene3D, include func(*mapEffect) bool, additional ...EffectCamera) {
 	if w == nil || w.mapFX == nil {
 		return
 	}
@@ -177,39 +177,28 @@ func (w *World) PrepareMapEffects(s *render.Scene3D, eye render.V3, additional .
 		f.releaseResident()
 		return
 	}
-	type camera struct {
-		eye        render.V3
-		frustum    render.Frustum
-		reach      float32
-		validReach bool
-	}
-	var local [2]camera
-	cameras := local[:0]
-	reach, valid := mapEffectCameraReach(s.Proj)
-	cameras = append(cameras, camera{eye: eye, frustum: render.ViewFrustum(s.View, s.VisibilityProjection()), reach: reach, validReach: valid})
+	var local [2]render.Frustum
+	frusta := append(local[:0], render.ViewFrustum(s.View, s.VisibilityProjection()))
 	for _, c := range additional {
-		reach, valid := mapEffectCameraReach(c.Projection)
-		cameras = append(cameras, camera{eye: c.Eye, frustum: render.ViewFrustum(c.View, c.Projection), reach: reach, validReach: valid})
+		frusta = append(frusta, render.ViewFrustum(c.View, c.Projection))
 	}
 	changed := false
 	f.active = f.active[:0]
 	for i := range f.instances {
 		placed := &f.instances[i]
-		inRange, visible := false, false
-		for _, camera := range cameras {
-			distance := placed.position.Sub(camera.eye)
-			if mapEffectWithinReach(camera.reach, camera.validReach, distance.Dot(distance), placed.radius) {
-				inRange = true
-				visible = visible || camera.frustum.SphereVisible(placed.position, placed.radius)
-				if visible {
-					break
-				}
-			}
-		}
-		if !inRange {
+		if include != nil && !include(placed) {
 			changed = changed || placed.instance != nil
 			placed.instance = nil
 			continue
+		}
+		visible := false
+		if placed.instance == nil {
+			for _, frustum := range frusta {
+				if frustum.SphereVisible(placed.position, placed.radius) {
+					visible = true
+					break
+				}
+			}
 		}
 		if placed.instance == nil && visible && !f.failed[placed.sequence] {
 			instance, err := loadEffectLibrary(f.assets, f.file, placed.sequence, f.library)
@@ -257,11 +246,16 @@ func (w *World) RenderMapEffects(s *render.Scene3D) {
 	f.visible = f.visible[:0]
 }
 
-// DrawMapEffects is the single-camera convenience path used by menu scenes.
-func (w *World) DrawMapEffects(s *render.Scene3D, eye render.V3) {
+// DrawMenuMapEffects allows the selection and creation cameras to display
+// every effect intersecting their view, including beyond the world grid.
+func (w *World) DrawMenuMapEffects(s *render.Scene3D) {
+	w.drawMenuMapEffects(s, nil)
+}
+
+func (w *World) drawMenuMapEffects(s *render.Scene3D, include func(*mapEffect) bool) {
 	hidden := s.HideMapEffects
 	s.HideMapEffects = false
-	w.PrepareMapEffects(s, eye)
+	w.prepareMapEffects(s, include)
 	w.RenderMapEffects(s)
 	s.HideMapEffects = hidden
 }
@@ -313,11 +307,4 @@ func (f *mapEffects) releaseResident() {
 
 func (f *mapEffects) close() {
 	f.assets.CloseCharacterResources()
-}
-
-// The LH perspective matrix stores the far plane in m[14]/(1-m[10]).
-// Invalid or non-perspective matrices keep a placement eligible.
-func mapEffectInRange(proj render.M4, distanceSquared, radius float32) bool {
-	reach, valid := mapEffectCameraReach(proj)
-	return mapEffectWithinReach(reach, valid, distanceSquared, radius)
 }

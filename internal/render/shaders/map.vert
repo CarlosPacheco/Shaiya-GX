@@ -59,12 +59,36 @@ vec3 grassBend(vec4 local) {
 }
 #endif
 
+// Wind: the crowns of trees, other cut-out foliage and the grass lean with a
+// slow gust. Opaque walls and ground keep still; buildings barely reach the
+// height where it starts.
+vec3 windBend(vec4 local, float alpha) {
+    if (gx.wind.x <= 0.0) return vec3(0.0);
+    vec3 at = (world * local).xyz;
+    vec3 root = world[3].xyz;
+    float up = at.y - root.y;
+    float amount;
+    if (alpha < -1.5) amount = clamp(up / 1.1, 0.0, 1.0) * 0.06;      // grass
+    else if (alpha >= 3.0) amount = smoothstep(0.5, 6.0, up) * 0.12; // foliage
+    else return vec3(0.0);
+    if (amount <= 0.0) return vec3(0.0);
+    float t = gx.wind.y;
+    float phase = dot(root.xz, vec2(0.37, 0.21));
+    float gust = 0.55 + 0.45 * (sin(t * 1.1 + phase) * 0.6 + sin(t * 2.3 + phase * 1.7 + at.y * 0.35) * 0.4);
+    float flutter = sin(t * 5.0 + dot(at, vec3(1.3, 2.1, 1.7))) * 0.12 * (alpha >= 0.0 ? 1.0 : 0.6);
+    vec2 away = gx.wind.zw * (gust + flutter) * amount * gx.wind.x;
+    vec3 move = vec3(away.x, -length(away) * 0.15, away.y);
+    mat3 basis = mat3(world);
+    return (transpose(basis) * move) / max(dot(basis[0], basis[0]), 1e-4);
+}
+
 // Preserve the reference map shader's separate lighting and varyings.
 layout(location=7) out vec4 vSun;
 void main() {
     vec4 local = vec4(pos, 1);
 #ifdef GX_MAP_BATCH
     if (mapAlpha < -1.5) local.xyz += grassBend(local); // marked as grass
+    local.xyz += windBend(local, mapAlpha);
 #endif
     gl_Position = worldViewProj * local;
     vSun = gx.sunMatrix * (world * local);
@@ -79,7 +103,7 @@ void main() {
 #ifdef GX_MAP_BATCH
     vUV2 = vec2(0.0);
     vMapTexture = mapTextureIndex;
-    vMapAlpha = mapAlpha;
+    vMapAlpha = mapAlpha >= 3.0 ? mapAlpha - 4.0 : mapAlpha;
 #else
     vUV2 = uv2;
 #endif

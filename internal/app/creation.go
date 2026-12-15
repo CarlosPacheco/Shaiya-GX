@@ -48,7 +48,7 @@ func (a *App) drawCreation(width, height int) {
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)
-	w.DrawMapEffects(s, eye)
+	w.DrawMenuMapEffects(s)
 	s.End()
 }
 

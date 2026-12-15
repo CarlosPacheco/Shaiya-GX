@@ -26,7 +26,7 @@
     "PS_GameData_GuildStoredItems": 0,
     "PS_GameData_Guilds": 1,
     "PS_GameData_Keeps": 9,
-    "PS_GameData_PointLog": 129,
+    "PS_GameData_PointLog": 0,
     "PS_GameData_UserMaxGrow": 5,
     "PS_GameData_UserStoredItems": 0,
     "PS_GameData_UserStoredMoney": 0,
@@ -50,5 +50,5 @@
     "PS_UserData_Users_Master": 10,
     "Rapture_LoginLog": 1525
   },
-  "sha256": "7691706e12e88745369ea66c0f9509e16ce2a30a45854bd18a9b31fd915b14b8"
+  "sha256": "e3fd2ec4c6fa12667770cf62f3b57d7053d78579066fbe4e2ebdf4b0d6085f41"
 }

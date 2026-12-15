@@ -35,6 +35,8 @@ type SceneUniforms struct {
 	SunParams                             [4]float32
 	DayLight, DayLift                     [4]float32
 	Pushers                               [8][4]float32
+	Wind                                  [4]float32
+	Rain                                  [4]float32
 }
 
 type MeshBlend uint8
@@ -94,6 +96,7 @@ type scenePipelineKey struct {
 	mapBatch       bool
 	terrainOverlay bool
 	markActor      bool
+	water          bool
 }
 
 func (d sceneDraw) pipelineKey() scenePipelineKey {
@@ -101,7 +104,7 @@ func (d sceneDraw) pipelineKey() scenePipelineKey {
 	return scenePipelineKey{
 		samples: d.samples, raster: d.raster, skinned: d.skinned(),
 		instanced: d.instanceCount != 0 || batch, mapBatch: batch, terrainOverlay: d.terrainOverlay,
-		markActor: d.markActor,
+		markActor: d.markActor, water: d.uniforms.MaterialFlags[0] == 6,
 	}
 }
 
@@ -110,6 +113,14 @@ func (d sceneDraw) skinned() bool { return d.mesh != nil && d.mesh.skinned }
 type sceneDescriptorMaterial struct {
 	material MeshMaterial
 	valid    bool
+}
+
+// Frame slots own descriptor sets but use identically defined pipeline
+// layouts. Share the compiled pipelines by render state and target format.
+type deviceScenePipelineKey struct {
+	scenePipelineKey
+	depthFormat vk.Format
+	writeAlpha  bool
 }
 
 type scenePass struct {
@@ -251,9 +262,7 @@ func (p *scenePass) close() {
 	if p.pool != 0 {
 		vk.DestroyDescriptorPool(d.logical, p.pool, nil)
 	}
-	for _, pipeline := range p.pipelines {
-		vk.DestroyPipeline(d.logical, pipeline, nil)
-	}
+
 	p.crowd.close(d)
 	if p.effectLayout != 0 {
 		vk.DestroyPipelineLayout(d.logical, p.effectLayout, nil)
@@ -550,11 +559,22 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 			}
 		}
 	}
+	if key.water {
+		fragment = shaders.WaterFragmentSPIRV
+		if !p.device.clip {
+			fragment = shaders.WaterClipFragmentSPIRV
+		}
+	}
 	topology := vk.PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
 	if state.Lines {
 		topology = vk.PRIMITIVE_TOPOLOGY_LINE_LIST
 	}
-	return p.device.newGraphicsPipeline(graphicsPipeline{
+	d := p.device
+	shared := deviceScenePipelineKey{key, p.target.depthFormat, p.writeAlpha}
+	if pipeline := d.scenePipelines[shared]; pipeline != 0 {
+		return pipeline, nil
+	}
+	pipeline, err := d.newGraphicsPipeline(graphicsPipeline{
 		vertex: vertex, fragment: fragment,
 		input:    input,
 		assembly: vk.PipelineInputAssemblyStateCreateInfo{Topology: topology},
@@ -566,6 +586,13 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 		colorFormats: []vk.Format{colorFormat}, depthFormat: p.target.depthFormat,
 		samples: key.samples, layout: layout,
 	})
+	if err == nil {
+		if d.scenePipelines == nil {
+			d.scenePipelines = make(map[deviceScenePipelineKey]vk.Pipeline)
+		}
+		d.scenePipelines[shared] = pipeline
+	}
+	return pipeline, err
 }
 
 func sceneBlend(raster MeshRaster, writeAlpha, actor bool) vk.PipelineColorBlendAttachmentState {

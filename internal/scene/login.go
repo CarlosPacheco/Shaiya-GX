@@ -151,6 +151,15 @@ func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
 		}
 	}
 	s.World.DrawTranslucentVANI(r)
-	s.World.DrawMapEffects(r, eye)
+	s.World.drawMenuMapEffects(r, func(effect *mapEffect) bool { return loginFountainEffect(effect.position) })
 	r.End()
+}
+
+// The login3 fountain and its basin effects sit on the lower plaza. The two
+// rear portals are on raised platforms behind it. Use placement coordinates
+// so this remains valid with both the original EFT and the shared library.
+func loginFountainEffect(pos render.V3) bool {
+	return pos[0] >= 400 && pos[0] <= 465 &&
+		pos[1] >= 312 && pos[1] <= 332 &&
+		pos[2] >= 440 && pos[2] <= 487
 }

@@ -672,7 +672,7 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 		if err := s.applyParty(p); err != nil {
 			return fail(err)
 		}
-	case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
+	case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal, proto.GXMallHistory:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}

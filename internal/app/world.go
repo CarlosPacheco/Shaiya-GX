@@ -56,6 +56,7 @@ type worldView struct {
 	weather                     weatherView
 	day                         dayView
 	grass                       grassBend
+	windClock                   float32
 	fog                         fogView
 	painted                     bool // this frame uses Better Skies
 	lamps                       []vulkan.NightLight
@@ -958,6 +959,9 @@ func (a *App) drawWorldView(w, h int) {
 		s.ClearBackground(underwaterColor)
 	}
 	s.LightDir = render.V3{-1, -1, -1}
+	if v.painted {
+		s.LightDir = v.day.current.sun.Norm().Scale(-1)
+	}
 	s.Begin()
 	v.world.Update(float32(a.frameDT))
 	a.vehicle.effectBudget = 2
@@ -994,6 +998,24 @@ func (a *App) drawWorldView(w, h int) {
 	if !settings.Shadows {
 		v.shadow.Delete()
 		v.shadow, v.shadowAttempted = nil, false
+	}
+	// Wind: outdoors only, faster and stronger as the weather turns.
+	s.Wind = [4]float32{}
+	if settings.Wind && v.world.Sky != nil && !a.editorPreview {
+		storm := float32(0) // only rain brings gales; snow falls on a steady breeze
+		if v.weather.kind == proto.WeatherRain {
+			storm = min(max(v.weather.blend, 0), 1)
+		}
+		v.windClock += float32(a.frameDT) * (1 + 1.8*storm)
+		if v.windClock > 3600 {
+			v.windClock -= 3600
+		}
+		s.Wind = [4]float32{1 + 1.2*storm, v.windClock, .8, .6}
+	}
+	// Rain on the water: Better Weather's rain strikes it with rings and chop.
+	s.Rain = [4]float32{}
+	if settings.BetterWeather && v.weather.settledKind == proto.WeatherRain && !underwater {
+		s.Rain = [4]float32{v.weather.blend, v.weather.seconds, 0, 0}
 	}
 	if !settings.OtherShadows {
 		v.blobs.mesh.Delete()
@@ -1044,7 +1066,7 @@ func (a *App) drawWorldView(w, h int) {
 		reflectedEye := eye
 		reflectedEye[1] = -reflectedEye[1]
 		// Keep advancing reflected emitters even when the cached color is reused.
-		v.world.PrepareMapEffects(s, eye, scene.EffectCamera{Eye: reflectedEye, View: reflectedView, Projection: s.Proj})
+		v.world.PrepareMapEffects(s, v.pos, scene.EffectCamera{Eye: reflectedEye, View: reflectedView, Projection: s.Proj})
 		resident := v.world.Ready()
 		if resident && v.waterReflection.Ready() && v.waterCapture.reuse(input, a.frameDT) {
 			v.draws.ReflectionReused = true
@@ -1070,7 +1092,7 @@ func (a *App) drawWorldView(w, h int) {
 		s.WaterReflection = v.waterReflection
 	} else if v.waterReflection != nil && waterVisible && underwater {
 		v.waterCapture = reflectionCapture{}
-		v.world.PrepareMapEffects(s, eye)
+		v.world.PrepareMapEffects(s, v.pos)
 		fogColor, fogStart, fogEnd := s.FogColor, s.FogStart, s.FogEnd
 		s.FogColor, s.FogStart, s.FogEnd = weatherColor, weatherNear, weatherFar
 		s.CaptureWaterTarget(v.waterReflection, s.FogColor, render.FullScreenRegion, func() {
@@ -1086,7 +1108,7 @@ func (a *App) drawWorldView(w, h int) {
 		s.WaterReflection, s.WaterBelow = v.waterReflection, true
 	} else {
 		v.waterCapture = reflectionCapture{}
-		v.world.PrepareMapEffects(s, eye)
+		v.world.PrepareMapEffects(s, v.pos)
 	}
 	v.draws.Reflected = render.DrawCalls() - beforeReflection
 	// The blended grass writes over effects drawn before it, which keep no
@@ -1100,7 +1122,15 @@ func (a *App) drawWorldView(w, h int) {
 	if s.WaterReflection != nil && !s.WaterBelow && v.world.HasWaterNormals() {
 		// Refraction has a shorter displacement than reflection and can use
 		// the same conservative region, including its filtering border.
-		s.CaptureWaterBackgroundRegion(reflectionRegion)
+		if settings.RealisticWater {
+			reflectionRegion = reflectionRegion.Expand(.008, .008)
+		}
+		if settings.RealisticWater && !settings.WaterRefraction {
+			// No copy of the scene: the shader lets the bed show through the blend.
+			s.ReleaseWaterBackground()
+		} else {
+			s.CaptureWaterBackgroundRegion(reflectionRegion)
+		}
 	}
 	// Water Surface Effect controls reflection/refraction, not water visibility.
 	if surfaceVisible {

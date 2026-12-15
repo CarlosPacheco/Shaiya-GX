@@ -75,6 +75,34 @@ func (s *Session) sendGiftBox() {
 	}
 }
 
+func buildMallHistory(logged []db.MallLogEntry) []byte {
+	w := packet.New(packet.Opcode(proto.GXMallHistory))
+	logged = logged[:min(len(logged), proto.MallHistoryLimit)]
+	w.U8(uint8(len(logged)))
+	for _, e := range logged {
+		w.U8(e.UseType)
+		w.U32(e.Date)
+		w.FixedString(e.Code, 21)
+		w.FixedString(e.Target, 21)
+		w.U32(e.Cost)
+		w.U32(e.Remaining)
+	}
+	return w.MustFinish()
+}
+
+// handleMallHistory answers GXMallHistory with the account's own point log.
+func (s *Session) handleMallHistory() {
+	if s.char == nil {
+		return
+	}
+	logged, err := db.MallHistory(s.accountID, proto.MallHistoryLimit)
+	if err != nil {
+		s.log.Printf("GX Server World mall history: %v", err)
+		logged = nil
+	}
+	s.send(buildMallHistory(logged), "0x7F35 mall history")
+}
+
 // handlePointBuy (0x2602): product code.
 func (s *Session) handlePointBuy(p []byte) {
 	if s.char == nil {

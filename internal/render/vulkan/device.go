@@ -17,24 +17,27 @@ const validationLayer = "VK_LAYER_KHRONOS_validation"
 // Device owns an instance, graphics queue and a command pool for synchronous work.
 // Calls on a Device must be serialized by the render thread.
 type Device struct {
-	instance        vk.Instance
-	surface         vk.SurfaceKHR
-	physical        vk.PhysicalDevice
-	logical         vk.Device
-	queue           vk.Queue
-	family          uint32
-	commands        commandStream
-	lastPresent     *commandStream
-	name            string
-	bc              bool
-	clip            bool
-	maxIndirect     uint32
-	mapBatches      bool
-	vertexTint      bool
-	effectBatches   bool
-	effectKeyframes bool
-	effectKeyLayout vk.DescriptorSetLayout
-	effectKeyPool   vk.DescriptorPool
+	instance          vk.Instance
+	surface           vk.SurfaceKHR
+	physical          vk.PhysicalDevice
+	logical           vk.Device
+	queue             vk.Queue
+	family            uint32
+	commands          commandStream
+	lastPresent       *commandStream
+	scenePipelines    map[deviceScenePipelineKey]vk.Pipeline
+	pipelineCache     vk.PipelineCache
+	pipelineCachePath string
+	name              string
+	bc                bool
+	clip              bool
+	maxIndirect       uint32
+	mapBatches        bool
+	vertexTint        bool
+	effectBatches     bool
+	effectKeyframes   bool
+	effectKeyLayout   vk.DescriptorSetLayout
+	effectKeyPool     vk.DescriptorPool
 
 	batchTextures bool
 	// deviceGeometry keeps meshes in device memory (discrete adapters).
@@ -323,6 +326,9 @@ func (d *Device) Close() {
 	if d.logical != 0 {
 		_ = vk.DeviceWaitIdle(d.logical)
 		d.closeCommands(&d.commands)
+		for _, pipeline := range d.scenePipelines {
+			vk.DestroyPipeline(d.logical, pipeline, nil)
+		}
 		d.uploads.complete(d)
 		d.geometry.complete(d)
 		for i := range d.freeChunks {
@@ -338,6 +344,10 @@ func (d *Device) Close() {
 			vk.DestroyDescriptorSetLayout(d.logical, d.effectKeyLayout, nil)
 		}
 		d.releaseBlocks()
+		if d.pipelineCache != 0 {
+			d.savePipelineCache()
+			vk.DestroyPipelineCache(d.logical, d.pipelineCache, nil)
+		}
 		vk.DestroyDevice(d.logical, nil)
 	}
 	if d.instance != 0 {

@@ -59,15 +59,37 @@ func (s *Assets) hiddenBox(m *Model) *HiddenBox {
 // HiddenBox returns the collision volume of a preview model.
 func (s *Assets) HiddenBox(m *Model) *HiddenBox { return s.hiddenBox(m) }
 
+// hiddenIndex remembers which objects are collision boxes. It is rebuilt when
+// the objects are replaced or their number changes.
+type hiddenIndex struct {
+	base  *cellObject
+	count int
+	boxes []int
+}
+
+func (h *hiddenIndex) of(objects []cellObject) []int {
+	if len(objects) == 0 {
+		return nil
+	}
+	if h.base == &objects[0] && h.count == len(objects) {
+		return h.boxes
+	}
+	h.base, h.count, h.boxes = &objects[0], len(objects), h.boxes[:0]
+	for i := range objects {
+		if !objects[i].vani && IsHiddenBox(objects[i].file) {
+			h.boxes = append(h.boxes, i)
+		}
+	}
+	return h.boxes
+}
+
 // VisitHiddenBoxes calls visit for every placed collision box.
 func (w *World) VisitHiddenBoxes(visit func(*HiddenBox, render.M4)) {
 	if w == nil || w.stream == nil {
 		return
 	}
-	for _, object := range w.stream.objects {
-		if object.vani || !IsHiddenBox(object.file) {
-			continue
-		}
+	for _, i := range w.stream.hidden.of(w.stream.objects) {
+		object := &w.stream.objects[i]
 		if model, err := w.stream.assets.SMOD(object.file); err == nil && model != nil {
 			visit(w.stream.assets.hiddenBox(model), object.world)
 		}

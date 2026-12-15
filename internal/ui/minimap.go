@@ -59,7 +59,7 @@ type MapAction struct {
 }
 
 type Minimap struct {
-	// Day is the time-of-day badge, 1..5; zero hides it.
+	// Day is the time-of-day badge, 1..7, or 8 storm, 9 snow; zero hides it.
 	Day                                                                           int
 	dayArt                                                                        *render.Texture
 	WorldAvailable, WorldReturn                                                   bool
@@ -319,8 +319,8 @@ func (m *Minimap) Draw(s *render.Sprites, f *Font, image, solid *render.Texture,
 	}
 	// The badge of the hour mirrors the world map button on the other side.
 	if m.dayShown() {
-		cell := float32(m.Day-1) / 5
-		s.Draw(m.dayArt, float32(x+dayBadgeX), float32(y+dayBadgeY), 32, 32, cell, 0, cell+.2, 1, white)
+		cell := float32(m.Day-1) / 9
+		s.Draw(m.dayArt, float32(x+dayBadgeX), float32(y+dayBadgeY), 32, 32, cell, 0, cell+1.0/9, 1, white)
 	}
 	if m.alarm != nil && m.Alarm > 0 {
 		// 0x4c8462: triangle pulse, alpha = 255 * (t > 1 ? |t - 2| : t).
@@ -414,7 +414,7 @@ func (m *Minimap) ButtonAt(mx, my, w, h int) bool {
 
 const dayBadgeX, dayBadgeY = 4, 122
 
-func (m *Minimap) dayShown() bool { return m.dayArt != nil && m.Day >= 1 && m.Day <= 5 }
+func (m *Minimap) dayShown() bool { return m.dayArt != nil && m.Day >= 1 && m.Day <= 9 }
 
 func (m *Minimap) compactButtonAt(x, y int) bool {
 	// The badge only informs, but clicks on it must not reach the world.

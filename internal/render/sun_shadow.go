@@ -5,8 +5,8 @@ import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 // Dynamic Shadows: a depth map seen from the sun, sampled by the whole scene.
 // The map covers SunShadowRadius units around the player.
 const (
-	sunShadowSize   = 4096
-	SunShadowRadius = 120
+	sunShadowSize   = 2048
+	SunShadowRadius = 70
 )
 
 type SunShadow struct{ frames [2]*vulkan.Frame }

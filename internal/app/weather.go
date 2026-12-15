@@ -15,6 +15,7 @@ type weatherView struct {
 	// Better Weather: its clock, the snow or wetness left on the ground and the
 	// next lightning.
 	seconds, settled, strike, flashAge float32
+	bolt                               float32 // 0..1, the bearing of the last strike
 	settledKind                        uint8
 	spawnElapsed                       float64
 	random                             uint32
@@ -96,6 +97,10 @@ func (v *weatherView) update(kind uint8, dt float32, origin render.V3) {
 		// independently of the view after birth.
 		offset := render.V3{v.spread(p.extent * .1), v.spread(p.extent * .01), v.spread(p.extent * .1)}
 		velocity := render.V3{v.spread(1), p.fall, v.spread(1)}
+		if v.kind == proto.WeatherSnow {
+			// A soft blizzard: everything slants the same way with a little scatter.
+			velocity = render.V3{3.4 + v.spread(.8), p.fall, 1.4 + v.spread(.6)}
+		}
 		v.drops = append(v.drops, weatherDrop{origin.Add(offset), velocity, float32(v.spawnElapsed)})
 	}
 }
@@ -142,6 +147,7 @@ func (v *weatherView) advance(kind uint8, dt float32) {
 	}
 	if v.strike -= dt; v.strike <= 0 {
 		v.flashAge, v.strike = 0, 18+v.spread(10)
+		v.bolt = (v.spread(1) + 1) / 2
 	}
 }
 
@@ -165,7 +171,8 @@ func (v *weatherView) shader(view render.M4, eye render.V3, fogEnd, far float32)
 		return vulkan.Weather{}
 	}
 	w := cameraWeather(view, eye, fogEnd, far)
-	w.Seconds, w.Kind = v.seconds, float32(v.settledKind)
+	// The fraction of Kind carries where the last bolt struck (0.4 spans a full turn).
+	w.Seconds, w.Kind = v.seconds, float32(v.settledKind)+.39*min(max(v.bolt, 0), 1)
 	w.Falling, w.Settled, w.Lightning = v.blend, v.settled, v.lightning()
 	return w
 }
@@ -211,6 +218,14 @@ func (v *weatherView) billboards(view render.M4, eye render.V3, p precipitation)
 	}
 	for _, drop := range v.drops {
 		position := drop.position.Add(drop.velocity.Scale(drop.age))
+		if v.kind == proto.WeatherSnow {
+			// Flakes stay around the camera as it moves, like the storm's rain.
+			const reach = 48
+			for _, axis := range [2]int{0, 2} {
+				d := float64(position[axis] - eye[axis] + reach)
+				position[axis] = eye[axis] + float32(d-2*reach*math.Floor(d/(2*reach))) - reach
+			}
+		}
 		delta := position.Sub(eye)
 		if delta.Dot(delta) < minDistance*minDistance {
 			continue

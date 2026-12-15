@@ -42,6 +42,7 @@ func (a *App) beginSelectSky(w *scene.World, settings ui.ClientSettings) {
 	s.DayLight = [4]float32{sky.light[0], sky.light[1], sky.light[2], 1}
 	s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
 	s.NightGlow = sky.lamps
+	s.LightDir = sky.sun.Norm().Scale(-1)
 }
 
 // selectShadows casts Dynamic Shadows around the character; it reports whether
@@ -54,7 +55,12 @@ func (a *App) selectShadows(w *scene.World, actor *scene.Character, settings ui.
 	}
 	center := render.V3{actor.World[12], actor.World[13], actor.World[14]}
 	s.ClearSun()
-	s.CaptureSun(&v.shadow, sunShadowLight, center, .44, func() {
+	direction, strength := sunShadowLight, float32(.44)
+	if v.painted {
+		direction = s.LightDir
+		strength *= 1 - .55*min(v.day.current.stars, 1)
+	}
+	s.CaptureSun(&v.shadow, direction, center, strength, func() {
 		w.DrawOpaque(s)
 		actor.Draw(a.skinner, s)
 	})

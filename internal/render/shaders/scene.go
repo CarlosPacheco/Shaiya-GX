@@ -2,6 +2,15 @@ package shaders
 
 import _ "embed"
 
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_WATER -o water.frag.spv scene.frag
+//go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_WATER -DGX_FRAGMENT_CLIP -o water_clip.frag.spv scene.frag
+
+//go:embed water.frag.spv
+var WaterFragmentSPIRV []byte
+
+//go:embed water_clip.frag.spv
+var WaterClipFragmentSPIRV []byte
+
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o scene.vert.spv scene.vert
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o scene.frag.spv scene.frag
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o skin.vert.spv skin.vert

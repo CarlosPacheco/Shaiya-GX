@@ -18,10 +18,18 @@ type MallState struct {
 	LastGift                                proto.MallGiftResult
 	PurchaseSerial, GiftSerial, ClaimSerial uint64
 	PendingClaim                            *MallPendingClaim
+	History                                 []proto.MallHistoryEntry
+	HistoryReady                            bool
 }
 
 func (s *State) applyMall(p []byte) error {
 	switch proto.Op(p) {
+	case proto.GXMallHistory:
+		rows, err := proto.DecodeMallHistory(p)
+		if err != nil {
+			return err
+		}
+		s.Mall.History, s.Mall.HistoryReady = rows, true
 	case proto.CashPoint:
 		points, err := proto.DecodeU32(p)
 		if err != nil {

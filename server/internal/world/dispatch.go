@@ -290,6 +290,8 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) error {
 		s.handleGiftSend(p)
 	case packet.PointStoredItemGet:
 		s.handleGiftClaim(p)
+	case packet.Opcode(proto.GXMallHistory):
+		s.handleMallHistory()
 	case 0x7F09:
 		s.handleGMMapTeleport(p)
 	case packet.GXForgeQuote:

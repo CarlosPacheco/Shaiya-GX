@@ -1,7 +1,8 @@
 #version 450 core
 // Ambient occlusion over the finished 3D scene, before the interface. Mode 0
 // works at half resolution and writes occlusion with its distance; mode 1
-// smooths that at full resolution and darkens the scene with it.
+// smooths that at full resolution and darkens the scene with it. Sky and
+// ground beside it are told apart per sample only where something rises.
 layout(binding=0) uniform sampler2D sceneTexture; // alpha 0 marks skinned actors
 layout(binding=1) uniform sampler2D depthTexture; // reversed depth, near/z
 layout(binding=2) uniform sampler2D occlusionTexture;
@@ -37,24 +38,27 @@ float occlusion(ivec2 p, vec3 centre) {
  // World units around the pixel that can shade it.
  const float reach = 1.5;
  float radius = clamp(reach/(centre.z*params.tanHalf)*float(size.y)*0.5, 4.0, float(size.y)*0.12);
- // A 3x3 pattern of turns, which the smoothing pass averages away exactly.
- ivec2 cell = ivec2(gl_FragCoord.xy) % 3;
- float turn = float((cell.x + cell.y*3)*4 % 9)/9.0*6.28318;
+ // A 2x2 pattern of turns continues one golden sequence, which the smoothing
+ // pass averages over exactly the four pixels it covers.
+ ivec2 cell = ivec2(gl_FragCoord.xy) & 1;
+ float turn = float(cell.x + cell.y*2)*6.0*2.39996;
  float sum = 0.0;
- for (int i = 0; i < 8; i++) {
-  float t = (float(i) + 0.5)/8.0;
+ for (int i = 0; i < 6; i++) {
+  float t = (float(i) + 0.5)/6.0;
   float angle = turn + float(i)*2.39996;
   ivec2 q = p + ivec2(round(vec2(cos(angle), sin(angle))*radius*t));
   float sd = depthAt(q);
   // Actors never shade the scenery: it read as smoke trailing them.
-  if (sd <= 0.0 || (!actor && actorAt(q))) continue;
+  if (sd <= 0.0) continue;
   vec3 v = position(q, sd) - centre;
   float len = length(v);
   // The bias keeps flat and gently curved ground clean.
   float rise = dot(v, n)/max(len, 0.001) - 0.18 - centre.z*0.003;
-  sum += max(rise, 0.0) * (1.0 - smoothstep(reach*0.7, reach*1.8, len));
+  // Most samples shade nothing: only those that do ask whether an actor is behind them.
+  if (rise <= 0.0 || (!actor && actorAt(q))) continue;
+  sum += rise * (1.0 - smoothstep(reach*0.7, reach*1.8, len));
  }
- return clamp(sum/8.0*4.2, 0.0, 1.0) * (1.0 - smoothstep(farthest*0.5, farthest, centre.z));
+ return clamp(sum/6.0*4.2, 0.0, 1.0) * (1.0 - smoothstep(farthest*0.5, farthest, centre.z));
 }
 
 // Distance in two channels of an 8-bit target.
@@ -88,9 +92,11 @@ void main() {
  if (z < farthest) {
   // Average the pattern, keeping to texels at a similar distance.
   ivec2 half_ = p/2, halfLast = textureSize(occlusionTexture, 0) - 1;
+  // The four half-resolution texels around this pixel.
+  ivec2 toward = (p & 1)*2 - 1;
   float sum = 0.0, weight = 0.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-   vec4 t = texelFetch(occlusionTexture, clamp(half_+ivec2(x,y), ivec2(0), halfLast), 0);
+  for (int y = 0; y <= 1; y++) for (int x = 0; x <= 1; x++) {
+   vec4 t = texelFetch(occlusionTexture, clamp(half_+ivec2(x,y)*toward, ivec2(0), halfLast), 0);
    // An actor's shade never spreads onto the ground beside it.
    float w = (t.a > 0.5) == (scene.a > 0.99) ? max(0.0, 1.0 - abs(unpack(t.gb) - z)/(z*0.05)) : 0.0;
    sum += t.r*w;

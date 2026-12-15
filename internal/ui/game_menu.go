@@ -97,6 +97,8 @@ type ClientSettings struct {
 	OtherShadows                           bool // Shadows is Own Shadows
 	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
 	RealisticWater                         bool // depth-coloured water lit by the sun
+	WaterRefraction                        bool // Realistic Water copies the scene to bend its bed; off by default, the bed shows through the blend
+	Wind                                   bool // tree crowns, foliage and grass sway, faster in storms
 	BetterSkies                            bool // painted skies and light by time of day
 	BetterIllumination                     bool // sun rays under Better Skies
 	DungeonEnvironments                    bool // dark dungeons lit by their effects
@@ -169,7 +171,7 @@ func (m *GameMenu) Size() (int, int) {
 	case MenuGraphics:
 		return 308, 686 // the native width; the Display panel holds a third row
 	case MenuEffects:
-		return 256, 560
+		return 256, 604
 	case MenuSound:
 		return 256, 418
 	case MenuUser, MenuKeys:
@@ -240,7 +242,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	case MenuGraphics:
 		positions = [3][2]int{{149, 634}, {219, 634}, {21, 634}}
 	case MenuEffects:
-		positions = [3][2]int{{105, 504}, {175, 504}, {15, 504}}
+		positions = [3][2]int{{105, 548}, {175, 548}, {15, 548}}
 	case MenuSound:
 		positions = [3][2]int{{105, 362}, {175, 362}, {15, 362}}
 	case MenuUser, MenuKeys:
@@ -336,6 +338,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.RealisticWater = defaults.RealisticWater
 			m.Settings.AmbientOcclusion = defaults.AmbientOcclusion
 			m.Settings.RichTerrain = defaults.RichTerrain
+			m.Settings.Wind = defaults.Wind
 			m.Settings.BetterWeather = defaults.BetterWeather
 			m.Settings.BetterSkies = defaults.BetterSkies
 			m.Settings.VolumetricFog = defaults.VolumetricFog
@@ -467,7 +470,7 @@ func (m *GameMenu) checks() []menuCheck {
 	switch m.Page {
 	case MenuEffects:
 		// Rows of tools/patch_option_effects.py.
-		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}, {33, 390, &s.BetterIllumination}, {33, 434, &s.DungeonEnvironments}}
+		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}, {33, 390, &s.BetterIllumination}, {33, 434, &s.DungeonEnvironments}, {33, 478, &s.Wind}}
 	case MenuSound:
 		return []menuCheck{{33, 284, &s.CharacterSound}, {33, 314, &s.RiskSensor}}
 	case MenuUser:

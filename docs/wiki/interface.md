@@ -281,11 +281,14 @@ persists them. Opening Options remains nonmodal.
 
 The **GX Effects** button of the options window opens the custom graphics, all
 off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion, Rich
-Terrain, Better Weather, Better Skies, Volumetric Fog and Better Illumination.
+Terrain, Better Weather, Better Skies, Volumetric Fog, Better Illumination,
+Dungeon Environments and Wind. Wind sways tree crowns, cut-out foliage and grass
+slightly, and faster and stronger in storms.
 
-Better Skies paints outdoor skies and lights the map for morning, afternoon,
+Better Skies paints outdoor skies and lights the map for morning, midday, afternoon,
 sunset, dusk or night, following the computer's clock. Game masters can pick one
-with `/day 1` to `/day 5`; `/day 0` follows the clock again. A badge at the lower left of the minimap shows the
+with `/day 1` to `/day 7`; `/day 0` follows the clock again. `/day 7` shows the aurora, a night sky of
+northern lights that the clock never picks. A badge at the lower left of the minimap shows the
 time of day in force. At night, and faintly at dusk, map effects and weapon
 enchantments light their surroundings with their own colour. Skill and monster
 effects do not. Character selection is a map and takes these effects too; the
@@ -862,3 +865,5 @@ The Guild Manager and Etin Manager use the purchase price, reserved upkeep
 and service levels and upgrade costs supplied by World. The client can start
 and use both windows without Npc/GuildHouse.SData. Use matching GX client
 and World builds. The warehouse in the guild house keeps its own rules.
+
+The Item Mall has the original **History** button next to the gift box. It swaps the product list for the account's last 50 purchases, gifts and AP card credits: one line each, newest first, with the product's icon, its name, the date, the points used and the balance left. The list scrolls with the wheel and the same slider as the products; picking a category tab returns to them.

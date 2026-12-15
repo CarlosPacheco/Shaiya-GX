@@ -184,6 +184,8 @@ var configFields = func() []iniField {
 		boolField("GX", "BETTER_SKIES", func(s *ui.ClientSettings) *bool { return &s.BetterSkies }, false),
 		boolField("GX", "BETTER_WEATHER", func(s *ui.ClientSettings) *bool { return &s.BetterWeather }, false),
 		boolField("GX", "RICH_TERRAIN", func(s *ui.ClientSettings) *bool { return &s.RichTerrain }, false),
+		boolField("GX", "WATER_REFRACTION", func(s *ui.ClientSettings) *bool { return &s.WaterRefraction }, false),
+		boolField("GX", "WIND", func(s *ui.ClientSettings) *bool { return &s.Wind }, false),
 		boolField("GX", "REALISTIC_WATER", func(s *ui.ClientSettings) *bool { return &s.RealisticWater }, false),
 		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),
 		boolField("GX", "VSYNC", func(s *ui.ClientSettings) *bool { return &s.VSync }, false),

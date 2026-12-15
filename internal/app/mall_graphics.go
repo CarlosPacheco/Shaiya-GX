@@ -149,10 +149,19 @@ func (a *App) updateMall(in *platform.Input, w, h int) bool {
 		return captured
 	}
 	products := a.mall.products[a.mallUI.Category]
-	action, captured := a.mallUI.Update(in, w, h, len(products), busy)
+	listed := len(products)
+	if a.mallUI.HistoryOpen {
+		listed = len(a.state.Mall.History)
+	}
+	action, captured := a.mallUI.Update(in, w, h, listed, busy)
 	switch action {
 	case ui.MallClose:
 		a.mall.open = false
+	case ui.MallShowHistory:
+		a.state.Mall.HistoryReady = false
+		if err := a.world.Send(proto.MallHistoryRequestPacket()); err != nil {
+			a.backToLoginID(12136)
+		}
 	case ui.MallBuy, ui.MallGift:
 		products = a.mall.products[a.mallUI.Category]
 		if a.mallUI.Selected >= 0 && a.mallUI.Selected < len(products) && a.mallConfirm != nil {
@@ -204,6 +213,11 @@ func (a *App) updateMallConfirm(in *platform.Input, w, h int) {
 func (a *App) drawMall(w, h int) {
 	if !a.mall.open || a.mallUI == nil || a.state == nil {
 		return
+	}
+	a.mallUI.HistoryRows, a.mallUI.HistoryReady = nil, a.state.Mall.HistoryReady
+	a.mallUI.HistoryTexts = ui.MallHistoryTexts{Empty: a.tr(12425), Loading: a.tr(12428)}
+	if a.mallUI.HistoryOpen {
+		a.mallUI.HistoryRows = a.mallHistoryRows()
 	}
 	a.mallUI.Draw(a.sprites, a.font, w, h, a.mall.products[a.mallUI.Category], a.tr(12384), a.state.Mall.Points, a.state.Mall.PointsReady, a.mall.pending != 0)
 	a.drawMallPreview(w, h)

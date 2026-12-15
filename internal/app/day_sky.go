@@ -10,7 +10,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
-// Better Skies: the five times of day a map can be painted in.
+// Better Skies: the seven skies a map can be painted in.
 type daySky struct {
 	zenith, horizon, glow render.V3
 	light, lift           render.V3 // how the scenery is lit: a multiplier and a shadow tint
@@ -20,18 +20,29 @@ type daySky struct {
 	lamps                 float32 // how much effects light their surroundings at night
 }
 
-// Morning, afternoon, sunset, dusk and night, in the order of /day 1..5.
-var daySkies = [5]daySky{
-	{zenith: render.V3{.27, .44, .69}, horizon: render.V3{.77, .58, .53}, glow: render.V3{.86, .66, .45},
-		light: render.V3{1.06, .98, .93}, lift: render.V3{.025, .018, .035}, sun: render.V3{.86, .28, .43}, disc: .045, rays: 1.0},
+// Morning, midday, afternoon, sunset, dusk and night, in the order of /day 1..6, then the aurora, which the clock never picks: /day 7.
+// The sun and moon stay low so the light they cast falls across the scenery.
+var daySkies = [7]daySky{
+	// Morning: a clear celeste sky over a vanilla horizon, with a yellow sun.
+	{zenith: render.V3{.24, .50, .84}, horizon: render.V3{.86, .84, .72}, glow: render.V3{.98, .86, .50},
+		light: render.V3{1.05, 1.0, .91}, lift: render.V3{.016, .014, .008}, sun: render.V3{.86, .18, .48}, disc: .045, rays: 1.0},
 	{zenith: render.V3{.15, .39, .75}, horizon: render.V3{.57, .72, .86}, glow: render.V3{.92, .88, .76},
-		light: render.V3{1.03, 1.02, 1}, sun: render.V3{0, .643, .766}, disc: .035, rays: .75},
+		light: render.V3{1.03, 1.02, 1}, sun: render.V3{0, .33, .944}, disc: .035, rays: .75},
+	// Afternoon: an ordinary warm afternoon, the sun sinking in the west.
+	{zenith: render.V3{.20, .44, .78}, horizon: render.V3{.80, .77, .67}, glow: render.V3{.99, .82, .52},
+		light: render.V3{1.06, .99, .88}, lift: render.V3{.014, .011, .006}, sun: render.V3{-.50, .27, .82}, disc: .04, rays: .9},
 	{zenith: render.V3{.29, .28, .56}, horizon: render.V3{1, .53, .27}, glow: render.V3{1, .66, .28},
 		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .03, rays: 1.25},
-	{zenith: render.V3{.09, .10, .29}, horizon: render.V3{.60, .34, .55}, glow: render.V3{.95, .50, .52},
-		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35, rays: .85, lamps: .3},
+	// Dusk: deep blue turning to amber and rose rather than violet.
+	{zenith: render.V3{.07, .13, .30}, horizon: render.V3{.72, .42, .36}, glow: render.V3{.96, .56, .38},
+		light: render.V3{.78, .70, .76}, lift: render.V3{.02, .016, .03}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35, rays: .85, lamps: .3},
+	// Night: the same sky, but the land stays dim and natural.
 	{zenith: render.V3{.030, .055, .145}, horizon: render.V3{.145, .22, .38}, glow: render.V3{.70, .78, .95},
-		light: render.V3{.55, .63, .87}, lift: render.V3{.018, .031, .064}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55, lamps: 1},
+		light: render.V3{.36, .42, .60}, lift: render.V3{.008, .013, .028}, sun: render.V3{-.34, .23, .912}, disc: .03, stars: 1, rays: .55, lamps: 1},
+	// Aurora: Phoenix's northern-lights night. Only /day 7 shows it. Stars above
+	// one carry the strength of the curtains.
+	{zenith: render.V3{.020, .045, .110}, horizon: render.V3{.080, .130, .225}, glow: render.V3{.55, .64, .80},
+		light: render.V3{.33, .44, .56}, lift: render.V3{.007, .014, .026}, sun: render.V3{-.34, .23, .912}, disc: .03, stars: 2, rays: .5, lamps: 1},
 }
 
 // clockSky follows the player's own clock, as the minimap does.
@@ -39,18 +50,20 @@ func clockSky(hour int) int {
 	switch {
 	case hour >= 6 && hour < 11:
 		return 0
-	case hour >= 11 && hour < 17:
+	case hour >= 11 && hour < 15:
 		return 1
-	case hour >= 17 && hour < 19:
+	case hour >= 15 && hour < 17:
 		return 2
-	case hour >= 19 && hour < 21:
+	case hour >= 17 && hour < 19:
 		return 3
+	case hour >= 19 && hour < 21:
+		return 4
 	}
-	return 4
+	return 5
 }
 
 type dayView struct {
-	chosen  int // /day 1..5; zero follows the clock
+	chosen  int // /day 1..7; zero follows the clock
 	current daySky
 	started bool
 	seconds float32
@@ -121,11 +134,20 @@ func (s daySky) sunRays(view render.M4, width, height int, fovY, overcast float3
 		return vulkan.SunRays{}
 	}
 	tan := float32(math.Tan(float64(fovY) / 2))
+	screenX := .5 + .5*x/(z*tan*float32(width)/float32(height))
+	screenY := .5 + .5*y/(z*tan)
+	// At the edge a nearby disc can still cast shafts. Farther offscreen
+	// the radial filter contributes nothing useful, so skip the pass.
+	outside := max(0, -screenX, screenX-1, -screenY, screenY-1)
+	edge := 1 - min(outside/.18, 1)
+	if edge <= 0 {
+		return vulkan.SunRays{}
+	}
 	return vulkan.SunRays{
-		X:        .5 + .5*x/(z*tan*float32(width)/float32(height)),
-		Y:        .5 + .5*y/(z*tan),
+		X:        screenX,
+		Y:        screenY,
 		Color:    s.glow,
-		Strength: .65 * s.rays * facing * (1 - .8*min(max(overcast, 0), 1)),
+		Strength: .65 * s.rays * facing * edge * (1 - .8*min(max(overcast, 0), 1)),
 	}
 }
 

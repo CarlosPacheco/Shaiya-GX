@@ -35,14 +35,16 @@ type shadowCaster struct {
 func (a *App) drawOtherShadows() {
 	v := a.wv
 	s := a.scene3d
-	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || !a.clientSettings().OtherShadows || a.sunShadowsActive() {
+	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || !a.clientSettings().OtherShadows {
 		return
 	}
 	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
-	a.drawBlobs(a.prepareOtherShadows(frustum))
+	// Under Dynamic Shadows other players keep only the cheap blob: casting
+	// them into the sun map would draw every player twice, which a crowd cannot afford.
+	a.drawBlobs(a.prepareOtherShadows(frustum, a.sunShadowsActive()))
 }
 
-func (a *App) prepareOtherShadows(frustum render.Frustum) []shadowCaster {
+func (a *App) prepareOtherShadows(frustum render.Frustum, playersOnly bool) []shadowCaster {
 	v := a.wv
 	b := &v.blobs
 	b.candidates = b.candidates[:0]
@@ -60,6 +62,9 @@ func (a *App) prepareOtherShadows(frustum render.Frustum) []shadowCaster {
 		if e := a.state.Entities[id]; e != nil && !e.Dead && !e.Concealed {
 			add(r.character, blobActorRadius)
 		}
+	}
+	if playersOnly {
+		return b.candidates
 	}
 	for _, m := range v.mobs {
 		if m.actor != nil && m.entity != nil && !m.entity.Dead {

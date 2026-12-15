@@ -25,7 +25,9 @@ layout(binding=4) uniform sampler2D waterBackground;
 layout(binding=5) uniform sampler2D waterNormalA;
 layout(binding=6) uniform sampler2D waterNormalB;
 #include "sun_shadow.glsl"
+#ifdef GX_WATER
 #include "realistic_water.glsl"
+#endif
 #include "rich_terrain.glsl"
 #include "painted_sky.glsl"
 layout(location=9) in vec4 vSun;
@@ -110,6 +112,7 @@ void main() {
 		return;
 	} else if (mode == 8) {
 		c = texture(tex0, vUV) * vEffectColor * effectTint;
+#ifdef GX_WATER
 	} else if (mode == 6 && gx.sunParams.w > 0.0 && waterBelow == 0) {
 		// vUV2 is (x, -z); uvOffset carries the map size for the depth lookup.
 		vec2 spot = vec2(vUV2.x, -vUV2.y);
@@ -152,6 +155,7 @@ void main() {
 				c.rgb = mix(c.rgb, texture(waterReflection, uv).rgb, waterBelow != 0 ? .5 : .1);
 			}
 		}
+#endif
 	} else if (mode == 5) {
 		c = tint;
 	} else if (mode == 1) {

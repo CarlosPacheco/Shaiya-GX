@@ -2,6 +2,8 @@ package main
 
 import (
 	"image"
+	"os"
+	"path/filepath"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/app"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
@@ -28,6 +30,9 @@ func openVulkanClient(window platform.Config, cfg *app.Config, validation bool) 
 		if err == nil {
 			g.device = g.window.Device()
 			cfg.SetVSync = g.window.SetVSync
+			if cache, err := os.UserCacheDir(); err == nil {
+				g.device.EnablePipelineCache(filepath.Join(cache, "Shaiya GX", "vulkan-pipelines.bin"))
+			}
 		}
 	}
 	if err != nil {
