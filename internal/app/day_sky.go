@@ -29,8 +29,8 @@ var daySkies = [5]daySky{
 		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .03, rays: 1.25},
 	{zenith: render.V3{.09, .10, .29}, horizon: render.V3{.60, .34, .55}, glow: render.V3{.95, .50, .52},
 		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35, rays: .85},
-	{zenith: render.V3{.012, .022, .075}, horizon: render.V3{.085, .135, .27}, glow: render.V3{.66, .74, .92},
-		light: render.V3{.43, .52, .77}, lift: render.V3{.006, .018, .048}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55},
+	{zenith: render.V3{.035, .065, .17}, horizon: render.V3{.17, .26, .44}, glow: render.V3{.70, .78, .95},
+		light: render.V3{.64, .73, .99}, lift: render.V3{.022, .038, .075}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55},
 }
 
 // clockSky follows the player's own clock, as the minimap does.
@@ -55,13 +55,17 @@ type dayView struct {
 	seconds float32
 }
 
+// index is the time of day in force: the /day choice, else the clock's.
+func (d *dayView) index() int {
+	if d.chosen > 0 {
+		return d.chosen - 1
+	}
+	return clockSky(time.Now().Hour())
+}
+
 // update eases towards the wanted time of day over a couple of seconds.
 func (d *dayView) update(dt float32) daySky {
-	index := d.chosen - 1
-	if index < 0 {
-		index = clockSky(time.Now().Hour())
-	}
-	want := daySkies[index]
+	want := daySkies[d.index()]
 	d.seconds += dt
 	if d.seconds > 3600 {
 		d.seconds -= 3600

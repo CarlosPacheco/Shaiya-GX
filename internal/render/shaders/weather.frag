@@ -62,28 +62,33 @@ float curtain(vec3 dir, float radius, float layer, float pixel, bool snow) {
  float time = w.forward.w;
  float flat_ = max(length(dir.xz), 0.2);
  vec2 at = vec2(atan(dir.x, dir.z)*radius, w.eye.y + dir.y/flat_*radius);
- vec2 cellSize = snow ? vec2(0.55, 0.6) : vec2(0.42, 2.6);
+ vec2 cellSize = snow ? vec2(0.55, 0.6) : vec2(0.55, 4.2);
  // A whole number of cells around, so no seam shows behind the camera.
  float columns = floor(TAU*radius/cellSize.x);
  cellSize.x = TAU*radius/columns;
- at.x += snow ? sin(time*0.4 + layer)*0.6 : at.y*0.10; // drift, or wind slant
- at.y += time*(snow ? 1.1 + layer*0.12 : 19.0);
+ at.x += snow ? sin(time*0.4 + layer)*0.6 : at.y*0.07; // drift, or wind slant
+ at.y += time*(snow ? 1.1 + layer*0.12 : 15.0 + layer);
  float column = mod(floor(at.x/cellSize.x), columns);
  at.y += hash(vec2(column, layer))*cellSize.y; // columns never fall in step
  vec2 cell = vec2(column, floor(at.y/cellSize.y));
  vec2 local = vec2(fract(at.x/cellSize.x), fract(at.y/cellSize.y))*cellSize;
  float seed = hash(cell + layer*71.0);
- if (seed > (snow ? 0.7 : 0.55)) return 0.0;
+ if (seed > (snow ? 0.7 : 0.62)) return 0.0;
  vec2 spot = vec2(0.2 + 0.6*hash(cell+5.0), 0.25 + 0.5*hash(cell+9.0))*cellSize;
+ if (!snow) spot.y = hash(cell+9.0)*(cellSize.y - 1.9); // the whole streak fits
  if (snow) {
   spot.x += sin(time*(0.8 + seed) + seed*40.0)*0.09;
   float r = max(0.018 + seed*0.025, pixel*0.8);
   return 1.0 - smoothstep(r*0.3, r, length(local - spot));
  }
- float halfLength = 0.28 + seed*0.35, halfWidth = max(0.006, pixel*0.55);
- float across = 1.0 - smoothstep(halfWidth*0.3, halfWidth, abs(local.x - spot.x));
- float along = 1.0 - smoothstep(0.3, 1.0, abs(local.y - spot.y)/halfLength);
- return across*along*0.75;
+ // A drop as the eye smears it: a soft bright head and a tail that fades
+ // upwards, never thinner than the half resolution can hold.
+ float length_ = 0.8 + seed*1.7, halfWidth = max(0.008, pixel*1.25);
+ float across = 1.0 - smoothstep(0.0, halfWidth, abs(local.x - spot.x));
+ float along = (local.y - spot.y)/length_;
+ if (along < 0.0 || along > 1.0) return 0.0;
+ float tail = smoothstep(0.0, 0.12, along)*(1.0 - along)*(1.0 - along);
+ return across*tail*(0.75 + 0.45*hash(cell+3.0));
 }
 
 // What the surface carries. Snow: r how much it can hold, g drift pattern,
