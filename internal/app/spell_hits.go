@@ -30,6 +30,9 @@ func (a *App) holdSpellHit(r proto.SkillResult, d sdata.Skill) bool {
 			a.cameraShake(.2)
 		}
 		a.playCharacterDamageVoice(r.Target, r.Result, r.HP)
+		if r.HP > 0 && r.Result <= 1 {
+			a.reactToMobHit(a.wv.mobs[r.Target])
+		}
 		a.playEntitySound(r.Target, skillHitSound(r))
 		if show && (r.HP > 0 || r.Result == 3) {
 			a.showCombatNumber(r.Target, r.HP, r.Result == 1, r.Result == 3, combatDamage)

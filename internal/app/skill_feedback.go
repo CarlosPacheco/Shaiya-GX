@@ -50,6 +50,9 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 			}
 			if d.Effect == 1 || d.Effect == 3 || d.Effect == 5 {
 				a.playCharacterDamageVoice(r.Target, r.Result, r.HP)
+				if r.HP > 0 && r.Result <= 1 {
+					a.reactToMobHit(a.wv.mobs[r.Target])
+				}
 			}
 			// A spell without a flying missile lands its stored blow now.
 			if a.skillCriticalShakes(r, d, secondary) {
