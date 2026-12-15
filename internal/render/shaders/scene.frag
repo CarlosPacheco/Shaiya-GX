@@ -154,15 +154,15 @@ void main() {
 		float size = gx.projector[layer / 4][layer % 4];
 		uint bit = uint(gx.projector[2 + layer / 4][layer % 4]);
 		float mask = texture(overlayTextures[2 * layer], vUV).a;
-		if (gx.sunParams.w > 0.0) c = richTerrain(overlayTextures[2 * layer + 1], vUV2 / size, mask, vDepth);
+		if (gx.sunParams.w > 0.0) c = richTerrain(overlayTextures[2 * layer + 1], vUV2 / size, mask, alphaRef, vDepth);
 		else c = vec4(texture(overlayTextures[2 * layer + 1], vUV2 / size).rgb, mask);
 		#else
 		uint bit = terrainLayerBit;
 		float mask = texture(tex0, vUV).a;
-		if (gx.sunParams.w > 0.0) c = richTerrain(tex1, vUV2 / tileSize, mask, vDepth);
+		if (gx.sunParams.w > 0.0) c = richTerrain(tex1, vUV2 / tileSize, mask, alphaRef, vDepth);
 		else c = vec4(texture(tex1, vUV2 / tileSize).rgb, mask);
 		#endif
-		if (hasTerrainLight != 0) c.rgb *= gx.sunParams.w > 0.0 ? richLight(terrainLight, vUV) : texture(terrainLight, vUV).rgb;
+		if (hasTerrainLight != 0) c.rgb *= texture(terrainLight, vUV).rgb;
 		if (!terrainLayerEnabled(vUV2, bit)) discard;
 	} else if (mode == 4) {
 		c = texture(tex0, vUV);

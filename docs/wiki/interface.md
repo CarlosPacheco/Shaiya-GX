@@ -272,13 +272,16 @@ half/three-quarter/full view and fog ranges; this scaling is an implementation
 adaptation, not a claim that the entire native distance pipeline is recovered.
 The Etc. Option area lists two options per row: Own/Other Shadows, Own Cape
 and Other Capes, Own/Other Helmets, Own/Other Skill FX and Own/Other Enchant,
-then Map Effects, Water Surface, Mob Effects, Dynamic Shadows, Anti Aliasing,
-Realistic Water, Ambient Occlusion, Rich Terrain and one unlabeled reserve checkbox that is
-saved but has no effect yet. Own
+then Map Effects, Water Surface, Mob Effects and Anti Aliasing, followed by six
+unlabeled reserve checkboxes that are saved but have no effect yet. Own
 covers your character; Other covers other players, and effects without an
 owner such as fireworks or NPC quest markers. Checked Cape/Helmet boxes mean visible; the
 stored hide flags remain compatible with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
 persists them. Opening Options remains nonmodal.
+
+The **GX Effects** button of the options window opens the custom graphics, all
+off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion and Rich
+Terrain.
 
 Realistic Water (off by default) colours the water by its depth, keeping each
 map's own hue, with moving ripples, a clear shoreline, the sun's glint and, with
@@ -290,7 +293,7 @@ receive much less of it than the scenery. It is computed at half resolution.
 
 Rich Terrain (off by default) redraws the ground from its own textures: sharper
 at shallow angles, with large-scale variation that hides tiling, relief near the
-camera, layers that meet along their detail and smoother baked shadows.
+camera and layers that meet along their detail.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors

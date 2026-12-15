@@ -17,14 +17,23 @@ const (
 	MenuUser
 	MenuExtraKeys
 	MenuKeys
+	MenuEffects // the GX Effects page, for the custom graphics
 )
 
-// Main page buttons: one per subpage, then these two. Seven buttons keep the
-// native 32 px pitch, centred where the original eight stood.
+// Main page buttons: one per subpage, then these two, at the native 32 px
+// pitch of the original eight.
 const (
-	charactersButton = 5
-	exitButton       = 6
-	mainButtonsY     = 93
+	charactersButton  = 6
+	exitButton        = 7
+	mainButtonsY      = 77
+	charSelectButtons = 4
+)
+
+// The page each button opens, and its cell of option_main_button.png. GX
+// Effects takes the cell of the retired Help button.
+var (
+	mainPages = [charactersButton]MenuPage{MenuGraphics, MenuEffects, MenuSound, MenuUser, MenuExtraKeys, MenuKeys}
+	mainCells = [exitButton + 1]int{0, 5, 1, 2, 3, 4, 6, 7}
 )
 
 const MenuNone, MenuClose, MenuCharacters, MenuExit, MenuChanged, MenuSave = 0, 1, 2, 3, 4, 5
@@ -44,8 +53,8 @@ type GameMenu struct {
 	displayPopup               *PlayerMenu
 	Position                   WindowPosition
 	Page                       MenuPage
-	frames                     [6]*render.Texture
-	buttons                    [7]Button
+	frames                     [7]*render.Texture
+	buttons                    [8]Button
 	close, back                Button
 	ok, cancel, reset          Button
 	slider, check              *render.Texture
@@ -93,7 +102,7 @@ type ClientSettings struct {
 	AntiAliasing                           bool // MSAA 4x, the only GX antialiasing mode
 	VSync                                  bool
 	FPSCap                                 bool // limits the game to FPSCapLimit
-	// Unlabeled reserve checkboxes of the graphics page: one of them is
+	// Unlabeled reserve checkboxes of the graphics page: six of them are
 	// shown and nothing reads them yet. The size keeps the saved-file layout.
 	Spare [13]bool `json:",omitempty"`
 	// "Other Setup" of the User Option page. The original's All Windows and
@@ -123,7 +132,7 @@ func (c ClientSettings) Valid() bool {
 func NewGameMenu(t Textures) (*GameMenu, error) {
 	ld := &loader{t: t}
 	m := &GameMenu{Settings: DefaultClientSettings(), dragSlider: -1}
-	for i, name := range []string{"option_main", "option_graphic", "option_sound", "option_user", "option_plus_key", "option_key"} {
+	for i, name := range []string{"option_main", "option_graphic", "option_sound", "option_user", "option_plus_key", "option_key", "option_effects"} {
 		m.frames[i] = ld.get(name + ".png")
 	}
 	tex := ld.get("option_main_button.png")
@@ -131,10 +140,7 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 		b := &m.buttons[i]
 		*b = Button{Tex: tex, OffX: 64, OffY: mainButtonsY + 32*i, DrawW: 128, DrawH: 32, HitW: 128, HitH: 22}
 		for state, row := range []int{0, 32, 64, 64, 96} {
-			cell := i
-			if i >= charactersButton {
-				cell++ // the sheet still has the retired Help cell
-			}
+			cell := mainCells[i]
 			x, y := (cell%4)*128, (cell/4)*128+row
 			b.UV[state] = UV{float32(x) / 512, float32(y) / 256, float32(x+128) / 512, float32(y+32) / 256}
 		}
@@ -160,6 +166,8 @@ func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
 		return 308, 734 // the native width; the Display panel holds a third row
+	case MenuEffects:
+		return 256, 318
 	case MenuSound:
 		return 256, 418
 	case MenuUser, MenuKeys:
@@ -229,6 +237,8 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	switch m.Page {
 	case MenuGraphics:
 		positions = [3][2]int{{149, 682}, {219, 682}, {21, 682}}
+	case MenuEffects:
+		positions = [3][2]int{{105, 262}, {175, 262}, {15, 262}}
 	case MenuSound:
 		positions = [3][2]int{{105, 362}, {175, 362}, {15, 362}}
 	case MenuUser, MenuKeys:
@@ -246,7 +256,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	for i := range m.buttons {
 		m.buttons[i].OriginX, m.buttons[i].OriginY = x, y
 		m.buttons[i].OffX, m.buttons[i].OffY = 64, mainButtonsY+32*i
-		if m.CharSelect && i < 3 {
+		if m.CharSelect && i < charSelectButtons {
 			m.buttons[i].OffX, m.buttons[i].OffY = 64+0x19, 0x11+32*i
 		}
 	}
@@ -271,9 +281,9 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		if in.CloseOnEscape() {
 			return MenuClose
 		}
-		for i := 0; i < 3; i++ {
+		for i := 0; i < charSelectButtons; i++ {
 			if m.buttons[i].Update(in) {
-				m.Open(MenuPage(i + 1))
+				m.Open(mainPages[i])
 				return MenuNone
 			}
 		}
@@ -302,7 +312,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			if i == exitButton {
 				return MenuExit
 			}
-			m.Open(MenuPage(i + 1))
+			m.Open(mainPages[i])
 			break
 		}
 		return MenuNone
@@ -319,6 +329,11 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 	if m.reset.Update(in) {
 		defaults := DefaultClientSettings()
 		switch m.Page {
+		case MenuEffects:
+			m.Settings.DynamicShadows = defaults.DynamicShadows
+			m.Settings.RealisticWater = defaults.RealisticWater
+			m.Settings.AmbientOcclusion = defaults.AmbientOcclusion
+			m.Settings.RichTerrain = defaults.RichTerrain
 		case MenuSound:
 			m.Settings.Music, m.Settings.Effects, m.Settings.Ambient = defaults.Music, defaults.Effects, defaults.Ambient
 			m.Settings.CharacterSound, m.Settings.RiskSensor = defaults.CharacterSound, defaults.RiskSensor
@@ -339,10 +354,6 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.Shadows, m.Settings.Water, m.Settings.SkillEffects = true, true, true
 			m.Settings.EnchantEffects, m.Settings.MapEffects = true, true
 			m.Settings.OtherShadows = true
-			m.Settings.DynamicShadows = defaults.DynamicShadows
-			m.Settings.RealisticWater = defaults.RealisticWater
-			m.Settings.AmbientOcclusion = defaults.AmbientOcclusion
-			m.Settings.RichTerrain = defaults.RichTerrain
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2
 			m.Settings.HideCloak, m.Settings.HideHelmet = false, false
 			m.Settings.HideOtherCloak, m.Settings.HideOtherHelmet = false, false
@@ -448,6 +459,9 @@ func (m *GameMenu) checkSelected(c menuCheck) bool {
 func (m *GameMenu) checks() []menuCheck {
 	s := &m.Settings
 	switch m.Page {
+	case MenuEffects:
+		// Rows of tools/patch_option_effects.py.
+		return []menuCheck{{33, 92, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 160, &s.AmbientOcclusion}, {33, 194, &s.RichTerrain}}
 	case MenuSound:
 		return []menuCheck{{33, 284, &s.CharacterSound}, {33, 314, &s.RiskSensor}}
 	case MenuUser:
@@ -468,10 +482,10 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(3), &s.SkillEffects}, {right, row(3), &s.OtherSkillEffects},
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
-			{left, row(6), &s.MobEffects}, {right, row(6), &s.DynamicShadows},
-			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.RealisticWater},
-			{left, row(8), &s.AmbientOcclusion}, // the label fills the row
-			{left, row(9), &s.RichTerrain}, {right, row(9), &s.Spare[2]},
+			{left, row(6), &s.MobEffects}, {right, row(6), &s.Spare[0]},
+			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.Spare[1]},
+			{left, row(8), &s.Spare[2]}, {right, row(8), &s.Spare[3]},
+			{left, row(9), &s.Spare[4]}, {right, row(9), &s.Spare[5]},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}
@@ -481,7 +495,7 @@ func (m *GameMenu) checks() []menuCheck {
 func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render.Texture) {
 	x, y, width, height := m.controls(w, h)
 	if m.CharSelect && m.Page == MenuMain {
-		for i := 0; i < 3; i++ {
+		for i := 0; i < charSelectButtons; i++ {
 			m.buttons[i].Draw(s)
 		}
 		return
