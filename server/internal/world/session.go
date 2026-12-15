@@ -745,12 +745,22 @@ func (s *Session) sendCharacterSelect() {
 			frames = append(frames, frame)
 		}
 		// Ahead of the slots, so the levels are there when a character appears.
-		s.send(proto.SelectEnchantsPacket(enchants), "0x7F34 selection enchants")
+		s.send(selectEnchantsFrame(enchants), "0x7F34 selection enchants")
 		for _, frame := range frames {
 			s.send(frame, "0x0101 character slot")
 		}
 	}
 	s.send(buildAccountFaction(s.faction), "0x0109 account faction")
+}
+
+// selectEnchantsFrame puts the packet's body in a length-prefixed frame.
+func selectEnchantsFrame(v proto.SelectEnchants) []byte {
+	w := packet.New(packet.Opcode(proto.GXSelectEnchants))
+	for _, hands := range v {
+		w.U8(hands[0])
+		w.U8(hands[1])
+	}
+	return w.MustFinish()
 }
 
 func (s *Session) logErr(what string, err error) {
