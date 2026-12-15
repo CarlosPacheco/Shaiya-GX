@@ -50,6 +50,11 @@ func (d *Device) newScreenPass(inputs uint32) (*screenPass, error) {
 // newScreenPassBindings is a fullscreen pass whose sets each hold several
 // textures, at bindings 0..bindings-1.
 func (d *Device) newScreenPassBindings(inputs, bindings uint32) (*screenPass, error) {
+	return d.newScreenPassPush(inputs, bindings, 16)
+}
+
+// newScreenPassPush also sets the size of the fragment push constants.
+func (d *Device) newScreenPassPush(inputs, bindings, push uint32) (*screenPass, error) {
 	p := &screenPass{device: d}
 	const kind = vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
 	layoutBindings := make([]vk.DescriptorSetLayoutBinding, bindings)
@@ -63,7 +68,7 @@ func (d *Device) newScreenPassBindings(inputs, bindings uint32) (*screenPass, er
 	if err == nil {
 		p.layout, err = vk.CreatePipelineLayout(d.logical, &vk.PipelineLayoutCreateInfo{
 			PSetLayouts: []vk.DescriptorSetLayout{p.setLayout}, PPushConstantRanges: []vk.PushConstantRange{{
-				StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT, Size: 16,
+				StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT, Size: push,
 			}},
 		}, nil)
 	}
@@ -155,6 +160,10 @@ func (p *screenPass) draw(cmd vk.CommandBuffer, pipeline vk.Pipeline, input vk.D
 }
 
 type postEffects struct {
+	weatherScreen                      *screenPass
+	weatherOutput                      attachment
+	weatherFilter                      vk.Pipeline
+	weatherInput                       vk.DescriptorSet
 	occlusionScreen                    *screenPass
 	occlusionOutput, occlusion         attachment
 	occlusionFilter                    vk.Pipeline
@@ -270,6 +279,13 @@ func (p *postEffects) close() {
 		p.occlusionScreen.close()
 	}
 	p.occlusionOutput.close(d)
+	if p.weatherFilter != 0 {
+		vk.DestroyPipeline(d.logical, p.weatherFilter, nil)
+	}
+	if p.weatherScreen != nil {
+		p.weatherScreen.close()
+	}
+	p.weatherOutput.close(d)
 	p.occlusion.close(d)
 	p.screen.close()
 	p.aaColor.close(d)

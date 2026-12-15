@@ -1,19 +1,26 @@
 package app
 
 import (
+	"math"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
 type weatherView struct {
-	kind         uint8
-	blend        float32
-	spawnElapsed float64
-	random       uint32
-	drops        []weatherDrop
-	vertices     []render.Vertex
-	indices      []uint32
+	kind  uint8
+	blend float32
+	// Better Weather: its clock, the snow or wetness left on the ground and the
+	// next lightning.
+	seconds, settled, strike, flashAge float32
+	settledKind                        uint8
+	spawnElapsed                       float64
+	random                             uint32
+	drops                              []weatherDrop
+	vertices                           []render.Vertex
+	indices                            []uint32
 }
 
 type weatherDrop struct {
@@ -68,6 +75,7 @@ func (v *weatherView) update(kind uint8, dt float32, origin render.V3) {
 	} else {
 		v.blend = min(v.blend+step, 1)
 	}
+	v.advance(kind, dt)
 	p := v.precipitation()
 	active := v.drops[:0]
 	for _, drop := range v.drops {
@@ -103,6 +111,67 @@ func (v *weatherView) fog(clear render.V3, near, far float32) (render.V3, float3
 		return clear.Scale(1 - .62*t).Add(render.V3{.70, .74, .77}.Scale(.62 * t)), near * (1 - .68*t), far * (1 - .40*t)
 	}
 	return clear.Scale(1 - t).Add(render.V3{.43, .43, .43}.Scale(t)), near * (1 - .68*t), far * (1 - .47*t)
+}
+
+// advance moves Better Weather's own state: snow piles up and melts slowly,
+// ground wets fast and dries slowly, and rain brings lightning.
+func (v *weatherView) advance(kind uint8, dt float32) {
+	v.seconds += dt
+	if v.seconds > 3600 {
+		v.seconds -= 3600
+	}
+	rise, fall := float32(1.0/12), float32(1.0/40)
+	if v.settledKind == proto.WeatherSnow {
+		rise, fall = 1.0/45, 1.0/60
+	}
+	switch {
+	case kind != 0 && kind != v.settledKind:
+		v.settledKind, v.settled = kind, 0
+	case kind != 0:
+		v.settled = min(v.settled+dt*rise, 1)
+	default:
+		v.settled = max(v.settled-dt*fall, 0)
+	}
+	v.flashAge += dt
+	if kind != proto.WeatherRain || v.blend < .8 {
+		v.strike = 0
+		return
+	}
+	if v.strike == 0 {
+		v.strike = 6 + v.spread(4)
+	}
+	if v.strike -= dt; v.strike <= 0 {
+		v.flashAge, v.strike = 0, 18+v.spread(10)
+	}
+}
+
+// lightning is two quick pulses after a strike.
+func (v *weatherView) lightning() float32 {
+	pulse := func(at, strength float32) float32 {
+		if v.flashAge < at {
+			return 0
+		}
+		return strength * max(1-(v.flashAge-at)*7, 0)
+	}
+	if v.settledKind != proto.WeatherRain {
+		return 0
+	}
+	return max(pulse(0, .7), pulse(.22, 1))
+}
+
+// shader is what Better Weather draws this frame; nothing once all has cleared.
+func (v *weatherView) shader(view render.M4, eye render.V3, fogEnd float32) vulkan.Weather {
+	if v.blend <= 0 && v.settled <= 0 {
+		return vulkan.Weather{}
+	}
+	return vulkan.Weather{
+		Right: [3]float32{view[0], view[4], view[8]}, TanHalf: float32(math.Tan(float64(nativeWorldFOV) / 2)),
+		Up: [3]float32{view[1], view[5], view[9]}, Near: .1,
+		Forward: [3]float32{view[2], view[6], view[10]}, Seconds: v.seconds,
+		Eye: eye, Kind: float32(v.settledKind),
+		Falling: v.blend, Settled: v.settled, Lightning: v.lightning(),
+		Haze: [3]float32{.55, .58, .62}, HazeEnd: fogEnd,
+	}
 }
 
 // Render the emitter's billboards as one textured batch.

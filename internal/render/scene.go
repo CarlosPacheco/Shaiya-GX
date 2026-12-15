@@ -65,6 +65,13 @@ func (s *Scene3D) Begin() {
 	s.vulkanRaster = vulkan.MeshRaster{DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth && !s.Shadow}
 }
 
+// SetWeather forwards the frame's rain or snow.
+func (s *Scene3D) SetWeather(w vulkan.Weather) {
+	if s.vulkanFrame != nil {
+		s.vulkanFrame.SetWeather(w)
+	}
+}
+
 // BeginActor and EndActor bracket a character's draws, its gear included.
 func (s *Scene3D) BeginActor() {
 	if s.vulkanFrame != nil {

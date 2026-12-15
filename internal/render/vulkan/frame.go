@@ -70,6 +70,7 @@ type SpriteOptions struct {
 // Frame records GX scene and UI draws for a fixed-size target. Reset it
 // before recording a new frame.
 type Frame struct {
+	weather                     Weather
 	actorRanges                 [][2]int // meshes of characters, their gear included
 	sunShadow                   *SpriteTexture
 	distortion, distortionPhase float32
@@ -284,6 +285,7 @@ func (f *Frame) Reset() {
 	f.sceneScissor = vk.Rect2D{}
 	f.SetDistortion(0, 0, 0)
 	f.occlusionNear = 0
+	f.weather = Weather{}
 	f.err = nil
 }
 
@@ -1206,11 +1208,11 @@ func (f *Frame) prepare() error {
 			// as in portraits, alpha is part of the picture.
 			f.meshes[i].markActor = false
 			if i < sceneEnd {
-				f.meshes[i].markActor = f.occlusionNear > 0 && f.meshes[i].skinned()
+				f.meshes[i].markActor = (f.occlusionNear > 0 || f.weatherOn()) && f.meshes[i].skinned()
 				f.meshes[i].samples = f.sceneTarget().samples
 			}
 		}
-		if f.occlusionNear > 0 {
+		if f.occlusionNear > 0 || f.weatherOn() {
 			for _, r := range f.actorRanges {
 				for i := r[0]; i < min(r[1], sceneEnd); i++ {
 					f.meshes[i].markActor = true
@@ -1249,7 +1251,7 @@ func (f *Frame) sceneEnd() int {
 }
 
 func (f *Frame) preparePostProcess() (err error) {
-	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 && f.occlusionNear <= 0 {
+	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 && f.occlusionNear <= 0 && !f.weatherOn() {
 		return nil
 	}
 	if f.post == nil {
@@ -1273,6 +1275,9 @@ func (f *Frame) preparePostProcess() (err error) {
 	if err == nil && f.occlusionNear > 0 && f.post.occlusionFilter == 0 {
 		err = f.post.initOcclusion()
 	}
+	if err == nil && f.weatherOn() && f.post.weatherFilter == 0 {
+		err = f.post.initWeather()
+	}
 	if err != nil {
 		f.post.close()
 		f.post = nil
@@ -1281,7 +1286,7 @@ func (f *Frame) preparePostProcess() (err error) {
 }
 
 func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
-	if f.occlusionNear > 0 && !f.writeAlpha {
+	if (f.occlusionNear > 0 || f.weatherOn()) && !f.writeAlpha {
 		clear[3] = 1 // opaque except where actors mark themselves
 	}
 	for _, pass := range f.texturePasses {
@@ -1329,6 +1334,15 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 	}
 	if f.depthRequested {
 		f.annotation.capture(cmd, f.target, f.hoverArea)
+	}
+	// Weather comes first, so that occlusion also shades settled snow; it hands
+	// the actor mark on when occlusion follows.
+	if f.weatherOn() && f.depth == 0 {
+		w := f.weather
+		if f.occlusionNear > 0 {
+			w.keepMark = 1
+		}
+		f.post.weather(cmd, w)
 	}
 	// Reversed depth only: the sky and cleared pixels are zero. This runs before
 	// the other filters, which would overwrite the actor mark in alpha.

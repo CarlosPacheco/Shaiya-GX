@@ -280,8 +280,12 @@ stored hide flags remain compatible with existing settings. Changes preview live
 persists them. Opening Options remains nonmodal.
 
 The **GX Effects** button of the options window opens the custom graphics, all
-off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion and Rich
-Terrain.
+off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion, Rich
+Terrain and Better Weather.
+
+Better Weather replaces the rain and snow particles with curtains drawn by a
+shader that scenery hides. Rain wets the ground, leaves puddles and ripples and
+brings lightning; snow settles on the ground and roofs and melts afterwards.
 
 Realistic Water (off by default) colours the water by its depth, keeping each
 map's own hue, with moving ripples, a clear shoreline, the sun's glint and, with

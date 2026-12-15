@@ -1,0 +1,91 @@
+package vulkan
+
+import (
+	"encoding/binary"
+	"math"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/render/shaders"
+	vk "github.com/bbredesen/go-vk"
+)
+
+// Weather is the frame's rain or snow, laid out as the shader reads it: the
+// camera basis and eye, then what falls, what has settled and the fog. Kind is
+// 0 for clear, 1 for rain and 2 for snow. Near is the camera's near plane.
+type Weather struct {
+	Right     [3]float32
+	TanHalf   float32
+	Up        [3]float32
+	Near      float32
+	Forward   [3]float32
+	Seconds   float32
+	Eye       [3]float32
+	Kind      float32
+	Falling   float32
+	Settled   float32
+	Lightning float32
+	keepMark  float32
+	Haze      [3]float32
+	HazeEnd   float32
+}
+
+const weatherBytes = 6 * 16
+
+// SetWeather draws weather over the frame's 3D scene, before the interface.
+func (f *Frame) SetWeather(w Weather) { f.weather = w }
+
+func (f *Frame) weatherOn() bool { return f.weather.Kind > 0 }
+
+func (p *postEffects) initWeather() (err error) {
+	t := p.target
+	d := t.device
+	p.weatherOutput, err = d.newAttachment(vk.Extent3D{Width: t.width, Height: t.height, Depth: 1}, colorFormat,
+		vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_TRANSFER_SRC_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
+	if err == nil {
+		p.weatherScreen, err = d.newScreenPassPush(1, 2, weatherBytes)
+	}
+	if err == nil {
+		p.weatherFilter, err = p.weatherScreen.pipeline(shaders.WeatherFragmentSPIRV, colorFormat, vk.FORMAT_UNDEFINED, false)
+	}
+	if err == nil {
+		p.weatherInput, err = p.weatherScreen.newInput(t.color.view)
+	}
+	if err == nil {
+		vk.UpdateDescriptorSets(d.logical, []vk.WriteDescriptorSet{{
+			DstSet: p.weatherInput, DstBinding: 1, DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+			PImageInfo: []vk.DescriptorImageInfo{{
+				Sampler: p.weatherScreen.sampler, ImageView: t.depth.view, ImageLayout: depthSample.layout,
+			}},
+		}}, nil)
+	}
+	return err
+}
+
+func (p *postEffects) weather(cmd vk.CommandBuffer, w Weather) {
+	t := p.target
+	var data [weatherBytes]byte
+	values := [24]float32{
+		w.Right[0], w.Right[1], w.Right[2], w.TanHalf,
+		w.Up[0], w.Up[1], w.Up[2], w.Near,
+		w.Forward[0], w.Forward[1], w.Forward[2], w.Seconds,
+		w.Eye[0], w.Eye[1], w.Eye[2], w.Kind,
+		w.Falling, w.Settled, w.Lightning, w.keepMark,
+		w.Haze[0], w.Haze[1], w.Haze[2], w.HazeEnd,
+	}
+	for i, v := range values {
+		binary.NativeEndian.PutUint32(data[i*4:], math.Float32bits(v))
+	}
+	vk.CmdEndRendering(cmd)
+	transitionColor(cmd, t.color.image, colorTarget, colorSample)
+	transitionDepth(cmd, t.depth.image, depthTarget, depthSample)
+	transitionColor(cmd, p.weatherOutput.image, colorUndefined, colorTarget)
+	beginColor(cmd, p.weatherOutput.view, t.width, t.height)
+	viewport(cmd, t.width, t.height)
+	vk.CmdBindPipeline(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.weatherFilter)
+	vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.weatherScreen.layout, 0, []vk.DescriptorSet{p.weatherInput}, nil)
+	vk.CmdPushConstants(cmd, p.weatherScreen.layout, vk.SHADER_STAGE_FRAGMENT_BIT, 0, data[:])
+	vk.CmdDraw(cmd, 3, 1, 0, 0)
+	vk.CmdEndRendering(cmd)
+	transitionDepth(cmd, t.depth.image, depthSample, depthTarget)
+	copyPostColor(cmd, t, p.weatherOutput)
+	t.resume(cmd)
+}

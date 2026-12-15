@@ -1077,7 +1077,10 @@ func (a *App) drawWorldView(w, h int) {
 	// Water Surface Effect controls reflection/refraction, not water visibility.
 	if surfaceVisible {
 		s.RealisticWater = settings.RealisticWater
+		// Water takes ripples from the shader's curtains but no snow or wetness.
+		s.BeginActor()
 		v.world.DrawVisibleWater(s)
+		s.EndActor()
 	}
 	beforeVANI := render.DrawCalls()
 	v.world.DrawTranslucentVANI(s)
@@ -1100,8 +1103,11 @@ func (a *App) drawWorldView(w, h int) {
 	if a.editorPreview {
 		a.drawHiddenBoxes()
 	}
-	if !underwater {
+	if !underwater && !settings.BetterWeather {
 		v.weather.draw(s, a.assets, eye)
+	}
+	if !underwater && settings.BetterWeather {
+		s.SetWeather(v.weather.shader(s.View, eye, weatherFar))
 	}
 	s.WaterReflection = nil
 	s.WaterBelow = false
