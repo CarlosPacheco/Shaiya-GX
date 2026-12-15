@@ -9,10 +9,6 @@ import (
 // LoginScene is the login3 backdrop (0x4bcd60 load, 0x4ba650 render;
 // Phoenix ep5_login.json for the placed extras).
 type LoginScene struct {
-	// BeforeEnd, when set, runs once the stage is drawn, before the frame's
-	// scene is closed.
-	BeforeEnd func(eye render.V3)
-
 	World *World
 	LoginMotion
 	assets   *Assets
@@ -156,8 +152,5 @@ func (s *LoginScene) Draw(r *render.Scene3D, aspect float32) {
 	}
 	s.World.DrawTranslucentVANI(r)
 	s.World.DrawMapEffects(r, eye)
-	if s.BeforeEnd != nil {
-		s.BeforeEnd(eye)
-	}
 	r.End()
 }
