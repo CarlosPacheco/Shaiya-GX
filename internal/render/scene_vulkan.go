@@ -220,6 +220,7 @@ func (s *Scene3D) vulkanUniforms(world, mv, mvp M4, style vulkanSceneStyle, clip
 		SunParams:          [4]float32{0, s.SunStrength, s.sunBias, 0},
 		DayLight:           s.DayLight,
 		DayLift:            s.DayLift,
+		Pushers:            s.Pushers,
 	}
 	if s.sunCapture {
 		uniforms.SunParams = [4]float32{1, 0, 0, 0}

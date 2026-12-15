@@ -55,6 +55,7 @@ type worldView struct {
 	sunFlare                    sunFlare
 	weather                     weatherView
 	day                         dayView
+	grass                       grassBend
 	fog                         fogView
 	painted                     bool // this frame uses Better Skies
 	palette                     render.M4
@@ -1083,6 +1084,10 @@ func (a *App) drawWorldView(w, h int) {
 	// The blended grass writes over effects drawn before it, which keep no
 	// depth. Without water in view the effects can simply follow it.
 	v.effectsLast = !surfaceVisible
+	s.Pushers = [render.GrassPushers][4]float32{}
+	if v.world.WLD == nil || !v.world.WLD.Dungeon { // dungeon "grass" is webs and stains
+		s.Pushers = v.grass.pushers(v, float32(a.frameDT))
+	}
 	a.drawWorldContents(eye, underwater)
 	if s.WaterReflection != nil && !s.WaterBelow && v.world.HasWaterNormals() {
 		// Refraction has a shorter displacement than reflection and can use

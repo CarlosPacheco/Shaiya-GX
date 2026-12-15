@@ -310,6 +310,7 @@ type Part struct {
 }
 
 type Model struct {
+	grass              bool // bends out of the way of walkers
 	occluders          [][3]render.V3
 	lodErrors          [2]float32
 	lodAvailable       [2]bool
@@ -380,7 +381,8 @@ func newSMODUpload(key string, sm *world.SMOD, lods [][]staticLODCPU, cullBack [
 // Publish a model only after its parts, bounds and occluders are complete.
 func (u *smodUpload) advance(s *Assets, deadline time.Time) bool {
 	m, key := u.model, u.key
-	foliage := strings.HasPrefix(key, "entity/grass/") || strings.HasPrefix(key, "entity/tree/")
+	m.grass = strings.HasPrefix(key, "entity/grass/")
+	foliage := m.grass || strings.HasPrefix(key, "entity/tree/")
 	for ; u.next < len(u.parsed.Meshes); u.next++ {
 		if !deadline.IsZero() && !time.Now().Before(deadline) {
 			return false

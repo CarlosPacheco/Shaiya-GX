@@ -1,5 +1,7 @@
 package render
 
+import "slices"
+
 import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 
 // Packed geometry budgets of one map batch.
@@ -47,6 +49,15 @@ func (b *MapBatch) AddTranslucent(mesh *Mesh, tex *Texture, lit bool, first, cou
 	b.add(mesh, tex, nil, -1, !lit, first, count)
 }
 
+// grassAlpha marks, for the map shader, a blended draw that bends out of the
+// way of walkers. No texel is ever that transparent.
+const grassAlpha = -2
+
+// AddGrass is AddTranslucent for grass.
+func (b *MapBatch) AddGrass(mesh *Mesh, tex *Texture, lit bool, first, count int) {
+	b.add(mesh, tex, nil, grassAlpha, !lit, first, count)
+}
+
 func (b *MapBatch) add(mesh *Mesh, tex, lightmap *Texture, alpha float32, unlit bool, first, count int) {
 	if mesh == nil || mesh.Count == 0 || count <= 0 {
 		return
@@ -92,7 +103,9 @@ func (b *MapBatch) DrawTranslucent(s *Scene3D) {
 	s.BeginTranslucentWorldModels()
 	s.vulkanRaster.MapMaterial = true
 	defer func() { s.vulkanRaster.MapMaterial = mapMaterial }()
-	if len(b.draws) >= 2 && s.vulkanFrame.Device().MapBatchLimit() > 0 {
+	// Grass bends only in the batched shader, so a lone patch takes it too.
+	grass := slices.ContainsFunc(b.draws, func(d mapDraw) bool { return d.alpha == grassAlpha })
+	if (len(b.draws) >= 2 || grass) && s.vulkanFrame.Device().MapBatchLimit() > 0 {
 		b.drawVulkan(s, true)
 	} else {
 		for _, d := range b.draws {

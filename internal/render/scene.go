@@ -30,8 +30,9 @@ type Scene3D struct {
 	LightDir             V3
 	// Realistic Water: depth of the water per terrain sample over the map span.
 	RealisticWater                     bool
-	DayLight, DayLift                  [4]float32 // Better Skies; zero leaves the art as it is
-	RichTerrain                        bool       // relief, variation and cleaner blends on the ground
+	Pushers                            [GrassPushers][4]float32 // what bends the grass
+	DayLight, DayLift                  [4]float32               // Better Skies; zero leaves the art as it is
+	RichTerrain                        bool                     // relief, variation and cleaner blends on the ground
 	WaterDepth                         *Texture
 	WaterSpan                          float32
 	SunMatrix                          M4
@@ -65,6 +66,9 @@ func (s *Scene3D) Begin() {
 
 	s.vulkanRaster = vulkan.MeshRaster{DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth && !s.Shadow}
 }
+
+// GrassPushers is how many walkers can bend grass at once.
+const GrassPushers = 8
 
 // SetWeather forwards the frame's rain or snow.
 func (s *Scene3D) SetWeather(w vulkan.Weather) {
