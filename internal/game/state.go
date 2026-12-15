@@ -128,6 +128,7 @@ type State struct {
 	LastSkillCooldown      proto.SkillCooldown
 	OJLimits               map[[2]uint8]proto.OJLimit
 	EnchantRules           *proto.EnchantRules
+	SelectEnchants         proto.SelectEnchants // weapon enchants of the character list
 	ChestCloakFits         map[[2]uint8]uint8
 	LastSkillDash          proto.SkillDash
 	LastPlayerCorrection   proto.PlayerCorrection
@@ -277,6 +278,12 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 		for _, row := range rows {
 			s.ChestCloakFits[[2]uint8{row.Type, row.TypeID}] = row.Fit
 		}
+	case proto.GXSelectEnchants:
+		levels, err := proto.DecodeSelectEnchants(p)
+		if err != nil {
+			return fail(err)
+		}
+		s.SelectEnchants = levels
 	case proto.GXEnchantRules:
 		rules, err := proto.DecodeEnchantRules(p)
 		if err != nil {

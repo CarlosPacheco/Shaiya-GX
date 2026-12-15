@@ -726,6 +726,8 @@ func (s *Session) sendCharacterSelect() {
 	}
 	s.characters = chars
 	if s.faction != FactionNone {
+		var enchants proto.SelectEnchants
+		var frames [][]byte
 		for slot := uint8(0); slot < characterListSize; slot++ {
 			frame := buildEmptyCharacterListSlot(slot)
 			for i := range chars {
@@ -733,8 +735,18 @@ func (s *Session) sendCharacterSelect() {
 					normalize(&chars[i])
 					items, _ := db.CharacterItems(chars[i].ID)
 					frame = buildCharacterListSlot(&chars[i], items)
+					for hand, equip := range [2]uint8{5, 6} {
+						if it := equippedItem(items, equip); it != nil && int(slot) < len(enchants) {
+							enchants[slot][hand] = enchantLevel(it)
+						}
+					}
 				}
 			}
+			frames = append(frames, frame)
+		}
+		// Ahead of the slots, so the levels are there when a character appears.
+		s.send(proto.SelectEnchantsPacket(enchants), "0x7F34 selection enchants")
+		for _, frame := range frames {
 			s.send(frame, "0x0101 character slot")
 		}
 	}

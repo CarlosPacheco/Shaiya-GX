@@ -195,6 +195,10 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 		ap.WeaponEnchant = weaponEnchantFromCraft(a.state.Inventory[[2]uint8{0, 5}].Craft)
 		ap.OffhandEnchant = weaponEnchantFromCraft(a.state.Inventory[[2]uint8{0, 6}].Craft)
 	}
+	// In the selection the server's list is the fresh source, for every slot.
+	if a.state != nil && a.screen == screenCharacters && int(c.Slot) < len(a.state.SelectEnchants) {
+		ap.WeaponEnchant, ap.OffhandEnchant = a.state.SelectEnchants[c.Slot][0], a.state.SelectEnchants[c.Slot][1]
+	}
 	if upper := a.itemsItem(c.EquipType[1], c.EquipTypeID[1]); upper != nil {
 		if upper.ReqVG >= 1 && upper.ReqVG <= 8 {
 			ap.CloakFit = uint8(upper.ReqVG - 1)
