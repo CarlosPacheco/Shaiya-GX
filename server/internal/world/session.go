@@ -698,8 +698,9 @@ func (s *Session) handshake(f []byte) error {
 			return fmt.Errorf("account authorization changed")
 		}
 		s.account = a
-		s.gmTurbo, s.gmAutoCure = false, false
 		s.faction, s.isAdmin = a.Country, a.Admin
+		// Game masters start in turbo; /turbo turns it off for the session.
+		s.gmTurbo, s.gmAutoCure = a.Admin, false
 		if !isValidFaction(s.faction) {
 			s.faction = FactionNone
 		}

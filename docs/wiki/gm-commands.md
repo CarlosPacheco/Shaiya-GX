@@ -9,8 +9,8 @@ Existing runtime databases are preserved.
 GM characters display a light-blue `(GM)` prefix (`#66CCFF`) beside their white
 world name when visible to the viewer. GMs start transparent and unattackable
 (`/char on`, `/attack on`); skill-based stealth follows the ordinary faction
-visibility rules. Stored character names are unchanged. Turbo starts disabled
-for GM sessions. When enabled, the client
+visibility rules. Stored character names are unchanged. Turbo starts enabled
+for GM sessions. While enabled, the client
 multiplies movement speed by 12, including backward movement, mounts and
 swimming. World skips the horizontal speed limit for that GM.
 Map bounds, collision, gravity, immobilization and death still apply.
@@ -23,7 +23,7 @@ unattackable: players cannot target or hit you, monsters no longer detect you or
 are cleared. Sacrificial attacks such as Eraser still consume the caster's
 entire HP. Replies use the original system messages: "Character's transparent
 setting is on/off", "Won't be attacked anymore" and "Will be attacked". Both
-are on at every GM login; turbo is off.
+are on at every GM login, and so is turbo.
 
 | Command | Result |
 |---|---|
@@ -99,7 +99,7 @@ Camera collision still applies.
 
 ## Practical examples
 
-Use `/turbo` again to restore the normal movement speed limit. Turbo resets on the next session.
+Use `/turbo` to restore the normal movement speed limit. Turbo is on again in the next session.
 
 `/getitem 25 1 255` requests 255 units of Type 25, ID 1. Arguments are separate
 integers, not the packed item ID 25001. The request uses the selected definition's

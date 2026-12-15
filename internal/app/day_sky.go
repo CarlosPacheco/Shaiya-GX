@@ -24,7 +24,7 @@ var daySkies = [5]daySky{
 	{zenith: render.V3{.15, .39, .75}, horizon: render.V3{.57, .72, .86}, glow: render.V3{.92, .88, .76},
 		light: render.V3{1.03, 1.02, 1}, sun: render.V3{0, .643, .766}, disc: .035},
 	{zenith: render.V3{.29, .28, .56}, horizon: render.V3{1, .53, .27}, glow: render.V3{1, .66, .28},
-		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .065},
+		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .03},
 	{zenith: render.V3{.09, .10, .29}, horizon: render.V3{.60, .34, .55}, glow: render.V3{.95, .50, .52},
 		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35},
 	{zenith: render.V3{.012, .022, .075}, horizon: render.V3{.085, .135, .27}, glow: render.V3{.66, .74, .92},
