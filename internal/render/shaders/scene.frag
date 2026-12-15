@@ -27,6 +27,7 @@ layout(binding=6) uniform sampler2D waterNormalB;
 #include "sun_shadow.glsl"
 #include "realistic_water.glsl"
 #include "rich_terrain.glsl"
+#include "painted_sky.glsl"
 layout(location=9) in vec4 vSun;
 VARYING(0) in vec2 vUV;
 VARYING(1) in vec2 vUV2;
@@ -60,6 +61,10 @@ void main() {
   if (alphaRef >= 0.0 && texture(tex0, vUV).a <= alphaRef) discard;
   #endif
   frag = sunPackDepth(gl_FragCoord.z);
+  return;
+ }
+ if (mode == 14) {
+  frag = vec4(paintedSky(vEffectColor.xyz), 1.0);
   return;
  }
  if (mode == 13) {
@@ -113,6 +118,7 @@ void main() {
 		float depth = bed.r*8.0;
 		vec2 screen = (gl_FragCoord.xy - waterViewport.xy) / max(waterViewport.zw, vec2(1.0));
 		c = realisticWater(spot, vEffectColor.xyz, depth, bed.gba, vUV2/tileSize, waterTime, screen, sunVisibility(vSun));
+		c.rgb = daylight(c.rgb);
 		if (fogRange.y > fogRange.x)
 			c.rgb = mix(fogColor, c.rgb, clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0));
 		frag = c;
@@ -198,7 +204,8 @@ void main() {
  if (mode == 9 || mode == 10) {
   c.a = mode == 9 ? tint.a : vEffectColor.a;
  }
-	if (mode == 0 || mode == 1 || mode == 4 || mode == 9 || mode == 10) c.rgb *= sunVisibility(vSun);
+	if (mode == 0 || mode == 1 || mode == 4 || mode == 9 || mode == 10) c.rgb = daylight(c.rgb*sunVisibility(vSun));
+	else if (mode == 6) c.rgb = daylight(c.rgb);
 	if (fogRange.y > fogRange.x) {
 		float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);
 		c.rgb = mix(fogColor, c.rgb, f);

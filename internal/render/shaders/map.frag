@@ -35,7 +35,7 @@ void main() {
     else if (lit != 0) c.rgb *= vDiffuse;
 #endif
     if (gx.sunParams.x > 0.0) { frag = sunPackDepth(gl_FragCoord.z); return; }
-    c.rgb *= sunVisibility(vSun);
+    c.rgb = daylight(c.rgb * sunVisibility(vSun));
     if (fogRange.y > fogRange.x) {
         float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);
         c.rgb = mix(fogColor, c.rgb, f);

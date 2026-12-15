@@ -281,7 +281,11 @@ persists them. Opening Options remains nonmodal.
 
 The **GX Effects** button of the options window opens the custom graphics, all
 off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion, Rich
-Terrain and Better Weather.
+Terrain, Better Weather and Better Skies.
+
+Better Skies paints outdoor skies and lights the map for morning, afternoon,
+sunset, dusk or night, following the computer's clock. Game masters can pick one
+with `/day 1` to `/day 5`; `/day 0` follows the clock again.
 
 Better Weather replaces the rain and snow particles with curtains drawn by a
 shader that scenery hides. Rain wets the ground, leaves puddles and ripples and

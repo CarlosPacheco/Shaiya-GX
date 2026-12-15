@@ -53,6 +53,9 @@ type worldView struct {
 	waterFailed                 bool
 	sunFlare                    sunFlare
 	weather                     weatherView
+	day                         dayView
+	painted                     bool // this frame uses Better Skies
+	palette                     render.M4
 	mapView                     mapView
 	portrait                    *render.Texture
 	portraitAppearance          scene.Appearance
@@ -923,8 +926,18 @@ func (a *App) drawWorldView(w, h int) {
 	v.weather.update(a.weatherForView(), float32(a.frameDT), eye.Add(forward).Add(render.V3{0, 15, 0}))
 	fogStart, fogEnd := v.world.FogRange(settings.VisualDistance, distanceScale)
 	weatherColor, weatherNear, weatherFar := v.weather.fog(v.world.FogColor, fogStart, fogEnd)
+	// Better Skies lights the whole outdoor map for the time of day.
+	s.DayLight, s.DayLift = [4]float32{}, [4]float32{}
+	v.painted = settings.BetterSkies && v.world.Sky != nil
+	if v.painted {
+		sky := v.day.update(float32(a.frameDT))
+		weatherColor = sky.fog(v.weather.blend)
+		v.palette = sky.palette(v.weather.blend, v.day.seconds)
+		s.DayLight = [4]float32{sky.light[0], sky.light[1], sky.light[2], 1}
+		s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
+	}
 	s.FogColor, s.FogStart, s.FogEnd = weatherColor, weatherNear, weatherFar
-	if v.weather.blend > 0 {
+	if v.weather.blend > 0 || v.painted {
 		s.ClearBackground(weatherColor)
 	}
 	underwaterColor, underwater := v.world.UnderwaterFogAt(eye)
@@ -1112,6 +1125,7 @@ func (a *App) drawWorldView(w, h int) {
 	s.WaterReflection = nil
 	s.WaterBelow = false
 	s.SetTerrainHalo(nil, render.V3{})
+	s.DayLight, s.DayLift = [4]float32{}, [4]float32{}
 	s.End()
 	s.ClearSun()
 	v.sunFlare.update(v.world, eye, s.View, s.SkyProj, far, float32(a.frameDT), v.world.Sky != nil)
@@ -1126,7 +1140,11 @@ func (a *App) drawWorldView(w, h int) {
 func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	v, s := a.wv, a.scene3d
 	if !underwater && v.world.Sky != nil {
-		v.world.Sky.DrawWeather(s, eye, v.weather.blend)
+		if v.painted {
+			v.world.Sky.DrawPainted(s, eye, v.palette)
+		} else {
+			v.world.Sky.DrawWeather(s, eye, v.weather.blend)
+		}
 	}
 	beforeMap := render.DrawCalls()
 	terrain := v.world.DrawOpaque(s)

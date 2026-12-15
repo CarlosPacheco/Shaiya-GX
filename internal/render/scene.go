@@ -30,7 +30,8 @@ type Scene3D struct {
 	LightDir             V3
 	// Realistic Water: depth of the water per terrain sample over the map span.
 	RealisticWater                     bool
-	RichTerrain                        bool // relief, variation and cleaner blends on the ground
+	DayLight, DayLift                  [4]float32 // Better Skies; zero leaves the art as it is
+	RichTerrain                        bool       // relief, variation and cleaner blends on the ground
 	WaterDepth                         *Texture
 	WaterSpan                          float32
 	SunMatrix                          M4
@@ -183,6 +184,13 @@ func (s *Scene3D) EndSky() {
 	s.projection = s.depthProjection(s.Proj)
 
 	s.vulkanRaster.DepthTest, s.vulkanRaster.DepthWrite = true, true
+}
+
+// DrawPaintedSky draws the sky dome from a palette instead of its texture.
+func (s *Scene3D) DrawPaintedSky(m *Mesh, t *Texture, world, palette M4) {
+	style := vulkanSceneStyle{mode: 14, tint: [4]float32{1, 1, 1, 1}, projector: palette}
+	style.textures[0] = t
+	s.queueVulkan(m, world, style)
 }
 
 // DrawUnlit draws texture * (1,1,1,alpha) with alpha blending.
