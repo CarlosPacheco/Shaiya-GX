@@ -164,13 +164,20 @@ func (v *weatherView) shader(view render.M4, eye render.V3, fogEnd, far float32)
 	if v.blend <= 0 && v.settled <= 0 {
 		return vulkan.Weather{}
 	}
+	w := cameraWeather(view, eye, fogEnd, far)
+	w.Seconds, w.Kind = v.seconds, float32(v.settledKind)
+	w.Falling, w.Settled, w.Lightning = v.blend, v.settled, v.lightning()
+	return w
+}
+
+// cameraWeather is what the screen pass needs to rebuild the world.
+func cameraWeather(view render.M4, eye render.V3, fogEnd, far float32) vulkan.Weather {
 	return vulkan.Weather{
 		Right: [3]float32{view[0], view[4], view[8]}, TanHalf: float32(math.Tan(float64(nativeWorldFOV) / 2)),
 		Up: [3]float32{view[1], view[5], view[9]}, Near: .1,
-		Forward: [3]float32{view[2], view[6], view[10]}, Seconds: v.seconds,
-		Eye: eye, Kind: float32(v.settledKind),
-		Falling: v.blend, Settled: v.settled, Lightning: v.lightning(),
-		Haze: [3]float32{.55, .58, .62}, HazeEnd: fogEnd, Far: far,
+		Forward: [3]float32{view[2], view[6], view[10]},
+		Eye:     eye,
+		Haze:    [3]float32{.55, .58, .62}, HazeEnd: fogEnd, Far: far,
 	}
 }
 

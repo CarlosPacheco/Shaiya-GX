@@ -26,15 +26,18 @@ type Weather struct {
 	keepMark  float32
 	Haze      [3]float32
 	HazeEnd   float32
-	Far       float32 // the camera far plane
+	Far       float32    // the camera far plane
+	Fog       float32    // volumetric fog amount; zero is off
+	FogBase   float32    // world height the fog lies on
+	Sun       [3]float32 // towards the sun, for the light the fog scatters
 }
 
-const weatherBytes = 7 * 16
+const weatherBytes = 8 * 16
 
 // SetWeather draws weather over the frame's 3D scene, before the interface.
 func (f *Frame) SetWeather(w Weather) { f.weather = w }
 
-func (f *Frame) weatherOn() bool { return f.weather.Kind > 0 }
+func (f *Frame) weatherOn() bool { return f.weather.Kind > 0 || f.weather.Fog > 0 }
 
 func (p *postEffects) initWeather() (err error) {
 	t := p.target
@@ -77,14 +80,15 @@ func (p *postEffects) initWeather() (err error) {
 func (p *postEffects) weather(cmd vk.CommandBuffer, w Weather) {
 	t := p.target
 	var data [weatherBytes]byte
-	values := [28]float32{
+	values := [32]float32{
 		w.Right[0], w.Right[1], w.Right[2], w.TanHalf,
 		w.Up[0], w.Up[1], w.Up[2], w.Near,
 		w.Forward[0], w.Forward[1], w.Forward[2], w.Seconds,
 		w.Eye[0], w.Eye[1], w.Eye[2], w.Kind,
 		w.Falling, w.Settled, w.Lightning, w.keepMark,
 		w.Haze[0], w.Haze[1], w.Haze[2], w.HazeEnd,
-		w.Far, 0, 0, 0,
+		w.Far, 0, w.FogBase, w.Fog,
+		w.Sun[0], w.Sun[1], w.Sun[2], 0,
 	}
 	for i, v := range values {
 		binary.NativeEndian.PutUint32(data[i*4:], math.Float32bits(v))

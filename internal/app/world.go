@@ -12,6 +12,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
@@ -54,6 +55,7 @@ type worldView struct {
 	sunFlare                    sunFlare
 	weather                     weatherView
 	day                         dayView
+	fog                         fogView
 	painted                     bool // this frame uses Better Skies
 	palette                     render.M4
 	mapView                     mapView
@@ -1119,8 +1121,19 @@ func (a *App) drawWorldView(w, h int) {
 	if !underwater && !settings.BetterWeather {
 		v.weather.draw(s, a.assets, eye)
 	}
-	if !underwater && settings.BetterWeather {
-		s.SetWeather(v.weather.shader(s.View, eye, weatherFar, far))
+	if !underwater && (settings.BetterWeather || settings.VolumetricFog && v.world.Sky != nil) {
+		var w vulkan.Weather
+		if settings.BetterWeather {
+			w = v.weather.shader(s.View, eye, weatherFar, far)
+		}
+		if settings.VolumetricFog && v.world.Sky != nil {
+			v.fog.apply(&w, s.View, eye, target, weatherFar, far, float32(a.frameDT))
+			w.Haze = weatherColor
+			if v.painted {
+				w.Sun = v.day.current.sun.Norm()
+			}
+		}
+		s.SetWeather(w)
 	}
 	s.WaterReflection = nil
 	s.WaterBelow = false

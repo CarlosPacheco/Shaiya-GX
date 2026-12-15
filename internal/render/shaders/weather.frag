@@ -14,7 +14,8 @@ layout(push_constant) uniform Weather {
  vec4 eye;     // w: 1 rain, 2 snow
  vec4 amount;  // x: falling, y: settled, z: lightning, w: keep the alpha mark
  vec4 haze;    // rgb: fog colour, w: fog end
- vec4 extra;   // x: far plane, y: mode
+ vec4 extra;   // x: far plane, y: mode, z: height the fog lies on, w: fog amount
+ vec4 sun;     // xyz: towards the sun
 } w;
 layout(location=0) out vec4 frag;
 
@@ -129,10 +130,40 @@ float precipitation(vec3 dir, float distance_, bool snow) {
  return clamp(total, 0.0, 1.0)*w.amount.x*steep;
 }
 
+// Low fog that thins with height, integrated along the view ray in one step,
+// with slow drifting banks and light scattered towards the sun.
+vec3 volumetricFog(vec3 c, ivec2 p) {
+ vec3 v = viewAt(p);
+ float distance_ = length(v);
+ vec3 dir = normalize(toWorld(v));
+ float t = min(distance_, 220.0);
+ float reach = max(t - 8.0, 0.0); // the air around the player stays clear
+ const float fall = 7.0;          // height over which it thins to a third
+ float rise = dir.y*reach/fall;
+ float average = abs(rise) < 0.01 ? 1.0 : (1.0 - exp(-rise))/rise;
+ float start = exp(-clamp((w.eye.y + dir.y*8.0 - w.extra.z)/fall, -1.0, 8.0));
+ // Banks: two readings along the ray, so they shift in depth as one walks.
+ vec2 drift = vec2(w.forward.w*0.55, w.forward.w*0.21);
+ vec3 near_ = w.eye.xyz + dir*min(t, 24.0), far_ = w.eye.xyz + dir*min(t, 70.0);
+ float banks = noise((near_.xz + drift)*0.085)*0.6 + noise((far_.xz - drift*1.7)*0.033)*0.4;
+ float depth_ = 0.020*start*reach*average*(0.25 + 1.5*banks)*w.extra.w;
+ // Mist lies low: it never veils the sky above the horizon.
+ float amount = min(1.0 - exp(-depth_), 0.62)*(1.0 - smoothstep(0.01, 0.14, dir.y));
+ float glow = pow(max(dot(dir, w.sun.xyz), 0.0), 8.0);
+ // Mist is mostly grey; a strongly coloured map fog only tints it.
+ vec3 haze = mix(w.haze.rgb, vec3(dot(w.haze.rgb, vec3(0.2126, 0.7152, 0.0722))), 0.55);
+ vec3 tone = haze*1.14 + 0.05 + vec3(0.20, 0.14, 0.07)*glow;
+ return mix(c, tone, amount);
+}
+
 void main() {
  size = textureSize(depthTexture, 0);
  bool snow = w.eye.w > 1.5;
  if (w.extra.y < 0.5) {
+  if (w.eye.w < 0.5) { // fog alone: nothing falls or settles
+   frag = vec4(0.0);
+   return;
+  }
   ivec2 p = ivec2(gl_FragCoord.xy)*2;
   vec3 v = viewAt(p);
   vec3 dir = normalize(toWorld(v));
@@ -170,6 +201,7 @@ void main() {
  c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.18*gloom);
  c *= 1.0 - (snow ? 0.0 : 0.08)*falling;
  c += w.amount.z*(sky ? 0.55 : 0.28);
+ if (w.extra.w > 0.0) c = volumetricFog(c, p);
 
  vec3 drop = snow ? vec3(0.95, 0.96, 0.98) : vec3(0.74, 0.77, 0.82) + w.amount.z;
  c = mix(c, drop, layer.a*(snow ? 0.9 : 0.6));
