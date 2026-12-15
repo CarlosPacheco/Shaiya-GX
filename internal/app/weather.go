@@ -160,7 +160,7 @@ func (v *weatherView) lightning() float32 {
 }
 
 // shader is what Better Weather draws this frame; nothing once all has cleared.
-func (v *weatherView) shader(view render.M4, eye render.V3, fogEnd float32) vulkan.Weather {
+func (v *weatherView) shader(view render.M4, eye render.V3, fogEnd, far float32) vulkan.Weather {
 	if v.blend <= 0 && v.settled <= 0 {
 		return vulkan.Weather{}
 	}
@@ -170,7 +170,7 @@ func (v *weatherView) shader(view render.M4, eye render.V3, fogEnd float32) vulk
 		Forward: [3]float32{view[2], view[6], view[10]}, Seconds: v.seconds,
 		Eye: eye, Kind: float32(v.settledKind),
 		Falling: v.blend, Settled: v.settled, Lightning: v.lightning(),
-		Haze: [3]float32{.55, .58, .62}, HazeEnd: fogEnd,
+		Haze: [3]float32{.55, .58, .62}, HazeEnd: fogEnd, Far: far,
 	}
 }
 

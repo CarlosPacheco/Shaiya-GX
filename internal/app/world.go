@@ -1107,7 +1107,7 @@ func (a *App) drawWorldView(w, h int) {
 		v.weather.draw(s, a.assets, eye)
 	}
 	if !underwater && settings.BetterWeather {
-		s.SetWeather(v.weather.shader(s.View, eye, weatherFar))
+		s.SetWeather(v.weather.shader(s.View, eye, weatherFar, far))
 	}
 	s.WaterReflection = nil
 	s.WaterBelow = false

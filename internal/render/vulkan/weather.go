@@ -26,9 +26,10 @@ type Weather struct {
 	keepMark  float32
 	Haze      [3]float32
 	HazeEnd   float32
+	Far       float32 // the camera far plane
 }
 
-const weatherBytes = 6 * 16
+const weatherBytes = 7 * 16
 
 // SetWeather draws weather over the frame's 3D scene, before the interface.
 func (f *Frame) SetWeather(w Weather) { f.weather = w }
@@ -41,21 +42,34 @@ func (p *postEffects) initWeather() (err error) {
 	p.weatherOutput, err = d.newAttachment(vk.Extent3D{Width: t.width, Height: t.height, Depth: 1}, colorFormat,
 		vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_TRANSFER_SRC_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
 	if err == nil {
-		p.weatherScreen, err = d.newScreenPassPush(1, 2, weatherBytes)
+		half := vk.Extent3D{Width: (t.width + 1) / 2, Height: (t.height + 1) / 2, Depth: 1}
+		p.weatherLayer, err = d.newAttachment(half, colorFormat,
+			vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_SAMPLED_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
+	}
+	if err == nil {
+		p.weatherScreen, err = d.newScreenPassPush(2, 3, weatherBytes)
 	}
 	if err == nil {
 		p.weatherFilter, err = p.weatherScreen.pipeline(shaders.WeatherFragmentSPIRV, colorFormat, vk.FORMAT_UNDEFINED, false)
 	}
-	if err == nil {
-		p.weatherInput, err = p.weatherScreen.newInput(t.color.view)
-	}
-	if err == nil {
-		vk.UpdateDescriptorSets(d.logical, []vk.WriteDescriptorSet{{
-			DstSet: p.weatherInput, DstBinding: 1, DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-			PImageInfo: []vk.DescriptorImageInfo{{
-				Sampler: p.weatherScreen.sampler, ImageView: t.depth.view, ImageLayout: depthSample.layout,
-			}},
-		}}, nil)
+	// As with occlusion, the first pass writes the image the second reads, so
+	// its set holds the scene in that place.
+	for i, third := range []vk.ImageView{t.color.view, p.weatherLayer.view} {
+		if err != nil {
+			break
+		}
+		p.weatherInput[i], err = p.weatherScreen.newInput(t.color.view)
+		if err != nil {
+			break
+		}
+		for binding, view := range []vk.ImageView{t.depth.view, third} {
+			vk.UpdateDescriptorSets(d.logical, []vk.WriteDescriptorSet{{
+				DstSet: p.weatherInput[i], DstBinding: uint32(binding + 1), DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+				PImageInfo: []vk.DescriptorImageInfo{{
+					Sampler: p.weatherScreen.sampler, ImageView: view, ImageLayout: depthSample.layout,
+				}},
+			}}, nil)
+		}
 	}
 	return err
 }
@@ -63,13 +77,14 @@ func (p *postEffects) initWeather() (err error) {
 func (p *postEffects) weather(cmd vk.CommandBuffer, w Weather) {
 	t := p.target
 	var data [weatherBytes]byte
-	values := [24]float32{
+	values := [28]float32{
 		w.Right[0], w.Right[1], w.Right[2], w.TanHalf,
 		w.Up[0], w.Up[1], w.Up[2], w.Near,
 		w.Forward[0], w.Forward[1], w.Forward[2], w.Seconds,
 		w.Eye[0], w.Eye[1], w.Eye[2], w.Kind,
 		w.Falling, w.Settled, w.Lightning, w.keepMark,
 		w.Haze[0], w.Haze[1], w.Haze[2], w.HazeEnd,
+		w.Far, 0, 0, 0,
 	}
 	for i, v := range values {
 		binary.NativeEndian.PutUint32(data[i*4:], math.Float32bits(v))
@@ -77,14 +92,24 @@ func (p *postEffects) weather(cmd vk.CommandBuffer, w Weather) {
 	vk.CmdEndRendering(cmd)
 	transitionColor(cmd, t.color.image, colorTarget, colorSample)
 	transitionDepth(cmd, t.depth.image, depthTarget, depthSample)
-	transitionColor(cmd, p.weatherOutput.image, colorUndefined, colorTarget)
-	beginColor(cmd, p.weatherOutput.view, t.width, t.height)
-	viewport(cmd, t.width, t.height)
-	vk.CmdBindPipeline(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.weatherFilter)
-	vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.weatherScreen.layout, 0, []vk.DescriptorSet{p.weatherInput}, nil)
-	vk.CmdPushConstants(cmd, p.weatherScreen.layout, vk.SHADER_STAGE_FRAGMENT_BIT, 0, data[:])
-	vk.CmdDraw(cmd, 3, 1, 0, 0)
-	vk.CmdEndRendering(cmd)
+	for mode, out := range []attachment{p.weatherLayer, p.weatherOutput} {
+		width, height := t.width, t.height
+		if mode == 0 {
+			width, height = (width+1)/2, (height+1)/2
+		}
+		binary.NativeEndian.PutUint32(data[25*4:], math.Float32bits(float32(mode)))
+		transitionColor(cmd, out.image, colorUndefined, colorTarget)
+		beginColor(cmd, out.view, width, height)
+		viewport(cmd, width, height)
+		vk.CmdBindPipeline(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.weatherFilter)
+		vk.CmdBindDescriptorSets(cmd, vk.PIPELINE_BIND_POINT_GRAPHICS, p.weatherScreen.layout, 0, []vk.DescriptorSet{p.weatherInput[mode]}, nil)
+		vk.CmdPushConstants(cmd, p.weatherScreen.layout, vk.SHADER_STAGE_FRAGMENT_BIT, 0, data[:])
+		vk.CmdDraw(cmd, 3, 1, 0, 0)
+		vk.CmdEndRendering(cmd)
+		if mode == 0 {
+			transitionColor(cmd, out.image, colorTarget, colorSample)
+		}
+	}
 	transitionDepth(cmd, t.depth.image, depthSample, depthTarget)
 	copyPostColor(cmd, t, p.weatherOutput)
 	t.resume(cmd)
