@@ -258,6 +258,7 @@ type App struct {
 	login3Failed                        bool
 	wv                                  *worldView
 	selection                           selectView
+	stageLamps                          []vulkan.NightLight // Dungeon Environments on the menu stages
 	dungeonMinimaps                     dungeonMinimapData
 	hoverPicking                        bool
 	hoveredMob                          uint32
@@ -852,6 +853,11 @@ func (a *App) drawFrame(w, h int) error {
 	if a.screen == screenLogin || a.screen == screenServers {
 		if ls := a.loginBackdrop(); ls != nil {
 			ls.Update(a.frameDT)
+			dungeon := a.beginDungeonStage()
+			ls.BeforeEnd = nil
+			if dungeon {
+				ls.BeforeEnd = func(eye render.V3) { a.endDungeonStage(eye, 1, 400) }
+			}
 			ls.Draw(a.scene3d, projectionAspect(sw, sh))
 		}
 	}

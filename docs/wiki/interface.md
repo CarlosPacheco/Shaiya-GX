@@ -293,6 +293,7 @@ login, server and creation screens keep the original look.
 
 **Dungeon Environments** keeps dungeons dim and cool, whatever the hour: map
 effects, weapon enchantments and a soft light over your character light the way.
+The login, server and creation screens take the same look.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.

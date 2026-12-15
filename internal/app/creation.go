@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
@@ -35,6 +36,11 @@ func (a *App) drawCreation(width, height int) {
 	s.SkyProj = render.PerspectiveFovLH(math.Pi/4, aspect, 10, 100000)
 	s.FogColor, s.FogStart, s.FogEnd = w.FogColor, w.FogStart, w.FogEnd
 	s.LightDir = render.V3{-0.513, -1, 0.858}
+	dungeon := a.beginDungeonStage()
+	if dungeon {
+		s.ClearBackground(s.FogColor)
+		s.AddNightLight(vulkan.NightLight{Pos: creationPosition.Add(render.V3{0, 2.6, 0}), Radius: 5, Color: [3]float32{.20, .16, .12}})
+	}
 	s.Begin()
 	w.Update(float32(a.frameDT))
 	if w.Sky != nil {
@@ -49,6 +55,9 @@ func (a *App) drawCreation(width, height int) {
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)
 	w.DrawMapEffects(s, eye)
+	if dungeon {
+		a.endDungeonStage(eye, .1, 400)
+	}
 	s.End()
 }
 
