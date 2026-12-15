@@ -167,7 +167,7 @@ func (m *GameMenu) Size() (int, int) {
 	case MenuGraphics:
 		return 308, 734 // the native width; the Display panel holds a third row
 	case MenuEffects:
-		return 256, 318
+		return 256, 340
 	case MenuSound:
 		return 256, 418
 	case MenuUser, MenuKeys:
@@ -238,7 +238,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	case MenuGraphics:
 		positions = [3][2]int{{149, 682}, {219, 682}, {21, 682}}
 	case MenuEffects:
-		positions = [3][2]int{{105, 262}, {175, 262}, {15, 262}}
+		positions = [3][2]int{{105, 284}, {175, 284}, {15, 284}}
 	case MenuSound:
 		positions = [3][2]int{{105, 362}, {175, 362}, {15, 362}}
 	case MenuUser, MenuKeys:
@@ -461,7 +461,7 @@ func (m *GameMenu) checks() []menuCheck {
 	switch m.Page {
 	case MenuEffects:
 		// Rows of tools/patch_option_effects.py.
-		return []menuCheck{{33, 92, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 160, &s.AmbientOcclusion}, {33, 194, &s.RichTerrain}}
+		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}}
 	case MenuSound:
 		return []menuCheck{{33, 284, &s.CharacterSound}, {33, 314, &s.RiskSensor}}
 	case MenuUser:
