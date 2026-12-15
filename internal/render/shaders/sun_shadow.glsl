@@ -5,6 +5,9 @@ vec4 sunPackDepth(float z) {
  e -= e.yzz*vec3(1.0/255.0,1.0/255.0,0.0);
  return vec4(e,1.0);
 }
+float sunOccluded(ivec2 t, float z) {
+ return dot(texelFetch(sunDepth,t,0).rgb, vec3(1.0,1.0/255.0,1.0/65025.0)) < z ? 1.0 : 0.0;
+}
 // 1 is lit, 1-strength fully shadowed.
 float sunVisibility(vec4 p) {
  if (gx.sunParams.y <= 0.0) return 1.0;
@@ -15,12 +18,21 @@ float sunVisibility(vec4 p) {
  vec2 at = uv*size - 0.5;
  ivec2 base = ivec2(floor(at));
  vec2 f = fract(at);
- float occluded = 0.0;
+ ivec2 last = ivec2(size)-1;
+ // Four gathers bound all sixteen texels by their red (high) byte: a texel's
+ // depth lies in [r, r+1/255]. When every one lands on the same side of z the
+ // filter result is already known, which covers open ground and solid shade.
+ vec2 corner = vec2(base)/size, step = 2.0/size;
+ vec4 g0 = textureGather(sunDepth, corner), g1 = textureGather(sunDepth, corner+vec2(step.x,0.0));
+ vec4 g2 = textureGather(sunDepth, corner+vec2(0.0,step.y)), g3 = textureGather(sunDepth, corner+step);
+ vec4 near = min(min(g0,g1),min(g2,g3)), far = max(max(g0,g1),max(g2,g3));
+ if (min(min(near.x,near.y),min(near.z,near.w)) >= z) return 1.0;
+ bool solid = max(max(far.x,far.y),max(far.z,far.w)) + 1.0/255.0 < z;
+ float occluded = solid ? 9.0 : 0.0;
  // 3x3 bilinear percentage-closer filter.
- for (int y=-1; y<=2; y++) for (int x=-1; x<=2; x++) {
+ if (!solid) for (int y=-1; y<=2; y++) for (int x=-1; x<=2; x++) {
   float w = (x==-1 ? 1.0-f.x : x==2 ? f.x : 1.0) * (y==-1 ? 1.0-f.y : y==2 ? f.y : 1.0);
-  ivec2 t = clamp(base+ivec2(x,y), ivec2(0), ivec2(size)-1);
-  if (dot(texelFetch(sunDepth,t,0).rgb, vec3(1.0,1.0/255.0,1.0/65025.0)) < z) occluded += w;
+  occluded += w * sunOccluded(clamp(base+ivec2(x,y), ivec2(0), last), z);
  }
  vec2 edge = smoothstep(vec2(0.0),vec2(0.08),min(uv,1.0-uv));
  return 1.0 - gx.sunParams.y*(occluded/9.0)*edge.x*edge.y;

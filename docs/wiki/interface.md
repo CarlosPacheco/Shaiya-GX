@@ -280,9 +280,10 @@ persists them. Opening Options remains nonmodal.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors
-receive them. It covers 120 units around the player and replaces Own and Other
-Shadows while active. Dungeons keep the original shadows. It needs about 100
-MiB of extra video memory and some frame time.
+receive them. It covers a square reaching about 96 units ahead of the camera
+and 32 behind the player, fading at its edges, and replaces Own and Other
+Shadows while active. Dungeons keep the original shadows. It needs some extra
+video memory and frame time.
 
 Other Shadows uses the batched ground blob for visible remote players,
 NPCs and monsters. Own Shadows controls the local silhouette. Remote
