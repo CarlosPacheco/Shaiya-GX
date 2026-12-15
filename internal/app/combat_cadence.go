@@ -100,9 +100,9 @@ func (a *App) skillClipFloor(id uint16, d sdata.Skill) float64 {
 	}
 	slot := scene.SkillAction(d.Animation, d.Attack, d.Effect, a.playerWeapon(a.state.SelfID), 0)
 	if slot != 87 && slot != 90 && slot != 93 && (slot < 100 || slot > 110) {
-		return 0
+		return skilltiming.Minimum(id).Seconds()
 	}
-	return float64(a.wv.self.ActionSeconds(slot))
+	return max(skilltiming.Minimum(id).Seconds(), float64(a.wv.self.ActionSeconds(slot)))
 }
 
 func (a *App) skillActionReady(id uint16, d sdata.Skill) bool {

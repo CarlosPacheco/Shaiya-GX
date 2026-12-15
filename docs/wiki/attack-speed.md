@@ -36,6 +36,11 @@ rules. Stun, sleep, mounting and active cast preparation prohibit normal
 attacks. Beginning preparation stops autoattack and publishes attack speed as
 blocked until preparation ends or is cancelled.
 
+Instant skills whose animation would let them repeat faster than the fastest
+basic attack (Magic Spot, Magic Arrow, the archer resource shots and others
+listed in `internal/skilltiming/clip.go`) hold the action for at least one
+second.
+
 Wind Spin and Enhance Wind Spin hold the action for 800 ms. Their ALT clip is
 a 200 ms loop that plays for two seconds, so neither length is the action time.
 After the 800 ms any skill follows under the ordinary rules; there is no combo
