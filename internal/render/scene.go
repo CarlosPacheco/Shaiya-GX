@@ -64,6 +64,19 @@ func (s *Scene3D) Begin() {
 	s.vulkanRaster = vulkan.MeshRaster{DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth && !s.Shadow}
 }
 
+// BeginActor and EndActor bracket a character's draws, its gear included.
+func (s *Scene3D) BeginActor() {
+	if s.vulkanFrame != nil {
+		s.vulkanFrame.BeginActor()
+	}
+}
+
+func (s *Scene3D) EndActor() {
+	if s.vulkanFrame != nil {
+		s.vulkanFrame.EndActor()
+	}
+}
+
 // End restores the 2D state.
 func (s *Scene3D) End() {
 

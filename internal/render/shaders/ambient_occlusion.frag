@@ -51,7 +51,7 @@ float occlusion(ivec2 p, vec3 centre) {
   vec3 v = position(q, sd) - centre;
   float len = length(v);
   // The bias keeps flat and gently curved ground clean.
-  float rise = dot(v, n)/max(len, 0.001) - 0.12 - centre.z*0.0015;
+  float rise = dot(v, n)/max(len, 0.001) - 0.18 - centre.z*0.003;
   sum += max(rise, 0.0) * (1.0 - smoothstep(reach*0.7, reach*1.8, len));
  }
  return clamp(sum/8.0*4.2, 0.0, 1.0) * (1.0 - smoothstep(farthest*0.5, farthest, centre.z));
@@ -70,13 +70,13 @@ void main() {
  if (params.mode == 0) {
   ivec2 p = ivec2(gl_FragCoord.xy)*2;
   float d = depthAt(p);
-  float shade = 0.0, z = farthest;
+  float shade = 0.0, z = farthest, scenery = actorAt(p) ? 0.0 : 1.0;
   if (d > 0.0) {
    vec3 centre = position(p, d);
    z = centre.z;
    if (z < farthest) shade = occlusion(p, centre);
   }
-  frag = vec4(shade, pack(z), 1.0);
+  frag = vec4(shade, pack(z), scenery);
   return;
  }
 
@@ -90,8 +90,9 @@ void main() {
   ivec2 half_ = p/2, halfLast = textureSize(occlusionTexture, 0) - 1;
   float sum = 0.0, weight = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-   vec3 t = texelFetch(occlusionTexture, clamp(half_+ivec2(x,y), ivec2(0), halfLast), 0).rgb;
-   float w = max(0.0, 1.0 - abs(unpack(t.gb) - z)/(z*0.05));
+   vec4 t = texelFetch(occlusionTexture, clamp(half_+ivec2(x,y), ivec2(0), halfLast), 0);
+   // An actor's shade never spreads onto the ground beside it.
+   float w = (t.a > 0.5) == (scene.a > 0.99) ? max(0.0, 1.0 - abs(unpack(t.gb) - z)/(z*0.05)) : 0.0;
    sum += t.r*w;
    weight += w;
   }

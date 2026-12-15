@@ -70,6 +70,7 @@ type SpriteOptions struct {
 // Frame records GX scene and UI draws for a fixed-size target. Reset it
 // before recording a new frame.
 type Frame struct {
+	actorRanges                 [][2]int // meshes of characters, their gear included
 	sunShadow                   *SpriteTexture
 	distortion, distortionPhase float32
 	distortionSeed              uint32
@@ -274,6 +275,7 @@ func (f *Frame) Reset() {
 	f.paletteMatrices = f.paletteMatrices[:0]
 	f.palettes = f.palettes[:0]
 	f.overlays = f.overlays[:0]
+	f.actorRanges = f.actorRanges[:0]
 	f.depth = 1
 	f.background = nil
 	f.depthRequested, f.depthReady = false, false
@@ -1202,9 +1204,17 @@ func (f *Frame) prepare() error {
 			f.meshes[i].samples = vk.SAMPLE_COUNT_1_BIT
 			// Only the scene the occlusion pass reads is marked: elsewhere,
 			// as in portraits, alpha is part of the picture.
-			f.meshes[i].markActor = i < sceneEnd && f.occlusionNear > 0
+			f.meshes[i].markActor = false
 			if i < sceneEnd {
+				f.meshes[i].markActor = f.occlusionNear > 0 && f.meshes[i].skinned()
 				f.meshes[i].samples = f.sceneTarget().samples
+			}
+		}
+		if f.occlusionNear > 0 {
+			for _, r := range f.actorRanges {
+				for i := r[0]; i < min(r[1], sceneEnd); i++ {
+					f.meshes[i].markActor = true
+				}
 			}
 		}
 		if f.scene == nil {
@@ -1355,3 +1365,13 @@ func (f *Frame) SetSunShadow(t *SpriteTexture) { f.sunShadow = t }
 
 // SunShadow returns the texture given to SetSunShadow.
 func (f *Frame) SunShadow() *SpriteTexture { return f.sunShadow }
+
+// BeginActor and EndActor bracket the meshes of characters, skinned or rigid,
+// which ambient occlusion treats apart from the scenery.
+func (f *Frame) BeginActor() { f.actorRanges = append(f.actorRanges, [2]int{len(f.meshes), 0}) }
+
+func (f *Frame) EndActor() {
+	if n := len(f.actorRanges); n != 0 {
+		f.actorRanges[n-1][1] = len(f.meshes)
+	}
+}

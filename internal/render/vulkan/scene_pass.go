@@ -68,7 +68,7 @@ type MeshMaterial struct {
 }
 
 type sceneDraw struct {
-	markActor bool // write the ambient occlusion actor mark
+	markActor                        bool // write the ambient occlusion actor mark
 	indirectFirst, indirectCount     int
 	instanceFirst                    int
 	instanceCount                    uint32
@@ -99,7 +99,7 @@ func (d sceneDraw) pipelineKey() scenePipelineKey {
 	return scenePipelineKey{
 		samples: d.samples, raster: d.raster, skinned: d.skinned(),
 		instanced: d.instanceCount != 0 || batch, mapBatch: batch, terrainOverlay: d.terrainOverlay,
-		markActor: d.markActor && d.skinned(),
+		markActor: d.markActor,
 	}
 }
 
