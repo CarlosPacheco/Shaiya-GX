@@ -273,7 +273,7 @@ adaptation, not a claim that the entire native distance pipeline is recovered.
 The Etc. Option area lists two options per row: Own/Other Shadows, Own Cape
 and Other Capes, Own/Other Helmets, Own/Other Skill FX and Own/Other Enchant,
 then Map Effects, Water Surface, Mob Effects, Dynamic Shadows, Anti Aliasing,
-Realistic Water, Cinematic View and three unlabeled reserve checkboxes that are
+Realistic Water, Ambient Occlusion and two unlabeled reserve checkboxes that are
 saved but have no effect yet. Own
 covers your character; Other covers other players, and effects without an
 owner such as fireworks or NPC quest markers. Checked Cape/Helmet boxes mean visible; the
@@ -284,10 +284,9 @@ Realistic Water (off by default) colours the water by its depth, keeping each
 map's own hue, with moving ripples, a clear shoreline, the sun's glint and, with
 Water Surface on, the reflection.
 
-Cinematic View (off by default) enhances the 3D scene, not the interface, on
-the login, character and world screens: ambient occlusion in creases, at the
-foot of objects and under characters, plus a light sharpen and depth of tone.
-It does not change the colours of the art.
+Ambient Occlusion (off by default) darkens creases and the foot of objects on
+the login, character and world screens, not the interface. Characters and mobs
+receive much less of it than the scenery. It is computed at half resolution.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors

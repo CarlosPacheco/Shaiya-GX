@@ -806,7 +806,7 @@ func (a *App) Draw(w, h int) {
 		glow = 0
 	}
 	frame.SetPostProcess(glow, settings.Brightness)
-	if settings.CinematicView && !a.loading.active {
+	if settings.AmbientOcclusion && !a.loading.active {
 		near, fov := float32(.1), float32(math.Pi/4)
 		switch a.screen {
 		case screenLogin, screenServers:
@@ -814,7 +814,7 @@ func (a *App) Draw(w, h int) {
 		case screenWorld:
 			fov = nativeWorldFOV
 		}
-		frame.SetCinematic(near, fov)
+		frame.SetAmbientOcclusion(near, fov)
 	}
 	strength, phase, seed := a.worldDistortion()
 	frame.SetDistortion(strength, phase, seed)

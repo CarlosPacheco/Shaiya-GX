@@ -115,8 +115,8 @@ type Frame struct {
 	streamedTopologies         map[streamedTopologyKey]streamedTopology
 	scene                      *scenePass
 	depth                      float32
-	cinematic                  float32 // camera near plane; zero is off
-	cinematicTan               float32 // tangent of half the vertical field of view
+	occlusionNear              float32 // camera near plane; zero is off
+	occlusionTan               float32 // tangent of half the vertical field of view
 	post                       *postEffects
 	fxaa                       bool
 	temporal                   *temporalAA
@@ -281,7 +281,7 @@ func (f *Frame) Reset() {
 	f.temporalInput = nil
 	f.sceneScissor = vk.Rect2D{}
 	f.SetDistortion(0, 0, 0)
-	f.cinematic = 0
+	f.occlusionNear = 0
 	f.err = nil
 }
 
@@ -1236,7 +1236,7 @@ func (f *Frame) sceneEnd() int {
 }
 
 func (f *Frame) preparePostProcess() (err error) {
-	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 && f.cinematic <= 0 {
+	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 && f.occlusionNear <= 0 {
 		return nil
 	}
 	if f.post == nil {
@@ -1257,8 +1257,8 @@ func (f *Frame) preparePostProcess() (err error) {
 	if err == nil && f.distortion > 0 && f.post.distortionFilter == 0 {
 		err = f.post.initDistortion()
 	}
-	if err == nil && f.cinematic > 0 && f.post.cinematicFilter == 0 {
-		err = f.post.initCinematic()
+	if err == nil && f.occlusionNear > 0 && f.post.occlusionFilter == 0 {
+		err = f.post.initOcclusion()
 	}
 	if err != nil {
 		f.post.close()
@@ -1268,6 +1268,9 @@ func (f *Frame) preparePostProcess() (err error) {
 }
 
 func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
+	if f.occlusionNear > 0 && !f.writeAlpha {
+		clear[3] = 1 // opaque except where actors mark themselves
+	}
 	for _, pass := range f.texturePasses {
 		pass.frame.recordTexture(cmd, pass.clear)
 	}
@@ -1314,15 +1317,16 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 	if f.depthRequested {
 		f.annotation.capture(cmd, f.target, f.hoverArea)
 	}
+	// Reversed depth only: the sky and cleared pixels are zero. This runs before
+	// the other filters, which would overwrite the actor mark in alpha.
+	if f.occlusionNear > 0 && f.depth == 0 {
+		f.post.ambientOcclusion(cmd, f.occlusionNear, f.occlusionTan)
+	}
 	if f.glow > 0 {
 		f.post.glow(cmd, f.glow)
 	}
 	if f.distortion > 0 {
 		f.post.distort(cmd, f.distortion, f.distortionPhase, f.distortionSeed)
-	}
-	// Reversed depth only: the sky and cleared pixels are zero.
-	if f.cinematic > 0 && f.depth == 0 {
-		f.post.cinematic(cmd, f.cinematic, f.cinematicTan)
 	}
 	viewport(cmd, f.target.width, f.target.height)
 	f.drawOverlays(cmd)

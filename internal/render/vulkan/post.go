@@ -155,10 +155,10 @@ func (p *screenPass) draw(cmd vk.CommandBuffer, pipeline vk.Pipeline, input vk.D
 }
 
 type postEffects struct {
-	cinematicScreen                    *screenPass
-	cinematicColor, occlusion          attachment
-	cinematicFilter                    vk.Pipeline
-	cinematicInput                     [2]vk.DescriptorSet
+	occlusionScreen                    *screenPass
+	occlusionOutput, occlusion         attachment
+	occlusionFilter                    vk.Pipeline
+	occlusionInput                     [2]vk.DescriptorSet
 	aaColor                            attachment
 	distortionColor                    attachment
 	distortionFilter                   vk.Pipeline
@@ -263,13 +263,13 @@ func (p *postEffects) close() {
 			vk.DestroyPipeline(d.logical, pipeline, nil)
 		}
 	}
-	if p.cinematicFilter != 0 {
-		vk.DestroyPipeline(d.logical, p.cinematicFilter, nil)
+	if p.occlusionFilter != 0 {
+		vk.DestroyPipeline(d.logical, p.occlusionFilter, nil)
 	}
-	if p.cinematicScreen != nil {
-		p.cinematicScreen.close()
+	if p.occlusionScreen != nil {
+		p.occlusionScreen.close()
 	}
-	p.cinematicColor.close(d)
+	p.occlusionOutput.close(d)
 	p.occlusion.close(d)
 	p.screen.close()
 	p.aaColor.close(d)

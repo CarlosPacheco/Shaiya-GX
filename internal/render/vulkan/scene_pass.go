@@ -557,13 +557,13 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 		depth: vk.PipelineDepthStencilStateCreateInfo{
 			DepthTestEnable: state.DepthTest, DepthWriteEnable: state.DepthWrite, DepthCompareOp: depth,
 		},
-		blend:        []vk.PipelineColorBlendAttachmentState{sceneBlend(state, p.writeAlpha)},
+		blend:        []vk.PipelineColorBlendAttachmentState{sceneBlend(state, p.writeAlpha, key.skinned)},
 		colorFormats: []vk.Format{colorFormat}, depthFormat: p.target.depthFormat,
 		samples: key.samples, layout: layout,
 	})
 }
 
-func sceneBlend(raster MeshRaster, writeAlpha bool) vk.PipelineColorBlendAttachmentState {
+func sceneBlend(raster MeshRaster, writeAlpha, actor bool) vk.PipelineColorBlendAttachmentState {
 	state := vk.PipelineColorBlendAttachmentState{
 		ColorWriteMask: vk.COLOR_COMPONENT_R_BIT | vk.COLOR_COMPONENT_G_BIT | vk.COLOR_COMPONENT_B_BIT,
 		BlendEnable:    raster.Blend != MeshOpaque,
@@ -581,6 +581,14 @@ func sceneBlend(raster MeshRaster, writeAlpha bool) vk.PipelineColorBlendAttachm
 	if writeAlpha {
 		state.ColorWriteMask |= vk.COLOR_COMPONENT_A_BIT
 		state.SrcAlphaBlendFactor, state.DstAlphaBlendFactor = state.SrcColorBlendFactor, state.DstColorBlendFactor
+	} else if actor && (raster.Blend == MeshOpaque || raster.Blend == MeshAlpha) {
+		// Alpha is otherwise unused: zero marks actors for ambient occlusion.
+		// Both alpha factors are zero; colour blends as before.
+		if raster.Blend == MeshOpaque {
+			state.BlendEnable = true
+			state.SrcColorBlendFactor, state.DstColorBlendFactor = vk.BLEND_FACTOR_ONE, vk.BLEND_FACTOR_ZERO
+		}
+		state.ColorWriteMask |= vk.COLOR_COMPONENT_A_BIT
 	}
 	return state
 }
