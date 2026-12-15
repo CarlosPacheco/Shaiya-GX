@@ -13,7 +13,7 @@ layout(set = 0, binding = 8, std140) uniform SceneUniforms {
     vec4 reflectionViewport;
     mat4 projector;
     mat4 sunMatrix;
-    vec4 sunParams; // x: capturing depth, y: shadow strength
+    vec4 sunParams; // x: capturing depth, y: shadow strength, z: bias, w: realistic water
 } gx;
 
 #ifdef GX_INSTANCED

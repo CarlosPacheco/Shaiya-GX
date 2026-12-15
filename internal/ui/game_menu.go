@@ -87,10 +87,11 @@ type ClientSettings struct {
 	MobEffects                             bool
 	OtherShadows                           bool // Shadows is Own Shadows
 	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
+	RealisticWater                         bool // depth-coloured water lit by the sun
 	AntiAliasing                           bool // MSAA 4x, the only GX antialiasing mode
 	VSync                                  bool
 	FPSCap                                 bool // limits the game to FPSCapLimit
-	// Unlabeled reserve checkboxes of the graphics page: the first five are
+	// Unlabeled reserve checkboxes of the graphics page: the first four are
 	// shown and nothing reads them yet. The size keeps the saved-file layout.
 	Spare [13]bool `json:",omitempty"`
 	// "Other Setup" of the User Option page. The original's All Windows and
@@ -337,6 +338,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.EnchantEffects, m.Settings.MapEffects = true, true
 			m.Settings.OtherShadows = true
 			m.Settings.DynamicShadows = defaults.DynamicShadows
+			m.Settings.RealisticWater = defaults.RealisticWater
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2
 			m.Settings.HideCloak, m.Settings.HideHelmet = false, false
 			m.Settings.HideOtherCloak, m.Settings.HideOtherHelmet = false, false
@@ -463,9 +465,9 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
 			{left, row(6), &s.MobEffects}, {right, row(6), &s.DynamicShadows},
-			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.Spare[0]},
-			{left, row(8), &s.Spare[1]}, {right, row(8), &s.Spare[2]},
-			{left, row(9), &s.Spare[3]}, {right, row(9), &s.Spare[4]},
+			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.RealisticWater},
+			{left, row(8), &s.Spare[0]}, {right, row(8), &s.Spare[1]},
+			{left, row(9), &s.Spare[2]}, {right, row(9), &s.Spare[3]},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}

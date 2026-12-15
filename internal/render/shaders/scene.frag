@@ -25,6 +25,7 @@ layout(binding=4) uniform sampler2D waterBackground;
 layout(binding=5) uniform sampler2D waterNormalA;
 layout(binding=6) uniform sampler2D waterNormalB;
 #include "sun_shadow.glsl"
+#include "realistic_water.glsl"
 layout(location=9) in vec4 vSun;
 VARYING(0) in vec2 vUV;
 VARYING(1) in vec2 vUV2;
@@ -103,6 +104,18 @@ void main() {
 		return;
 	} else if (mode == 8) {
 		c = texture(tex0, vUV) * vEffectColor * effectTint;
+	} else if (mode == 6 && gx.sunParams.w > 0.0 && waterBelow == 0) {
+		// vUV2 is (x, -z); uvOffset carries the map size for the depth lookup.
+		vec2 spot = vec2(vUV2.x, -vUV2.y);
+		float side = float(textureSize(tex1, 0).x);
+		vec4 bed = textureLod(tex1, (spot/uvOffset.x*(side-1.0)+0.5)/side, 0.0);
+		float depth = bed.r*8.0;
+		vec2 screen = (gl_FragCoord.xy - waterViewport.xy) / max(waterViewport.zw, vec2(1.0));
+		c = realisticWater(spot, vEffectColor.xyz, depth, bed.gba, vUV2/tileSize, waterTime, screen, sunVisibility(vSun));
+		if (fogRange.y > fogRange.x)
+			c.rgb = mix(fogColor, c.rgb, clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0));
+		frag = c;
+		return;
 	} else if (mode == 6) {
 		c = texture(tex0, vUV2 / tileSize) * tint;
 		if (hasWaterReflection != 0) {

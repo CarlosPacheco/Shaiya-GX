@@ -93,6 +93,8 @@ void main() {
 	gl_Position = mvp * local;
 	vProjection = gx.projector * local;
 	if (mode == 13) vEffectColor = vec4(nrm, uv.x);
+	// Water: the way to the eye, recovered from the rigid view matrix.
+	if (mode == 6) vEffectColor = vec4(-(transpose(mat3(mv)) * mv[3].xyz) - (wm * local).xyz, 1.0);
 #ifdef GX_INSTANCE_COLOR
 	vInstanceColor = instanceColor;
 #endif

@@ -272,12 +272,17 @@ half/three-quarter/full view and fog ranges; this scaling is an implementation
 adaptation, not a claim that the entire native distance pipeline is recovered.
 The Etc. Option area lists two options per row: Own/Other Shadows, Own Cape
 and Other Capes, Own/Other Helmets, Own/Other Skill FX and Own/Other Enchant,
-then Map Effects, Water Surface, Mob Effects, Dynamic Shadows and Anti Aliasing,
-followed by five unlabeled reserve checkboxes that are saved but have no effect yet. Own
+then Map Effects, Water Surface, Mob Effects, Dynamic Shadows, Anti Aliasing,
+Realistic Water and four unlabeled reserve checkboxes that are saved but have no
+effect yet. Own
 covers your character; Other covers other players, and effects without an
 owner such as fireworks or NPC quest markers. Checked Cape/Helmet boxes mean visible; the
 stored hide flags remain compatible with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
 persists them. Opening Options remains nonmodal.
+
+Realistic Water (off by default) colours the water by its depth, keeping each
+map's own hue, with moving ripples, a clear shoreline, the sun's glint and, with
+Water Surface on, the reflection.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors

@@ -8,26 +8,30 @@ import (
 type Scene3D struct {
 	LimitCrowdUploads bool
 
-	HideMapEffects                     bool
-	TemporalJitter                     [2]float32
-	StaticObjectLOD                    bool
-	GeometryReduction                  int // 0 high, 1 medium, 2 low
-	ViewportW, ViewportH               int
-	Occlusion                          *TerrainOcclusion
-	occlusionWorlds                    []M4
-	occlusionColors                    [][4]float32
-	HideWeaponEffects                  bool
-	ReverseDepth                       bool
-	cameraView                         M4
-	cameraEye                          V3
-	cameraValid                        bool
-	projection                         M4   // current main/sky projection, combined before vertex transformation
-	Shadow                             bool // native black silhouette capture, preserving texture alpha
-	effectStream                       *Mesh
-	effectPass                         effectPassState
-	terrainHalo                        terrainHalo
-	View, Proj, SkyProj                M4
-	LightDir                           V3
+	HideMapEffects       bool
+	TemporalJitter       [2]float32
+	StaticObjectLOD      bool
+	GeometryReduction    int // 0 high, 1 medium, 2 low
+	ViewportW, ViewportH int
+	Occlusion            *TerrainOcclusion
+	occlusionWorlds      []M4
+	occlusionColors      [][4]float32
+	HideWeaponEffects    bool
+	ReverseDepth         bool
+	cameraView           M4
+	cameraEye            V3
+	cameraValid          bool
+	projection           M4   // current main/sky projection, combined before vertex transformation
+	Shadow               bool // native black silhouette capture, preserving texture alpha
+	effectStream         *Mesh
+	effectPass           effectPassState
+	terrainHalo          terrainHalo
+	View, Proj, SkyProj  M4
+	LightDir             V3
+	// Realistic Water: depth of the water per terrain sample over the map span.
+	RealisticWater                     bool
+	WaterDepth                         *Texture
+	WaterSpan                          float32
 	SunMatrix                          M4
 	SunStrength                        float32
 	sunCapture                         bool
@@ -79,6 +83,12 @@ func (s *Scene3D) DrawWater(m *Mesh, t *Texture, tileSize float32, tint [4]float
 
 	style := vulkanSceneStyle{mode: 6, tile: tileSize, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
 	style.textures[0] = t
+	// Realistic Water needs depth, normals and time even without a reflection.
+	if s.WaterDepth != nil {
+		style.textures[1], style.uv = s.WaterDepth, [2]float32{s.WaterSpan, 0}
+		style.textures[5], style.textures[6], style.waterTime = s.WaterNormals[0], s.WaterNormals[1], s.WaterTime
+		style.realisticWater = true
+	}
 	if target := s.WaterReflection; target != nil && target.nativeTexture != nil {
 		style.textures[3], style.waterFlags[0] = target.nativeTexture, 1
 		w, h := s.vulkanFrame.Size()

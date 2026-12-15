@@ -1076,6 +1076,7 @@ func (a *App) drawWorldView(w, h int) {
 	}
 	// Water Surface Effect controls reflection/refraction, not water visibility.
 	if surfaceVisible {
+		s.RealisticWater = settings.RealisticWater
 		v.world.DrawVisibleWater(s)
 	}
 	beforeVANI := render.DrawCalls()
