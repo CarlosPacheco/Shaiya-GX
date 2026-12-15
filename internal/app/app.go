@@ -332,7 +332,9 @@ type App struct {
 
 	clock     float64
 	uiClickAt float64
-	frameDT   float64
+	// Frames that already sounded a window or closed one by its X.
+	windowSoundAt, closeClickAt float64
+	frameDT                     float64
 
 	connection *connectionAttempt
 	Quit       bool
@@ -719,6 +721,7 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 	input := *in
 	input.WindowClosed = a.playWindowSound
 	input.ButtonClicked = a.playUI
+	input.CloseClicked = a.closeClicked
 	in = &input
 	started := time.Now()
 	defer func() { a.performance.updateCPU = time.Since(started) }()

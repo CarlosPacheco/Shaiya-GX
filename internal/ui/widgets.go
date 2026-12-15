@@ -41,6 +41,7 @@ type Button struct {
 	state             int
 	held              bool
 	closesWindow      bool
+	silent            bool // its action has its own cue
 }
 
 func (b *Button) X() int { return b.OriginX + b.OffX }
@@ -80,8 +81,8 @@ func (b *Button) Update(in *platform.Input) bool {
 			b.Checked = !b.Checked
 		}
 		if b.closesWindow {
-			in.NotifyWindowClosed()
-		} else {
+			in.NotifyCloseClicked()
+		} else if !b.silent {
 			in.NotifyButtonClicked() // ui_button001, native sound 0x1e
 		}
 	}

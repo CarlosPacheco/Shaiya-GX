@@ -115,6 +115,7 @@ func (b *BottomBar) Update(in *platform.Input, w, h int, inventory, skills, stat
 	action, held := BottomNone, false
 	for i := range b.buttons {
 		button := &b.buttons[i]
+		button.silent = true
 		if in.Pressed {
 			button.held = false
 		}

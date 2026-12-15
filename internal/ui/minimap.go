@@ -128,6 +128,7 @@ func NewMinimap(t Textures) (*Minimap, error) {
 	m.mapButton = nativeClose(ld.get("wm_button_m.png"), 0, 0)
 	// 0x4c3990: 32px artwork cells with independent 22px hit boxes.
 	for _, b := range []*Button{&m.worldButton, &m.mapButton} {
+		b.closesWindow = false // switches the map shown
 		b.DrawW, b.DrawH = 32, 32
 		for i, state := range []int{0, 1, 2, 2, 0} {
 			b.UV[i] = UV{float32(state) / 4, 0, float32(state+1) / 4, 1}
@@ -156,6 +157,7 @@ func (m *Minimap) Update(in *platform.Input, w, h int, full bool) MapAction {
 		return action
 	}
 	x, y := m.Origin(w, h)
+	m.buttons[2].silent = true // the map has its own cue
 	for i := range m.buttons {
 		m.buttons[i].OriginX, m.buttons[i].OriginY = x, y
 		clicked := m.buttons[i].Update(in)

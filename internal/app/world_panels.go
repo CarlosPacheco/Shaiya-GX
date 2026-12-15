@@ -5,8 +5,19 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
+// playWindowSound is the cue of a window opening or closing, once per frame;
+// an X that closed it has already clicked.
 func (a *App) playWindowSound() {
+	if a.clock != 0 && (a.windowSoundAt == a.clock || a.closeClickAt == a.clock) {
+		return
+	}
+	a.windowSoundAt = a.clock
 	a.playUISound("ui_window.ogg") // Game.exe sound bank 0x20.
+}
+
+func (a *App) closeClicked() {
+	a.closeClickAt = a.clock
+	a.playUI()
 }
 
 func (a *App) toggleInventory() {
@@ -38,7 +49,7 @@ func (a *App) inventoryDockOrigin(w, h int) (x, y int, active bool) {
 }
 
 func (a *App) toggleSkills(assign bool) {
-	a.playUISound("ui_window.ogg")
+	a.playWindowSound()
 	v := &a.skills
 	v.open = !v.open || v.assignMode != assign
 	if v.open {
@@ -76,11 +87,9 @@ func (a *App) updateBottom(in *platform.Input, w, h int) bool {
 			a.openGameMenu()
 		}
 	}
-	switch action {
-	case ui.BottomNone, ui.BottomInventory, ui.BottomSkills, ui.BottomSubActions, ui.BottomStatus, ui.BottomGuild, ui.BottomQuests:
-		// the window toggles play ui_window themselves
-	default:
-		a.playUI()
+	// Every bottom button sounds as a window; the toggles play it themselves.
+	if action == ui.BottomMall || action == ui.BottomOptions {
+		a.playWindowSound()
 	}
 	return captured
 }

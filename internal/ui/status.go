@@ -195,12 +195,14 @@ func (v *Status) Update(in *platform.Input, w, h int, state StatusState, dt floa
 	for i := len(v.steps) - 1; i >= 0; i-- {
 		b := &v.steps[i]
 		pointer := *in
+		pointer.ButtonClicked = nil // the press and its repeats click below
 		pointer.Pressed = in.Pressed && v.heldStep == 0 && !b.Disabled && b.hit(in)
 		if pointer.Pressed {
 			// Native repeat buttons (mode 5, 0x527450) act on the press itself and
 			// then every 100 ms while held: no initial delay.
 			v.heldStep, v.repeatIn = i+1, statRepeatInterval
 			v.stepStat(i, state, 1)
+			in.NotifyButtonClicked()
 		}
 		b.Update(&pointer) // pressed/hover art only; the action already ran
 		if v.heldStep != i+1 {
@@ -210,7 +212,9 @@ func (v *Status) Update(in *platform.Input, w, h int, state StatusState, dt floa
 		case in.Clicked || !in.MouseDown || !b.hit(in) || b.Disabled:
 			v.heldStep, b.held = 0, false
 		case !pointer.Pressed:
-			v.repeatStatPoint(i, state, dt)
+			if v.repeatStatPoint(i, state, dt) {
+				in.NotifyButtonClicked()
+			}
 		}
 	}
 	if v.cancel.Update(in) {
@@ -235,15 +239,16 @@ func (v *Status) stepStat(i int, state StatusState, n int) {
 	v.Draft[index] -= uint16(max(0, min(n, int(v.Draft[index]))))
 }
 
-func (v *Status) repeatStatPoint(i int, state StatusState, dt float64) {
+func (v *Status) repeatStatPoint(i int, state StatusState, dt float64) bool {
 	v.repeatIn -= max(0, dt)
 	if v.repeatIn > 1e-9 {
-		return
+		return false
 	}
 	repeats := 1 + int((-v.repeatIn+1e-9)/statRepeatInterval)
 	v.repeatIn += float64(repeats) * statRepeatInterval
 	v.stepStat(i, state, repeats)
 	v.repeated = true
+	return true
 }
 
 func (v *Status) buttons() []*Button {

@@ -233,6 +233,13 @@ func (a *App) queuePhysicalSkill(r proto.SkillResult, d sdata.Skill, secondary b
 		p.swingQueued = true
 	} else {
 		p.impactSound = skillResultEffectSound(r, d)
+		// The weapon's own cue follows the shooting animation, as for a basic
+		// attack, not the missile's release. Skills with their own clip, and
+		// Ballista Shot (81), sound only their skill cues.
+		p.swingQueued = true
+		if ownClip := uint8(d.Animation) >= 100 && uint8(d.Animation) <= 110; !ownClip && r.ID != 81 {
+			a.queueSwingSound(r.Source, a.playerWeapon(r.Source), actor, r.Result == 1)
+		}
 	}
 	a.wv.physicalSkillQueued = true
 	return true

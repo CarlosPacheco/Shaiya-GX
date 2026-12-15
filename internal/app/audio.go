@@ -20,8 +20,23 @@ func (a *App) audioError(file string, err error) {
 		a.soundErrors[file] = true
 	}
 }
+
+// Game.exe 0x53b0e0 plays a 3D cue only within 30 units of the listener, at
+// full volume up to 5 and then by DirectSound's inverse rolloff.
+const soundNear, soundFar = 5.0, 30.0
+
+func soundGain(distance float64) float64 {
+	switch {
+	case distance > soundFar:
+		return 0
+	case distance <= soundNear:
+		return 1
+	}
+	return soundNear / distance
+}
+
 func (a *App) playSound(name string, x, z float32) {
-	a.playSoundWithin(name, x, z, 40)
+	a.playSoundAt(name, x, z, 0, false)
 }
 
 func (a *App) playSoundWithin(name string, x, z float32, radius float64) {
@@ -36,7 +51,11 @@ func (a *App) playSoundAt(name string, x, z float32, radius float64, cue bool) {
 	gain := 1.0
 	if a.wv != nil {
 		dx, dz := float64(x-a.wv.pos[0]), float64(z-a.wv.pos[2])
-		gain = math.Max(0, 1-math.Hypot(dx, dz)/radius)
+		if d := math.Hypot(dx, dz); radius > 0 {
+			gain = math.Max(0, 1-d/radius)
+		} else {
+			gain = soundGain(d)
+		}
 	}
 	if gain == 0 {
 		return
@@ -210,6 +229,9 @@ func (a *App) playSkillSound(source uint32, id uint16, level uint8, preparing bo
 func skillReleaseSounds(id uint16, d sdata.Skill, weapon uint8) []string {
 	// These actions return before the normal physical release cue.
 	switch id {
+	// 0x57d00a: Shower Time and Bloody Shower skip the weapon release cue.
+	case 162, 163:
+		return scene.SkillReleaseSounds(d.Animation, d.Attack, d.Effect, 0)
 	case 38, 156:
 		return []string{"ef_in_spin01.ogg"}
 	case 341:

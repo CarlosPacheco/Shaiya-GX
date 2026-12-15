@@ -13,6 +13,17 @@ type attackSound struct {
 	pos            render.V3
 }
 
+// queueSwingSound schedules a weapon's swing at its animation threshold.
+func (a *App) queueSwingSound(source uint32, weapon uint8, actor *scene.Character, critical bool) {
+	if a.sound == nil || len(a.wv.attackSounds) >= 64 {
+		return
+	}
+	swing, _ := scene.WeaponSounds(weapon, critical, a.attackVariant)
+	if pos, ok := a.effectPosition(source); swing != "" && ok {
+		a.wv.attackSounds = append(a.wv.attackSounds, attackSound{actionClock{actor, actor.ActionID(), scene.WeaponSwingTime(weapon)}, source, source, swing, pos})
+	}
+}
+
 // queueAttackSounds schedules the swing cue at the original animation threshold
 // (0x41b300). A ranged shot owns its hit cue: it lands when the missile does.
 func (a *App) queueAttackSounds(r proto.AttackResult, weapon uint8, actor *scene.Character, ranged bool) {

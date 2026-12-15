@@ -102,6 +102,9 @@ func (b *SkillBook) Update(in *platform.Input, w, h, category, offset, count int
 	}
 	if in.Clicked {
 		if b.tabHover >= 0 && b.tabHover == b.tabHeld {
+			if a.Category != b.tabHover {
+				in.NotifyButtonClicked()
+			}
 			a.Category = b.tabHover
 			a.Offset = 0
 		}

@@ -207,6 +207,9 @@ func (a *App) loadMapImage(v *mapView) {
 	}
 }
 
+// playMapSound: Game.exe plays ui_paper001 as the map opens or closes.
+func (a *App) playMapSound() { a.playUISound("ui_paper001.ogg") }
+
 func (a *App) fullMapAt(mx, my, w, h int) bool {
 	if a.minimap == nil || a.wv == nil || !a.wv.mapView.full {
 		return false
@@ -231,12 +234,14 @@ func (a *App) updateMinimap(in *platform.Input, w, h int) bool {
 		if ch == 'm' || ch == 'M' {
 			v.click = mapClick{}
 			v.full, v.dragging = !v.full, false
+			a.playMapSound()
 			return true
 		}
 	}
 	if v.full && in.CloseOnEscape() {
 		v.click = mapClick{}
 		v.full, v.dragging = false, false
+		a.playMapSound()
 		return true
 	}
 	if v.full {
@@ -250,6 +255,7 @@ func (a *App) updateMinimap(in *platform.Input, w, h int) bool {
 	if action.Close {
 		v.click = mapClick{}
 		v.full, v.dragging = false, false
+		a.playMapSound()
 		return true
 	}
 	if action.World {
@@ -265,6 +271,7 @@ func (a *App) updateMinimap(in *platform.Input, w, h int) bool {
 	if action.Toggle {
 		v.click = mapClick{}
 		v.full = !v.full
+		a.playMapSound()
 		return true
 	}
 	if v.full {
