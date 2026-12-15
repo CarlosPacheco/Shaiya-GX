@@ -93,6 +93,7 @@ type waterSurface struct {
 	definition *world.WTR
 	tint       [4]float32
 	normals    [2]*render.Texture
+	smooth     [2]*render.Texture // the normals with mip levels, for Realistic Water
 	wetCells   []cellKey
 	wetRows    []waterRow
 	coverage   [2]waterCoverageCache
@@ -155,6 +156,12 @@ func loadWater(a *Assets, w *World) *waterSurface {
 				if normal := img.WaterNormals(height.RGBA); normal != nil {
 					water.normals[i] = a.uploadTexture(img.Texture{RGBA: normal}, false)
 					water.normals[i].SetWrap(true)
+					// Without smaller levels distant ripples alias into a grid.
+					if smooth := a.uploadTexture(img.Texture{RGBA: normal}, true); smooth != nil {
+						smooth.SetWrap(true)
+						smooth.BlendMipLevels()
+						water.smooth[i] = smooth
+					}
 				}
 			}
 		}
@@ -231,7 +238,8 @@ func (w *World) DrawVisibleWater(s *render.Scene3D) {
 			s.WaterNormals = water.normals
 			// All four authored scroll rates wrap together after 200/3 units.
 			s.WaterTime = float32(math.Mod(w.elapsed*1.5, 200.0/3))
-			if s.RealisticWater && water.normals[0] != nil && water.normals[1] != nil {
+			if s.RealisticWater && water.smooth[0] != nil && water.smooth[1] != nil {
+				s.WaterNormals = water.smooth
 				s.WaterDepth, s.WaterSpan = water.depth, float32(w.WLD.MapSize)
 				s.WaterTime = float32(w.elapsed)
 			}
@@ -402,6 +410,11 @@ func (w *waterSurface) Delete() {
 	w.mesh.Delete()
 	if w.depth != nil {
 		w.depth.Delete()
+	}
+	for _, t := range w.smooth {
+		if t != nil {
+			t.Delete()
+		}
 	}
 	for _, t := range w.normals {
 		if t != nil {
