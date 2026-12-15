@@ -942,8 +942,13 @@ func (a *App) drawWorldView(w, h int) {
 		s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
 		s.NightGlow = sky.lamps
 	}
+	dungeon := settings.DungeonEnvironments && v.world.WLD != nil && v.world.WLD.Dungeon
+	if dungeon {
+		v.painted = false // there is no hour of the day down here
+		weatherColor = a.darkenDungeon(weatherColor)
+	}
 	s.FogColor, s.FogStart, s.FogEnd = weatherColor, weatherNear, weatherFar
-	if v.weather.blend > 0 || v.painted {
+	if v.weather.blend > 0 || v.painted || dungeon {
 		s.ClearBackground(weatherColor)
 	}
 	underwaterColor, underwater := v.world.UnderwaterFogAt(eye)
@@ -1142,6 +1147,9 @@ func (a *App) drawWorldView(w, h int) {
 			}
 		}
 		s.SetWeather(w)
+	}
+	if dungeon {
+		a.addTorchLight()
 	}
 	if !underwater && s.NightGlow > 0.01 {
 		v.lamps = render.PickNightLights(v.lamps, s.Lights, eye, render.ViewFrustum(s.View, s.VisibilityProjection()), s.NightGlow)

@@ -389,7 +389,8 @@ func (a *App) drawMinimap(w, h int, full bool) {
 		a.minimap.Caption = "01.02 15:04"
 	}
 	a.minimap.Day = 0
-	if a.clientSettings().BetterSkies && a.wv.world.Sky != nil {
+	if a.clientSettings().BetterSkies && a.wv.world.Sky != nil &&
+		!(a.clientSettings().DungeonEnvironments && a.wv.world.WLD != nil && a.wv.world.WLD.Dungeon) {
 		a.minimap.Day = a.wv.day.index() + 1
 	}
 	a.minimap.Draw(a.sprites, a.font, v.image, a.white, w, h, view, u, z, heading, a.wv.mapID, a.wv.pos[0], a.wv.pos[2], markers)
