@@ -71,6 +71,7 @@ type SpriteOptions struct {
 // before recording a new frame.
 type Frame struct {
 	weather                     Weather
+	rays                        SunRays
 	actorRanges                 [][2]int // meshes of characters, their gear included
 	sunShadow                   *SpriteTexture
 	distortion, distortionPhase float32
@@ -286,6 +287,7 @@ func (f *Frame) Reset() {
 	f.SetDistortion(0, 0, 0)
 	f.occlusionNear = 0
 	f.weather = Weather{}
+	f.rays = SunRays{}
 	f.err = nil
 }
 
@@ -1251,7 +1253,7 @@ func (f *Frame) sceneEnd() int {
 }
 
 func (f *Frame) preparePostProcess() (err error) {
-	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 && f.occlusionNear <= 0 && !f.weatherOn() {
+	if f.glow <= 0 && f.brightness < 0 && !f.fxaa && f.distortion == 0 && f.occlusionNear <= 0 && !f.weatherOn() && f.rays.Strength <= 0 {
 		return nil
 	}
 	if f.post == nil {
@@ -1277,6 +1279,9 @@ func (f *Frame) preparePostProcess() (err error) {
 	}
 	if err == nil && f.weatherOn() && f.post.weatherFilter == 0 {
 		err = f.post.initWeather()
+	}
+	if err == nil && f.rays.Strength > 0 && f.post.raysFilter == 0 {
+		err = f.post.initRays()
 	}
 	if err != nil {
 		f.post.close()
@@ -1348,6 +1353,9 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 	// the other filters, which would overwrite the actor mark in alpha.
 	if f.occlusionNear > 0 && f.depth == 0 {
 		f.post.ambientOcclusion(cmd, f.occlusionNear, f.occlusionTan)
+	}
+	if f.rays.Strength > 0 && f.depth == 0 {
+		f.post.sunRays(cmd, f.rays)
 	}
 	if f.glow > 0 {
 		f.post.glow(cmd, f.glow)

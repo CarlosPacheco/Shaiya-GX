@@ -281,7 +281,7 @@ persists them. Opening Options remains nonmodal.
 
 The **GX Effects** button of the options window opens the custom graphics, all
 off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion, Rich
-Terrain, Better Weather, Better Skies and Volumetric Fog.
+Terrain, Better Weather, Better Skies, Volumetric Fog and Better Illumination.
 
 Better Skies paints outdoor skies and lights the map for morning, afternoon,
 sunset, dusk or night, following the computer's clock. Game masters can pick one
@@ -289,6 +289,9 @@ with `/day 1` to `/day 5`; `/day 0` follows the clock again.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.
+
+Better Illumination needs Better Skies: it casts shafts of light from the
+painted sun or moon, cut by trees, buildings and characters.
 
 Better Weather replaces the rain and snow particles with curtains drawn by a
 shader that scenery hides. Rain wets the ground, leaves puddles and ripples and

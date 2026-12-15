@@ -73,6 +73,13 @@ func (s *Scene3D) SetWeather(w vulkan.Weather) {
 	}
 }
 
+// SetSunRays forwards the frame's light shafts.
+func (s *Scene3D) SetSunRays(r vulkan.SunRays) {
+	if s.vulkanFrame != nil {
+		s.vulkanFrame.SetSunRays(r)
+	}
+}
+
 // BeginActor and EndActor bracket a character's draws, its gear included.
 func (s *Scene3D) BeginActor() {
 	if s.vulkanFrame != nil {

@@ -1135,6 +1135,9 @@ func (a *App) drawWorldView(w, h int) {
 		}
 		s.SetWeather(w)
 	}
+	if !underwater && v.painted && settings.BetterIllumination {
+		s.SetSunRays(v.day.current.sunRays(s.View, w, h, nativeWorldFOV, v.weather.blend))
+	}
 	s.WaterReflection = nil
 	s.WaterBelow = false
 	s.SetTerrainHalo(nil, render.V3{})

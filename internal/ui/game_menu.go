@@ -98,6 +98,7 @@ type ClientSettings struct {
 	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
 	RealisticWater                         bool // depth-coloured water lit by the sun
 	BetterSkies                            bool // painted skies and light by time of day
+	BetterIllumination                     bool // sun rays under Better Skies
 	VolumetricFog                          bool // low drifting fog
 	BetterWeather                          bool // shader rain and snow instead of the particles
 	RichTerrain                            bool // ground relief, variation and blending
@@ -170,7 +171,7 @@ func (m *GameMenu) Size() (int, int) {
 	case MenuGraphics:
 		return 308, 734 // the native width; the Display panel holds a third row
 	case MenuEffects:
-		return 256, 472
+		return 256, 516
 	case MenuSound:
 		return 256, 418
 	case MenuUser, MenuKeys:
@@ -241,7 +242,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	case MenuGraphics:
 		positions = [3][2]int{{149, 682}, {219, 682}, {21, 682}}
 	case MenuEffects:
-		positions = [3][2]int{{105, 416}, {175, 416}, {15, 416}}
+		positions = [3][2]int{{105, 460}, {175, 460}, {15, 460}}
 	case MenuSound:
 		positions = [3][2]int{{105, 362}, {175, 362}, {15, 362}}
 	case MenuUser, MenuKeys:
@@ -340,6 +341,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.BetterWeather = defaults.BetterWeather
 			m.Settings.BetterSkies = defaults.BetterSkies
 			m.Settings.VolumetricFog = defaults.VolumetricFog
+			m.Settings.BetterIllumination = defaults.BetterIllumination
 		case MenuSound:
 			m.Settings.Music, m.Settings.Effects, m.Settings.Ambient = defaults.Music, defaults.Effects, defaults.Ambient
 			m.Settings.CharacterSound, m.Settings.RiskSensor = defaults.CharacterSound, defaults.RiskSensor
@@ -467,7 +469,7 @@ func (m *GameMenu) checks() []menuCheck {
 	switch m.Page {
 	case MenuEffects:
 		// Rows of tools/patch_option_effects.py.
-		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}}
+		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}, {33, 390, &s.BetterIllumination}}
 	case MenuSound:
 		return []menuCheck{{33, 284, &s.CharacterSound}, {33, 314, &s.RiskSensor}}
 	case MenuUser:

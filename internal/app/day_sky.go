@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 // Better Skies: the five times of day a map can be painted in.
@@ -15,20 +16,21 @@ type daySky struct {
 	light, lift           render.V3 // how the scenery is lit: a multiplier and a shadow tint
 	sun                   render.V3 // towards the sun, or the moon at night
 	disc, stars           float32
+	rays                  float32 // strength of Better Illumination's shafts
 }
 
 // Morning, afternoon, sunset, dusk and night, in the order of /day 1..5.
 var daySkies = [5]daySky{
 	{zenith: render.V3{.27, .44, .69}, horizon: render.V3{.77, .58, .53}, glow: render.V3{.86, .66, .45},
-		light: render.V3{1.06, .98, .93}, lift: render.V3{.025, .018, .035}, sun: render.V3{.86, .28, .43}, disc: .045},
+		light: render.V3{1.06, .98, .93}, lift: render.V3{.025, .018, .035}, sun: render.V3{.86, .28, .43}, disc: .045, rays: 1.0},
 	{zenith: render.V3{.15, .39, .75}, horizon: render.V3{.57, .72, .86}, glow: render.V3{.92, .88, .76},
-		light: render.V3{1.03, 1.02, 1}, sun: render.V3{0, .643, .766}, disc: .035},
+		light: render.V3{1.03, 1.02, 1}, sun: render.V3{0, .643, .766}, disc: .035, rays: .75},
 	{zenith: render.V3{.29, .28, .56}, horizon: render.V3{1, .53, .27}, glow: render.V3{1, .66, .28},
-		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .03},
+		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .03, rays: 1.25},
 	{zenith: render.V3{.09, .10, .29}, horizon: render.V3{.60, .34, .55}, glow: render.V3{.95, .50, .52},
-		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35},
+		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35, rays: .85},
 	{zenith: render.V3{.012, .022, .075}, horizon: render.V3{.085, .135, .27}, glow: render.V3{.66, .74, .92},
-		light: render.V3{.43, .52, .77}, lift: render.V3{.006, .018, .048}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1},
+		light: render.V3{.43, .52, .77}, lift: render.V3{.006, .018, .048}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55},
 }
 
 // clockSky follows the player's own clock, as the minimap does.
@@ -79,6 +81,7 @@ func (d *dayView) update(dt float32) daySky {
 	mix(&c.sun, want.sun)
 	c.disc += (want.disc - c.disc) * t
 	c.stars += (want.stars - c.stars) * t
+	c.rays += (want.rays - c.rays) * t
 	return d.current
 }
 
@@ -97,6 +100,26 @@ func (s daySky) palette(overcast, seconds float32) render.M4 {
 		s.horizon[0], s.horizon[1], s.horizon[2], overcast,
 		s.glow[0], s.glow[1], s.glow[2], seconds,
 		sun[0], sun[1], sun[2], s.disc,
+	}
+}
+
+// sunRays places the shafts of light where the painted sun or moon stands, seen
+// by this camera; they fade out as it turns away and under bad weather.
+func (s daySky) sunRays(view render.M4, width, height int, fovY, overcast float32) vulkan.SunRays {
+	sun := s.sun.Norm()
+	x := sun[0]*view[0] + sun[1]*view[4] + sun[2]*view[8]
+	y := sun[0]*view[1] + sun[1]*view[5] + sun[2]*view[9]
+	z := sun[0]*view[2] + sun[1]*view[6] + sun[2]*view[10]
+	facing := min(max((z-.15)/.45, 0), 1)
+	if facing <= 0 || width <= 0 || height <= 0 {
+		return vulkan.SunRays{}
+	}
+	tan := float32(math.Tan(float64(fovY) / 2))
+	return vulkan.SunRays{
+		X:        .5 + .5*x/(z*tan*float32(width)/float32(height)),
+		Y:        .5 + .5*y/(z*tan),
+		Color:    s.glow,
+		Strength: .65 * s.rays * facing * (1 - .8*min(max(overcast, 0), 1)),
 	}
 }
 
