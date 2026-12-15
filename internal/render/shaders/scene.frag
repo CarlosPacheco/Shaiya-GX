@@ -26,6 +26,7 @@ layout(binding=5) uniform sampler2D waterNormalA;
 layout(binding=6) uniform sampler2D waterNormalB;
 #include "sun_shadow.glsl"
 #include "realistic_water.glsl"
+#include "rich_terrain.glsl"
 layout(location=9) in vec4 vSun;
 VARYING(0) in vec2 vUV;
 VARYING(1) in vec2 vUV2;
@@ -152,12 +153,16 @@ void main() {
 		int layer = vTerrainOverlay;
 		float size = gx.projector[layer / 4][layer % 4];
 		uint bit = uint(gx.projector[2 + layer / 4][layer % 4]);
-		c = vec4(texture(overlayTextures[2 * layer + 1], vUV2 / size).rgb, texture(overlayTextures[2 * layer], vUV).a);
+		float mask = texture(overlayTextures[2 * layer], vUV).a;
+		if (gx.sunParams.w > 0.0) c = richTerrain(overlayTextures[2 * layer + 1], vUV2 / size, mask, vDepth);
+		else c = vec4(texture(overlayTextures[2 * layer + 1], vUV2 / size).rgb, mask);
 		#else
 		uint bit = terrainLayerBit;
-		c = vec4(texture(tex1, vUV2 / tileSize).rgb, texture(tex0, vUV).a);
+		float mask = texture(tex0, vUV).a;
+		if (gx.sunParams.w > 0.0) c = richTerrain(tex1, vUV2 / tileSize, mask, vDepth);
+		else c = vec4(texture(tex1, vUV2 / tileSize).rgb, mask);
 		#endif
-		if (hasTerrainLight != 0) c.rgb *= texture(terrainLight, vUV).rgb;
+		if (hasTerrainLight != 0) c.rgb *= gx.sunParams.w > 0.0 ? richLight(terrainLight, vUV) : texture(terrainLight, vUV).rgb;
 		if (!terrainLayerEnabled(vUV2, bit)) discard;
 	} else if (mode == 4) {
 		c = texture(tex0, vUV);

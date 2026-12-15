@@ -832,6 +832,7 @@ func (a *App) Draw(w, h int) {
 		return
 	}
 	a.scene3d.SetReverseDepth(true)
+	a.scene3d.RichTerrain = settings.RichTerrain
 	a.drawFrame(w, h)
 	frame.RecordError(a.assets.RenderError())
 }

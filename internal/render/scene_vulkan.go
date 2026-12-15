@@ -222,7 +222,7 @@ func (s *Scene3D) vulkanUniforms(world, mv, mvp M4, style vulkanSceneStyle, clip
 	if s.sunCapture {
 		uniforms.SunParams = [4]float32{1, 0, 0, 0}
 	}
-	if style.realisticWater {
+	if style.realisticWater || style.mode == 1 && s.RichTerrain {
 		uniforms.SunParams[3] = 1
 	}
 	if style.lit {

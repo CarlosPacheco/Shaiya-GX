@@ -88,11 +88,12 @@ type ClientSettings struct {
 	OtherShadows                           bool // Shadows is Own Shadows
 	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
 	RealisticWater                         bool // depth-coloured water lit by the sun
+	RichTerrain                            bool // ground relief, variation and blending
 	AmbientOcclusion                       bool // contact shading of the 3D scene
 	AntiAliasing                           bool // MSAA 4x, the only GX antialiasing mode
 	VSync                                  bool
 	FPSCap                                 bool // limits the game to FPSCapLimit
-	// Unlabeled reserve checkboxes of the graphics page: two of them are
+	// Unlabeled reserve checkboxes of the graphics page: one of them is
 	// shown and nothing reads them yet. The size keeps the saved-file layout.
 	Spare [13]bool `json:",omitempty"`
 	// "Other Setup" of the User Option page. The original's All Windows and
@@ -341,6 +342,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.DynamicShadows = defaults.DynamicShadows
 			m.Settings.RealisticWater = defaults.RealisticWater
 			m.Settings.AmbientOcclusion = defaults.AmbientOcclusion
+			m.Settings.RichTerrain = defaults.RichTerrain
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2
 			m.Settings.HideCloak, m.Settings.HideHelmet = false, false
 			m.Settings.HideOtherCloak, m.Settings.HideOtherHelmet = false, false
@@ -469,7 +471,7 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(6), &s.MobEffects}, {right, row(6), &s.DynamicShadows},
 			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.RealisticWater},
 			{left, row(8), &s.AmbientOcclusion}, // the label fills the row
-			{left, row(9), &s.Spare[1]}, {right, row(9), &s.Spare[2]},
+			{left, row(9), &s.RichTerrain}, {right, row(9), &s.Spare[2]},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}

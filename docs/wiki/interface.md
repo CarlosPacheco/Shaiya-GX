@@ -273,8 +273,8 @@ adaptation, not a claim that the entire native distance pipeline is recovered.
 The Etc. Option area lists two options per row: Own/Other Shadows, Own Cape
 and Other Capes, Own/Other Helmets, Own/Other Skill FX and Own/Other Enchant,
 then Map Effects, Water Surface, Mob Effects, Dynamic Shadows, Anti Aliasing,
-Realistic Water, Ambient Occlusion and two unlabeled reserve checkboxes that are
-saved but have no effect yet. Own
+Realistic Water, Ambient Occlusion, Rich Terrain and one unlabeled reserve checkbox that is
+saved but has no effect yet. Own
 covers your character; Other covers other players, and effects without an
 owner such as fireworks or NPC quest markers. Checked Cape/Helmet boxes mean visible; the
 stored hide flags remain compatible with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
@@ -287,6 +287,10 @@ Water Surface on, the reflection.
 Ambient Occlusion (off by default) darkens creases and the foot of objects on
 the login, character and world screens, not the interface. Characters and mobs
 receive much less of it than the scenery. It is computed at half resolution.
+
+Rich Terrain (off by default) redraws the ground from its own textures: sharper
+at shallow angles, with large-scale variation that hides tiling, relief near the
+camera, layers that meet along their detail and smoother baked shadows.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors

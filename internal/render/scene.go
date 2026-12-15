@@ -30,6 +30,7 @@ type Scene3D struct {
 	LightDir             V3
 	// Realistic Water: depth of the water per terrain sample over the map span.
 	RealisticWater                     bool
+	RichTerrain                        bool // relief, variation and cleaner blends on the ground
 	WaterDepth                         *Texture
 	WaterSpan                          float32
 	SunMatrix                          M4
