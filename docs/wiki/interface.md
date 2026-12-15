@@ -284,10 +284,10 @@ Realistic Water (off by default) colours the water by its depth, keeping each
 map's own hue, with moving ripples, a clear shoreline, the sun's glint and, with
 Water Surface on, the reflection.
 
-Cinematic View (off by default) finishes the 3D scene, not the interface, on
-the login, character and world screens: contact shading from depth, local
-contrast, a little light bleed and sharpening, a soft filmic curve on brightness
-without any colour cast, hazier distance and a light vignette.
+Cinematic View (off by default) enhances the 3D scene, not the interface, on
+the login, character and world screens: ambient occlusion in creases, at the
+foot of objects and under characters, plus a light sharpen and depth of tone.
+It does not change the colours of the art.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors

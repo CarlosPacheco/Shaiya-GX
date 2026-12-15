@@ -9,45 +9,66 @@ import (
 
 var depthSample = colorAccess{vk.IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, vk.PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, vk.ACCESS_2_SHADER_SAMPLED_READ_BIT}
 
-// SetCinematic grades the 3D scene before the interface is drawn. near is the
-// near plane of the frame's camera, which turns depth into distance; zero
-// turns the pass off.
-func (f *Frame) SetCinematic(near float32) { f.cinematic = near }
+// SetCinematic shades the 3D scene before the interface is drawn. near and fovY
+// describe the frame's camera, which turns depth back into positions; a zero
+// near plane turns the pass off.
+func (f *Frame) SetCinematic(near, fovY float32) {
+	f.cinematic, f.cinematicTan = near, float32(math.Tan(float64(fovY)/2))
+}
 
 func (p *postEffects) initCinematic() (err error) {
 	t := p.target
 	d := t.device
-	p.cinematicColor, err = d.newAttachment(vk.Extent3D{Width: t.width, Height: t.height, Depth: 1}, colorFormat,
+	size := vk.Extent3D{Width: t.width, Height: t.height, Depth: 1}
+	p.cinematicColor, err = d.newAttachment(size, colorFormat,
 		vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_TRANSFER_SRC_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
 	if err == nil {
-		p.cinematicScreen, err = d.newScreenPassBindings(1, 2)
+		p.occlusion, err = d.newAttachment(size, colorFormat,
+			vk.IMAGE_USAGE_COLOR_ATTACHMENT_BIT|vk.IMAGE_USAGE_SAMPLED_BIT, vk.IMAGE_ASPECT_COLOR_BIT)
+	}
+	if err == nil {
+		p.cinematicScreen, err = d.newScreenPassBindings(2, 3)
 	}
 	if err == nil {
 		p.cinematicFilter, err = p.cinematicScreen.pipeline(shaders.CinematicFragmentSPIRV, colorFormat, vk.FORMAT_UNDEFINED, false)
 	}
-	if err == nil {
-		p.cinematicInput, err = p.cinematicScreen.newInput(t.color.view)
-	}
-	if err == nil {
-		vk.UpdateDescriptorSets(d.logical, []vk.WriteDescriptorSet{{
-			DstSet: p.cinematicInput, DstBinding: 1, DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-			PImageInfo: []vk.DescriptorImageInfo{{
-				Sampler: p.cinematicScreen.sampler, ImageView: t.depth.view, ImageLayout: depthSample.layout,
-			}},
-		}}, nil)
+	// The occlusion pass writes the image the second set reads, so the first
+	// set holds the scene in that place.
+	for i, third := range []vk.ImageView{t.color.view, p.occlusion.view} {
+		if err != nil {
+			break
+		}
+		p.cinematicInput[i], err = p.cinematicScreen.newInput(t.color.view)
+		if err != nil {
+			break
+		}
+		for binding, view := range []vk.ImageView{t.depth.view, third} {
+			vk.UpdateDescriptorSets(d.logical, []vk.WriteDescriptorSet{{
+				DstSet: p.cinematicInput[i], DstBinding: uint32(binding + 1), DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+				PImageInfo: []vk.DescriptorImageInfo{{
+					Sampler: p.cinematicScreen.sampler, ImageView: view, ImageLayout: depthSample.layout,
+				}},
+			}}, nil)
+		}
 	}
 	return err
 }
 
-func (p *postEffects) cinematic(cmd vk.CommandBuffer, near float32) {
+func (p *postEffects) cinematic(cmd vk.CommandBuffer, near, tanHalf float32) {
 	t := p.target
 	vk.CmdEndRendering(cmd)
 	transitionColor(cmd, t.color.image, colorTarget, colorSample)
 	transitionDepth(cmd, t.depth.image, depthTarget, depthSample)
-	transitionColor(cmd, p.cinematicColor.image, colorUndefined, colorTarget)
-	beginColor(cmd, p.cinematicColor.view, t.width, t.height)
-	p.cinematicScreen.draw(cmd, p.cinematicFilter, p.cinematicInput, t.width, t.height, [3]uint32{math.Float32bits(near)})
-	vk.CmdEndRendering(cmd)
+	for mode, out := range []attachment{p.occlusion, p.cinematicColor} {
+		transitionColor(cmd, out.image, colorUndefined, colorTarget)
+		beginColor(cmd, out.view, t.width, t.height)
+		p.cinematicScreen.draw(cmd, p.cinematicFilter, p.cinematicInput[mode], t.width, t.height,
+			[3]uint32{math.Float32bits(near), math.Float32bits(tanHalf), uint32(mode)})
+		vk.CmdEndRendering(cmd)
+		if mode == 0 {
+			transitionColor(cmd, p.occlusion.image, colorTarget, colorSample)
+		}
+	}
 	transitionDepth(cmd, t.depth.image, depthSample, depthTarget)
 	copyPostColor(cmd, t, p.cinematicColor)
 	t.resume(cmd)

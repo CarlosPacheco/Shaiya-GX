@@ -116,6 +116,7 @@ type Frame struct {
 	scene                      *scenePass
 	depth                      float32
 	cinematic                  float32 // camera near plane; zero is off
+	cinematicTan               float32 // tangent of half the vertical field of view
 	post                       *postEffects
 	fxaa                       bool
 	temporal                   *temporalAA
@@ -1321,7 +1322,7 @@ func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
 	}
 	// Reversed depth only: the sky and cleared pixels are zero.
 	if f.cinematic > 0 && f.depth == 0 {
-		f.post.cinematic(cmd, f.cinematic)
+		f.post.cinematic(cmd, f.cinematic, f.cinematicTan)
 	}
 	viewport(cmd, f.target.width, f.target.height)
 	f.drawOverlays(cmd)
