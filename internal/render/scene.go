@@ -18,19 +18,19 @@ type Scene3D struct {
 	occlusionColors      [][4]float32
 	HideWeaponEffects    bool
 	// NightGlow is how strongly effects light their surroundings; zero is off.
-	NightGlow float32
-	Lights    []vulkan.NightLight
-	ReverseDepth         bool
-	cameraView           M4
-	cameraEye            V3
-	cameraValid          bool
-	projection           M4   // current main/sky projection, combined before vertex transformation
-	Shadow               bool // native black silhouette capture, preserving texture alpha
-	effectStream         *Mesh
-	effectPass           effectPassState
-	terrainHalo          terrainHalo
-	View, Proj, SkyProj  M4
-	LightDir             V3
+	NightGlow           float32
+	Lights              []vulkan.NightLight
+	ReverseDepth        bool
+	cameraView          M4
+	cameraEye           V3
+	cameraValid         bool
+	projection          M4   // current main/sky projection, combined before vertex transformation
+	Shadow              bool // native black silhouette capture, preserving texture alpha
+	effectStream        *Mesh
+	effectPass          effectPassState
+	terrainHalo         terrainHalo
+	View, Proj, SkyProj M4
+	LightDir            V3
 	// Realistic Water: depth of the water per terrain sample over the map span.
 	RealisticWater                     bool
 	Pushers                            [GrassPushers][4]float32 // what bends the grass

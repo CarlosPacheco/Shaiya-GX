@@ -19,10 +19,12 @@ layout(location=0) out vec4 frag;
 void main() {
  if (l.color.w > 0.5) {
   ivec2 p = ivec2(gl_FragCoord.xy);
-  vec3 scene = texelFetch(sceneTexture, p, 0).rgb;
+  vec4 at_ = texelFetch(sceneTexture, p, 0);
+  vec3 scene = at_.rgb;
   vec3 light = texture(lightTexture, gl_FragCoord.xy/vec2(2*textureSize(lightTexture, 0))).rgb;
   // Surfaces take the light in their own colour, with a faint haze in the air.
   vec3 add = light*(scene*1.7 + 0.07)*(1.0 - clamp(scene, 0.0, 1.0)*0.5);
+  if (at_.a < 0.99) add *= 0.25; // characters keep their own colours
   frag = vec4(sqrt(add), 1.0);
   return;
  }

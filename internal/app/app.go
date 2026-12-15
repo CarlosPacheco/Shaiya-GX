@@ -257,6 +257,7 @@ type App struct {
 	login3                              *scene.LoginScene
 	login3Failed                        bool
 	wv                                  *worldView
+	selection                           selectView
 	dungeonMinimaps                     dungeonMinimapData
 	hoverPicking                        bool
 	hoveredMob                          uint32
@@ -806,12 +807,11 @@ func (a *App) Draw(w, h int) {
 		glow = 0
 	}
 	frame.SetPostProcess(glow, settings.Brightness)
-	if settings.AmbientOcclusion && !a.loading.active {
+	// The login, server and creation stages keep the original look.
+	mapView := a.screen == screenWorld || a.screen == screenCharacters && !a.creating
+	if settings.AmbientOcclusion && mapView && !a.loading.active {
 		near, fov := float32(.1), float32(math.Pi/4)
-		switch a.screen {
-		case screenLogin, screenServers:
-			near = 1 // the login scene's camera
-		case screenWorld:
+		if a.screen == screenWorld {
 			fov = nativeWorldFOV
 		}
 		frame.SetAmbientOcclusion(near, fov)
@@ -832,7 +832,8 @@ func (a *App) Draw(w, h int) {
 		return
 	}
 	a.scene3d.SetReverseDepth(true)
-	a.scene3d.RichTerrain = settings.RichTerrain
+	a.scene3d.RichTerrain = settings.RichTerrain && mapView
+	a.scene3d.RealisticWater = false // set again by the views that are maps
 	a.drawFrame(w, h)
 	frame.RecordError(a.assets.RenderError())
 }

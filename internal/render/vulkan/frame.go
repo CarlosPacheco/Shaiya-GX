@@ -1212,11 +1212,11 @@ func (f *Frame) prepare() error {
 			// as in portraits, alpha is part of the picture.
 			f.meshes[i].markActor = false
 			if i < sceneEnd {
-				f.meshes[i].markActor = (f.occlusionNear > 0 || f.weatherOn()) && f.meshes[i].skinned()
+				f.meshes[i].markActor = f.marksActors() && f.meshes[i].skinned()
 				f.meshes[i].samples = f.sceneTarget().samples
 			}
 		}
-		if f.occlusionNear > 0 || f.weatherOn() {
+		if f.marksActors() {
 			for _, r := range f.actorRanges {
 				for i := r[0]; i < min(r[1], sceneEnd); i++ {
 					f.meshes[i].markActor = true
@@ -1252,6 +1252,12 @@ func (f *Frame) sceneEnd() int {
 		return f.overlays[0].firstMesh
 	}
 	return len(f.meshes)
+}
+
+// marksActors: a later screen pass treats characters differently, so they
+// write a mark in the scene's alpha.
+func (f *Frame) marksActors() bool {
+	return f.occlusionNear > 0 || f.weatherOn() || len(f.lights.Lights) > 0
 }
 
 func (f *Frame) preparePostProcess() (err error) {
@@ -1296,7 +1302,7 @@ func (f *Frame) preparePostProcess() (err error) {
 }
 
 func (f *Frame) record(cmd vk.CommandBuffer, clear [4]float32) attachment {
-	if (f.occlusionNear > 0 || f.weatherOn()) && !f.writeAlpha {
+	if f.marksActors() && !f.writeAlpha {
 		clear[3] = 1 // opaque except where actors mark themselves
 	}
 	for _, pass := range f.texturePasses {

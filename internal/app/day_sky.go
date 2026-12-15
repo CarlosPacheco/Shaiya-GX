@@ -30,8 +30,8 @@ var daySkies = [5]daySky{
 		light: render.V3{1.11, .83, .66}, lift: render.V3{.04, .005, .04}, sun: render.V3{-.80, .12, .59}, disc: .03, rays: 1.25},
 	{zenith: render.V3{.09, .10, .29}, horizon: render.V3{.60, .34, .55}, glow: render.V3{.95, .50, .52},
 		light: render.V3{.70, .63, .87}, lift: render.V3{.025, .012, .06}, sun: render.V3{-.84, .03, .54}, disc: .05, stars: .35, rays: .85, lamps: .3},
-	{zenith: render.V3{.035, .065, .17}, horizon: render.V3{.17, .26, .44}, glow: render.V3{.70, .78, .95},
-		light: render.V3{.64, .73, .99}, lift: render.V3{.022, .038, .075}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55, lamps: 1},
+	{zenith: render.V3{.030, .055, .145}, horizon: render.V3{.145, .22, .38}, glow: render.V3{.70, .78, .95},
+		light: render.V3{.55, .63, .87}, lift: render.V3{.018, .031, .064}, sun: render.V3{-.34, .52, .78}, disc: .03, stars: 1, rays: .55, lamps: 1},
 }
 
 // clockSky follows the player's own clock, as the minimap does.

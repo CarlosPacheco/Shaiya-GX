@@ -288,7 +288,8 @@ sunset, dusk or night, following the computer's clock. Game masters can pick one
 with `/day 1` to `/day 5`; `/day 0` follows the clock again. A badge at the lower left of the minimap shows the
 time of day in force. At night, and faintly at dusk, map effects and weapon
 enchantments light their surroundings with their own colour. Skill and monster
-effects do not.
+effects do not. Character selection is a map and takes these effects too; the
+login, server and creation screens keep the original look.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.
