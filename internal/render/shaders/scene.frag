@@ -49,6 +49,13 @@ VARYING(6) in float vClipDistance;
 VARYING(0) out vec4 frag;
 #include "terrain_layer_blocks.glsl"
 void main() {
+ bool receivesSun = mode == 0 || mode == 1 || mode == 4 || mode == 9 || mode == 10;
+ vec2 receiverSlope = vec2(0.0);
+ if (receivesSun
+#ifdef GX_WATER
+     || (mode == 6 && gx.sunParams.w > 0.0 && waterBelow == 0)
+#endif
+ ) receiverSlope = sunReceiverSlope(vSun);
 #ifdef GX_FRAGMENT_CLIP
  if (vClipDistance < 0.0) discard;
 #endif
@@ -120,7 +127,7 @@ void main() {
 		vec4 bed = textureLod(tex1, (spot/uvOffset.x*(side-1.0)+0.5)/side, 0.0);
 		float depth = bed.r*8.0;
 		vec2 screen = (gl_FragCoord.xy - waterViewport.xy) / max(waterViewport.zw, vec2(1.0));
-		c = realisticWater(spot, vEffectColor.xyz, depth, bed.gba, vUV2/tileSize, waterTime, screen, sunVisibility(vSun));
+		c = realisticWater(spot, vEffectColor.xyz, depth, bed.gba, vUV2/tileSize, waterTime, screen, sunVisibility(vSun, receiverSlope));
 		c.rgb = daylight(c.rgb);
 		if (fogRange.y > fogRange.x)
 			c.rgb = mix(fogColor, c.rgb, clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0));
@@ -208,7 +215,7 @@ void main() {
  if (mode == 9 || mode == 10) {
   c.a = mode == 9 ? tint.a : vEffectColor.a;
  }
-	if (mode == 0 || mode == 1 || mode == 4 || mode == 9 || mode == 10) c.rgb = daylight(c.rgb*sunVisibility(vSun));
+	if (receivesSun) c.rgb = daylight(c.rgb*sunVisibility(vSun, receiverSlope));
 	else if (mode == 6) c.rgb = daylight(c.rgb);
 	if (fogRange.y > fogRange.x) {
 		float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);

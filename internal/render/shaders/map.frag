@@ -21,6 +21,7 @@ layout(location=4) in float vClipDistance;
 layout(location=0) out vec4 frag;
 
 void main() {
+    vec2 receiverSlope = sunReceiverSlope(vSun);
 #ifdef GX_FRAGMENT_CLIP
     if (vClipDistance < 0.0) discard;
 #endif
@@ -35,7 +36,7 @@ void main() {
     else if (lit != 0) c.rgb *= vDiffuse;
 #endif
     if (gx.sunParams.x > 0.0) { frag = sunPackDepth(gl_FragCoord.z); return; }
-    c.rgb = daylight(c.rgb * sunVisibility(vSun));
+    c.rgb = daylight(c.rgb * sunVisibility(vSun, receiverSlope));
     if (fogRange.y > fogRange.x) {
         float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);
         c.rgb = mix(fogColor, c.rgb, f);
