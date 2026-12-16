@@ -11,10 +11,11 @@ import (
 )
 
 type vulkanClientGraphics struct {
-	window *vulkan.Window
-	device *vulkan.Device
-	frames [vulkan.FramesInFlight]*vulkan.Frame
-	slot   int
+	window  *vulkan.Window
+	surface *platform.Window
+	device  *vulkan.Device
+	frames  [vulkan.FramesInFlight]*vulkan.Frame
+	slot    int
 }
 
 func openVulkanClient(window platform.Config, cfg *app.Config, validation bool) (*platform.Window, clientGraphics, error) {
@@ -22,7 +23,7 @@ func openVulkanClient(window platform.Config, cfg *app.Config, validation bool) 
 	if err != nil {
 		return nil, nil, err
 	}
-	g := &vulkanClientGraphics{}
+	g := &vulkanClientGraphics{surface: win}
 	if window.Hidden {
 		g.device, err = vulkan.Open(validation)
 	} else {
@@ -79,14 +80,18 @@ func (g *vulkanClientGraphics) draw(a *app.App, width, height int, capture bool)
 		}
 		return nil, frame.Render(vulkanClear)
 	}
+	requested := g.surface.RequestFrameCallback()
 	if capture {
 		img, err := g.window.PresentCapture(width, height, frame, vulkanClear)
-		if img == nil {
-			return nil, err
+		if img == nil && requested {
+			g.surface.CancelFrameCallback()
 		}
 		return img, err
 	}
-	_, err := g.window.PresentAsync(width, height, g.slot, frame, vulkanClear)
+	presented, err := g.window.PresentAsync(width, height, g.slot, frame, vulkanClear)
+	if !presented && requested {
+		g.surface.CancelFrameCallback()
+	}
 	g.slot = (g.slot + 1) % len(g.frames)
 	return nil, err
 }

@@ -214,7 +214,7 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		cursors.Set(a.CursorIndex(fw, fh))
 		saveOffline := finalCapture && shot != ""
 		saveInGame := !windowConfig.Hidden && in.HasKey(platform.KeyScreenshot) && a.InWorld() && screenshots.writing == nil
-		if win.Minimized() && auto == nil && !saveOffline && !saveInGame {
+		if !windowConfig.Hidden && !win.CanDraw() && !saveInGame {
 			return nil // keep the game and network running, but do not submit GPU work nobody sees
 		}
 		pixels, err := graphics.draw(a, fw, fh, saveOffline || saveInGame)
@@ -297,7 +297,7 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 			return err
 		}
 		last = now
-		if win.Minimized() {
+		if !win.CanDraw() {
 			time.Sleep(time.Second / 60)
 		}
 		pacer.wait(a.FrameLimit())

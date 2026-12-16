@@ -16,9 +16,10 @@ func LockMainThread() { runtime.LockOSThread() }
 
 type Window struct {
 	*glfw.Window
-	rememberSize bool
-	normalSize   windowState
-	maximized    bool
+	rememberSize  bool
+	normalSize    windowState
+	maximized     bool
+	frameCallback frameCallback
 
 	screen               ScreenMode
 	screenMode           DisplayMode // requested exclusive resolution
@@ -109,6 +110,7 @@ func createWindow(width, height int, title string) (window *glfw.Window, err err
 
 func (w *Window) Close() {
 	w.saveSize()
+	w.frameCallback.close()
 	w.Destroy()
 	glfw.Terminate()
 }
@@ -119,7 +121,8 @@ func (w *Window) Poll() bool {
 	return !w.ShouldClose()
 }
 
-func (w *Window) Minimized() bool { return w.GetAttrib(glfw.Iconified) != 0 }
+// CanDraw reports whether the interactive window should render a frame.
+func (w *Window) CanDraw() bool { return w.GetAttrib(glfw.Iconified) == 0 && w.frameReady() }
 
 // Time is seconds since GLFW initialization.
 func Time() float64 { return glfw.GetTime() }
