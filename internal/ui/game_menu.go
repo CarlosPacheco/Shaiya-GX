@@ -243,7 +243,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	positions := [3][2]int{}
 	switch m.Page {
 	case MenuGraphics:
-		positions = [3][2]int{{149, 634}, {219, 634}, {21, 634}}
+		positions = [3][2]int{{149, 730}, {219, 730}, {21, 730}}
 	case MenuEffects:
 		positions = [3][2]int{{105, 548}, {175, 548}, {15, 548}}
 	case MenuSound:

@@ -68,3 +68,32 @@ func (a *App) queueWings(w *wingActor, item [2]uint8, owner *scene.Character, ap
 		a.wv.crowdCharacters = append(a.wv.crowdCharacters, actor.Character)
 	}
 }
+
+// drawRosterWings draws the selected character's wings on the selection scene.
+func (a *App) drawRosterWings(owner *scene.Character) {
+	if a.chars.Selected < 0 || a.chars.Selected >= len(a.chars.Chars) || a.chars.Chars[a.chars.Selected] == nil {
+		return
+	}
+	ch := a.chars.Chars[a.chars.Selected]
+	if a.rosterWings.item != ch.Wings {
+		a.rosterWings = wingActor{item: ch.Wings}
+	}
+	if ch.Wings[0] != proto.WingType || !a.clientSettings().Wings {
+		return
+	}
+	wings := a.resolveWings(&a.rosterWings)
+	if wings == nil {
+		return
+	}
+	ap := a.appearance(ch)
+	m, ok := scene.WingMatrix(owner, ap.Race, ap.Job, ap.Gender)
+	if !ok {
+		return
+	}
+	wings.SetTransform(m)
+	wings.Update(float32(a.frameDT))
+	s := a.scene3d
+	if wings.Visible(render.ViewFrustum(s.View, s.VisibilityProjection()), s.ClipPlane) {
+		wings.Draw(a.skinner, s)
+	}
+}

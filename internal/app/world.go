@@ -255,6 +255,7 @@ func (a *App) enterWorld() {
 	v.gmPortalBlocked = gmArrival
 	a.wv = v
 	a.rosterPet = petActor{}
+	a.rosterWings = wingActor{}
 	a.loadLocalActions()
 }
 

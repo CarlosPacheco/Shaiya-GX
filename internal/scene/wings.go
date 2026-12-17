@@ -115,9 +115,17 @@ func WingMatrix(c *Character, family, job, sex uint8) (render.M4, bool) {
 	}
 	offset := render.Identity()
 	offset[12], offset[13], offset[14] = p.leftRight, p.upDown, p.frontBack
-	// The table's frame has the wing's authored side facing the chest; turn it to the back.
-	m := offset.Mul(rotationY(180)).Mul(rotationX(p.rotX)).Mul(rotationY(p.rotY)).Mul(rotationZ(p.rotZ))
-	return m.Mul(finals[p.bone]).Mul(c.World), true
+	m := offset.Mul(rotationX(p.rotX)).Mul(rotationY(p.rotY)).Mul(rotationZ(p.rotZ))
+	// The table places the wings on the chest side. Turn the whole wing half a
+	// turn around the character's vertical axis through the bone, which puts it
+	// on the back without turning it upside down.
+	bone := finals[p.bone]
+	turn := render.Identity()
+	turn[12], turn[14] = -bone[12], -bone[14]
+	turn = turn.Mul(rotationY(180))
+	back := render.Identity()
+	back[12], back[14] = bone[12], bone[14]
+	return m.Mul(bone).Mul(turn).Mul(back).Mul(c.World), true
 }
 
 // WingVisual returns record id of Character/Wing/wing.MON. The item Model byte
