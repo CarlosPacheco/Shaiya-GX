@@ -118,7 +118,7 @@ which load from the regular `Monster/3DC`, `ANI` and `DDS` folders. The
 record's Height is the pet's uniform model scale (1 is the authored mesh size,
 0 or invalid means 1). GX Studio previews the pet beside a character and edits
 Height. The **Pets** option in Graphic Option (Etc.) turns pet drawing off,
-inventory icons come from `interface/icon/pets.png`, and pets appear in Item
+inventory icons come from `interface/icon/pets.png` (the original `icon_pet.dds` as PNG), and pets appear in Item
 Mall category 6. Migration 56 restores the type 120 definitions and products.
 
 ## Interface PNG
