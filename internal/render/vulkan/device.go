@@ -227,13 +227,14 @@ func (d *Device) openAdapter(candidate adapter, family uint32) error {
 }
 
 type commandStream struct {
-	pool     vk.CommandPool
-	command  vk.CommandBuffer
-	fence    vk.Fence
-	active   bool
-	uploads  textureUploadBatch
-	geometry geometryBatch
-	retired  []allocation
+	pool              vk.CommandPool
+	command           vk.CommandBuffer
+	fence             vk.Fence
+	active            bool
+	uploads           textureUploadBatch
+	geometry          geometryBatch
+	retired           []allocation
+	retiredEffectSets []vk.DescriptorSet
 }
 
 func (d *Device) openCommands() error { return d.initCommands(&d.commands) }
@@ -274,10 +275,25 @@ func (d *Device) closeCommands(stream *commandStream) {
 }
 
 func (s *commandStream) releaseRetired(d *Device) {
+	if len(s.retiredEffectSets) != 0 {
+		_ = vk.FreeDescriptorSets(d.logical, d.effectKeyPool, s.retiredEffectSets)
+		s.retiredEffectSets = s.retiredEffectSets[:0]
+	}
 	for i := range s.retired {
 		s.retired[i].close(d)
 	}
 	s.retired = s.retired[:0]
+}
+
+func (d *Device) retireEffectSet(set vk.DescriptorSet) {
+	if set == 0 {
+		return
+	}
+	if stream := d.lastPresent; stream != nil && stream.active {
+		stream.retiredEffectSets = append(stream.retiredEffectSets, set)
+		return
+	}
+	_ = vk.FreeDescriptorSets(d.logical, d.effectKeyPool, []vk.DescriptorSet{set})
 }
 
 func (d *Device) retireBuffer(buffer allocation) {

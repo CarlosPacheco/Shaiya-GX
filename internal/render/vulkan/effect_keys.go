@@ -83,22 +83,21 @@ func (g *MapGeometry) IncludeEffect(mesh *Mesh, vertexLimit, indexLimit int) (Ma
 	if size > limit || !g.reserve(&packed.effectKeys, &g.effectKeyCapacity, used, size, limit, vk.BUFFER_USAGE_STORAGE_BUFFER_BIT) {
 		return MapMeshRange{}, false
 	}
-	if packed.effectSet == 0 {
+	// Submitted frames may still use the old descriptor. Allocate a fresh set
+	// when the buffer grows and retire the old one with the presentation fence.
+	if packed.effectKeyBound != packed.effectKeys.buffer {
 		sets, err := vk.AllocateDescriptorSets(d.logical, &vk.DescriptorSetAllocateInfo{
 			DescriptorPool: d.effectKeyPool, PSetLayouts: []vk.DescriptorSetLayout{d.effectKeyLayout},
 		})
 		if err != nil {
 			return MapMeshRange{}, false
 		}
-		packed.effectSet = sets[0]
-	}
-	// Reserve waits for submitted frames before replacing a bound buffer.
-	// Update the descriptor only if it has acquired a new buffer handle.
-	if packed.effectKeyBound != packed.effectKeys.buffer {
 		vk.UpdateDescriptorSets(d.logical, []vk.WriteDescriptorSet{{
-			DstSet: packed.effectSet, DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
+			DstSet: sets[0], DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
 			PBufferInfo: []vk.DescriptorBufferInfo{{Buffer: packed.effectKeys.buffer, Rang: vk.DeviceSize(g.effectKeyCapacity)}},
 		}}, nil)
+		d.retireEffectSet(packed.effectSet)
+		packed.effectSet = sets[0]
 		packed.effectKeyBound = packed.effectKeys.buffer
 	}
 	if !d.copyMapped(mesh.effectKeys, packed.effectKeys, mesh.effectKeyBytes, used) {
