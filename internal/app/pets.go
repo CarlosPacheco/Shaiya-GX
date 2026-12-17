@@ -14,6 +14,9 @@ type petActor struct {
 	checked bool
 	visible bool
 	running bool
+	// ownerPrev and ownerSpeed track the owner's smoothed ground speed.
+	ownerPrev  render.V3
+	ownerSpeed float32
 }
 
 func (a *App) prepareSelfPet(pos, heading render.V3) {
@@ -64,18 +67,32 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	if !p.visible || gap.Dot(gap) > 30*30 {
 		p.pos, p.facing, p.running = target, heading, false
 	} else {
-		gap[1] = 0
-		distance := gap.Len()
-		p.running = distance > 3 || p.running && distance > 1.5
+		// The pet keeps the owner's pace: it moves for as long as the owner
+		// does, and rests only once the owner has stopped and it has arrived.
+		dt := max(float32(a.frameDT), 1e-4)
+		moved := owner.Sub(p.ownerPrev)
+		moved[1] = 0
+		p.ownerSpeed += (moved.Len()/dt - p.ownerSpeed) * min(1, dt*8)
+		ownerMoving := p.ownerSpeed > .5
+		towards := target.Sub(p.pos)
+		towards[1] = 0
+		distance := towards.Len()
+		p.running = ownerMoving && distance > .02 || distance > 1.2 || p.running && distance > .25
 		if p.running {
-			towards := target.Sub(p.pos)
-			towards[1] = 0
-			if length := towards.Len(); length > .01 {
-				p.facing = towards.Scale(1 / length)
-				p.pos = p.pos.Add(p.facing.Scale(min(length, float32(a.frameDT)*8)))
+			// Never slower than the owner, with extra speed to close a gap.
+			speed := max(8, p.ownerSpeed*1.1) + distance*2
+			if distance > .01 {
+				step := min(distance, speed*dt)
+				p.pos = p.pos.Add(towards.Scale(step / distance))
+				if distance > .3 || !ownerMoving {
+					p.facing = towards.Scale(1 / distance)
+				} else {
+					p.facing = heading
+				}
 			}
 		}
 	}
+	p.ownerPrev = owner
 	if !p.visible || p.pos != previous {
 		w := a.wv.world
 		if w.HasTerrain() {
