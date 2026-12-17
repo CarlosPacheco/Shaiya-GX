@@ -75,7 +75,8 @@ func (d *Device) allocateFrom(key memoryPoolKey, size, alignment uint64) (memory
 	}
 	block, err := d.newBlock(key, size, true)
 	if err != nil {
-		return memoryRef{}, err
+		return memoryRef{}, fmt.Errorf("allocate Vulkan memory: bytes=%d type=%d heap=%d image=%t gx_device_local_used=%d device_local_capacity=%d: %w",
+			size, key.kind, d.memory.MemoryTypes[key.kind].HeapIndex, key.image, d.gpuBytes, d.gpuCapacity, err)
 	}
 	offset, _ := block.free.take(size, 1)
 	return d.use(block, offset, size), nil

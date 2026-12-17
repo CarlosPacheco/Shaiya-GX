@@ -218,8 +218,11 @@ func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {
 	} else {
 		texture, err = render.UploadVulkanSprite(s.vulkan.device, source)
 	}
-	if err != nil && s.vulkan.err == nil {
-		s.vulkan.err = err
+	if err != nil {
+		clientlog.Warnf("scene texture upload failed: %v", err)
+		if s.vulkan.err == nil {
+			s.vulkan.err = err
+		}
 	}
 	return texture
 }

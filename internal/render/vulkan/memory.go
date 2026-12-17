@@ -28,7 +28,7 @@ func (d *Device) newBuffer(size vk.DeviceSize, usage vk.BufferUsageFlags, flags 
 	}
 	if err != nil {
 		a.close(d)
-		return allocation{}, fmt.Errorf("bind Vulkan buffer memory: %w", err)
+		return allocation{}, fmt.Errorf("Vulkan buffer storage: bytes=%d usage=%#x: %w", size, usage, err)
 	}
 	return a, nil
 }
@@ -90,7 +90,8 @@ func (d *Device) newImageSamples(extent vk.Extent3D, format vk.Format, usage vk.
 	}
 	if err != nil {
 		a.close(d)
-		return attachment{}, fmt.Errorf("allocate Vulkan image storage or view: %w", err)
+		return attachment{}, fmt.Errorf("Vulkan image storage or view: size=%dx%d mip_levels=%d format=%d samples=%d: %w",
+			extent.Width, extent.Height, levels.LevelCount, format, samples, err)
 	}
 	return a, nil
 }
