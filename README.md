@@ -11,7 +11,7 @@ database.
 See the [build guide](docs/wiki/building-and-testing.md) to get started. GX Studio is the
 companion editor for game data and maps.
 
-![A player exploring a village in Shaiya GX](screenshot.png)
+[Watch Shaiya GX gameplay](https://www.youtube.com/watch?v=aVCgVkLTAy0)
 
 [Download and play](#download-and-play) ·
 [Explore GX Studio](https://github.com/Spelunkern/GX-Studio)
