@@ -302,7 +302,7 @@ effects, weapon enchantments and a soft light over your character light the way.
 
 Volumetric Clouds adds layered cloud depth to Better Skies. The clouds pick up
 the colours of the current sky, the sun or moon, aurora light and overcast
-weather. The option is off by default.
+weather. Wind moves the cloud deck, while denser billows shade their own cores. The option is off by default.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.
@@ -492,8 +492,8 @@ independently to active playback; Cancel, Reset and older settings retain their
 expected behaviour. Older settings default the newly added channel to full volume.
 Minimizing the window pauses music and ambience, and stops sound effects. Music
 and ambience resume when the window is restored. The choice of sky does not
-start ambient loops. Rain keeps its weather ambience, and crickets and other
-insects are audible within their authored map zones or emitter radii.
+start ambient loops. Rain keeps its weather ambience. Map ambience, including birds, insects and
+faction sound beds, plays within the zones and emitter radii defined by the map.
 
 
 ## Loading and character-screen options

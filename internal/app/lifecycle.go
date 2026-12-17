@@ -30,6 +30,7 @@ func (a *App) Close() {
 	a.tooltipFont.Delete()
 	a.tooltipHeadingFont.Delete()
 	a.font.Delete()
+	a.gameMenu.ReleaseCloudCaption()
 	a.chatTextFont.Delete()
 	if a.hud != nil {
 		a.hud.NumberFont.Delete()

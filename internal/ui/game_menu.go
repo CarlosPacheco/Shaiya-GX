@@ -58,6 +58,7 @@ type GameMenu struct {
 	close, back                Button
 	ok, cancel, reset          Button
 	slider, check              *render.Texture
+	cloudCaption               *render.Texture
 	// CharSelect is the character-select variant of the options window
 	// (Game.exe state 3 of 0x4fbbb0/0x4f9bf0): docked at the top right, and a
 	// frameless main page with only Graphics, Sound and User buttons.
@@ -592,8 +593,12 @@ func (m *GameMenu) drawEffectsFrame(s render.QuadDrawer, f *Font, tex *render.Te
 		s.Draw(tex, float32(x), float32(y+effectsFrameSplit+effectsExtraHeight), float32(width), float32(height-effectsFrameSplit-effectsExtraHeight), 0, split, right, float32(height-effectsExtraHeight)/th, white)
 		s.Draw(tex, float32(x+30), float32(y+effectsCloudRow-3), 22, 22, 30/tw, 475/th, 52/tw, 497/th, white)
 	}
-	f.Draw(s, "Volumetric Clouds", x+61, y+effectsCloudRow-2, RGBColor(0xece8e0), width-72)
-	f.Draw(s, "Requires Better Skies", x+61, y+effectsCloudRow+14, RGBColor(0xa09a8e), width-72)
+	if m.cloudCaption != nil {
+		s.Draw(m.cloudCaption, float32(x+60), float32(y+effectsCloudRow-3), effectsCloudCaptionWidth, float32(m.cloudCaption.H), 0, 0, 1, 1, white)
+	} else if f != nil {
+		f.Draw(s, "Volumetric Clouds", x+61, y+effectsCloudRow-2, RGBColor(0xece8e0), width-72)
+		f.Draw(s, "Requires Better Skies", x+61, y+effectsCloudRow+14, RGBColor(0xa09a8e), width-72)
+	}
 }
 
 func (m *GameMenu) SetChatRows(rows [2]int) { m.Settings.ChatRows = rows; m.original.ChatRows = rows }

@@ -439,6 +439,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.gameMenu, err = ui.NewGameMenu(a); err != nil {
 		return nil, err
 	}
+	if err = a.gameMenu.LoadCloudCaption(fonts, a.uploadInterfaceTexture); err != nil {
+		return nil, err
+	}
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
 	}

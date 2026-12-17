@@ -45,35 +45,44 @@ vec3 auroraCurtain(float azimuth, float elevation, float time, float center,
  return emission * arc * activity * mix(0.32,1.0,patches);
 }
 
-// Four strata approximate a thick cloud layer. A shared broad density field
-// and a thin detail sample per stratum keep the cost bounded to sky pixels.
-vec3 volumetricClouds(vec3 sky, vec3 dir, vec3 zenith, vec3 horizon, vec3 glow,
-                      float toward, float overcast, float night, float time) {
+// The viewing ray crosses four depths of a wind-driven cloud deck. Near the
+// horizon cap the distance between samples to keep the deck continuous.
+vec3 volumetricClouds(vec3 sky, vec3 dir, vec3 sun, vec3 zenith, vec3 horizon,
+                      vec3 glow, float toward, float overcast, float night, float time) {
  if (dir.y <= 0.035) return sky;
  vec2 ray = dir.xz / (dir.y + 0.14);
- vec2 wind = vec2(time*0.011,-time*0.006);
- vec2 p = ray*2.1 + wind;
- float broad = skyNoise(p)*0.68 + skyNoise(p*2.15+7.0)*0.32;
- float threshold = mix(0.48 + night*0.055,0.32,overcast);
- if (broad < threshold-0.14) return sky;
- vec3 cloudAmbient = mix(zenith,horizon,0.38)*mix(0.70,0.48,night) + gx.dayLift.rgb*0.8;
- vec3 sunlit = mix(horizon,glow,0.68) * mix(0.92,0.32,night);
- sunlit *= mix(0.72,1.18,toward) * (1.0-0.47*overcast);
- vec3 cloud = vec3(0.0);
+ vec2 wind = vec2(0.037,-0.018) * time;
+ vec2 p = ray*1.55 + wind;
+ float coverage = skyNoise(p*0.68+19.0);
+ float threshold = mix(0.48 + night*0.045,0.28,overcast);
+ if (coverage < threshold-0.25) return sky;
+ p += 0.29*vec2(skyNoise(p*1.60+10.0),skyNoise(p*1.55-21.0));
+ vec2 rayStep = ray*(0.59/max(1.0,length(ray)*0.36));
+ vec3 fill = mix(zenith,horizon,0.54)*mix(0.77,0.39,night) + gx.dayLift.rgb*0.85;
+ vec3 whiteCloud = mix(vec3(1.0,0.98,0.94),glow,0.38 + (1.0-sun.y)*0.25);
+ vec3 cloudLight = whiteCloud * mix(0.95,0.28,night) * (1.0-0.56*overcast);
+ vec2 lightStep = sun.xz * (0.09 + 0.12*(1.0-sun.y));
+ float shaded = skyNoise((p+lightStep)*1.67+3.0);
+ vec3 scatter = vec3(0.0);
  float transmittance = 1.0;
  for (int i=0; i<4; i++) {
-  float h = float(i)/3.0;
-  vec2 at = p + ray*(h-0.5)*0.91;
-  float detail = skyNoise(at*4.3 + vec2(6.0,3.0));
-  float shape = broad + (detail-0.5)*0.28 - abs(h-0.53)*0.15;
-  float density = smoothstep(threshold,threshold+0.22,shape);
-  float opacity = density * mix(0.51,0.36,dir.y);
-  float rim = smoothstep(0.25,0.82,detail)*(1.0-density*0.38);
-  vec3 litCloud = cloudAmbient + sunlit*(0.18 + h*0.50 + rim*0.33);
-  cloud += litCloud * (transmittance * opacity);
-  transmittance *= 1.0 - opacity;
+  float h = (float(i)+0.5)/4.0;
+  vec2 at = p + rayStep*(h-0.5);
+  float body = skyNoise(at*1.67+3.0);
+  float detail = skyNoise(at*5.1+vec2(6.0,3.0)+vec2(0.0,time*0.024));
+  float profile = 0.25*abs(h-0.43) + 0.09*h*h;
+  float mass = coverage*0.38 + body*0.42 + detail*0.20 - profile;
+  float density = smoothstep(threshold,threshold+0.18,mass);
+  if (density < 0.008) continue;
+  float facing = clamp(0.56+(body-shaded)*1.34 + (detail-0.5)*0.26,0.25,0.96);
+  float rim = (1.0-density)*pow(toward,8.0)*0.52;
+  vec3 color = fill*(0.88-0.16*density) + cloudLight*(facing*(0.57+0.43*h)+rim);
+  float alpha = density * mix(0.67,0.47,dir.y);
+  scatter += color * (transmittance*alpha);
+  transmittance *= 1.0-alpha;
+  if (transmittance < 0.035) break;
  }
- return mix(sky, sky*transmittance+cloud, smoothstep(0.035,0.19,dir.y));
+ return mix(sky, sky*transmittance+scatter, smoothstep(0.035,0.19,dir.y));
 }
 
 vec3 paintedSky(vec3 ray) {
@@ -117,7 +126,7 @@ vec3 paintedSky(vec3 ray) {
  float body = 1.0 - smoothstep(disc*0.85, disc, length(dir - sun));
  c = mix(c, glow*1.15 + 0.15, body);
  if (tint.a > 0.5) {
-  c = volumetricClouds(c,dir,zenith,horizon,glow,toward,overcast,stars,time);
+  c = volumetricClouds(c,dir,sun,zenith,horizon,glow,toward,overcast,stars,time);
  } else if (dir.y > 0.0) {
   // Flat cloud layers used with the option disabled.
   vec2 at = dir.xz/(dir.y + 0.16);
