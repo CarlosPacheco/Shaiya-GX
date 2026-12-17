@@ -159,6 +159,8 @@ func (s *Assets) sweepActorResources(retire func(actorResource)) int {
 }
 
 func sweptTexture(key string) bool {
+	// Wrapped model textures use a separate cache key for the same asset path.
+	key = strings.TrimPrefix(key, "model:")
 	for _, prefix := range sweptTexturePrefixes {
 		if strings.HasPrefix(key, prefix) {
 			return true
