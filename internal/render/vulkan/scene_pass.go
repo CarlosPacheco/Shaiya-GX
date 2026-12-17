@@ -609,6 +609,12 @@ func sceneBlend(raster MeshRaster, writeAlpha, actor bool) vk.PipelineColorBlend
 		state.SrcColorBlendFactor, state.DstColorBlendFactor = vk.BLEND_FACTOR_DST_COLOR, vk.BLEND_FACTOR_ZERO
 	case MeshCustomBlend:
 		state.SrcColorBlendFactor, state.DstColorBlendFactor = raster.Source, raster.Destination
+		if !writeAlpha {
+			// The scene is opaque. Its stored alpha marks actors for post-processing
+			// and must not affect how EFT materials blend with the scene.
+			state.SrcColorBlendFactor = opaqueDestinationBlend(raster.Source)
+			state.DstColorBlendFactor = opaqueDestinationBlend(raster.Destination)
+		}
 	}
 	if writeAlpha {
 		state.ColorWriteMask |= vk.COLOR_COMPONENT_A_BIT
@@ -623,6 +629,17 @@ func sceneBlend(raster MeshRaster, writeAlpha, actor bool) vk.PipelineColorBlend
 		state.ColorWriteMask |= vk.COLOR_COMPONENT_A_BIT
 	}
 	return state
+}
+
+func opaqueDestinationBlend(factor vk.BlendFactor) vk.BlendFactor {
+	switch factor {
+	case vk.BLEND_FACTOR_DST_ALPHA:
+		return vk.BLEND_FACTOR_ONE
+	case vk.BLEND_FACTOR_ONE_MINUS_DST_ALPHA, vk.BLEND_FACTOR_SRC_ALPHA_SATURATE:
+		return vk.BLEND_FACTOR_ZERO
+	default:
+		return factor
+	}
 }
 
 func (p *scenePass) uploadUniforms(f *Frame) error {
