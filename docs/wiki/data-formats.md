@@ -132,9 +132,9 @@ record's Height is a uniform scale where 1 leaves the authored size unchanged
 in code: for each race, class and gender it names the skeleton bone the wings
 hang from (bone 4), their rotation in degrees and their offsets. The wing
 matrix is offsets, then rotations X, Y and Z, then the bone pose and the
-character's world transform. The **Wings** option in Graphic Option (Etc.)
+character's world transform. The **Own Wings** and **Other Wings** options in Graphic Option (Etc.)
 turns wing drawing off, inventory icons come from `interface/icon/wings.png`
-(the original `icon_Wing.dds` as PNG), and wings are not sold in the Item Mall.
+(the original `icon_Wing.dds` as PNG), and wings sell in the Item Mall Pets section (migration 59) and preview on the character.
 Migration 58 restores the seven type 121 definitions.
 
 ## Interface PNG
