@@ -60,6 +60,9 @@ var classProgressionMigration string
 //go:embed retire_cosmetic_items.sql
 var retireCosmeticItemsMigration string
 
+//go:embed restore_costumes.sql
+var restoreCostumesMigration string
+
 //go:embed starter_items.sql
 var starterItemsMigration string
 
@@ -286,6 +289,7 @@ var migrations = []migration{
 	`},
 	{52, "starter_items_identity", starterItemsMigration},
 	{53, "plain_enchant_level", enchantLevelMigration},
+	{54, "restore_costumes", restoreCostumesMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

@@ -44,6 +44,7 @@ type remoteActor struct {
 	shape           proto.UserShape
 	hideCloak       bool
 	hideHelmet      bool
+	costumes        bool
 	character       *scene.Character
 	ghost           *scene.Character // standing translucent spirit of a dead player
 	appearance      scene.Appearance
@@ -166,7 +167,7 @@ func (a *App) prepareRemotePlayers() {
 			for i, it := range sh.Equipment {
 				slot.EquipType[i], slot.EquipTypeID[i] = it[0], it[1]
 			}
-			slot.Cloak = sh.Cloak
+			slot.Cloak, slot.Costume = sh.Cloak, sh.Costume
 			appearance := a.appearance(&slot)
 			appearance.WeaponEnchant, appearance.OffhandEnchant = sh.Equipment[5][2], sh.Equipment[6][2]
 			var prepared *scene.PreparedRemoteAppearance

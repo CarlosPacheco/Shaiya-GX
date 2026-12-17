@@ -209,6 +209,11 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 			ap.CloakFit = fit
 		}
 	}
+	if c.Costume[0] == proto.CostumeType {
+		if id, exists := a.itemModel(c.Costume[0], c.Costume[1]); exists {
+			a.assets.ApplyCostume(&ap, uint16(id))
+		}
+	}
 	settings := a.clientSettings()
 	hideHelmet, hideCloak := settings.HideOtherHelmet, settings.HideOtherCloak
 	if a.ownSlot(c) {

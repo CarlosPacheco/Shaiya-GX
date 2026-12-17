@@ -10,12 +10,13 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// The window follows the ps0085 sheet: preview and points on the left, four
+// The window follows the ps0085 sheet: preview and points on the left, five
 // category tabs over a two-column, six-row product list on the right.
 const MallWidth, MallHeight = 776, 578
 
-// MallCategories is the number of visible catalog tabs.
-const MallCategories = 4
+// MallCategories are the tabs: Popular, Essentials, Buffs, Packages and
+// Costumes.
+const MallCategories = 5
 const GiftBoxWidth, GiftBoxHeight = 333, 315
 
 type MallProduct struct {

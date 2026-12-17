@@ -4,6 +4,7 @@ import (
 	"log"
 	"math"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
@@ -24,13 +25,13 @@ type mallPreview struct {
 
 // mallPreviewTarget returns the appearance wearing the selected product's
 // equipment, or the model selector of a standalone mount.
-func (a *App) mallPreviewTarget(base scene.Appearance) (scene.Appearance, int) {
+func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mount int) {
 	products := a.mall.products[a.mallUI.Category]
 	index := a.mallUI.Selected
 	if index < 0 || index >= len(products) {
 		return base, -1
 	}
-	ap := base
+	ap = base
 	for _, id := range products[index].ItemIDs {
 		typ, typeID := uint8(id/1000), uint8(id%1000)
 		def := a.itemsItem(typ, typeID)
@@ -62,6 +63,9 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (scene.Appearance, int) {
 			ap.ShieldType, ap.ShieldModel, ap.OffhandEnchant = typ, model, 0
 		case 7:
 			ap.CloakType, ap.CloakModel = typ, model
+		case proto.CostumeSlot:
+			ap.CostumeActive, ap.CostumeParts = false, [5]uint16{}
+			a.assets.ApplyCostume(&ap, uint16(model))
 		}
 	}
 	return ap, -1
@@ -93,7 +97,7 @@ func (a *App) drawMallPreview(w, h int) {
 	switch {
 	case p.vehicle != nil:
 		if lo, hi, ok := p.vehicle.PreviewBounds(); ok {
-			a.drawMallVehicle(p.vehicle, lo, hi, x+px, y+py, pw, ph, w, h)
+			a.drawMallCompanion(p.vehicle.Character, p.vehicle.Update, lo, hi, 1, x+px, y+py, pw, ph, w, h)
 		}
 	case p.actor != nil:
 		// Inventory framing pulled back a little, so equipped weapons show.
@@ -101,8 +105,9 @@ func (a *App) drawMallPreview(w, h int) {
 	}
 }
 
-// drawMallVehicle frames a standalone mount.
-func (a *App) drawMallVehicle(v *scene.Vehicle, lo, hi render.V3, x, y, width, height, w, h int) {
+// drawMallCompanion frames a standalone animated model.
+func (a *App) drawMallCompanion(v *scene.Character, update func(float32), lo, hi render.V3, scale float32, x, y, width, height, w, h int) {
+	lo, hi = lo.Scale(scale), hi.Scale(scale)
 	const fov = 34 * math.Pi / 180
 	center := lo.Add(hi).Scale(.5)
 	size := hi.Sub(lo)
@@ -123,9 +128,13 @@ func (a *App) drawMallVehicle(v *scene.Vehicle, lo, hi render.V3, x, y, width, h
 		yaw := float32(-35*math.Pi/180) + a.mallUI.PreviewYaw
 		facing := render.V3{float32(math.Sin(float64(yaw))), 0, -float32(math.Cos(float64(yaw)))}
 		v.World = render.Basis(render.V3{}, facing, render.V3{0, 1, 0})
-		v.World[12] = -center[0]*v.World[0] - center[2]*v.World[8]
-		v.World[14] = -center[0]*v.World[2] - center[2]*v.World[10]
-		v.Update(float32(a.frameDT))
+		for i := range 12 {
+			v.World[i] *= scale
+		}
+		modelCenter := center.Scale(1 / scale)
+		v.World[12] = -modelCenter[0]*v.World[0] - modelCenter[2]*v.World[8]
+		v.World[14] = -modelCenter[0]*v.World[2] - modelCenter[2]*v.World[10]
+		update(float32(a.frameDT))
 		v.Draw(a.skinner, &s)
 		s.End()
 	})
