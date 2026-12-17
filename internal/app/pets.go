@@ -15,8 +15,10 @@ type petActor struct {
 	visible bool
 	running bool
 	// ownerPrev and ownerSpeed track the owner's smoothed ground speed.
-	ownerPrev  render.V3
-	ownerSpeed float32
+	ownerPrev render.V3
+	ownerVel  render.V3
+	vel       render.V3
+	dwell     float32 // seconds since the clip last changed
 }
 
 func (a *App) prepareSelfPet(pos, heading render.V3) {
@@ -64,32 +66,54 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	target := owner.Sub(heading.Scale(.75)).Add(right.Scale(1.2))
 	previous := p.pos
 	gap := owner.Sub(p.pos)
+	dt := min(max(float32(a.frameDT), 1e-4), .1)
 	if !p.visible || gap.Dot(gap) > 30*30 {
 		p.pos, p.facing, p.running = target, heading, false
+		p.vel, p.ownerVel, p.dwell = render.V3{}, render.V3{}, 1
 	} else {
-		// The pet keeps the owner's pace: it moves for as long as the owner
-		// does, and rests only once the owner has stopped and it has arrived.
-		dt := max(float32(a.frameDT), 1e-4)
+		// The pet is a damped follower of its slot beside the owner. It adds
+		// the owner's velocity, so it keeps pace whatever the direction of
+		// travel (forward, backward or sidestepping), and accelerates
+		// gradually instead of snapping to the slot.
 		moved := owner.Sub(p.ownerPrev)
 		moved[1] = 0
-		p.ownerSpeed += (moved.Len()/dt - p.ownerSpeed) * min(1, dt*8)
-		ownerMoving := p.ownerSpeed > .5
+		p.ownerVel = p.ownerVel.Add(moved.Scale(1 / dt).Sub(p.ownerVel).Scale(min(1, dt*10)))
 		towards := target.Sub(p.pos)
 		towards[1] = 0
 		distance := towards.Len()
-		p.running = ownerMoving && distance > .02 || distance > 1.2 || p.running && distance > .25
-		if p.running {
-			// Never slower than the owner, with extra speed to close a gap.
-			speed := max(8, p.ownerSpeed*1.1) + distance*2
-			if distance > .01 {
-				step := min(distance, speed*dt)
-				p.pos = p.pos.Add(towards.Scale(step / distance))
-				if distance > .3 || !ownerMoving {
-					p.facing = towards.Scale(1 / distance)
-				} else {
-					p.facing = heading
-				}
-			}
+		want := p.ownerVel
+		if distance > .05 {
+			want = want.Add(towards.Scale(1 / distance).Scale(min(distance*5, 12)))
+		}
+		if m := want.Len(); m > 14 {
+			want = want.Scale(14 / m)
+		}
+		change := want.Sub(p.vel)
+		if m, limit := change.Len(), 40*dt; m > limit {
+			change = change.Scale(limit / m)
+		}
+		p.vel = p.vel.Add(change)
+		p.pos = p.pos.Add(p.vel.Scale(dt))
+		speed := p.vel.Len()
+		// Hysteresis and a short dwell keep the clip from flickering.
+		p.dwell += dt
+		wantRun := p.running
+		if p.running && speed < .5 {
+			wantRun = false
+		} else if !p.running && speed > 1.2 {
+			wantRun = true
+		}
+		if wantRun != p.running && p.dwell > .25 {
+			p.running, p.dwell = wantRun, 0
+		}
+		// Face the direction of travel, turning smoothly; rest facing the owner's heading.
+		look := heading
+		if speed > 1 {
+			look = p.vel.Scale(1 / speed)
+		}
+		turned := p.facing.Add(look.Sub(p.facing).Scale(min(1, dt*8)))
+		if turned.Len() > .01 {
+			p.facing = turned.Norm()
 		}
 	}
 	p.ownerPrev = owner
