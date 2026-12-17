@@ -154,16 +154,6 @@ See Original world collisions for geometry selection,
 native evidence and validation. The server uses versioned geometry and
 authoritative movement checks; see ground navigation.
 
-## Sound diagnostics
-
-`/soundview` toggles the local GM sound overlay. Use `/soundview on` or
-`/soundview off` to select an explicit state. The overlay shows music boxes
-and their outer fade in gold, sound boxes in cyan, emitter ranges in green,
-and the player's audio listener in magenta. Labels show the referenced file
-and, where applicable, the range in map units. The rings follow the client
-mixer's distance rules, including extended approach fades. Music overrides,
-weather and channel volume still apply independently.
-
 ## Teleport from a map
 
 GM accounts can click the circular minimap or the full local map to teleport

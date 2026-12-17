@@ -37,7 +37,6 @@ type worldView struct {
 	ladderSentMode              uint8
 	slope                       mapgeometry.SlopeMotion
 	collisionView               bool
-	soundView                   bool
 	groundFall                  float32
 	requestedSkill              *requestedSkillPresentation
 	releaseEffects              []skillRelease
@@ -1210,7 +1209,6 @@ func (a *App) drawWorldView(w, h int) {
 	s.ClearSun()
 	v.sunFlare.update(v.world, eye, s.View, s.SkyProj, far, float32(a.frameDT), v.world.Sky != nil)
 	a.drawCollisionView()
-	a.drawSoundView()
 	if a.editorPreview {
 		a.drawHiddenBoxEdges()
 		a.drawLayoutRegions()

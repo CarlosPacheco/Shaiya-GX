@@ -15,10 +15,11 @@ import (
 )
 
 type mapAudioState struct {
-	world         *world.WLD
-	refresh, step float64
-	targets       []audio.LoopTarget
-	riskTrack     string
+	world     *world.WLD
+	zoneClock float64
+	targets   []audio.LoopTarget
+	music     string
+	riskTrack string
 }
 
 // WLD names still carry WAV extensions. The portable catalog contains OGG,
@@ -38,116 +39,85 @@ func (a *App) audioPath(name string, music bool) string {
 	return folders[0] + name
 }
 
-func smoothAudio(distance, radius float64) float64 {
-	if radius <= 0 {
-		return 0
+// Music boxes rotate around the first WLD corner (Game.exe 0x53c970).
+func musicZonePosition(p render.V3, z world.MusicZone, inverse bool) render.V3 {
+	yaw := float64(z.Yaw)
+	if inverse {
+		yaw = -yaw
 	}
-	t := min(1, max(0, distance/radius))
-	return 1 - t*t*(3-2*t)
-}
-
-func distanceToAudioBox(pos render.V3, box world.Box) float64 {
-	squared := float64(0)
-	for i := range 3 {
-		lo, hi := min(box.Min[i], box.Max[i]), max(box.Min[i], box.Max[i])
-		distance := float64(max(lo-pos[i], max(pos[i]-hi, 0)))
-		squared += distance * distance
-	}
-	return math.Sqrt(squared)
-}
-
-func musicZoneRadius(z world.MusicZone) float64 { return max(48, float64(z.Radius)) }
-
-func soundEmitterRadius(name string, native float32, editor bool) float64 {
-	radius := float64(native)
-	if editor || radius <= 0 {
-		return radius
-	}
-	stem := strings.ToLower(layoutBaseName(name))
-	// Nature and faction beds use the authored range. Water, wind and other
-	// environmental emitters retain their approach fade.
-	switch {
-	case strings.HasPrefix(stem, "bg_bird"), strings.HasPrefix(stem, "bg_bugs"),
-		strings.HasPrefix(stem, "bg_cricket"), strings.HasPrefix(stem, "bg_league of light_"),
-		strings.HasPrefix(stem, "bg_union of fury_"):
-		return radius
-	default:
-		return max(48, radius*1.6+16)
-	}
-}
-
-// Phoenix map_audio.gd: nearest point on each music box, spherical ambient
-// emitters, strongest occurrence per file and at most 24 ambient tracks.
-func mapAudioTargets(w *world.WLD, pos render.V3) []audio.LoopTarget {
-	return mapAudioMix(w, pos, false)
-}
-
-func mapAudioMix(w *world.WLD, pos render.V3, editor bool) []audio.LoopTarget {
-	if w == nil {
-		return nil
-	}
-	wanted := map[string]audio.LoopTarget{}
-	offer := func(name string, gain float64, music bool) {
-		if name == "" || gain <= .001 {
-			return
-		}
-		key := strings.ToLower(name)
-		if music {
-			key = "music:" + key
-		}
-		if gain > wanted[key].Gain {
-			wanted[key] = audio.LoopTarget{File: name, Gain: gain, Music: music}
-		}
-	}
-	for _, z := range w.MusicZones {
-		if z.Asset < 0 || int(z.Asset) >= len(w.MusicAssets) {
-			continue
-		}
-		offer(w.MusicAssets[z.Asset], .72*smoothAudio(distanceToAudioBox(pos, z.Box), musicZoneRadius(z)), true)
-	}
-	for _, zone := range w.SoundZones {
-		if distanceToAudioBox(pos, zone.Box) != 0 {
-			continue
-		}
-		for _, asset := range zone.Assets {
-			if asset >= 0 && int(asset) < len(w.SoundAssets) {
-				offer(w.SoundAssets[asset], .7, false)
-			}
-		}
-	}
-	for _, e := range w.Sounds {
-		if e.Asset < 0 || int(e.Asset) >= len(w.SoundAssets) || e.Radius <= 0 {
-			continue
-		}
-		d := pos.Sub(render.V3(e.Center)).Len()
-		name := w.SoundAssets[e.Asset]
-		offer(name, .86*smoothAudio(float64(d), soundEmitterRadius(name, e.Radius, editor)), false)
-	}
-	out := make([]audio.LoopTarget, 0, len(wanted))
-	for _, t := range wanted {
-		out = append(out, t)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Music != out[j].Music {
-			return out[i].Music
-		}
-		if out[i].Gain != out[j].Gain {
-			return out[i].Gain > out[j].Gain
-		}
-		return out[i].File < out[j].File
+	sin, cos := math.Sincos(yaw)
+	origin := render.V3(z.Box.Min)
+	d := p.Sub(origin)
+	return origin.Add(render.V3{
+		float32(float64(d[0])*cos + float64(d[2])*sin), d[1],
+		float32(float64(d[2])*cos - float64(d[0])*sin),
 	})
-	n := 0
-	kept := out[:0]
-	for _, t := range out {
-		if !t.Music {
-			n++
-			if n > 24 {
-				continue
-			}
+}
+
+func insideAudioBox(p render.V3, b world.Box) bool {
+	for axis := range 3 {
+		if p[axis] < b.Min[axis] || p[axis] > b.Max[axis] {
+			return false
 		}
-		kept = append(kept, t)
 	}
-	return kept
+	return true
+}
+
+func worldMusicZone(w *world.WLD, listener render.V3) string {
+	for _, z := range w.MusicZones {
+		if insideAudioBox(musicZonePosition(listener, z, true), z.Box) {
+			return layoutFileName(w.MusicAssets, z.Asset)
+		}
+	}
+	return ""
+}
+
+// Point voices use the WLD distance as the full-volume distance. The native
+// client holds their buffers within twenty times that distance (0x53cd20).
+func soundEmitterRange(radius float32) float32 { return 20 * radius }
+
+func mapPointSounds(out []audio.LoopTarget, w *world.WLD, listener, player, forward render.V3) []audio.LoopTarget {
+	for i, e := range w.Sounds {
+		center := render.V3(e.Center)
+		if e.Radius <= 0 || listener.Sub(center).Len() >= soundEmitterRange(e.Radius) {
+			continue
+		}
+		if file := layoutFileName(w.SoundAssets, e.Asset); file != "" {
+			distance := max(e.Radius, player.Sub(center).Len())
+			gain := e.Radius / (e.Radius + 2*(distance-e.Radius))
+			direction := center.Sub(player)
+			direction[1], forward[1] = 0, 0
+			direction, facing := direction.Norm(), forward.Norm()
+			pan := direction[0]*facing[2] - direction[2]*facing[0]
+			out = append(out, audio.LoopTarget{File: file, Gain: float64(gain), Emitter: i + 1, Pan: pan})
+		}
+	}
+	return out
+}
+
+// Sound boxes schedule one randomly selected clip from the first containing
+// box on the five-second native check (Game.exe 0x53cab0).
+func mapSoundCue(w *world.WLD, listener render.V3, choose func(int) int) string {
+	for _, z := range w.SoundZones {
+		if insideAudioBox(listener, z.Box) {
+			if len(z.Assets) == 0 {
+				return ""
+			}
+			return layoutFileName(w.SoundAssets, z.Assets[choose(len(z.Assets))])
+		}
+	}
+	return ""
+}
+
+func (a *App) mapAudioListener() render.V3 {
+	v := a.wv
+	if a.editorPreview {
+		return v.world.LayoutAudioListener(v.cameraEye)
+	}
+	if v.cameraReady {
+		return v.cameraEye
+	}
+	return v.pos
 }
 
 var riskMusic = [...]string{"bgm_battle01.ogg", "bgm_battle02.ogg", "bgm_battle03.ogg"}
@@ -194,41 +164,51 @@ func (a *App) updateMapAudio() {
 	if !a.loading.active && a.screen == screenWorld && a.wv != nil && a.wv.world != nil {
 		w = a.wv.world.WLD
 	}
-	m.refresh -= a.frameDT
-	if m.world != w || m.refresh <= 0 {
-		if m.world != w {
-			m.step = 0
-			m.riskTrack = ""
-		}
-		m.world, m.refresh = w, .25
-		m.targets = nil
-		if w != nil {
-			listener := a.wv.pos
-			if a.editorPreview {
-				listener = a.wv.world.LayoutAudioListener(a.wv.cameraEye)
-			}
-			m.targets = mapAudioMix(w, listener, a.editorPreview)
-			for i := range m.targets {
-				m.targets[i].File = a.audioPath(m.targets[i].File, m.targets[i].Music)
-			}
-			if !a.editorPreview {
-				m.targets = a.mixRiskMusic(m.targets, a.state != nil && a.state.MapID == a.wv.mapID && a.enemyNearby())
-			}
-		}
+	if m.world != w {
+		a.sound.ResetMapAmbience()
+		*m = mapAudioState{world: w}
 	}
-	targets := m.targets
-	if w != nil {
-		targets = a.mixDuelMusic(targets)
-	}
-	if w != nil && a.weatherForView() == proto.WeatherRain {
-		targets = append(targets, audio.LoopTarget{File: a.audioPath("Rain.wav", false), Gain: .6})
-	}
-	a.audioError("map ambience", a.sound.Ambience(targets, a.frameDT))
 	if w == nil {
 		return
 	}
-	// Footsteps follow the animation frames of every character; see
-	// updateActorSounds (Game.exe 0x41b300 and 0x40f700).
+	listener := a.mapAudioListener()
+	m.zoneClock += a.frameDT
+	if m.zoneClock >= 5 {
+		m.zoneClock = 0
+		if !a.sound.AmbientCuePlaying() {
+			if file := mapSoundCue(w, listener, rand.IntN); file != "" {
+				a.audioError(file, a.sound.PlayAmbientCue(a.audioPath(file, false)))
+			}
+		}
+	}
+	if file := worldMusicZone(w, listener); file != "" {
+		// Leaving a box does not stop a track already in progress.
+		m.music = a.audioPath(file, true)
+	}
+	targets := mapPointSounds(m.targets[:0], w, listener, a.wv.pos, a.wv.facing)
+	for i := range targets {
+		targets[i].File = a.audioPath(targets[i].File, false)
+	}
+	m.targets = targets
+	if m.music != "" {
+		targets = append(targets, audio.LoopTarget{File: m.music, Music: true})
+	}
+	if !a.editorPreview {
+		targets = a.mixRiskMusic(targets, a.state != nil && a.state.MapID == a.wv.mapID && a.enemyNearby())
+		targets = a.mixDuelMusic(targets)
+	}
+	music := ""
+	if len(targets) != 0 && targets[len(targets)-1].Music {
+		music = targets[len(targets)-1].File
+		targets = targets[:len(targets)-1]
+	}
+	loop := strings.EqualFold(path.Base(music), "bgm_vs.ogg")
+	a.audioError(music, a.sound.WorldMusic(music, loop, a.frameDT))
+	if a.weatherForView() == proto.WeatherRain {
+		targets = append(targets, audio.LoopTarget{File: a.audioPath("Rain.wav", false), Gain: .6})
+	}
+	sort.SliceStable(targets, func(i, j int) bool { return targets[i].Gain > targets[j].Gain })
+	a.audioError("map ambience", a.sound.Ambience(targets, a.frameDT))
 }
 
 func terrainWalkSound(w *world.WLD, x, z float32) string {

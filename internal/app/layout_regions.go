@@ -16,6 +16,7 @@ type layoutRegion struct {
 	box    world.Box
 	center render.V3
 	radius float32
+	yaw    float32
 	sphere bool
 	label  string
 }
@@ -29,7 +30,7 @@ func (a *App) visitLayoutRegions(visit func(int, layoutRegion)) {
 		}
 	case 2:
 		for i, music := range w.MusicZones {
-			visit(i, layoutRegion{box: music.Box, label: layoutFileName(w.MusicAssets, music.Asset)})
+			visit(i, layoutRegion{box: music.Box, yaw: music.Yaw, label: layoutFileName(w.MusicAssets, music.Asset)})
 		}
 	case 3:
 		for i, sound := range w.SoundZones {
@@ -146,6 +147,13 @@ func (a *App) drawLayoutRegions() {
 	a.collisionLines.Draw(a.scene3d, vertices)
 }
 
+func (r layoutRegion) boxPosition(p render.V3) render.V3 {
+	if r.yaw == 0 {
+		return p
+	}
+	return musicZonePosition(p, world.MusicZone{Box: r.box, Yaw: r.yaw}, false)
+}
+
 func (r layoutRegion) appendLines(vertices []render.DebugLineVertex, color [4]float32) []render.DebugLineVertex {
 	line := func(a, b render.V3) {
 		vertices = append(vertices, render.DebugLineVertex{Position: a, Color: color}, render.DebugLineVertex{Position: b, Color: color})
@@ -182,7 +190,7 @@ func (r layoutRegion) appendLines(vertices []render.DebugLineVertex, color [4]fl
 			}
 			end := start
 			end[axis] = hi[axis]
-			line(start, end)
+			line(r.boxPosition(start), r.boxPosition(end))
 		}
 	}
 	return vertices
@@ -261,7 +269,7 @@ func (a *App) drawRegionNames(w, h, selected int, visit func(func(int, layoutReg
 		center := region.center
 		if !region.sphere {
 			lo, hi := region.bounds()
-			center = lo.Add(hi).Scale(.5)
+			center = region.boxPosition(lo.Add(hi).Scale(.5))
 		}
 		x, y, depth, visible := projectLabel(center, vp, w, h)
 		if !visible {

@@ -3,20 +3,43 @@ package audio
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
 // LoopTarget is a non-positional map track. Phoenix map_audio.gd mixes by
 // distance, keeps the strongest emitter per asset, and fades at 2.6/s.
 type LoopTarget struct {
-	File  string
-	Gain  float64
-	Music bool
+	File    string
+	Gain    float64
+	Music   bool
+	Emitter int     // zero for non-positional tracks; positive IDs keep point voices distinct
+	Pan     float32 // stereo balance of positional voices, left -1 through right +1
 }
 type ambientVoice struct {
 	voice
 	target float64
 	music  bool
+	point  bool
+	reader *loopReader
+}
+
+func (t LoopTarget) key() string {
+	if t.Emitter == 0 {
+		return t.File
+	}
+	return strconv.Itoa(t.Emitter) + ":" + t.File
+}
+
+func (e *Engine) ResetMapAmbience() {
+	if e.ambientCue != nil {
+		e.ambientCue.PauseAndStopReading()
+		e.ambientCue = nil
+	}
+	for _, v := range e.loops {
+		v.player.PauseAndStopReading()
+	}
+	clear(e.loops)
 }
 
 // Ambience replaces the desired map mix without restarting unchanged loops.
@@ -51,8 +74,11 @@ func (e *Engine) Ambience(targets []LoopTarget, dt float64) error {
 		if t.File == "" || math.IsNaN(t.Gain) || t.Gain <= .001 {
 			continue
 		}
-		if v := e.loops[t.File]; v != nil {
+		if v := e.loops[t.key()]; v != nil {
 			v.target = max(v.target, min(1, t.Gain))
+			if v.point {
+				v.reader.setPan(t.Pan)
+			}
 			continue
 		}
 		mix := e.ambientMix
@@ -72,14 +98,20 @@ func (e *Engine) Ambience(targets []LoopTarget, dt float64) error {
 		if !ready {
 			continue
 		}
-		p := e.context.NewPlayer(&loopReader{pcm: pcm})
+		reader := &loopReader{pcm: pcm}
+		reader.setPan(t.Pan)
+		p := e.context.NewPlayer(reader)
 		p.SetVolume(0)
 		e.setTrackPlaying(p)
-		e.loops[t.File] = &ambientVoice{voice: voice{player: p}, target: min(1, t.Gain), music: t.Music}
+		e.loops[t.key()] = &ambientVoice{voice: voice{player: p}, target: min(1, t.Gain), music: t.Music, point: t.Emitter != 0, reader: reader}
 	}
 	rate := min(1, max(0, dt)*2.6)
 	for file, v := range e.loops {
-		v.gain += (v.target - v.gain) * rate
+		if v.point {
+			v.gain = v.target
+		} else {
+			v.gain += (v.target - v.gain) * rate
+		}
 		if v.target == 0 && v.gain <= .001 {
 			v.player.PauseAndStopReading()
 			if err := v.player.Err(); err != nil && first == nil {

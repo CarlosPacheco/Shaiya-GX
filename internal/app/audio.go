@@ -8,7 +8,6 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
-	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
@@ -67,20 +66,6 @@ func (a *App) playSoundAt(name string, x, z float32, radius float64, cue bool) {
 	}
 	a.audioError(file, play(file, gain))
 }
-func mapMusic(w *world.WLD, x, z float32) string {
-	if w == nil {
-		return ""
-	}
-	for _, zone := range w.MusicZones {
-		if x < zone.Box.Min[0] || x > zone.Box.Max[0] || z < zone.Box.Min[2] || z > zone.Box.Max[2] {
-			continue
-		}
-		if zone.Asset >= 0 && int(zone.Asset) < len(w.MusicAssets) {
-			return w.MusicAssets[zone.Asset]
-		}
-	}
-	return ""
-}
 
 // SetAudioSuspended follows the interactive window's visibility.
 func (a *App) SetAudioSuspended(suspended bool) {
@@ -116,11 +101,14 @@ func (a *App) updateAudio() {
 			key = "creation"
 		}
 		if w := a.worlds[key]; w != nil {
-			x, z := selectActorPos[0], selectActorPos[2]
+			position := selectActorPos
 			if a.creating {
-				x, z = 68, 66
+				position[0], position[2] = 68, 66
 			}
-			music = mapMusic(w.WLD, x, z)
+			position[1] = w.Height(position[0], position[2])
+			if w.WLD != nil {
+				music = worldMusicZone(w.WLD, position)
+			}
 		}
 	}
 	if a.loading.active {
@@ -132,7 +120,9 @@ func (a *App) updateAudio() {
 	if music != "" {
 		music = a.audioPath(music, true)
 	}
-	a.audioError(music, a.sound.Music(music))
+	if a.screen != screenWorld || a.loading.active || a.wv == nil || a.wv.world == nil {
+		a.audioError(music, a.sound.Music(music))
+	}
 	a.updateMapAudio()
 }
 func (a *App) confirmedSound(p []byte) {

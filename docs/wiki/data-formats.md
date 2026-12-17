@@ -122,25 +122,17 @@ descriptions are applied in memory. The client leaves the source SData and
 server definitions intact.
 
 
-Map audio retains WLD point emitters and terrain walk-sound references. Music
-fades with distance to each zone box; ambience uses spherical falloff, the
-strongest emitter per asset and up to 24 audible ambient tracks. These mix rules
-and gait-dependent footstep intervals follow Phoenix `scripts/map_audio.gd` and
-`player_controller.gd`. OGG names resolve across `Sound/`, `Sound/back/` and
-`Sound/Music/`, including legacy WAV references. Maps without authored music
-zones retain their authored ambience. Music and Environment Sound settings control their
-respective loops independently from combat/UI effects. Map decoding runs outside the render thread with at most two
-jobs, while player creation and volume fades stay on the owner thread.
-
-
-Outdoor ambience also retains the faction field bed explicitly listed in the
-map's sound catalog (`bg_League of light_*` or `bg_Union of fury_*`). It plays
-continuously on Environment Sound at the ambient base gain; local emitters add
-their strongest in-range detail. This is a presentation adaptation: gating the
-bed by its point placements left silent gaps, including the checked map 19
-position. No music is invented for maps without authored music zones. Actual
-ambient output has been captured from an isolated test sink with music and
-effects muted, in addition to decoder/player-state checks.
+Map audio follows the original client. The first music box that contains the
+camera listener picks the track; boxes rotate by their stored yaw around the
+first corner. Leaving a box keeps the current track, a change fades out over
+three seconds, and tracks play once except duel music. Every five seconds the
+first sound box that contains the listener plays one of its clips, if the
+previous one has finished. Point emitters are positional loops: full volume up
+to the authored distance, attenuated beyond it and silent past twenty times that
+distance. OGG names resolve across `Sound/`, `Sound/back/` and `Sound/Music/`,
+including legacy WAV references. Music and Environment Sound settings control
+their respective channels independently from combat and UI effects. Decoding
+runs outside the render thread.
 
 
 WLD named areas retain their box, radius, both legacy strings, mode and trailing

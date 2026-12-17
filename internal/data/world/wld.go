@@ -29,7 +29,7 @@ type Group struct {
 // dungeons.
 type MusicZone struct {
 	Box        Box
-	Radius     float32
+	Yaw        float32 // rotation in radians about Box.Min
 	Asset, Unk int32
 }
 

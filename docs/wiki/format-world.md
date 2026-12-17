@@ -66,7 +66,7 @@ NUL-padded filenames in Sky, Cloud A, Cloud B order. [WLD reader](../../internal
 | 1 | 4-byte kind. For FLD only, `u32 side`, `u16 heights[(side/2+1)²]`, `u8 textures[(side/2+1)²]`, `list(name256 texture, f32 tileSize, name256 walkSound)`. |
 | 2 | `name256 layout`, then seven placement groups in order Buildings, Shapes, Trees, Grass, VANI A, VANI B, Dungeons. Each group is `list(name256 assets), list(i32 asset, basis)`. |
 | 3 | `list(name256 MANI assets)`, `list(i32 building, i32 animation, basis)`, `name256 EFT library`, `list(basis, i32 sequence)`, 12 skipped bytes, Objects placement group. |
-| 4 | `list(name256 music)`, `list(box, f32 radius, i32 asset, i32 unknown)`, `list(name256 sound)`, `list(box, list(i32 soundIndex))`, `list(i32 asset, vec3 center, f32 radius)`. |
+| 4 | `list(name256 music)`, `list(box, f32 yaw, i32 asset, i32 unknown)`, `list(name256 sound)`, `list(box, list(i32 soundIndex))`, `list(i32 asset, vec3 center, f32 radius)`. |
 | 5 | `list(box, f32 yaw)` blockers, then portals with 556 bytes per entry. Each portal stores `box, i32 parameter, name256 name, name256 comment, u8 flag, i16 parameter, u8 flag, vec3 target`. GX reads the box and advances over the remaining fields. |
 | 6 | Spawn records, 40 bytes each. Studio preserves `i32, box, i32[3]`. Then `list(box, f32 radius, name256 text, name256 comment, i32 mode, i32 unknown)` named regions, 548 bytes each. |
 | 7 | `i32 totalNPCsPlusWaypoints`, followed by `i32 type, i32 typeID, vec3 position, f32 orientation, list(vec3 patrolPoints)` per NPC until the total is exhausted. |

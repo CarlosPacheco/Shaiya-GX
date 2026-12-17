@@ -906,7 +906,6 @@ func (a *App) drawInterface(w, h int) {
 	a.sprites.Begin(w, h)
 	if a.screen == screenWorld {
 		a.drawSunFlare(w, h)
-		a.drawSoundViewNames(w, h)
 	}
 	switch a.screen {
 	case screenLogin:

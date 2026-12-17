@@ -2,11 +2,13 @@ package audio
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"math"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ebitengine/oto/v3"
@@ -33,6 +35,8 @@ type Engine struct {
 	pending                          map[string]chan decodedAudio
 	music                            *oto.Player
 	musicName                        string
+	musicFade                        float64
+	ambientCue                       *oto.Player
 	volume                           float64
 	suspended                        bool
 	musicMix, effectsMix, ambientMix float64
@@ -67,7 +71,10 @@ func (e *Engine) SetVolume(volume float64) {
 		v.player.SetVolume(e.volume * mix * v.gain)
 	}
 	if e.music != nil {
-		e.music.SetVolume(e.volume * e.musicMix * 0.4)
+		e.music.SetVolume(e.musicVolume())
+	}
+	if e.ambientCue != nil {
+		e.ambientCue.SetVolume(e.volume * e.ambientMix * .178)
 	}
 }
 
@@ -83,6 +90,10 @@ func (e *Engine) SetSuspended(suspended bool) {
 		}
 		clear(e.voices)
 		e.voices = e.voices[:0]
+		if e.ambientCue != nil {
+			e.ambientCue.PauseAndStopReading()
+			e.ambientCue = nil
+		}
 	}
 	if e.music != nil {
 		e.setTrackPlaying(e.music)
@@ -252,6 +263,37 @@ func (e *Engine) takePrewarmed(key string) {
 }
 
 func (e *Engine) Music(file string) error {
+	e.musicFade = 0
+	return e.playMusic(file, true)
+}
+
+func (e *Engine) musicVolume() float64 {
+	return e.volume * e.musicMix * .4 * math.Pow(10, -e.musicFade/3*2.5)
+}
+
+// WorldMusic serializes map tracks through the native three-second fade.
+// A finished one-shot is kept as the selected name until the map asks for
+// a different track, so standing in its zone does not restart it.
+func (e *Engine) WorldMusic(file string, loop bool, dt float64) error {
+	if e.musicName == file {
+		if e.musicFade != 0 && e.music != nil {
+			e.musicFade = 0
+			e.music.SetVolume(e.musicVolume())
+		}
+		return nil
+	}
+	if e.music != nil && !e.suspended && e.music.IsPlaying() {
+		e.musicFade += max(0, dt)
+		if e.musicFade < 3 {
+			e.music.SetVolume(e.musicVolume())
+			return nil
+		}
+	}
+	e.musicFade = 0
+	return e.playMusic(file, loop)
+}
+
+func (e *Engine) playMusic(file string, loop bool) error {
 	if !e.readyNow() || e.musicName == file {
 		return nil
 	}
@@ -272,11 +314,34 @@ func (e *Engine) Music(file string) error {
 	if err != nil {
 		return err
 	}
-	e.music = e.context.NewPlayer(&loopReader{pcm: pcm})
-	e.music.SetVolume(e.volume * e.musicMix * 0.4)
+	var source io.Reader = bytes.NewReader(pcm)
+	if loop {
+		source = &loopReader{pcm: pcm}
+	}
+	e.music = e.context.NewPlayer(source)
+	e.music.SetVolume(e.musicVolume())
 	e.setTrackPlaying(e.music)
 	return nil
 }
+func (e *Engine) AmbientCuePlaying() bool {
+	return e.ambientCue != nil && e.ambientCue.IsPlaying()
+}
+
+// PlayAmbientCue is the single finite sound-box voice on Environment Sound.
+func (e *Engine) PlayAmbientCue(file string) error {
+	if e.suspended || !e.readyNow() || e.volume*e.ambientMix == 0 || e.AmbientCuePlaying() {
+		return nil
+	}
+	pcm, err := e.pcm(file)
+	if err != nil {
+		return err
+	}
+	e.ambientCue = e.context.NewPlayer(bytes.NewReader(pcm))
+	e.ambientCue.SetVolume(e.volume * e.ambientMix * .178)
+	e.ambientCue.Play()
+	return nil
+}
+
 func (e *Engine) Update() error {
 	if err := e.context.Err(); err != nil {
 		return err
@@ -298,6 +363,10 @@ func (e *Engine) Update() error {
 }
 func (e *Engine) Close() error {
 	var first error
+	if e.ambientCue != nil {
+		e.ambientCue.PauseAndStopReading()
+		e.ambientCue = nil
+	}
 	for _, ch := range e.pending {
 		<-ch
 	}
@@ -330,17 +399,33 @@ func (e *Engine) Close() error {
 type loopReader struct {
 	pcm    []byte
 	offset int
+	pan    atomic.Uint32
+}
+
+func (r *loopReader) setPan(pan float32) {
+	r.pan.Store(math.Float32bits(min(1, max(-1, pan))))
 }
 
 func (r *loopReader) Read(dst []byte) (int, error) {
 	if len(r.pcm) == 0 {
 		return 0, io.EOF
 	}
+	frameAligned := r.offset%4 == 0 && len(dst)%4 == 0
 	total := 0
 	for total < len(dst) {
 		n := copy(dst[total:], r.pcm[r.offset:])
 		total += n
 		r.offset = (r.offset + n) % len(r.pcm)
+	}
+	if pan := math.Float32frombits(r.pan.Load()); frameAligned && pan != 0 {
+		channel, gain := 0, 1-pan
+		if pan < 0 {
+			channel, gain = 2, 1+pan
+		}
+		for i := channel; i < total; i += 4 {
+			value := int16(binary.LittleEndian.Uint16(dst[i:]))
+			binary.LittleEndian.PutUint16(dst[i:], uint16(int16(float32(value)*gain)))
+		}
 	}
 	return total, nil
 }
