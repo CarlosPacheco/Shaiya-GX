@@ -60,15 +60,6 @@ var classProgressionMigration string
 //go:embed retire_cosmetic_items.sql
 var retireCosmeticItemsMigration string
 
-//go:embed restore_costumes.sql
-var restoreCostumesMigration string
-
-//go:embed restore_pets.sql
-var restorePetsMigration string
-
-//go:embed cosmetic_stats.sql
-var cosmeticStatsMigration string
-
 //go:embed starter_items.sql
 var starterItemsMigration string
 
@@ -295,15 +286,6 @@ var migrations = []migration{
 	`},
 	{52, "starter_items_identity", starterItemsMigration},
 	{53, "plain_enchant_level", enchantLevelMigration},
-	{54, "restore_costumes", restoreCostumesMigration},
-	{55, "rename_costume_sets_to_gear", `
-		UPDATE PS_GameDefs_Items SET ItemName=REPLACE(ItemName,' Set ',' Gear ') WHERE Type=150 AND ItemName LIKE '% Set %';
-		UPDATE PS_GameDefs_Items SET ItemName='Gear '||SUBSTR(ItemName,5) WHERE Type=150 AND ItemName LIKE 'Set %';
-		UPDATE PS_GameDefs_ProductList SET ProductName=REPLACE(ProductName,' Set ',' Gear ') WHERE ProductCode LIKE 'GX_COSTUME_%' AND ProductName LIKE '% Set %';
-		UPDATE PS_GameDefs_ProductList SET ProductName='Gear '||SUBSTR(ProductName,5) WHERE ProductCode LIKE 'GX_COSTUME_%' AND ProductName LIKE 'Set %';
-	`},
-	{56, "restore_pets", restorePetsMigration},
-	{57, "cosmetic_stats", cosmeticStatsMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

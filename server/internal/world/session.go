@@ -33,7 +33,6 @@ const (
 // Session is one client connection. Its loop owns its fields under stateMu.
 // A paired trade may also update them while holding both sessions' state locks.
 type Session struct {
-	cosmeticChangedAt time.Time
 	gmForced          bool      // a GM's /asummon is moving this user: no party or guild instance redirection
 	assisted          [3]uint32 // HP, SP, MP of the last hit after Health Assistant
 	targetElementSent [2]uint32 // mob id and defensive element last sent
@@ -728,20 +727,14 @@ func (s *Session) sendCharacterSelect() {
 	s.characters = chars
 	if s.faction != FactionNone {
 		var enchants proto.SelectEnchants
-		var frames [][][]byte // each slot frame, then its cosmetic equipment frames
+		var frames [][]byte
 		for slot := uint8(0); slot < characterListSize; slot++ {
 			frame := buildEmptyCharacterListSlot(slot)
-			var cosmetics [][]byte
 			for i := range chars {
 				if chars[i].Slot == slot {
 					normalize(&chars[i])
 					items, _ := db.CharacterItems(chars[i].ID)
 					frame = buildCharacterListSlot(&chars[i], items)
-					for _, equipped := range [...]uint8{proto.PetSlot, proto.CostumeSlot} {
-						if equippedItem(items, equipped) != nil {
-							cosmetics = append(cosmetics, buildCharacterEquipment(&chars[i], items, equipped))
-						}
-					}
 					for hand, equip := range [2]uint8{5, 6} {
 						if it := equippedItem(items, equip); it != nil && int(slot) < len(enchants) {
 							enchants[slot][hand] = enchantLevel(it)
@@ -749,15 +742,12 @@ func (s *Session) sendCharacterSelect() {
 					}
 				}
 			}
-			frames = append(frames, append([][]byte{frame}, cosmetics...))
+			frames = append(frames, frame)
 		}
 		// Ahead of the slots, so the levels are there when a character appears.
 		s.send(selectEnchantsFrame(enchants), "0x7F34 selection enchants")
-		for _, group := range frames {
-			s.send(group[0], "0x0101 character slot")
-			for _, cosmetic := range group[1:] {
-				s.send(cosmetic, "0x0507 character slot cosmetic")
-			}
+		for _, frame := range frames {
+			s.send(frame, "0x0101 character slot")
 		}
 	}
 	s.send(buildAccountFaction(s.faction), "0x0109 account faction")

@@ -94,8 +94,6 @@ type ClientSettings struct {
 	EnchantEffects, MapEffects             bool
 	OtherSkillEffects, OtherEnchantEffects bool
 	MobEffects                             bool
-	Costumes, OtherCostumes                bool // draw equipped costumes instead of the real gear (own, others)
-	Pets, OtherPets                        bool // draw equipped pets
 	OtherShadows                           bool // Shadows is Own Shadows
 	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
 	RealisticWater                         bool // depth-coloured water lit by the sun
@@ -121,7 +119,7 @@ type ClientSettings struct {
 func DefaultClientSettings() ClientSettings {
 	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
-		EnchantEffects: true, MapEffects: true, MobEffects: true, Costumes: true, OtherCostumes: true, Pets: true, OtherPets: true, OtherShadows: true,
+		EnchantEffects: true, MapEffects: true, MobEffects: true, OtherShadows: true,
 		OtherSkillEffects: true, OtherEnchantEffects: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
@@ -171,7 +169,7 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
-		return 308, 782 // the native width; the Display panel holds a third row
+		return 308, 686 // the native width; the Display panel holds a third row
 	case MenuEffects:
 		return 256, 604
 	case MenuSound:
@@ -242,7 +240,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	positions := [3][2]int{}
 	switch m.Page {
 	case MenuGraphics:
-		positions = [3][2]int{{149, 706}, {219, 706}, {21, 706}}
+		positions = [3][2]int{{149, 634}, {219, 634}, {21, 634}}
 	case MenuEffects:
 		positions = [3][2]int{{105, 548}, {175, 548}, {15, 548}}
 	case MenuSound:
@@ -372,8 +370,6 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.OtherSkillEffects, m.Settings.OtherEnchantEffects = true, true
 			m.Settings.DisplayMode = platform.DisplayMode{}
 			m.Settings.AntiAliasing, m.Settings.MobEffects = defaults.AntiAliasing, defaults.MobEffects
-			m.Settings.Costumes, m.Settings.Pets = defaults.Costumes, defaults.Pets
-			m.Settings.OtherCostumes, m.Settings.OtherPets = defaults.OtherCostumes, defaults.OtherPets
 			m.Settings.VSync, m.Settings.FPSCap = defaults.VSync, defaults.FPSCap
 			m.Settings.ScreenMode = defaults.ScreenMode
 		}
@@ -495,9 +491,8 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(3), &s.SkillEffects}, {right, row(3), &s.OtherSkillEffects},
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
-			{left, row(6), &s.MobEffects}, {right, row(6), &s.AntiAliasing},
-			{left, row(7), &s.Costumes}, {right, row(7), &s.OtherCostumes},
-			{left, row(8), &s.Pets}, {right, row(8), &s.OtherPets},
+			{left, row(6), &s.MobEffects},
+			{left, row(7), &s.AntiAliasing},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}

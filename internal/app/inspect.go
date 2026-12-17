@@ -138,7 +138,7 @@ func (a *App) buildInspectPreview() {
 	v := &a.inspect
 	v.previewBuilt = true
 	slot := proto.CharacterSlot{Race: v.shape.Race, Gender: v.shape.Gender, Class: v.shape.Class,
-		Face: v.shape.Face, Hair: v.shape.Hair, Height: v.shape.Height, Cloak: v.items[7].Gems, Costume: v.shape.Costume}
+		Face: v.shape.Face, Hair: v.shape.Hair, Height: v.shape.Height, Cloak: v.items[7].Gems}
 	for i := range v.shape.Equipment {
 		slot.EquipType[i], slot.EquipTypeID[i] = v.items[i].Type, v.items[i].TypeID
 	}

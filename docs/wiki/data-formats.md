@@ -85,42 +85,6 @@ The output must be a new directory. The JSON report stays outside the playable d
 
 Stage and verify the new directory and executable together before replacing an installation. Original clients cannot use this GX-specific layout without their own loader/media changes.
 
-## Costumes
-
-Item type 150 equips in slot 15. The native Item.SData Model byte selects the
-explicit row ID in `Item/DualLayerClothes.SData`. The file uses the SData
-envelope and its plaintext starts with a little-endian uint32 row count. Each
-14-byte row contains seven uint16 values in order: ID, torso, hands, legs,
-boots, face and helmet. GX preserves the character's face and hair. The five
-clothing selectors reference records in the corresponding character body's MLT
-files, including index zero. Weapon, shield and cloak selection use the real
-equipment and **Hide helmet** applies to costume helmets too.
-
-GX ships only the rows whose parts exist in its own armor sets. A missing or
-unsupported part leaves the entire original appearance visible. World still
-equips the item and applies its configured stats and recreation. Enchanting
-and lapis sockets are unavailable for costumes. World sends costume changes in
-the existing equipment update, including when a viewer enters range, and
-accepts at most one costume change per second per session. The appearance
-replaces the regular meshes within the same actor draws. The **Costumes**
-option in Graphic Option (Etc.) turns costume drawing off, and inventory icons
-come from `interface/icon/icon_duallayer_dds.png`. Costume products sit
-in Item Mall category 5, named "... Gear N Costume", and migrations 54 and 55 restores the type 150 definitions
-and their products in SQLite.
-
-## Pets
-
-Item type 120 equips in slot 14 and follows its owner. The item's Model byte is
-a record index in `Monster/pet.MON`, which uses the same MO2/MO4 layout as
-`monster.MON` but is dedicated to pets: record 0 is empty, and pets are not
-read from `Monster.SData`. Each record names the meshes, textures and clips,
-which load from the regular `Monster/3DC`, `ANI` and `DDS` folders. The
-record's Height is the pet's uniform model scale (1 is the authored mesh size,
-0 or invalid means 1). GX Studio previews the pet beside a character and edits
-Height. The **Pets** option in Graphic Option (Etc.) turns pet drawing off,
-inventory icons come from `interface/icon/pets.png` (the original `icon_pet.dds` as PNG), and pets appear in Item
-Mall category 6. Migration 56 restores the type 120 definitions and products.
-
 ## Interface PNG
 
 Every image under `interface/` is converted from its actual decoded content, including files whose old extension did not match their header. TGA, DDS, JPEG and BMP become real PNG files; this is not an extension-only rename. Conversion is lossless relative to the existing decoded pixels, including dimensions, alpha and RGB under fully transparent pixels. PNG uses best-compression deflate and lossless optipng optimization; no palette quantization or resizing is applied.

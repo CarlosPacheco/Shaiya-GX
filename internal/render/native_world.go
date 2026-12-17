@@ -13,7 +13,7 @@ func NativeWorldAlphaRef(mani bool) float32 {
 	return math.Nextafter32(value, 0)
 }
 
-// NativeCreatureAlphaRef is the opaque monster/pet pass's inherited alpha
+// NativeCreatureAlphaRef is the opaque monster pass's inherited alpha
 // test. Core 0x4396d0 enables it and 0x5746d2 sets GREATER_EQUAL 8.
 func NativeCreatureAlphaRef() float32 {
 	return math.Nextafter32(float32(8)/255, 0)

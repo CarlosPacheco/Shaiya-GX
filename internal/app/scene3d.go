@@ -73,11 +73,6 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 		if !sunlit {
 			a.drawMenuShadow(actor, w)
 		}
-		if !a.chars.Navigation.Face {
-			pos := selectActorPos
-			pos[1] = w.Height(pos[0], pos[2])
-			a.drawRosterPet(w, pos)
-		}
 	}
 	w.DrawWater(s)
 	w.DrawTranslucentVANI(s)
@@ -214,11 +209,6 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 			ap.CloakFit = fit
 		}
 	}
-	if c.Costume[0] == proto.CostumeType && a.costumesShown(c) {
-		if id, exists := a.itemModel(c.Costume[0], c.Costume[1]); exists {
-			a.assets.ApplyCostume(&ap, uint16(id))
-		}
-	}
 	settings := a.clientSettings()
 	hideHelmet, hideCloak := settings.HideOtherHelmet, settings.HideOtherCloak
 	if a.ownSlot(c) {
@@ -229,14 +219,6 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 		ap.CloakType = 0
 	}
 	return ap
-}
-
-// costumesShown applies the own or other players Costumes option.
-func (a *App) costumesShown(c *proto.CharacterSlot) bool {
-	if a.ownSlot(c) {
-		return a.clientSettings().Costumes
-	}
-	return a.clientSettings().OtherCostumes
 }
 
 // ownSlot reports the player's own character. Before entering the world

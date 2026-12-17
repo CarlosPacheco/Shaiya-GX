@@ -3,7 +3,6 @@ package world
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/element"
 	"github.com/Spelunkern/Shaiya-GX/internal/itemtype"
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -203,7 +202,7 @@ func (e *EquipmentStats) addItemDef(itemType uint8, d *db.ItemDef) {
 		e.MoveSpeed += int32(d.Speed)
 	} // ItemEquipmentAdd / GemEquipmentAdd, native stItemInfo +0x48.
 	weapon := IsWeaponItemType(itemType)
-	if weapon || isAccessoryType(itemType) || itemType == gemItemType || proto.CosmeticSlot(itemType) != 0 {
+	if weapon || isAccessoryType(itemType) || itemType == gemItemType {
 		e.ItemAttack, e.Variance = satAdd(e.ItemAttack, pos16(d.Effect1)), satAdd(e.Variance, pos16(d.Effect2))
 	}
 	if !weapon {
