@@ -541,3 +541,6 @@
 12429		"-<v> points"
 12430		"+<v> points"
 12431		"Balance: <v>"
+12432		"Usage: /soundview [on|off]"
+12433		"Sound view ON: gold = music and its fade, cyan = sound boxes, green = sound emitters, magenta = listener."
+12434		"Sound view OFF."

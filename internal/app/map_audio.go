@@ -56,6 +56,26 @@ func distanceToAudioBox(pos render.V3, box world.Box) float64 {
 	return math.Sqrt(squared)
 }
 
+func musicZoneRadius(z world.MusicZone) float64 { return max(48, float64(z.Radius)) }
+
+func soundEmitterRadius(name string, native float32, editor bool) float64 {
+	radius := float64(native)
+	if editor || radius <= 0 {
+		return radius
+	}
+	stem := strings.ToLower(layoutBaseName(name))
+	// Nature and faction beds use the authored range. Water, wind and other
+	// environmental emitters retain their approach fade.
+	switch {
+	case strings.HasPrefix(stem, "bg_bird"), strings.HasPrefix(stem, "bg_bugs"),
+		strings.HasPrefix(stem, "bg_cricket"), strings.HasPrefix(stem, "bg_league of light_"),
+		strings.HasPrefix(stem, "bg_union of fury_"):
+		return radius
+	default:
+		return max(48, radius*1.6+16)
+	}
+}
+
 // Phoenix map_audio.gd: nearest point on each music box, spherical ambient
 // emitters, strongest occurrence per file and at most 24 ambient tracks.
 func mapAudioTargets(w *world.WLD, pos render.V3) []audio.LoopTarget {
@@ -83,7 +103,7 @@ func mapAudioMix(w *world.WLD, pos render.V3, editor bool) []audio.LoopTarget {
 		if z.Asset < 0 || int(z.Asset) >= len(w.MusicAssets) {
 			continue
 		}
-		offer(w.MusicAssets[z.Asset], .72*smoothAudio(distanceToAudioBox(pos, z.Box), max(48, float64(z.Radius))), true)
+		offer(w.MusicAssets[z.Asset], .72*smoothAudio(distanceToAudioBox(pos, z.Box), musicZoneRadius(z)), true)
 	}
 	for _, zone := range w.SoundZones {
 		if distanceToAudioBox(pos, zone.Box) != 0 {
@@ -101,20 +121,7 @@ func mapAudioMix(w *world.WLD, pos render.V3, editor bool) []audio.LoopTarget {
 		}
 		d := pos.Sub(render.V3(e.Center)).Len()
 		name := w.SoundAssets[e.Asset]
-		stem := strings.ToLower(path.Base(strings.ReplaceAll(name, `\`, "/")))
-		radius := float64(e.Radius)
-		// Keep nature and faction beds tightly local. Water, wind and other
-		// environmental emitters retain their original approach fade.
-		switch {
-		case strings.HasPrefix(stem, "bg_bird"), strings.HasPrefix(stem, "bg_bugs"),
-			strings.HasPrefix(stem, "bg_cricket"), strings.HasPrefix(stem, "bg_league of light_"),
-			strings.HasPrefix(stem, "bg_union of fury_"):
-		default:
-			if !editor {
-				radius = max(48, radius*1.6+16)
-			}
-		}
-		offer(name, .86*smoothAudio(float64(d), radius), false)
+		offer(name, .86*smoothAudio(float64(d), soundEmitterRadius(name, e.Radius, editor)), false)
 	}
 	out := make([]audio.LoopTarget, 0, len(wanted))
 	for _, t := range wanted {

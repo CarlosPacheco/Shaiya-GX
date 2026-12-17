@@ -134,44 +134,7 @@ func (a *App) drawLayoutRegions() {
 		if i == a.editorRegionIndex {
 			color = [4]float32{1, .68, .12, 1}
 		}
-		line := func(a, b render.V3) {
-			vertices = append(vertices, render.DebugLineVertex{Position: a, Color: color}, render.DebugLineVertex{Position: b, Color: color})
-		}
-		if region.sphere {
-			if region.radius <= 0 {
-				return
-			}
-			for axis := range 3 {
-				point := func(i int) render.V3 {
-					angle := float64(i) * math.Pi / 16
-					p := region.center
-					p[(axis+1)%3] += region.radius * float32(math.Cos(angle))
-					p[(axis+2)%3] += region.radius * float32(math.Sin(angle))
-					return p
-				}
-				for i := range 32 {
-					line(point(i), point(i+1))
-				}
-			}
-			return
-		}
-		lo, hi := region.bounds()
-		for corner := range 8 {
-			for axis := range 3 {
-				if corner&(1<<axis) != 0 {
-					continue
-				}
-				start := lo
-				for i := range 3 {
-					if corner&(1<<i) != 0 {
-						start[i] = hi[i]
-					}
-				}
-				end := start
-				end[axis] = hi[axis]
-				line(start, end)
-			}
-		}
+		vertices = region.appendLines(vertices, color)
 	})
 	if a.editorRegionKind == LayoutObjectLadders && a.editorObjectModel != nil {
 		for _, transform := range a.editorObjectTransforms {
@@ -181,6 +144,48 @@ func (a *App) drawLayoutRegions() {
 	vertices = a.appendLayoutPatrol(vertices)
 	a.collisionVertices = vertices
 	a.collisionLines.Draw(a.scene3d, vertices)
+}
+
+func (r layoutRegion) appendLines(vertices []render.DebugLineVertex, color [4]float32) []render.DebugLineVertex {
+	line := func(a, b render.V3) {
+		vertices = append(vertices, render.DebugLineVertex{Position: a, Color: color}, render.DebugLineVertex{Position: b, Color: color})
+	}
+	if r.sphere {
+		if r.radius <= 0 {
+			return vertices
+		}
+		for axis := range 3 {
+			point := func(i int) render.V3 {
+				angle := float64(i) * math.Pi / 16
+				p := r.center
+				p[(axis+1)%3] += r.radius * float32(math.Cos(angle))
+				p[(axis+2)%3] += r.radius * float32(math.Sin(angle))
+				return p
+			}
+			for i := range 32 {
+				line(point(i), point(i+1))
+			}
+		}
+		return vertices
+	}
+	lo, hi := r.bounds()
+	for corner := range 8 {
+		for axis := range 3 {
+			if corner&(1<<axis) != 0 {
+				continue
+			}
+			start := lo
+			for i := range 3 {
+				if corner&(1<<i) != 0 {
+					start[i] = hi[i]
+				}
+			}
+			end := start
+			end[axis] = hi[axis]
+			line(start, end)
+		}
+	}
+	return vertices
 }
 
 func (a *App) PickWorldLayoutRegion(eye, direction render.V3, nx, ny float64, w, h int) (int, bool) {
@@ -236,6 +241,10 @@ func (a *App) drawLayoutRegionNames(w, h int) {
 	if a.editorRegionKind == 0 {
 		return
 	}
+	a.drawRegionNames(w, h, a.editorRegionIndex, a.visitLayoutRegions)
+}
+
+func (a *App) drawRegionNames(w, h, selected int, visit func(func(int, layoutRegion))) {
 	type caption struct {
 		text        string
 		x, y, width int
@@ -245,7 +254,7 @@ func (a *App) drawLayoutRegionNames(w, h int) {
 	vp := a.scene3d.View.Mul(a.scene3d.Proj)
 	font := a.font
 	var labels []caption
-	a.visitLayoutRegions(func(i int, region layoutRegion) {
+	visit(func(i int, region layoutRegion) {
 		if region.label == "" {
 			return
 		}
@@ -275,7 +284,7 @@ func (a *App) drawLayoutRegionNames(w, h int) {
 				width = font.Width(label)
 			}
 		}
-		labels = append(labels, caption{label, x - width/2, y - font.Height/2, width, depth, i == a.editorRegionIndex})
+		labels = append(labels, caption{label, x - width/2, y - font.Height/2, width, depth, i == selected})
 	})
 	sort.SliceStable(labels, func(i, j int) bool {
 		if labels[i].selected != labels[j].selected {
