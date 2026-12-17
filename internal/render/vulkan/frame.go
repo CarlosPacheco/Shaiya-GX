@@ -1396,8 +1396,22 @@ func (f *Frame) output() attachment {
 	return f.target.color
 }
 
-// SetSunShadow is the depth texture this frame's receivers sample.
-func (f *Frame) SetSunShadow(t *SpriteTexture) { f.sunShadow = t }
+// SetSunShadow retains the depth texture until this frame resets. A reflection
+// can sample it too, so the texture's producer need not outlive its consumers.
+func (f *Frame) SetSunShadow(t *SpriteTexture) {
+	if t == f.sunShadow {
+		return
+	}
+	if t != nil {
+		if !t.Valid() || t.device != f.device {
+			f.RecordError(fmt.Errorf("Vulkan sun shadow texture is closed or belongs to another device"))
+			return
+		}
+		t.users++
+		f.retained = append(f.retained, t)
+	}
+	f.sunShadow = t
+}
 
 // SunShadow returns the texture given to SetSunShadow.
 func (f *Frame) SunShadow() *SpriteTexture { return f.sunShadow }
