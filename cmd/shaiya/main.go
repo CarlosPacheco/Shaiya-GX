@@ -207,7 +207,8 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		if auto != nil && auto.Inject(a, &in, dt) {
 			inWorld = true
 		}
-		a.SetAudioSuspended(!windowConfig.Hidden && win.AudioHidden(time.Now()))
+		windowHidden := !windowConfig.Hidden && win.AudioHidden(time.Now())
+		a.SetAudioSuspended(windowHidden)
 		a.Update(&in, lastWidth, lastHeight, dt)
 		context := a.Diagnostics()
 		if !contextLogged || context != lastContext {
@@ -223,7 +224,7 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 			}
 			fw, fh = lastWidth, lastHeight
 		}
-		drawable := windowConfig.Hidden || win.CanDraw()
+		drawable := !windowHidden
 		if !displayLogged || drawable != lastDrawable || fw != lastLogWidth || fh != lastLogHeight {
 			log.Printf("Display state: framebuffer=%dx%d drawable=%t", fw, fh, drawable)
 			lastDrawable, lastLogWidth, lastLogHeight, displayLogged = drawable, fw, fh, true

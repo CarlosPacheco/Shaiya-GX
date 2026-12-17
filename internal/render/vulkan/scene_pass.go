@@ -337,6 +337,13 @@ func (p *scenePass) prepare(frame *Frame) error {
 		if err := p.uploadGeometry(&p.clothPositions, &p.clothBytes, vk.BUFFER_USAGE_STORAGE_BUFFER_BIT, data); err != nil {
 			return err
 		}
+	} else if p.clothPositions.buffer == 0 {
+		// All scene pipelines share this layout. Keep its cloth binding valid
+		// even in passes that have yet to draw a cloak.
+		var emptyCloth [16]byte
+		if err := p.uploadGeometry(&p.clothPositions, &p.clothBytes, vk.BUFFER_USAGE_STORAGE_BUFFER_BIT, emptyCloth[:]); err != nil {
+			return err
+		}
 	}
 	if len(frame.meshIndices) > 0 {
 		if err := p.uploadGeometry(&p.streamVertices, &p.vertexBytes, vk.BUFFER_USAGE_VERTEX_BUFFER_BIT, frame.meshVertices); err != nil {
@@ -767,12 +774,10 @@ func (p *scenePass) writeDescriptors(fallback, sun *SpriteTexture) {
 			continue
 		}
 		*bound = sceneDescriptorMaterial{material: material, valid: true}
-		if p.clothPositions.buffer != 0 {
-			writes = append(writes, vk.WriteDescriptorSet{
-				DstSet: p.sets[i], DstBinding: clothPositionsBinding, DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
-				PBufferInfo: cloth,
-			})
-		}
+		writes = append(writes, vk.WriteDescriptorSet{
+			DstSet: p.sets[i], DstBinding: clothPositionsBinding, DescriptorType: vk.DESCRIPTOR_TYPE_STORAGE_BUFFER,
+			PBufferInfo: cloth,
+		})
 		writes = append(writes, vk.WriteDescriptorSet{
 			DstSet: p.sets[i], DstBinding: sceneUniformBinding, DescriptorType: vk.DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,
 			PBufferInfo: uniform,
