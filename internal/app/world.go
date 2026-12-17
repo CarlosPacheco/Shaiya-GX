@@ -939,8 +939,7 @@ func (a *App) drawWorldView(w, h int) {
 		sky := v.day.update(float32(a.frameDT))
 		weatherColor = sky.fog(v.weather.blend)
 		v.palette = sky.palette(v.weather.blend, v.day.seconds)
-		s.DayLight = [4]float32{sky.light[0], sky.light[1], sky.light[2], 1}
-		s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
+		s.DayLight, s.DayLift = sky.lighting(v.day.seconds, v.weather.blend)
 		s.NightGlow = sky.lamps * nightLightIntensity
 	}
 	dungeon := settings.DungeonEnvironments && v.world.WLD != nil && v.world.WLD.Dungeon

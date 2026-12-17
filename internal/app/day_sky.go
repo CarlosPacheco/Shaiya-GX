@@ -116,6 +116,23 @@ func (s daySky) fog(overcast float32) render.V3 {
 	return c.Add(render.V3{grey, grey, grey}.Sub(c).Scale(.7 * overcast))
 }
 
+// lighting carries the aurora's changing colour into the sky and ambient
+// fill. The overcast attenuation leaves moonlight dominant under cloud cover.
+func (s daySky) lighting(seconds, overcast float32) (light, lift [4]float32) {
+	light = [4]float32{s.light[0], s.light[1], s.light[2], 1}
+	lift = [4]float32{s.lift[0], s.lift[1], s.lift[2], 0}
+	if strength := max(s.stars-1, 0); strength > 0 {
+		violet := .5 + .5*float32(math.Sin(float64(seconds)*(2*math.Pi/48)))
+		greenTint, violetTint := render.V3{.003, .016, .007}, render.V3{.014, .005, .018}
+		tint := greenTint.Add(violetTint.Sub(greenTint).Scale(violet))
+		for i := range tint {
+			lift[i] += tint[i] * strength * (1 - .65*overcast)
+		}
+		lift[3] = violet
+	}
+	return light, lift
+}
+
 // palette packs the sky for the shader.
 func (s daySky) palette(overcast, seconds float32) render.M4 {
 	sun := s.sun.Norm()

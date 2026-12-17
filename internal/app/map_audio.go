@@ -10,6 +10,7 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/audio"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -110,11 +111,14 @@ func mapAudioMix(w *world.WLD, pos render.V3, editor bool) []audio.LoopTarget {
 			continue
 		}
 		d := pos.Sub(render.V3(e.Center)).Len()
+		name := w.SoundAssets[e.Asset]
+		stem := strings.ToLower(path.Base(strings.ReplaceAll(name, `\`, "/")))
 		radius := float64(e.Radius)
-		if !editor {
+		// Dense insect placements are local beds, often only a few units wide.
+		if !editor && !strings.HasPrefix(stem, "bg_bugs") && !strings.HasPrefix(stem, "bg_cricket") {
 			radius = max(48, radius*1.6+16)
 		}
-		offer(w.SoundAssets[e.Asset], .86*smoothAudio(float64(d), radius), false)
+		offer(name, .86*smoothAudio(float64(d), radius), false)
 	}
 	out := make([]audio.LoopTarget, 0, len(wanted))
 	for _, t := range wanted {
@@ -212,6 +216,9 @@ func (a *App) updateMapAudio() {
 	targets := m.targets
 	if w != nil {
 		targets = a.mixDuelMusic(targets)
+	}
+	if w != nil && a.weatherForView() == proto.WeatherRain {
+		targets = append(targets, audio.LoopTarget{File: a.audioPath("Rain.wav", false), Gain: .6})
 	}
 	a.audioError("map ambience", a.sound.Ambience(targets, a.frameDT))
 	if w == nil {

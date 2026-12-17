@@ -39,8 +39,7 @@ func (a *App) beginSelectSky(w *scene.World, settings ui.ClientSettings) {
 	v.palette = sky.palette(0, v.day.seconds)
 	s.FogColor = sky.fog(0)
 	s.ClearBackground(s.FogColor)
-	s.DayLight = [4]float32{sky.light[0], sky.light[1], sky.light[2], 1}
-	s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
+	s.DayLight, s.DayLift = sky.lighting(v.day.seconds, 0)
 	s.NightGlow = sky.lamps * nightLightIntensity
 	s.LightDir = sky.sun.Norm().Scale(-1)
 }

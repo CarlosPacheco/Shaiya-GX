@@ -289,7 +289,8 @@ Better Skies paints outdoor skies and lights the map for morning, midday, aftern
 sunset, dusk or night, following the computer's clock. Game masters can pick one
 with `/day 1` to `/day 7`; `/day 0` follows the clock again. `/day 7` shows the aurora, a night sky of
 northern lights that the clock never picks. Its green curtains drift in layers,
-with fine vertical rays and faint red and violet fringes. A badge at the lower left of the minimap shows the
+with fine vertical rays in several parts of the sky. As the curtains shift
+from green to violet, their colour subtly tints the landscape. A badge at the lower left of the minimap shows the
 time of day in force. At night, and faintly at dusk, map effects and weapon
 enchantments light their surroundings with their own colour. At full night their
 lights reach 16% farther and cast 24% more light. Skill and monster
@@ -486,8 +487,9 @@ with its own persisted Ambient value. Music, effects and ambience apply
 independently to active playback; Cancel, Reset and older settings retain their
 expected behaviour. Older settings default the newly added channel to full volume.
 Minimizing the window pauses music and ambience, and stops sound effects. Music
-and ambience resume when the window is restored. Sky and weather visuals are
-silent. Map music and authored ambient emitters use the usual sound controls.
+and ambience resume when the window is restored. The choice of sky does not
+start ambient loops. Rain keeps its weather ambience, and crickets and other
+insects are audible within their authored map zones or emitter radii.
 
 
 ## Loading and character-screen options

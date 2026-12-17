@@ -18,6 +18,7 @@ vec3 skyGamma(vec3 c) { return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, s
 
 vec3 auroraCurtain(float azimuth, float elevation, float time, float center,
                    float extent, float floorAngle, float phase) {
+ center += 0.21*sin(time*0.037+phase);
  float a = atan(sin(azimuth-center), cos(azimuth-center));
  float arc = 1.0 - smoothstep(extent*0.30, extent, abs(a));
  if (arc <= 0.0) return vec3(0.0);
@@ -35,10 +36,13 @@ vec3 auroraCurtain(float azimuth, float elevation, float time, float center,
  float red = smoothstep(0.045, 0.23, height) * exp(-max(height,0.0)/top*3.4);
  float foot = (height+0.010)/0.023;
  float violet = exp(-foot*foot) * smoothstep(0.42,0.84,streaks);
- vec3 emission = vec3(0.037,0.73,0.23)*green*rays
+ float colorPhase = gx.dayLift.w;
+ vec3 mainColor = mix(vec3(0.037,0.73,0.23), vec3(0.24,0.37,0.61), colorPhase*0.72);
+ vec3 emission = mainColor*green*rays
                + vec3(0.34,0.038,0.095)*red
-               + vec3(0.16,0.035,0.25)*violet*0.27;
- return emission * arc * mix(0.32,1.0,patches);
+               + vec3(0.16,0.035,0.25)*violet*mix(0.19,0.47,colorPhase);
+ float activity = 0.68 + 0.32*sin(time*0.11+phase);
+ return emission * arc * activity * mix(0.32,1.0,patches);
 }
 
 vec3 paintedSky(vec3 ray) {
@@ -70,10 +74,13 @@ vec3 paintedSky(vec3 ray) {
  }
  if (aurora > 0.0 && dir.y > 0.0) {
   float azimuth = atan(dir.x, dir.z), elevation = asin(clamp(dir.y,0.0,1.0));
-  vec3 curtains = auroraCurtain(azimuth,elevation,time, 0.05,1.48,0.32,0.3);
-  curtains += auroraCurtain(azimuth,elevation,time, -0.26,1.22,0.46,2.2)*0.63;
-  curtains += auroraCurtain(azimuth,elevation,time, 0.65,1.47,0.63,4.4)*0.38;
-  vec3 emission = curtains*smoothstep(0.04,0.21,elevation)*aurora;
+  vec3 curtains = auroraCurtain(azimuth,elevation,time, 0.06,1.23,0.31,0.3);
+  curtains += auroraCurtain(azimuth,elevation,time, -0.36,0.93,0.49,2.2)*0.57;
+  curtains += auroraCurtain(azimuth,elevation,time, 1.78,1.09,0.48,1.4)*0.91;
+  curtains += auroraCurtain(azimuth,elevation,time, 2.99,1.18,0.35,3.8)*0.76;
+  curtains += auroraCurtain(azimuth,elevation,time, -1.69,1.14,0.42,5.2)*0.88;
+  float edge = smoothstep(0.04,0.21,elevation) * (1.0-smoothstep(1.25,1.57,elevation));
+  vec3 emission = curtains*edge*aurora;
   c = skyGamma(clamp(skyLinear(c)+emission,0.0,1.0));
  }
  float body = 1.0 - smoothstep(disc*0.85, disc, length(dir - sun));
