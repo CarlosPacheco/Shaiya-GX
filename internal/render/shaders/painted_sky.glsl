@@ -45,6 +45,37 @@ vec3 auroraCurtain(float azimuth, float elevation, float time, float center,
  return emission * arc * activity * mix(0.32,1.0,patches);
 }
 
+// Four strata approximate a thick cloud layer. A shared broad density field
+// and a thin detail sample per stratum keep the cost bounded to sky pixels.
+vec3 volumetricClouds(vec3 sky, vec3 dir, vec3 zenith, vec3 horizon, vec3 glow,
+                      float toward, float overcast, float night, float time) {
+ if (dir.y <= 0.035) return sky;
+ vec2 ray = dir.xz / (dir.y + 0.14);
+ vec2 wind = vec2(time*0.011,-time*0.006);
+ vec2 p = ray*2.1 + wind;
+ float broad = skyNoise(p)*0.68 + skyNoise(p*2.15+7.0)*0.32;
+ float threshold = mix(0.48 + night*0.055,0.32,overcast);
+ if (broad < threshold-0.14) return sky;
+ vec3 cloudAmbient = mix(zenith,horizon,0.38)*mix(0.70,0.48,night) + gx.dayLift.rgb*0.8;
+ vec3 sunlit = mix(horizon,glow,0.68) * mix(0.92,0.32,night);
+ sunlit *= mix(0.72,1.18,toward) * (1.0-0.47*overcast);
+ vec3 cloud = vec3(0.0);
+ float transmittance = 1.0;
+ for (int i=0; i<4; i++) {
+  float h = float(i)/3.0;
+  vec2 at = p + ray*(h-0.5)*0.91;
+  float detail = skyNoise(at*4.3 + vec2(6.0,3.0));
+  float shape = broad + (detail-0.5)*0.28 - abs(h-0.53)*0.15;
+  float density = smoothstep(threshold,threshold+0.22,shape);
+  float opacity = density * mix(0.51,0.36,dir.y);
+  float rim = smoothstep(0.25,0.82,detail)*(1.0-density*0.38);
+  vec3 litCloud = cloudAmbient + sunlit*(0.18 + h*0.50 + rim*0.33);
+  cloud += litCloud * (transmittance * opacity);
+  transmittance *= 1.0 - opacity;
+ }
+ return mix(sky, sky*transmittance+cloud, smoothstep(0.035,0.19,dir.y));
+}
+
 vec3 paintedSky(vec3 ray) {
  vec3 dir = normalize(ray);
  vec3 zenith = gx.projector[0].rgb, horizon = gx.projector[1].rgb, glow = gx.projector[2].rgb;
@@ -85,8 +116,10 @@ vec3 paintedSky(vec3 ray) {
  }
  float body = 1.0 - smoothstep(disc*0.85, disc, length(dir - sun));
  c = mix(c, glow*1.15 + 0.15, body);
- // Two layers of soft cloud on a flat ceiling, lit from the horizon colour.
- if (dir.y > 0.0) {
+ if (tint.a > 0.5) {
+  c = volumetricClouds(c,dir,zenith,horizon,glow,toward,overcast,stars,time);
+ } else if (dir.y > 0.0) {
+  // Flat cloud layers used with the option disabled.
   vec2 at = dir.xz/(dir.y + 0.16);
   float shape = skyNoise(at*1.3 + time*0.008)*0.55 + skyNoise(at*3.1 - time*0.012)*0.3 + skyNoise(at*7.7 + time*0.02)*0.15;
   float cover = smoothstep(mix(0.52, 0.28, overcast), mix(0.82, 0.62, overcast), shape)*smoothstep(0.0, 0.18, dir.y);

@@ -102,6 +102,7 @@ type ClientSettings struct {
 	BetterSkies                            bool // painted skies and light by time of day
 	BetterIllumination                     bool // sun rays under Better Skies
 	DungeonEnvironments                    bool // dark dungeons lit by their effects
+	VolumetricClouds                       bool // clouds in the painted sky
 	VolumetricFog                          bool // low drifting fog
 	BetterWeather                          bool // shader rain and snow instead of the particles
 	RichTerrain                            bool // ground relief, variation and blending
@@ -166,12 +167,18 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 	return m, ld.err
 }
 
+const (
+	effectsCloudRow    = 522
+	effectsExtraHeight = 44
+	effectsFrameSplit  = 510
+)
+
 func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
 		return 308, 686 // the native width; the Display panel holds a third row
 	case MenuEffects:
-		return 256, 604
+		return 256, 604 + effectsExtraHeight
 	case MenuSound:
 		return 256, 418
 	case MenuUser, MenuKeys:
@@ -242,7 +249,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	case MenuGraphics:
 		positions = [3][2]int{{149, 634}, {219, 634}, {21, 634}}
 	case MenuEffects:
-		positions = [3][2]int{{105, 548}, {175, 548}, {15, 548}}
+		positions = [3][2]int{{105, 548 + effectsExtraHeight}, {175, 548 + effectsExtraHeight}, {15, 548 + effectsExtraHeight}}
 	case MenuSound:
 		positions = [3][2]int{{105, 362}, {175, 362}, {15, 362}}
 	case MenuUser, MenuKeys:
@@ -342,6 +349,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.BetterWeather = defaults.BetterWeather
 			m.Settings.BetterSkies = defaults.BetterSkies
 			m.Settings.VolumetricFog = defaults.VolumetricFog
+			m.Settings.VolumetricClouds = defaults.VolumetricClouds
 			m.Settings.BetterIllumination = defaults.BetterIllumination
 			m.Settings.DungeonEnvironments = defaults.DungeonEnvironments
 		case MenuSound:
@@ -470,7 +478,7 @@ func (m *GameMenu) checks() []menuCheck {
 	switch m.Page {
 	case MenuEffects:
 		// Rows of tools/patch_option_effects.py.
-		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}, {33, 390, &s.BetterIllumination}, {33, 434, &s.DungeonEnvironments}, {33, 478, &s.Wind}}
+		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}, {33, 390, &s.BetterIllumination}, {33, 434, &s.DungeonEnvironments}, {33, 478, &s.Wind}, {33, effectsCloudRow, &s.VolumetricClouds}}
 	case MenuSound:
 		return []menuCheck{{33, 284, &s.CharacterSound}, {33, 314, &s.RiskSensor}}
 	case MenuUser:
@@ -507,7 +515,9 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		return
 	}
 	tex := m.frames[m.Page]
-	if tex != nil {
+	if m.Page == MenuEffects {
+		m.drawEffectsFrame(s, f, tex, x, y, width, height)
+	} else if tex != nil {
 		s.Draw(tex, float32(x), float32(y), float32(width), float32(height), 0, 0, float32(width)/float32(tex.W), float32(height)/float32(tex.H), white)
 	}
 	m.close.Draw(s)
@@ -568,6 +578,22 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		m.drawDisplayModes(s, f, solid[0], x, y)
 		m.drawGraphicsLists(s, f, solid[0], x, y)
 	}
+}
+
+// Extend the existing atlas frame at its blank panel base. The option works
+// with existing data packs, and keeps the footer and checkbox art at native size.
+func (m *GameMenu) drawEffectsFrame(s render.QuadDrawer, f *Font, tex *render.Texture, x, y, width, height int) {
+	if tex != nil {
+		tw, th := float32(tex.W), float32(tex.H)
+		right := float32(width) / tw
+		split := float32(effectsFrameSplit) / th
+		s.Draw(tex, float32(x), float32(y), float32(width), effectsFrameSplit, 0, 0, right, split, white)
+		s.Draw(tex, float32(x), float32(y+effectsFrameSplit), float32(width), effectsExtraHeight, 0, split, right, float32(effectsFrameSplit+8)/th, white)
+		s.Draw(tex, float32(x), float32(y+effectsFrameSplit+effectsExtraHeight), float32(width), float32(height-effectsFrameSplit-effectsExtraHeight), 0, split, right, float32(height-effectsExtraHeight)/th, white)
+		s.Draw(tex, float32(x+30), float32(y+effectsCloudRow-3), 22, 22, 30/tw, 475/th, 52/tw, 497/th, white)
+	}
+	f.Draw(s, "Volumetric Clouds", x+61, y+effectsCloudRow-2, RGBColor(0xece8e0), width-72)
+	f.Draw(s, "Requires Better Skies", x+61, y+effectsCloudRow+14, RGBColor(0xa09a8e), width-72)
 }
 
 func (m *GameMenu) SetChatRows(rows [2]int) { m.Settings.ChatRows = rows; m.original.ChatRows = rows }
