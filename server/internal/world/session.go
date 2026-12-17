@@ -737,8 +737,10 @@ func (s *Session) sendCharacterSelect() {
 					normalize(&chars[i])
 					items, _ := db.CharacterItems(chars[i].ID)
 					frame = buildCharacterListSlot(&chars[i], items)
-					if equippedItem(items, proto.CostumeSlot) != nil {
-						cosmetics = append(cosmetics, buildCharacterEquipment(&chars[i], items, proto.CostumeSlot))
+					for _, equipped := range [...]uint8{proto.PetSlot, proto.CostumeSlot} {
+						if equippedItem(items, equipped) != nil {
+							cosmetics = append(cosmetics, buildCharacterEquipment(&chars[i], items, equipped))
+						}
 					}
 					for hand, equip := range [2]uint8{5, 6} {
 						if it := equippedItem(items, equip); it != nil && int(slot) < len(enchants) {

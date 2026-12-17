@@ -85,6 +85,65 @@ func (s *Assets) BuildMonster(id uint16) (*CreatureActor, error) {
 	return actor, nil
 }
 
+// PetVisual returns record id of Monster/pet.MON. The item Model byte is that
+// record's index; its meshes, textures and clips come from the Monster folder.
+func (s *Assets) PetVisual(id uint8) (model.Creature, bool) {
+	if !s.petsLoaded {
+		s.petsLoaded = true
+		if b, err := s.Arc.ReadFile("Monster/pet.MON"); err == nil {
+			s.petVisuals, _ = model.ParseMON(b)
+		}
+	}
+	if id == 0 || int(id) >= len(s.petVisuals) {
+		return model.Creature{}, false
+	}
+	return s.petVisuals[id], true
+}
+
+// BuildPet builds the pet of pet.MON record id. The record's Height is the
+// uniform model scale (1 is the authored mesh size, 0 means 1).
+func (s *Assets) BuildPet(id uint8) *CreatureActor {
+	visual, ok := s.PetVisual(id)
+	if !ok || len(visual.Parts) == 0 {
+		return nil
+	}
+	actor, err := s.newCreaturePose("Monster", visual, visual.Name)
+	if err != nil {
+		return nil
+	}
+	actor.visualScale = PetScale(visual)
+	if err := s.loadCreatureParts(actor); err != nil || len(actor.parts) == 0 {
+		return nil
+	}
+	for _, part := range actor.parts {
+		if part.tex == nil || part.mesh.Count == 0 {
+			return nil
+		}
+		// Pet meshes contain thin surfaces visible from either side.
+		part.twoSided = true
+	}
+	actor.SetTransform(render.Basis(render.V3{}, render.V3{0, 0, -1}, render.V3{0, 1, 0}))
+	return actor
+}
+
+// PetScale is the pet.MON Height used as model scale.
+func PetScale(v model.Creature) float32 {
+	if v.Height > 0 && v.Height < 64 {
+		return v.Height
+	}
+	return 1
+}
+
+// ModelScale is the uniform scale applied to the actor.
+func (m *CreatureActor) ModelScale() float32 { return m.modelScale() }
+
+func (m *CreatureActor) SetPetMotion(running bool) {
+	if running && m.SetAction(1) == nil {
+		return
+	}
+	_ = m.SetAction(6)
+}
+
 func (s *Assets) BuildNPC(def sdata.NPC) (*CreatureActor, error) {
 	actor, err := s.BuildNPCPose(def)
 	if err != nil {

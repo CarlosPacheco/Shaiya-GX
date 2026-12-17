@@ -89,12 +89,22 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 			cosmetic := [2]uint8{m.Type, m.TypeID}
 			if e != nil && e.Shape != nil {
 				shape := *e.Shape
-				shape.Costume = cosmetic
+				switch m.Slot {
+				case proto.PetSlot:
+					shape.Pet = cosmetic
+				case proto.CostumeSlot:
+					shape.Costume = cosmetic
+				}
 				e.Shape = &shape
 			}
 			for i, slot := range s.Slots {
 				if slot.ID == m.ID {
-					slot.Costume = cosmetic
+					switch m.Slot {
+					case proto.PetSlot:
+						slot.Pet = cosmetic
+					case proto.CostumeSlot:
+						slot.Costume = cosmetic
+					}
 					s.Slots[i] = slot
 					break
 				}

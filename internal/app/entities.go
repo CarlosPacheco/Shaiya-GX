@@ -43,6 +43,7 @@ type remoteActor struct {
 	swimming        bool
 	shape           proto.UserShape
 	hideCloak       bool
+	pet             petActor
 	hideHelmet      bool
 	costumes        bool
 	character       *scene.Character
@@ -349,6 +350,7 @@ func (a *App) prepareRemotePlayers() {
 		} else {
 			fwd = cached.heading.update(wantFwd, e, cached.position.snapped, a.clock)
 		}
+		a.preparePet(&cached.pet, sh.Pet, pos, fwd, e.Dead || e.Concealed || e.ClimbMode != 0)
 		if mountedDriver && cached.mount != nil {
 			cached.mount.SetMotion(moving, walking, reverse, e.Motion&proto.MotionFlag80 != 0)
 			stepAction, stepTime := cached.mount.StepCursor()
@@ -400,6 +402,7 @@ func (a *App) drawRemotePlayers() {
 	eye, _ := v.renderCamera()
 	v.visiblePlayers, v.visiblePlayerCloth = v.visiblePlayers[:0], v.visiblePlayerCloth[:0]
 	v.visiblePlayerMounts = v.visiblePlayerMounts[:0]
+	a.queuePet(&v.selfPet, frustum)
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindUser || e.Shape == nil {
 			continue
@@ -408,6 +411,7 @@ func (a *App) drawRemotePlayers() {
 		if cached == nil || cached.character == nil {
 			continue
 		}
+		a.queuePet(&cached.pet, frustum)
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
 		actor := cached.character

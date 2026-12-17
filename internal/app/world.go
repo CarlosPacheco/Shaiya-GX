@@ -91,6 +91,7 @@ type worldView struct {
 	selfGhost                   *scene.Character // own spirit while dead
 	personalLight               bool
 	selfAppearance              scene.Appearance
+	selfPet                     petActor
 	blobs                       blobShadows
 	selfMount                   *scene.Vehicle
 	selfMountShape              uint8
@@ -252,6 +253,7 @@ func (a *App) enterWorld() {
 	}
 	v.gmPortalBlocked = gmArrival
 	a.wv = v
+	a.rosterPet = petActor{}
 	a.loadLocalActions()
 }
 
@@ -1314,6 +1316,9 @@ func (a *App) prepareSelfForDraw() {
 		v.self.World = render.Basis(riderPos, heading.Scale(-1), render.V3{0, 1, 0})
 		v.self.World = v.selfAppearance.ScaleMatrix().Mul(v.self.World)
 		a.prepareSelfSpirit()
+		if !a.editorPreview {
+			a.prepareSelfPet(visualPos, heading)
+		}
 	}
 }
 
@@ -1387,6 +1392,8 @@ func (a *App) selfSlot() (proto.CharacterSlot, bool) {
 			slot.Cloak = a.state.Inventory[[2]uint8{0, 7}].Gems
 			costume := a.state.Inventory[[2]uint8{0, proto.CostumeSlot}]
 			slot.Costume = [2]uint8{costume.Type, costume.TypeID}
+			pet := a.state.Inventory[[2]uint8{0, proto.PetSlot}]
+			slot.Pet = [2]uint8{pet.Type, pet.TypeID}
 		}
 		return slot, true
 	}

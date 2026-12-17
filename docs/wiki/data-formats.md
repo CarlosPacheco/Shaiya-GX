@@ -108,6 +108,19 @@ come from `interface/icon/icon_duallayer_dds.png`. Costume products sit
 in Item Mall category 5, named "... Gear N Costume", and migrations 54 and 55 restores the type 150 definitions
 and their products in SQLite.
 
+## Pets
+
+Item type 120 equips in slot 14 and follows its owner. The item's Model byte is
+a record index in `Monster/pet.MON`, which uses the same MO2/MO4 layout as
+`monster.MON` but is dedicated to pets: record 0 is empty, and pets are not
+read from `Monster.SData`. Each record names the meshes, textures and clips,
+which load from the regular `Monster/3DC`, `ANI` and `DDS` folders. The
+record's Height is the pet's uniform model scale (1 is the authored mesh size,
+0 or invalid means 1). GX Studio previews the pet beside a character and edits
+Height. The **Pets** option in Graphic Option (Etc.) turns pet drawing off,
+inventory icons come from `interface/icon/pets.png`, and pets appear in Item
+Mall category 6. Migration 56 restores the type 120 definitions and products.
+
 ## Interface PNG
 
 Every image under `interface/` is converted from its actual decoded content, including files whose old extension did not match their header. TGA, DDS, JPEG and BMP become real PNG files; this is not an extension-only rename. Conversion is lossless relative to the existing decoded pixels, including dimensions, alpha and RGB under fully transparent pixels. PNG uses best-compression deflate and lossless optipng optimization; no palette quantization or resizing is applied.

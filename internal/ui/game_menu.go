@@ -95,6 +95,7 @@ type ClientSettings struct {
 	OtherSkillEffects, OtherEnchantEffects bool
 	MobEffects                             bool
 	Costumes                               bool // draw equipped costumes instead of the real gear
+	Pets                                   bool // draw equipped pets
 	OtherShadows                           bool // Shadows is Own Shadows
 	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
 	RealisticWater                         bool // depth-coloured water lit by the sun
@@ -120,7 +121,7 @@ type ClientSettings struct {
 func DefaultClientSettings() ClientSettings {
 	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
-		EnchantEffects: true, MapEffects: true, MobEffects: true, Costumes: true, OtherShadows: true,
+		EnchantEffects: true, MapEffects: true, MobEffects: true, Costumes: true, Pets: true, OtherShadows: true,
 		OtherSkillEffects: true, OtherEnchantEffects: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
@@ -371,7 +372,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.OtherSkillEffects, m.Settings.OtherEnchantEffects = true, true
 			m.Settings.DisplayMode = platform.DisplayMode{}
 			m.Settings.AntiAliasing, m.Settings.MobEffects = defaults.AntiAliasing, defaults.MobEffects
-			m.Settings.Costumes = defaults.Costumes
+			m.Settings.Costumes, m.Settings.Pets = defaults.Costumes, defaults.Pets
 			m.Settings.VSync, m.Settings.FPSCap = defaults.VSync, defaults.FPSCap
 			m.Settings.ScreenMode = defaults.ScreenMode
 		}
@@ -494,7 +495,7 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
 			{left, row(6), &s.MobEffects}, {right, row(6), &s.Costumes},
-			{left, row(7), &s.AntiAliasing},
+			{left, row(7), &s.AntiAliasing}, {right, row(7), &s.Pets},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}

@@ -59,6 +59,8 @@ type Assets struct {
 	byStem               map[string]string
 	monsters             []sdata.Monster
 	creatures            []model.Creature
+	petVisuals           []model.Creature
+	petsLoaded           bool
 	npcVisuals           []model.Creature
 	vehicles             [4][]model.Creature
 	itemTables           map[string]*model.ITM
