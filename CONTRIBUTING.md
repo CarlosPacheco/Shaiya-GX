@@ -44,7 +44,7 @@ Report what was actually tested. Call out Wine versus native Windows, GPU/driver
 
 ## Data and publication policy
 
-Ask before adding project screenshots or other images.
+The project screenshot in `screenshot.png` is approved for the README. Ask before adding other images.
 
 Allowed fixtures are `server/data/` (supplied server maps/configuration and the intentionally shared development DB/manifest) and the authored GX Server icon. The shared DB intentionally includes test accounts, characters and inventory; do not refresh it from a different runtime without explicit authorization. Update the SQLite snapshot and its manifest together.
 
