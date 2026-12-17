@@ -94,6 +94,8 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 					shape.Pet = cosmetic
 				case proto.CostumeSlot:
 					shape.Costume = cosmetic
+				case proto.WingSlot:
+					shape.Wings = cosmetic
 				}
 				e.Shape = &shape
 			}
@@ -104,6 +106,8 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 						slot.Pet = cosmetic
 					case proto.CostumeSlot:
 						slot.Costume = cosmetic
+					case proto.WingSlot:
+						slot.Wings = cosmetic
 					}
 					s.Slots[i] = slot
 					break
@@ -133,7 +137,7 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 			}
 		}
 		if e.Shape != nil {
-			shape.Costume, shape.Pet = e.Shape.Costume, e.Shape.Pet
+			shape.Costume, shape.Pet, shape.Wings = e.Shape.Costume, e.Shape.Pet, e.Shape.Wings
 		}
 		e.Shape = &shape
 		e.PvPKills, e.PvPKillsKnown = shape.Kills, true

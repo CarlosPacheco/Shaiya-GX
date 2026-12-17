@@ -187,6 +187,7 @@ var configFields = func() []iniField {
 		boolField("GX", "WATER_REFRACTION", func(s *ui.ClientSettings) *bool { return &s.WaterRefraction }, false),
 		boolField("GX", "WIND", func(s *ui.ClientSettings) *bool { return &s.Wind }, false),
 		boolField("GX", "REALISTIC_WATER", func(s *ui.ClientSettings) *bool { return &s.RealisticWater }, false),
+		boolField("GX", "WINGS", func(s *ui.ClientSettings) *bool { return &s.Wings }, true),
 		boolField("GX", "PETS", func(s *ui.ClientSettings) *bool { return &s.Pets }, true),
 		boolField("GX", "COSTUMES", func(s *ui.ClientSettings) *bool { return &s.Costumes }, true),
 		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),

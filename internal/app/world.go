@@ -92,6 +92,7 @@ type worldView struct {
 	personalLight               bool
 	selfAppearance              scene.Appearance
 	selfPet                     petActor
+	selfWings                   wingActor
 	blobs                       blobShadows
 	selfMount                   *scene.Vehicle
 	selfMountShape              uint8
@@ -1394,6 +1395,8 @@ func (a *App) selfSlot() (proto.CharacterSlot, bool) {
 			slot.Costume = [2]uint8{costume.Type, costume.TypeID}
 			pet := a.state.Inventory[[2]uint8{0, proto.PetSlot}]
 			slot.Pet = [2]uint8{pet.Type, pet.TypeID}
+			wings := a.state.Inventory[[2]uint8{0, proto.WingSlot}]
+			slot.Wings = [2]uint8{wings.Type, wings.TypeID}
 		}
 		return slot, true
 	}
