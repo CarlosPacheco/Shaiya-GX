@@ -45,6 +45,11 @@ var daySkies = [7]daySky{
 		light: render.V3{.33, .44, .56}, lift: render.V3{.007, .014, .026}, sun: render.V3{-.34, .23, .912}, disc: .03, stars: 2, rays: .5, lamps: 1},
 }
 
+const nightLightIntensity = 1.24
+
+// lightReach extends the light gradually as dusk turns to night.
+func (s daySky) lightReach() float32 { return 1 + .16*s.lamps }
+
 // clockSky follows the player's own clock, as the minimap does.
 func clockSky(hour int) int {
 	switch {

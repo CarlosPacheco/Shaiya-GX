@@ -21,13 +21,14 @@ func (s *Scene3D) AddNightLight(l vulkan.NightLight) {
 // PickNightLights chooses the frame's lights into out: those the camera can
 // see, the largest on screen first, with clustered ones of a colour merged so
 // that a row of flames does not burn into a white patch.
-func PickNightLights(out, offered []vulkan.NightLight, eye V3, frustum Frustum, strength float32) []vulkan.NightLight {
+func PickNightLights(out, offered []vulkan.NightLight, eye V3, frustum Frustum, strength, reach float32) []vulkan.NightLight {
 	type ranked struct {
 		light vulkan.NightLight
 		score float32
 	}
 	var seen []ranked
 	for _, l := range offered {
+		l.Radius *= reach
 		if !frustum.SphereVisible(V3(l.Pos), l.Radius) {
 			continue
 		}

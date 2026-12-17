@@ -941,7 +941,7 @@ func (a *App) drawWorldView(w, h int) {
 		v.palette = sky.palette(v.weather.blend, v.day.seconds)
 		s.DayLight = [4]float32{sky.light[0], sky.light[1], sky.light[2], 1}
 		s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
-		s.NightGlow = sky.lamps
+		s.NightGlow = sky.lamps * nightLightIntensity
 	}
 	dungeon := settings.DungeonEnvironments && v.world.WLD != nil && v.world.WLD.Dungeon
 	if dungeon {
@@ -1182,7 +1182,11 @@ func (a *App) drawWorldView(w, h int) {
 		a.addTorchLight()
 	}
 	if !underwater && s.NightGlow > 0.01 {
-		v.lamps = render.PickNightLights(v.lamps, s.Lights, eye, render.ViewFrustum(s.View, s.VisibilityProjection()), s.NightGlow)
+		reach := float32(1)
+		if v.painted {
+			reach = v.day.current.lightReach()
+		}
+		v.lamps = render.PickNightLights(v.lamps, s.Lights, eye, render.ViewFrustum(s.View, s.VisibilityProjection()), s.NightGlow, reach)
 		if dungeon {
 			for i := range v.lamps {
 				v.lamps[i].Radius *= dungeonReach

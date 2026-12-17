@@ -74,7 +74,7 @@ func (e *Engine) Ambience(targets []LoopTarget, dt float64) error {
 		}
 		p := e.context.NewPlayer(&loopReader{pcm: pcm})
 		p.SetVolume(0)
-		p.Play()
+		e.setTrackPlaying(p)
 		e.loops[t.File] = &ambientVoice{voice: voice{player: p}, target: min(1, t.Gain), music: t.Music}
 	}
 	rate := min(1, max(0, dt)*2.6)

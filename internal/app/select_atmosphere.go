@@ -41,7 +41,7 @@ func (a *App) beginSelectSky(w *scene.World, settings ui.ClientSettings) {
 	s.ClearBackground(s.FogColor)
 	s.DayLight = [4]float32{sky.light[0], sky.light[1], sky.light[2], 1}
 	s.DayLift = [4]float32{sky.lift[0], sky.lift[1], sky.lift[2], 0}
-	s.NightGlow = sky.lamps
+	s.NightGlow = sky.lamps * nightLightIntensity
 	s.LightDir = sky.sun.Norm().Scale(-1)
 }
 
@@ -82,7 +82,7 @@ func (a *App) endSelectAtmosphere(w *scene.World, eye, target render.V3, width, 
 		s.SetWeather(fog)
 	}
 	if s.NightGlow > .01 {
-		v.lamps = render.PickNightLights(v.lamps, s.Lights, eye, render.ViewFrustum(s.View, s.VisibilityProjection()), s.NightGlow)
+		v.lamps = render.PickNightLights(v.lamps, s.Lights, eye, render.ViewFrustum(s.View, s.VisibilityProjection()), s.NightGlow, v.day.current.lightReach())
 		s.SetNightLights(vulkan.NightLights{
 			Right: [3]float32{s.View[0], s.View[4], s.View[8]}, Up: [3]float32{s.View[1], s.View[5], s.View[9]},
 			Forward: [3]float32{s.View[2], s.View[6], s.View[10]}, Eye: eye,

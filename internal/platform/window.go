@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"runtime"
+	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform/icon"
 	"github.com/go-gl/glfw/v3.4/glfw"
@@ -20,6 +21,7 @@ type Window struct {
 	normalSize    windowState
 	maximized     bool
 	frameCallback frameCallback
+	hiddenSince   time.Time
 
 	screen               ScreenMode
 	screenMode           DisplayMode // requested exclusive resolution
@@ -123,6 +125,22 @@ func (w *Window) Poll() bool {
 
 // CanDraw reports whether the interactive window should render a frame.
 func (w *Window) CanDraw() bool { return w.GetAttrib(glfw.Iconified) == 0 && w.frameReady() }
+
+// AudioHidden detects native minimization immediately. On Wayland, a short
+// grace period lets ordinary frame pacing continue when the window loses focus.
+func (w *Window) AudioHidden(now time.Time) bool {
+	if w.GetAttrib(glfw.Iconified) != 0 {
+		return true
+	}
+	if w.frameReady() {
+		w.hiddenSince = time.Time{}
+		return false
+	}
+	if w.hiddenSince.IsZero() {
+		w.hiddenSince = now
+	}
+	return now.Sub(w.hiddenSince) >= 180*time.Millisecond
+}
 
 // Time is seconds since GLFW initialization.
 func Time() float64 { return glfw.GetTime() }

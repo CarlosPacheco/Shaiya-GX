@@ -34,6 +34,7 @@ type Engine struct {
 	music                            *oto.Player
 	musicName                        string
 	volume                           float64
+	suspended                        bool
 	musicMix, effectsMix, ambientMix float64
 }
 
@@ -67,6 +68,35 @@ func (e *Engine) SetVolume(volume float64) {
 	}
 	if e.music != nil {
 		e.music.SetVolume(e.volume * e.musicMix * 0.4)
+	}
+}
+
+// SetSuspended pauses continuous tracks and discards one-shots from the hidden window.
+func (e *Engine) SetSuspended(suspended bool) {
+	if e.suspended == suspended {
+		return
+	}
+	e.suspended = suspended
+	if suspended {
+		for _, v := range e.voices {
+			v.player.PauseAndStopReading()
+		}
+		clear(e.voices)
+		e.voices = e.voices[:0]
+	}
+	if e.music != nil {
+		e.setTrackPlaying(e.music)
+	}
+	for _, v := range e.loops {
+		e.setTrackPlaying(v.player)
+	}
+}
+
+func (e *Engine) setTrackPlaying(player *oto.Player) {
+	if e.suspended {
+		player.PauseAndStopReading()
+	} else {
+		player.Play()
 	}
 }
 
@@ -144,7 +174,7 @@ func (e *Engine) Play(file string, gain float64) error { return e.play(file, gai
 func (e *Engine) PlayCue(file string, gain float64) error { return e.play(file, gain, true) }
 
 func (e *Engine) play(file string, gain float64, cue bool) error {
-	if !e.readyNow() || e.volume == 0 || e.effectsMix == 0 {
+	if e.suspended || !e.readyNow() || e.volume == 0 || e.effectsMix == 0 {
 		return nil
 	}
 	if math.IsNaN(gain) {
@@ -244,7 +274,7 @@ func (e *Engine) Music(file string) error {
 	}
 	e.music = e.context.NewPlayer(&loopReader{pcm: pcm})
 	e.music.SetVolume(e.volume * e.musicMix * 0.4)
-	e.music.Play()
+	e.setTrackPlaying(e.music)
 	return nil
 }
 func (e *Engine) Update() error {

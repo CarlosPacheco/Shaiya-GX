@@ -81,6 +81,14 @@ func mapMusic(w *world.WLD, x, z float32) string {
 	}
 	return ""
 }
+
+// SetAudioSuspended follows the interactive window's visibility.
+func (a *App) SetAudioSuspended(suspended bool) {
+	if a.sound != nil {
+		a.sound.SetSuspended(suspended)
+	}
+}
+
 func (a *App) updateAudio() {
 	if a.sound == nil {
 		return

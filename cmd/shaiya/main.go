@@ -201,6 +201,7 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		if auto != nil && auto.Inject(a, &in, dt) {
 			inWorld = true
 		}
+		a.SetAudioSuspended(!windowConfig.Hidden && win.AudioHidden(time.Now()))
 		a.Update(&in, lastWidth, lastHeight, dt)
 		fw, fh = win.GetFramebufferSize() // display changes preserve context but resize its targets
 		queue.SetMouseLook(a.MouseLookActive())
