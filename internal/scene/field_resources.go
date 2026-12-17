@@ -169,13 +169,7 @@ func (s *fieldStream) trim() {
 			used[t] = true
 		}
 	}
-	if sky := s.world.Sky; sky != nil {
-		keep(sky.DomeTex)
-		keep(sky.Overcast)
-		for _, t := range sky.Clouds {
-			keep(t)
-		}
-	}
+	s.world.Sky.visitTextures(keep)
 	for _, m := range s.assets.models {
 		if m != nil {
 			for _, p := range m.Parts {

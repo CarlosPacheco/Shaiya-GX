@@ -233,13 +233,9 @@ func (w *World) markResources(r *worldResources) {
 			r.textures[layer.Mask] = true
 		}
 	}
-	if sky := w.Sky; sky != nil {
-		r.textures[sky.DomeTex] = true
-		r.textures[sky.Overcast] = true
-		for _, cloud := range sky.Clouds {
-			r.textures[cloud] = true
-		}
-	}
+	w.Sky.visitTextures(func(t *render.Texture) {
+		r.textures[t] = true
+	})
 	for _, p := range w.dg {
 		r.textures[p.tex] = true
 		r.textures[p.lightmap] = true

@@ -35,6 +35,22 @@ type Sky struct {
 	quad                             *render.Mesh
 }
 
+// visitTextures keeps sky ownership consistent across field trimming and
+// shared world release.
+func (s *Sky) visitTextures(visit func(*render.Texture)) {
+	if s == nil {
+		return
+	}
+	visit(s.DomeTex)
+	visit(s.Overcast)
+	for _, layer := range s.Clouds {
+		visit(layer)
+	}
+	for _, layer := range s.paintedClouds {
+		visit(layer)
+	}
+}
+
 func LoadSky(a *Assets, w *world.WLD) *Sky {
 	s := &Sky{}
 	if b, err := a.Arc.ReadFile("Sky/sky.3DO"); err == nil {
