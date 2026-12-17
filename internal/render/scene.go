@@ -32,11 +32,11 @@ type Scene3D struct {
 	View, Proj, SkyProj M4
 	LightDir            V3
 	// Realistic Water: depth of the water per terrain sample over the map span.
-	RealisticWater                     bool
-	Pushers                            [GrassPushers][4]float32 // what bends the grass
-	Wind                               [4]float32               // strength, clock and direction of the wind; zero strength is calm
-	Rain                               [4]float32               // amount of rain striking the water and its clock; zero is dry
-	BetterClouds                       bool
+	RealisticWater bool
+	Pushers        [GrassPushers][4]float32 // what bends the grass
+	Wind           [4]float32               // strength, clock and direction of the wind; zero strength is calm
+	Rain           [4]float32               // amount of rain striking the water and its clock; zero is dry
+
 	DayLight, DayLift                  [4]float32 // Better Skies; zero leaves the art as it is
 	RichTerrain                        bool       // relief, variation and cleaner blends on the ground
 	WaterDepth                         *Texture
@@ -222,12 +222,8 @@ func (s *Scene3D) EndSky() {
 }
 
 // DrawPaintedSky draws the sky dome from a palette instead of its texture.
-func (s *Scene3D) DrawPaintedSky(m *Mesh, t *Texture, world, palette M4, clouds [2]*Texture) {
+func (s *Scene3D) DrawPaintedSky(m *Mesh, t *Texture, world, palette M4) {
 	style := vulkanSceneStyle{mode: 14, projector: palette}
-	if s.BetterClouds && clouds[0] != nil && clouds[1] != nil {
-		style.tint[3] = 1
-		style.textures[1], style.textures[2] = clouds[0], clouds[1]
-	}
 	style.textures[0] = t
 	s.queueVulkan(m, world, style)
 }

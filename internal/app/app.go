@@ -439,9 +439,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.gameMenu, err = ui.NewGameMenu(a); err != nil {
 		return nil, err
 	}
-	if err = a.gameMenu.LoadCloudCaption(fonts, a.uploadInterfaceTexture); err != nil {
-		return nil, err
-	}
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
 	}
@@ -839,7 +836,6 @@ func (a *App) Draw(w, h int) {
 	}
 	a.scene3d.SetReverseDepth(true)
 	a.scene3d.RichTerrain = settings.RichTerrain && mapView
-	a.scene3d.BetterClouds = settings.BetterClouds
 	a.scene3d.WaterLighting = render.M4{}
 	a.scene3d.RealisticWater = false // set again by the views that are maps
 	a.drawFrame(w, h)

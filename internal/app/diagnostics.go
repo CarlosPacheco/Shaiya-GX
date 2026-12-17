@@ -9,7 +9,7 @@ type DiagnosticState struct {
 	Map                                                                 uint16
 	Loading                                                             bool
 	Shadows, DynamicShadows, Water, RealisticWater, WaterRefraction     bool
-	SkillEffects, MapEffects, BetterSkies, BetterClouds, BetterWeather  bool
+	SkillEffects, MapEffects, BetterSkies, BetterWeather                bool
 	BetterIllumination, DungeonEnvironments, VolumetricFog, RichTerrain bool
 	AmbientOcclusion, AntiAliasing, VSync                               bool
 	Details, VisualDistance                                             int
@@ -35,7 +35,7 @@ func (a *App) Diagnostics() DiagnosticState {
 	d.Shadows, d.DynamicShadows, d.Water = s.Shadows, s.DynamicShadows, s.Water
 	d.RealisticWater, d.WaterRefraction = s.RealisticWater, s.WaterRefraction
 	d.SkillEffects, d.MapEffects = s.SkillEffects, s.MapEffects
-	d.BetterSkies, d.BetterClouds, d.BetterWeather = s.BetterSkies, s.BetterClouds, s.BetterWeather
+	d.BetterSkies, d.BetterWeather = s.BetterSkies, s.BetterWeather
 	d.BetterIllumination, d.DungeonEnvironments = s.BetterIllumination, s.DungeonEnvironments
 	d.VolumetricFog, d.RichTerrain = s.VolumetricFog, s.RichTerrain
 	d.AmbientOcclusion, d.AntiAliasing, d.VSync = s.AmbientOcclusion, s.AntiAliasing, s.VSync

@@ -45,24 +45,6 @@ vec3 auroraCurtain(float azimuth, float elevation, float time, float center,
  return emission * arc * activity * mix(0.32,1.0,patches);
 }
 
-// Two painted cloud masks scroll at different heights on the sky dome.
-vec3 paintedClouds(vec3 sky, vec3 dir, vec3 zenith, vec3 horizon, vec3 glow,
-                   float toward, float overcast, float night, float time) {
- if (dir.y <= 0.015) return sky;
- vec2 ground = dir.xz / (dir.y + 0.17);
- vec2 drift = vec2(0.0175, -0.008333333) * time;
- vec4 lower = texture(tex1, ground*0.53 + vec2(0.31,0.49) + drift);
- vec4 upper = texture(terrainLight, ground*0.76 + vec2(0.73,0.18) + vec2(0.009722222, -0.004166667)*time);
- vec3 fill = mix(zenith,horizon,0.53)*mix(0.82,0.54,night) + gx.dayLift.rgb;
- vec3 light = mix(vec3(1.0,0.98,0.95),glow,0.58) * mix(1.0,0.40,night);
- light *= (1.0-0.58*overcast)*mix(0.77,1.19,toward);
- float fade = smoothstep(0.015,0.16,dir.y);
- vec3 highCloud = mix(fill,light,0.44+0.36*upper.r);
- vec3 lowCloud = mix(fill,light,lower.r);
- sky = mix(sky,highCloud,upper.a*fade*mix(0.44,0.60,overcast));
- return mix(sky,lowCloud,lower.a*fade*mix(mix(0.94,0.68,night),1.0,overcast));
-}
-
 vec3 paintedSky(vec3 ray) {
  vec3 dir = normalize(ray);
  vec3 zenith = gx.projector[0].rgb, horizon = gx.projector[1].rgb, glow = gx.projector[2].rgb;
@@ -103,10 +85,7 @@ vec3 paintedSky(vec3 ray) {
  }
  float body = 1.0 - smoothstep(disc*0.85, disc, length(dir - sun));
  c = mix(c, glow*1.15 + 0.15, body);
- if (tint.a > 0.5) {
-  c = paintedClouds(c,dir,zenith,horizon,glow,toward,overcast,stars,time);
- } else if (dir.y > 0.0) {
-  // Flat cloud layers used with the option disabled.
+ if (dir.y > 0.0) {
   vec2 at = dir.xz/(dir.y + 0.16);
   float shape = skyNoise(at*1.3 + time*0.008)*0.55 + skyNoise(at*3.1 - time*0.012)*0.3 + skyNoise(at*7.7 + time*0.02)*0.15;
   float cover = smoothstep(mix(0.52, 0.28, overcast), mix(0.82, 0.62, overcast), shape)*smoothstep(0.0, 0.18, dir.y);

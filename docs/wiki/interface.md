@@ -282,7 +282,7 @@ persists them. Opening Options remains nonmodal.
 The **GX Effects** button of the options window opens the custom graphics, all
 off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion, Rich
 Terrain, Better Weather, Better Skies, Volumetric Fog, Better Illumination,
-Dungeon Environments, Wind and Better Clouds. Wind sways tree crowns, cut-out foliage and grass
+Dungeon Environments and Wind. Wind sways tree crowns, cut-out foliage and grass
 slightly, and faster and stronger in storms.
 
 Better Skies paints outdoor skies and lights the map for morning, midday, afternoon,
@@ -299,10 +299,6 @@ login, server and creation screens keep the original look.
 
 **Dungeon Environments** keeps dungeons dim and cool, whatever the hour: map
 effects, weapon enchantments and a soft light over your character light the way.
-
-Better Clouds uses two scrolling PNG layers with Better Skies. Their lighting
-follows the sun, moon, aurora and overcast weather across the seven skies.
-The option is off by default.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.

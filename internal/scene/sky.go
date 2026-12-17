@@ -25,11 +25,11 @@ func (w *World) SkyVisible(eye, target render.V3, distance float32) bool {
 // UV 0..4 (0x70bac0/0x70bac4), vertex colour 0x50ffffff, scrolling 0.01 and
 // 0.005 UV/s (0x70ba98/0x70ba9c). NO VERIFICADO: pass order and states.
 type Sky struct {
-	Dome                             *render.Mesh
-	DomeTex                          *render.Texture
-	Overcast                         *render.Texture
-	Clouds                           [2]*render.Texture
-	paintedClouds                    [2]*render.Texture
+	Dome     *render.Mesh
+	DomeTex  *render.Texture
+	Overcast *render.Texture
+	Clouds   [2]*render.Texture
+
 	clearBrightness, stormBrightness float32
 	cloudUV                          SkyCloudScroll
 	quad                             *render.Mesh
@@ -44,9 +44,6 @@ func (s *Sky) visitTextures(visit func(*render.Texture)) {
 	visit(s.DomeTex)
 	visit(s.Overcast)
 	for _, layer := range s.Clouds {
-		visit(layer)
-	}
-	for _, layer := range s.paintedClouds {
 		visit(layer)
 	}
 }
@@ -90,12 +87,6 @@ func LoadSky(a *Assets, w *world.WLD) *Sky {
 	for _, c := range s.Clouds {
 		if c != nil {
 			c.SetWrap(true)
-		}
-	}
-	for i, name := range [2]string{"Sky/clouds01_A1.png", "Sky/clouds02_A1.png"} {
-		if cloud := a.optionalTexture(name); cloud != nil {
-			cloud.SetWrap(true)
-			s.paintedClouds[i] = cloud
 		}
 	}
 	vertices, indices := SkyCloudQuad(0)
@@ -162,7 +153,7 @@ func (s *Sky) DrawPainted(r *render.Scene3D, eye render.V3, palette render.M4) {
 		palette[8], palette[9], palette[10], 0,
 		palette[12], palette[13], palette[14], 0,
 	}
-	r.DrawPaintedSky(s.Dome, s.DomeTex, dome, palette, s.paintedClouds)
+	r.DrawPaintedSky(s.Dome, s.DomeTex, dome, palette)
 	r.EndSky()
 }
 
