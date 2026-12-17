@@ -66,6 +66,9 @@ var restoreCostumesMigration string
 //go:embed restore_pets.sql
 var restorePetsMigration string
 
+//go:embed cosmetic_stats.sql
+var cosmeticStatsMigration string
+
 //go:embed starter_items.sql
 var starterItemsMigration string
 
@@ -300,6 +303,7 @@ var migrations = []migration{
 		UPDATE PS_GameDefs_ProductList SET ProductName='Gear '||SUBSTR(ProductName,5) WHERE ProductCode LIKE 'GX_COSTUME_%' AND ProductName LIKE 'Set %';
 	`},
 	{56, "restore_pets", restorePetsMigration},
+	{57, "cosmetic_stats", cosmeticStatsMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.
