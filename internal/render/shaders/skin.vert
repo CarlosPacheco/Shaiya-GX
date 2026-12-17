@@ -60,7 +60,7 @@ void main() {
 	float instanceFade = 0.0;
 	mat4 model = world, mv = worldView, mvp = worldViewProj;
 	#endif
-	vEffectColor = vec4(instanceFade, 1.0, 1.0, actorOpacity);
+	vEffectColor = vec4(instanceFade, materialAmbient, 1.0, actorOpacity);
 	if (count > 0) {
 		p = vec4(0.0); n = vec3(0.0);
 		for (int i = 0; i < 3; i++) {
@@ -83,6 +83,7 @@ void main() {
 #endif
 	vDepth = (mv * local).z;
 	vUV = uv; vUV2 = vec2(0.0);
-	n = normalize((model * vec4(n, 0.0)).xyz);
+	n = (model * vec4(n, 0.0)).xyz;
+	n *= inversesqrt(max(dot(n, n), 1e-12));
 	vDiffuse = clamp(materialAmbient + max(0.0, dot(n, -normalize(lightDir))), 0.0, 1.0);
 }

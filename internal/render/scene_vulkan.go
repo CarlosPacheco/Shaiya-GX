@@ -233,6 +233,9 @@ func (s *Scene3D) vulkanUniforms(world, mv, mvp M4, style vulkanSceneStyle, clip
 	if style.lit {
 		uniforms.MaterialFlags[1] = 1
 	}
+	if s.actorDepth > 0 {
+		uniforms.MaterialFlags[1] |= 2
+	}
 	if style.terrainLight {
 		uniforms.MaterialFlags[2] = 1
 	}

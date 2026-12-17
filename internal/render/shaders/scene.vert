@@ -106,6 +106,7 @@ void main() {
 #endif
 	vDepth = (mv * local).z;
 	vSun = gx.sunMatrix * (wm * local);
-	vec3 n = normalize((wm * vec4(nrm, 0.0)).xyz);
-	vDiffuse = lit == 1 ? clamp(ambient + max(0.0, dot(n, -normalize(lightDir))), 0.0, 1.0) : 1.0;
+	vec3 n = (wm * vec4(nrm, 0.0)).xyz;
+	n *= inversesqrt(max(dot(n, n), 1e-12));
+	vDiffuse = (lit & 1) != 0 ? clamp(ambient + max(0.0, dot(n, -normalize(lightDir))), 0.0, 1.0) : 1.0;
 }

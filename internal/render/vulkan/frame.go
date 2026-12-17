@@ -686,7 +686,7 @@ func (f *Frame) addMapBatch(geometry *MapGeometry, draws []MapBatchDraw, instanc
 		for i := start; i < start+entry.Count; i++ {
 			f.instances[i].TextureIndex = uint32(slot)
 			if mapShader {
-				alpha, lit := uniforms.FogTileAlpha[3], uniforms.MaterialFlags[1] != 0
+				alpha, lit := uniforms.FogTileAlpha[3], uniforms.MaterialFlags[1]&1 != 0
 				if mapAssets {
 					alpha, lit = entry.MapAlpha, entry.MapLit
 				}

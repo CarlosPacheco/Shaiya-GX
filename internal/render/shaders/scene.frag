@@ -60,6 +60,7 @@ void main() {
  if (vClipDistance < 0.0) discard;
 #endif
  if (gx.sunParams.x > 0.0) {
+  if (mode == 3) discard; // Transparent effects cannot write packed depth.
   #if defined(GX_SKIN_BATCH)
   if (vSkinAlphaRef >= 0.0 && texture(skinBatchTextures[vSkinSlot], vUV).a <= vSkinAlphaRef) discard;
   #elif defined(GX_EQUIPMENT_BATCH)
@@ -215,7 +216,16 @@ void main() {
  if (mode == 9 || mode == 10) {
   c.a = mode == 9 ? tint.a : vEffectColor.a;
  }
-	if (receivesSun) c.rgb = daylight(c.rgb*sunVisibility(vSun, receiverSlope));
+	if (receivesSun) {
+		float visibility = sunVisibility(vSun, receiverSlope);
+		if ((lit & 2) != 0) {
+			// Only the direct contribution is blocked by the sun map.
+			float fill = mode == 10 ? vEffectColor.g : (lit & 1) != 0 ? ambient : 1.0;
+			float direct = max(vDiffuse - fill, 0.0);
+			visibility = 1.0 - (1.0 - visibility) * direct / max(vDiffuse, 0.001);
+		}
+		c.rgb = daylight(c.rgb * visibility);
+	}
 	else if (mode == 6) c.rgb = daylight(c.rgb);
 	if (fogRange.y > fogRange.x) {
 		float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);

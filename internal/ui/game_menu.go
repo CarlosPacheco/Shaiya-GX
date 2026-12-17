@@ -491,8 +491,7 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(3), &s.SkillEffects}, {right, row(3), &s.OtherSkillEffects},
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
-			{left, row(6), &s.MobEffects},
-			{left, row(7), &s.AntiAliasing},
+			{left, row(6), &s.MobEffects}, {right, row(6), &s.AntiAliasing},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}

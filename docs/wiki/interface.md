@@ -321,7 +321,8 @@ camera and layers that meet along their detail.
 
 Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
 map objects, characters and monsters cast them; the ground, objects and actors
-receive them. It covers 120 units around the player and replaces Own and Other
+receive them. On actors, the shadow dims direct sunlight while keeping ambient
+light. It covers 120 units around the player and replaces Own and Other
 Shadows while active. Dungeons keep the original shadows. It needs about 100
 MiB of extra video memory and some frame time.
 
