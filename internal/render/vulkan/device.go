@@ -4,6 +4,7 @@ package vulkan
 import (
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"os"
 	"slices"
@@ -205,6 +206,9 @@ func (d *Device) openAdapter(candidate adapter, family uint32) error {
 		return err
 	}
 	d.physical, d.logical, d.family, d.name = candidate.handle, logical, family, candidate.props.DeviceName
+	log.Printf("Vulkan adapter: name=%q vendor=%#x device=%#x api=%d.%d.%d driver_raw=%#x queue_family=%d", candidate.props.DeviceName,
+		candidate.props.VendorID, candidate.props.DeviceID, vk.API_VERSION_MAJOR(candidate.props.ApiVersion),
+		vk.API_VERSION_MINOR(candidate.props.ApiVersion), vk.API_VERSION_PATCH(candidate.props.ApiVersion), candidate.props.DriverVersion, family)
 	d.software = candidate.props.DeviceType == vk.PHYSICAL_DEVICE_TYPE_CPU
 	d.deviceGeometry = candidate.props.DeviceType == vk.PHYSICAL_DEVICE_TYPE_DISCRETE_GPU && os.Getenv("GX_VK_HOST_GEOMETRY") != "1"
 	d.memory = vk.GetPhysicalDeviceMemoryProperties(d.physical)

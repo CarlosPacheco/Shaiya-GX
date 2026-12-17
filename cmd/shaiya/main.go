@@ -59,6 +59,7 @@ func clientMain() (code int) {
 	mapParent := flag.Uint64("map-parent", 0, "native X11 parent for the embedded map preview")
 	mapEmbed := flag.Bool("map-embed", false, "expose the map preview window for embedding in GX Studio")
 	flag.Parse()
+	log.Printf("Graphics diagnostics: validation=%t", *vkValidation)
 	clientlog.SetVerbose(*verbose || *vkCheck)
 	if *vkCheck {
 		interactive = false
@@ -191,6 +192,11 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 	defer screenshots.close()
 	lastWidth, lastHeight := fw, fh
 	started := false
+	var lastContext app.DiagnosticState
+	var contextLogged bool
+	var lastDrawable bool
+	var displayLogged bool
+	var lastLogWidth, lastLogHeight int
 	frame := func(dt float64, finalCapture bool) error {
 		screenshots.poll(a)
 		fw, fh := win.GetFramebufferSize()
@@ -203,6 +209,11 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		}
 		a.SetAudioSuspended(!windowConfig.Hidden && win.AudioHidden(time.Now()))
 		a.Update(&in, lastWidth, lastHeight, dt)
+		context := a.Diagnostics()
+		if !contextLogged || context != lastContext {
+			log.Printf("Client state: %+v", context)
+			lastContext, contextLogged = context, true
+		}
 		fw, fh = win.GetFramebufferSize() // display changes preserve context but resize its targets
 		queue.SetMouseLook(a.MouseLookActive())
 		queue.SetSwapMouse(a.MouseButtonsSwapped())
@@ -211,6 +222,11 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 				return nil
 			}
 			fw, fh = lastWidth, lastHeight
+		}
+		drawable := windowConfig.Hidden || win.CanDraw()
+		if !displayLogged || drawable != lastDrawable || fw != lastLogWidth || fh != lastLogHeight {
+			log.Printf("Display state: framebuffer=%dx%d drawable=%t", fw, fh, drawable)
+			lastDrawable, lastLogWidth, lastLogHeight, displayLogged = drawable, fw, fh, true
 		}
 		cursors.Set(a.CursorIndex(fw, fh))
 		saveOffline := finalCapture && shot != ""

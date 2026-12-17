@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -58,27 +59,34 @@ func openVulkanClient(window platform.Config, cfg *app.Config, validation bool) 
 func (g *vulkanClientGraphics) draw(a *app.App, width, height int, capture bool) (image.Image, error) {
 	if g.window != nil {
 		if err := g.window.WaitForSlot(g.slot); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("wait for Vulkan frame slot %d: %w", g.slot, err)
 		}
 	}
 	if g.frames[g.slot] == nil {
 		frame, err := g.device.NewFrame(uint32(width), uint32(height), false)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("create Vulkan frame slot %d: %w", g.slot, err)
 		}
 		g.frames[g.slot] = frame
 	}
 	frame := g.frames[g.slot]
 	a.SetVulkanFrame(frame, g.slot)
 	if err := frame.Resize(width, height); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("resize Vulkan frame slot %d to %dx%d: %w", g.slot, width, height, err)
 	}
 	a.Draw(width, height)
 	if g.window == nil {
 		if capture {
-			return frame.Capture(vulkanClear)
+			img, err := frame.Capture(vulkanClear)
+			if err != nil {
+				return nil, fmt.Errorf("capture Vulkan frame: %w", err)
+			}
+			return img, nil
 		}
-		return nil, frame.Render(vulkanClear)
+		if err := frame.Render(vulkanClear); err != nil {
+			return nil, fmt.Errorf("render Vulkan frame: %w", err)
+		}
+		return nil, nil
 	}
 	requested := g.surface.RequestFrameCallback()
 	if capture {
@@ -86,9 +94,15 @@ func (g *vulkanClientGraphics) draw(a *app.App, width, height int, capture bool)
 		if img == nil && requested {
 			g.surface.CancelFrameCallback()
 		}
-		return img, err
+		if err != nil {
+			return nil, fmt.Errorf("capture presented Vulkan frame (%dx%d): %w", width, height, err)
+		}
+		return img, nil
 	}
 	presented, err := g.window.PresentAsync(width, height, g.slot, frame, vulkanClear)
+	if err != nil {
+		return nil, fmt.Errorf("present Vulkan frame slot %d (%dx%d): %w", g.slot, width, height, err)
+	}
 	if !presented && requested {
 		g.surface.CancelFrameCallback()
 	}

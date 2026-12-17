@@ -2,11 +2,13 @@
 
 ## Startup and incomplete interface resources
 
-The client writes `logs/client.log` beside its executable and retains the previous
-session in `client.previous.log`. If the installation is read-only, it tries
+The client writes `logs/client.log` beside its executable and starts a fresh log
+on each launch. If the installation is read-only, it tries
 `Shaiya GX/logs` under the user cache directory, then `shaiya-gx-logs` under the
 temporary directory. The header records the build, OS version, architecture,
-CPU model, logical CPU count and physical RAM. The log names the active graphics adapter after initialization. The log records the selected
+CPU model, logical CPU count and physical RAM. The log records the graphics adapter,
+Vulkan API and raw driver version, display changes, screen and map transitions,
+and relevant graphics settings. It records the selected
 data directory and diagnostic errors. It omits command arguments and account
 credentials. Runtime crash output also goes to the log.
 
@@ -29,6 +31,10 @@ blocking desktop dialog.
 The client requires Vulkan 1.3; update the graphics driver if startup fails.
 Run `-vk-check` to check device startup and sprite rendering without game
 artwork. In PowerShell, run `& '.\Shaiya GX.exe' -vk-check`.
+For a targeted graphics investigation, `-vk-validation` enables the Vulkan
+validation layer when installed. Its messages go to the process console, so
+capture standard output and standard error separately when collecting them;
+they are not automatically included in `client.log`.
 
 ## Linking example
 
