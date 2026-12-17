@@ -44,7 +44,6 @@ type remoteActor struct {
 	shape           proto.UserShape
 	hideCloak       bool
 	pet             petActor
-	wings           wingActor
 	hideHelmet      bool
 	costumes        bool
 	character       *scene.Character
@@ -404,9 +403,6 @@ func (a *App) drawRemotePlayers() {
 	v.visiblePlayers, v.visiblePlayerCloth = v.visiblePlayers[:0], v.visiblePlayerCloth[:0]
 	v.visiblePlayerMounts = v.visiblePlayerMounts[:0]
 	a.queuePet(&v.selfPet, frustum)
-	if v.self != nil && !a.editorPreview {
-		a.queueWings(&v.selfWings, a.selfWingItem(), v.self, v.selfAppearance, a.state.Self.Dead || a.state.Self.Mounted || a.wv.ladder.Active, a.state.Self.Concealed, true, frustum)
-	}
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindUser || e.Shape == nil {
 			continue
@@ -416,7 +412,6 @@ func (a *App) drawRemotePlayers() {
 			continue
 		}
 		a.queuePet(&cached.pet, frustum)
-		a.queueWings(&cached.wings, e.Shape.Wings, cached.character, cached.appearance, e.Dead || e.Mounted || e.ClimbMode != 0, e.Concealed, false, frustum)
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
 		actor := cached.character

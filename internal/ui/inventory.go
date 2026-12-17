@@ -22,8 +22,6 @@ func InventoryCell(bag, slot uint8) (x, y, size int, ok bool) {
 		switch slot {
 		case proto.PetSlot:
 			return 167, 53, 16, true
-		case proto.WingSlot:
-			return 167, 77, 16, true
 		case proto.CostumeSlot:
 			return 156, 213, 32, true
 		}

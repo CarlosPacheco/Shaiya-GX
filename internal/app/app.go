@@ -107,8 +107,6 @@ type App struct {
 	socialUI                            *ui.SocialPanel
 	socialInviteUI                      *ui.Message
 	appliedHideCloak, appliedHideHelmet bool
-	previewWing                         *scene.CreatureActor // drawn behind the next previewed character
-	previewWingAppearance               scene.Appearance
 	appliedCostumes                     bool
 	appliedOtherCostumes                bool
 	combatNumbers                       []combatNumber
@@ -256,7 +254,6 @@ type App struct {
 	actorID                             uint32
 	actorAppearance                     scene.Appearance
 	rosterPet                           petActor
-	rosterWings                         wingActor
 	createActor                         *scene.Character
 	createAppearance                    scene.Appearance
 	createDeadline                      float64

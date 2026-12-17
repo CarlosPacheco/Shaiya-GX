@@ -61,8 +61,6 @@ type Assets struct {
 	creatures            []model.Creature
 	petVisuals           []model.Creature
 	petsLoaded           bool
-	wingVisuals          []model.Creature
-	wingsLoaded          bool
 	npcVisuals           []model.Creature
 	vehicles             [4][]model.Creature
 	itemTables           map[string]*model.ITM

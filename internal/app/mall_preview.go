@@ -19,8 +19,6 @@ type mallPreview struct {
 	appearance scene.Appearance
 	mount      int // -1 unless previewing a mount
 	petModel   int // -1 unless previewing a pet
-	wingModel  int // -1 unless the character previews wings
-	wing       *scene.CreatureActor
 	race       uint8
 	actor      *scene.Character
 	vehicle    *scene.Vehicle
@@ -32,16 +30,16 @@ type mallPreview struct {
 
 // mallPreviewTarget returns the appearance wearing the selected product's
 // equipment, or the model selector of a standalone mount or pet.
-func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mount, pet, wing int) {
+func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mount, pet int) {
 	products := a.mall.products[a.mallUI.Category]
 	index := a.mallUI.Selected
 	if index < 0 || index >= len(products) {
 		if a.mallUI.Category != ui.MallCategories-1 || len(products) == 0 {
-			return base, -1, -1, -1
+			return base, -1, -1
 		}
 		index = 0 // Preview the first pet without selecting it for purchase.
 	}
-	ap, wing = base, -1
+	ap = base
 	for _, id := range products[index].ItemIDs {
 		typ, typeID := uint8(id/1000), uint8(id%1000)
 		def := a.itemsItem(typ, typeID)
@@ -49,14 +47,10 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mou
 			continue
 		}
 		if typ == mountItemType {
-			return base, int(def.Range), -1, -1
+			return base, int(def.Range), -1
 		}
 		if typ == proto.PetType {
-			return base, -1, int(def.Model), -1
-		}
-		if typ == proto.WingType {
-			wing = int(def.Model)
-			continue
+			return base, -1, int(def.Model)
 		}
 		slots := inventoryEquipSlots(typ)
 		if len(slots) == 0 {
@@ -85,7 +79,7 @@ func (a *App) mallPreviewTarget(base scene.Appearance) (ap scene.Appearance, mou
 			a.assets.ApplyCostume(&ap, uint16(model))
 		}
 	}
-	return ap, -1, -1, wing
+	return ap, -1, -1
 }
 
 func (a *App) drawMallPreview(w, h int) {
@@ -94,10 +88,10 @@ func (a *App) drawMallPreview(w, h int) {
 		return
 	}
 	base := a.appearance(&slot)
-	ap, mount, pet, wing := a.mallPreviewTarget(base)
+	ap, mount, pet := a.mallPreviewTarget(base)
 	p := &a.mall.preview
-	if !p.loaded || p.appearance != ap || p.mount != mount || p.petModel != pet || p.wingModel != wing || p.race != slot.Race {
-		*p = mallPreview{loaded: true, appearance: ap, mount: mount, petModel: pet, wingModel: wing, race: slot.Race}
+	if !p.loaded || p.appearance != ap || p.mount != mount || p.petModel != pet || p.race != slot.Race {
+		*p = mallPreview{loaded: true, appearance: ap, mount: mount, petModel: pet, race: slot.Race}
 		var err error
 		if mount >= 0 {
 			if p.vehicle, err = a.buildWorldVehicle(slot.Race, uint8(mount)); err != nil {
@@ -114,11 +108,7 @@ func (a *App) drawMallPreview(w, h int) {
 					p.petLo, p.petHi, p.petFramed = p.pet.PreviewBounds()
 				}
 			}
-		} else if p.actor, err = a.buildWorldCharacter(ap, "000_normal"); err == nil {
-			if wing >= 0 {
-				p.wing = a.assets.BuildWing(uint8(wing))
-			}
-		} else {
+		} else if p.actor, err = a.buildWorldCharacter(ap, "000_normal"); err != nil {
 			log.Printf("mall preview: %v", err)
 			// A model missing for this race or gender keeps the current look.
 			p.actor, _ = a.buildWorldCharacter(base, "000_normal")
@@ -135,9 +125,7 @@ func (a *App) drawMallPreview(w, h int) {
 		a.drawMallCompanion(p.pet.Character, p.pet.Update, p.petLo, p.petHi, p.pet.ModelScale(), x+px, y+py, pw, ph, w, h)
 	case p.actor != nil:
 		// Inventory framing pulled back a little, so equipped weapons show.
-		a.previewWing, a.previewWingAppearance = p.wing, ap
 		a.drawTurnedActor(p.actor, ap, x+px, y+py, pw, ph, w, h, a.mallUI.PreviewYaw, 1.2)
-		a.previewWing = nil
 	}
 }
 

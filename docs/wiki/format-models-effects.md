@@ -7,8 +7,8 @@
 *The Studio monster preview shows a rendered creature assembled from a MON entry and its mesh and texture references.*
 
 The native model readers use little-endian fields. GX supports the legacy
-and version 444 skinned 3DC layouts and the EP5 ANI layout. An EP6 animation starts with the
-`ANI_V2` signature followed by the EP5 layout, which GX reads unchanged.
+and version 444 skinned 3DC layouts and the EP5 ANI layout. `ANI_V2`
+identifies a separate animation layout.
 
 Fields are little-endian and packed. `list(T)` means `i32 count` followed
 by that many records. `str` is an `i32` byte length followed by the
