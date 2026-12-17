@@ -195,6 +195,9 @@ func (a *App) attackTarget() bool {
 		a.wv.sitAttack = 0
 		return true
 	}
+	if a.wv.self != nil {
+		cancelGesture(a.wv.self)
+	}
 	if a.state.Target == a.state.SelfID && a.state.SelfID != 0 {
 		// With yourself selected the attack goes for the nearest enemy, like an
 		// offensive skill does.

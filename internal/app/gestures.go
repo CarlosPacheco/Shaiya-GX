@@ -68,9 +68,18 @@ func (a *App) sendGesture(motion uint8) {
 		a.questMessageID(12096)
 		return
 	}
+	// Idle variations are ambient poses and may yield to a deliberate gesture.
+	// Other one-shot animations must finish before a gesture can replace them.
+	if actor := a.wv.self; actor != nil && actor.ActionActive() && !actor.PlayingIdleVariation() {
+		return
+	}
 	if err := a.world.Send(proto.StopAttackPacket()); err != nil {
 		a.backToLoginID(12093)
 		return
+	}
+	a.wv.attackSent, a.wv.engagedID = false, 0
+	if a.wv.approachTarget != 0 && !a.wv.approachLoot && !a.wv.approachInteract {
+		a.wv.approachTarget, a.wv.approachSkill = 0, nil
 	}
 	if err := a.world.Send(proto.MotionPacket(motion)); err != nil {
 		a.backToLoginID(12094)

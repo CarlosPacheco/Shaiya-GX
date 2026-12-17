@@ -12,6 +12,9 @@ func (a *App) autoAttackNearest() bool {
 	if a.state.CompulsionSource != 0 {
 		return true
 	}
+	if a.wv.self != nil {
+		cancelGesture(a.wv.self)
+	}
 	target := a.state.Target
 	e := a.state.Entities[target]
 	if e == nil || e.Dead || e.ID == a.state.SelfID || e.Kind != game.KindMob && e.Kind != game.KindUser {
