@@ -7,13 +7,14 @@ import (
 )
 
 type petActor struct {
-	item    [2]uint8
-	actor   *scene.CreatureActor
-	pos     render.V3
-	facing  render.V3
-	checked bool
-	visible bool
-	running bool
+	item      [2]uint8
+	actor     *scene.CreatureActor
+	pos       render.V3
+	facing    render.V3
+	checked   bool
+	visible   bool
+	concealed bool
+	running   bool
 	// ownerPrev and ownerSpeed track the owner's smoothed ground speed.
 	ownerPrev render.V3
 	ownerVel  render.V3
@@ -30,7 +31,7 @@ func (a *App) prepareSelfPet(pos, heading render.V3) {
 		item = slot.Pet
 	}
 	disguised := a.state.PlayerForms[a.state.SelfID].Kind == proto.FormDisguise
-	a.preparePet(&a.wv.selfPet, item, pos, heading, disguised || a.state.Self.Concealed || a.state.Self.Dead || a.wv.ladder.Active)
+	a.preparePet(&a.wv.selfPet, item, pos, heading, disguised || a.state.Self.Dead || a.wv.ladder.Active, a.state.Self.Concealed, true)
 }
 
 func (a *App) resolvePet(p *petActor) *scene.CreatureActor {
@@ -43,11 +44,18 @@ func (a *App) resolvePet(p *petActor) *scene.CreatureActor {
 	return p.actor
 }
 
-func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, hidden bool) {
-	hidden = hidden || !a.clientSettings().Pets
+// preparePet moves a pet beside its owner. A concealed owner keeps the pet,
+// drawn faded like the cape.
+func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, hidden, concealed, own bool) {
+	if own {
+		hidden = hidden || !a.clientSettings().Pets
+	} else {
+		hidden = hidden || !a.clientSettings().OtherPets
+	}
 	if p.item != item {
 		*p = petActor{item: item}
 	}
+	p.concealed = concealed
 	if item[0] != proto.PetType {
 		return
 	}
@@ -139,6 +147,10 @@ func (a *App) queuePet(p *petActor, frustum render.Frustum) {
 	s := a.scene3d
 	if p.visible && !s.Shadow && s.ClipPlane == ([4]float32{}) && p.actor.Visible(frustum, s.ClipPlane) {
 		a.wv.mobPoseSamples.Sample(p.actor.Character)
+		p.actor.Concealed, p.actor.FadeOpacity = p.concealed, 0
+		if p.concealed {
+			p.actor.FadeOpacity = render.GhostOpacity
+		}
 		a.wv.crowdCharacters = append(a.wv.crowdCharacters, p.actor.Character)
 	}
 }

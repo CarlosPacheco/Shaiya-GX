@@ -107,7 +107,10 @@ type App struct {
 	socialUI                            *ui.SocialPanel
 	socialInviteUI                      *ui.Message
 	appliedHideCloak, appliedHideHelmet bool
+	previewWing                         *scene.CreatureActor // drawn behind the next previewed character
+	previewWingAppearance               scene.Appearance
 	appliedCostumes                     bool
+	appliedOtherCostumes                bool
 	combatNumbers                       []combatNumber
 	buffLayout                          ui.BuffLayout
 	gameMenu                            *ui.GameMenu

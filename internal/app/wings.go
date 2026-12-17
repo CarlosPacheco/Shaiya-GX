@@ -38,11 +38,11 @@ func (a *App) resolveWings(w *wingActor) *scene.CreatureActor {
 // queueWings poses the wings on the owner's current skeleton pose and queues
 // them with the crowd. hidden covers states where the owner is not shown
 // normally (concealed, dead, mounted, on a ladder).
-func (a *App) queueWings(w *wingActor, item [2]uint8, owner *scene.Character, ap scene.Appearance, hidden bool, frustum render.Frustum) {
+func (a *App) queueWings(w *wingActor, item [2]uint8, owner *scene.Character, ap scene.Appearance, hidden, concealed, own bool, frustum render.Frustum) {
 	if w.item != item {
 		*w = wingActor{item: item}
 	}
-	if item[0] != proto.WingType || hidden || !a.clientSettings().Wings || owner == nil {
+	if item[0] != proto.WingType || hidden || owner == nil || own && !a.clientSettings().Wings || !own && !a.clientSettings().OtherWings {
 		return
 	}
 	actor := a.resolveWings(w)
@@ -60,6 +60,10 @@ func (a *App) queueWings(w *wingActor, item [2]uint8, owner *scene.Character, ap
 	actor.SetTransform(world)
 	actor.Update(float32(a.frameDT))
 	if actor.Visible(frustum, s.ClipPlane) {
+		actor.Concealed, actor.FadeOpacity = concealed, 0
+		if concealed {
+			actor.FadeOpacity = render.GhostOpacity
+		}
 		a.wv.mobPoseSamples.Sample(actor.Character)
 		a.wv.crowdCharacters = append(a.wv.crowdCharacters, actor.Character)
 	}

@@ -151,10 +151,10 @@ func (a *App) prepareRemotePlayers() {
 		remoteCount++
 		sh := a.remoteAppearanceShape(id, e)
 		hideCloak := settings.HideOtherCloak && sh.Equipment[7][0] != 0
-		hideHelmet := settings.HideOtherHelmet && (sh.Equipment[0][0] != 0 || sh.Costume[0] != 0 && settings.Costumes)
+		hideHelmet := settings.HideOtherHelmet && (sh.Equipment[0][0] != 0 || sh.Costume[0] != 0 && settings.OtherCostumes)
 		cached := v.actors[id]
 		newEntity := cached == nil || cached.entity != e
-		needsAppearance := newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet || cached.costumes != settings.Costumes
+		needsAppearance := newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet || cached.costumes != settings.OtherCostumes
 		deferredRemote := needsAppearance && a.world != nil && a.world.Packets != nil
 		if deferredRemote {
 			if v.remoteAssets == nil {
@@ -187,7 +187,7 @@ func (a *App) prepareRemotePlayers() {
 			}
 			if !deferredRemote || prepared != nil || appearance == cached.appearance {
 				cached.shape = sh
-				cached.hideCloak, cached.hideHelmet, cached.costumes = hideCloak, hideHelmet, settings.Costumes
+				cached.hideCloak, cached.hideHelmet, cached.costumes = hideCloak, hideHelmet, settings.OtherCostumes
 			}
 			if (newEntity || appearance != cached.appearance) && (!deferredRemote || prepared != nil) {
 				clip := "000_normal"
@@ -351,7 +351,7 @@ func (a *App) prepareRemotePlayers() {
 		} else {
 			fwd = cached.heading.update(wantFwd, e, cached.position.snapped, a.clock)
 		}
-		a.preparePet(&cached.pet, sh.Pet, pos, fwd, e.Dead || e.Concealed || e.ClimbMode != 0)
+		a.preparePet(&cached.pet, sh.Pet, pos, fwd, e.Dead || e.ClimbMode != 0, e.Concealed, false)
 		if mountedDriver && cached.mount != nil {
 			cached.mount.SetMotion(moving, walking, reverse, e.Motion&proto.MotionFlag80 != 0)
 			stepAction, stepTime := cached.mount.StepCursor()
@@ -405,7 +405,7 @@ func (a *App) drawRemotePlayers() {
 	v.visiblePlayerMounts = v.visiblePlayerMounts[:0]
 	a.queuePet(&v.selfPet, frustum)
 	if v.self != nil && !a.editorPreview {
-		a.queueWings(&v.selfWings, a.selfWingItem(), v.self, v.selfAppearance, a.state.Self.Concealed || a.state.Self.Dead || a.state.Self.Mounted || a.wv.ladder.Active, frustum)
+		a.queueWings(&v.selfWings, a.selfWingItem(), v.self, v.selfAppearance, a.state.Self.Dead || a.state.Self.Mounted || a.wv.ladder.Active, a.state.Self.Concealed, true, frustum)
 	}
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindUser || e.Shape == nil {
@@ -416,7 +416,7 @@ func (a *App) drawRemotePlayers() {
 			continue
 		}
 		a.queuePet(&cached.pet, frustum)
-		a.queueWings(&cached.wings, e.Shape.Wings, cached.character, cached.appearance, e.Dead || e.Concealed || e.Mounted || e.ClimbMode != 0, frustum)
+		a.queueWings(&cached.wings, e.Shape.Wings, cached.character, cached.appearance, e.Dead || e.Mounted || e.ClimbMode != 0, e.Concealed, false, frustum)
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
 		actor := cached.character

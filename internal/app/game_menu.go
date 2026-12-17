@@ -245,8 +245,9 @@ func (a *App) clientSettings() ui.ClientSettings {
 func (a *App) applyClientSettings() {
 	if a.wv != nil && a.wv.self != nil {
 		settings := a.clientSettings()
-		if settings.HideCloak != a.appliedHideCloak || settings.HideHelmet != a.appliedHideHelmet || settings.Costumes != a.appliedCostumes {
+		if settings.HideCloak != a.appliedHideCloak || settings.HideHelmet != a.appliedHideHelmet || settings.Costumes != a.appliedCostumes || settings.OtherCostumes != a.appliedOtherCostumes {
 			a.appliedHideCloak, a.appliedHideHelmet, a.appliedCostumes = settings.HideCloak, settings.HideHelmet, settings.Costumes
+			a.appliedOtherCostumes = settings.OtherCostumes
 			a.refreshSelf(a.wv)
 		}
 	}

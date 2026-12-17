@@ -214,7 +214,7 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 			ap.CloakFit = fit
 		}
 	}
-	if c.Costume[0] == proto.CostumeType && a.clientSettings().Costumes {
+	if c.Costume[0] == proto.CostumeType && a.costumesShown(c) {
 		if id, exists := a.itemModel(c.Costume[0], c.Costume[1]); exists {
 			a.assets.ApplyCostume(&ap, uint16(id))
 		}
@@ -229,6 +229,14 @@ func (a *App) appearance(c *proto.CharacterSlot) scene.Appearance {
 		ap.CloakType = 0
 	}
 	return ap
+}
+
+// costumesShown applies the own or other players Costumes option.
+func (a *App) costumesShown(c *proto.CharacterSlot) bool {
+	if a.ownSlot(c) {
+		return a.clientSettings().Costumes
+	}
+	return a.clientSettings().OtherCostumes
 }
 
 // ownSlot reports the player's own character. Before entering the world

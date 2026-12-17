@@ -115,7 +115,8 @@ func WingMatrix(c *Character, family, job, sex uint8) (render.M4, bool) {
 	}
 	offset := render.Identity()
 	offset[12], offset[13], offset[14] = p.leftRight, p.upDown, p.frontBack
-	m := offset.Mul(rotationX(p.rotX)).Mul(rotationY(p.rotY)).Mul(rotationZ(p.rotZ))
+	// The table's frame has the wing's authored side facing the chest; turn it to the back.
+	m := offset.Mul(rotationY(180)).Mul(rotationX(p.rotX)).Mul(rotationY(p.rotY)).Mul(rotationZ(p.rotZ))
 	return m.Mul(finals[p.bone]).Mul(c.World), true
 }
 
