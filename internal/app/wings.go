@@ -53,7 +53,7 @@ func (a *App) queueWings(w *wingActor, item [2]uint8, owner *scene.Character, ap
 	if s.Shadow || s.ClipPlane != ([4]float32{}) {
 		return
 	}
-	world, ok := scene.WingMatrix(owner, ap.Race, ap.Job, ap.Gender)
+	world, ok := scene.WingMatrix(owner, actor, ap.Race, ap.Job, ap.Gender)
 	if !ok {
 		return
 	}
@@ -86,7 +86,7 @@ func (a *App) drawRosterWings(owner *scene.Character) {
 		return
 	}
 	ap := a.appearance(ch)
-	m, ok := scene.WingMatrix(owner, ap.Race, ap.Job, ap.Gender)
+	m, ok := scene.WingMatrix(owner, wings, ap.Race, ap.Job, ap.Gender)
 	if !ok {
 		return
 	}

@@ -67,7 +67,7 @@ func (a *App) drawFramedActor(actor *scene.Character, ap scene.Appearance, x, y,
 		actor.Update(float32(a.frameDT))
 		actor.Draw(a.skinner, &s)
 		if wing := a.previewWing; wing != nil {
-			if m, ok := scene.WingMatrix(actor, a.previewWingAppearance.Race, a.previewWingAppearance.Job, a.previewWingAppearance.Gender); ok {
+			if m, ok := scene.WingMatrix(actor, wing, a.previewWingAppearance.Race, a.previewWingAppearance.Job, a.previewWingAppearance.Gender); ok {
 				wing.SetTransform(m)
 				wing.Update(float32(a.frameDT))
 				wing.Character.Draw(a.skinner, &s)

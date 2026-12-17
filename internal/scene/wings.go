@@ -101,7 +101,7 @@ func rotationZ(degrees float32) render.M4 {
 // WingMatrix is the wing world matrix for a posed character: the table's
 // offsets and rotations, then the character's bone pose and world transform
 // (Game.exe 0x43aed0 composes offsets * RotX * RotY * RotZ * bone * world).
-func WingMatrix(c *Character, family, job, sex uint8) (render.M4, bool) {
+func WingMatrix(c *Character, wing *CreatureActor, family, job, sex uint8) (render.M4, bool) {
 	if c == nil {
 		return render.M4{}, false
 	}
@@ -116,16 +116,18 @@ func WingMatrix(c *Character, family, job, sex uint8) (render.M4, bool) {
 	offset := render.Identity()
 	offset[12], offset[13], offset[14] = p.leftRight, p.upDown, p.frontBack
 	m := offset.Mul(rotationX(p.rotX)).Mul(rotationY(p.rotY)).Mul(rotationZ(p.rotZ))
-	// The table places the wings on the chest side. Turn the whole wing half a
-	// turn around the character's vertical axis through the bone, which puts it
-	// on the back without turning it upside down.
-	bone := finals[p.bone]
+	// The wing's frontal face must look back: turn it half a turn in place
+	// around the character's vertical axis through its own origin.
+	full := m.Mul(finals[p.bone])
+	pv := wing.wingPivot
+	cx := pv[0]*full[0] + pv[1]*full[4] + pv[2]*full[8] + full[12]
+	cz := pv[0]*full[2] + pv[1]*full[6] + pv[2]*full[10] + full[14]
 	turn := render.Identity()
-	turn[12], turn[14] = -bone[12], -bone[14]
+	turn[12], turn[14] = -cx, -cz
 	turn = turn.Mul(rotationY(180))
 	back := render.Identity()
-	back[12], back[14] = bone[12], bone[14]
-	return m.Mul(bone).Mul(turn).Mul(back).Mul(c.World), true
+	back[12], back[14] = cx, cz
+	return full.Mul(turn).Mul(back).Mul(c.World), true
 }
 
 // WingVisual returns record id of Character/Wing/wing.MON. The item Model byte
@@ -163,6 +165,10 @@ func (s *Assets) BuildWing(id uint8) *CreatureActor {
 			return nil
 		}
 		part.twoSided = true
+	}
+	actor.World = render.Identity()
+	if lo, hi, ok := actor.WorldBounds(); ok {
+		actor.wingPivot = lo.Add(hi).Scale(.5)
 	}
 	return actor
 }
