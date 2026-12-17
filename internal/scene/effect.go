@@ -461,9 +461,6 @@ func staticParticleSize(e *effect.Emitter, elapsed, initialSeed, targetSeed floa
 }
 
 func (x *Effect) Draw(s *render.Scene3D) {
-	if s.SunCapturing() {
-		return // translucent effects never cast Dynamic Shadows
-	}
 	s.Begin()
 	x.drawInPass(s)
 	s.End()
@@ -586,9 +583,6 @@ func effectSphereVisible(frustum *render.Frustum, center render.V3, world render
 }
 
 func (x *Effect) submitDraw(s *render.Scene3D) {
-	if s.SunCapturing() {
-		return
-	}
 	for _, draw := range x.draws {
 		worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
 		if g := draw.geometry; g != nil {

@@ -24,7 +24,7 @@ func UpdateEffects(updates []EffectUpdate) {
 // DrawEffects prepares independent effects concurrently, then submits their
 // commands in the original effect, emitter and particle order.
 func DrawEffects(s *render.Scene3D, effects []*Effect) {
-	if len(effects) == 0 || s.SunCapturing() {
+	if len(effects) == 0 {
 		return
 	}
 	view, occlusion := s.View, s.ActiveOcclusion()

@@ -10,12 +10,9 @@ vec2 sunReceiverSlope(vec4 p) {
  if (gx.sunParams.x > 0.0 || gx.sunParams.y <= 0.0) return vec2(0.0);
  vec3 light = p.xyz/p.w;
  vec3 normal = cross(dFdx(light), dFdy(light));
- float len = length(normal);
- if (len <= 0.0 || any(isnan(normal)) || any(isinf(normal))) return vec2(0.0);
- // A plane seen edge-on from the sun has a steep, noisy gradient: keep its
- // direction at a bounded steepness so it does not shadow itself.
- float z = max(abs(normal.z), len/16.0);
- return -normal.xy/(normal.z < 0.0 ? -z : z);
+ // A plane viewed edge-on from the sun has no stable depth gradient.
+ if (abs(normal.z) <= 0.001 * length(normal)) return vec2(0.0);
+ return -normal.xy/normal.z;
 }
 // 1 is lit, 1-strength fully shadowed.
 float sunVisibility(vec4 p, vec2 receiverSlope) {
