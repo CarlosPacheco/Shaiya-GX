@@ -149,10 +149,10 @@ func (a *App) prepareRemotePlayers() {
 		remoteCount++
 		sh := a.remoteAppearanceShape(id, e)
 		hideCloak := settings.HideOtherCloak && sh.Equipment[7][0] != 0
-		hideHelmet := settings.HideOtherHelmet && sh.Equipment[0][0] != 0
+		hideHelmet := settings.HideOtherHelmet && (sh.Equipment[0][0] != 0 || sh.Costume[0] != 0 && settings.Costumes)
 		cached := v.actors[id]
 		newEntity := cached == nil || cached.entity != e
-		needsAppearance := newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet
+		needsAppearance := newEntity || cached.shape != sh || cached.hideCloak != hideCloak || cached.hideHelmet != hideHelmet || cached.costumes != settings.Costumes
 		deferredRemote := needsAppearance && a.world != nil && a.world.Packets != nil
 		if deferredRemote {
 			if v.remoteAssets == nil {
@@ -185,7 +185,7 @@ func (a *App) prepareRemotePlayers() {
 			}
 			if !deferredRemote || prepared != nil || appearance == cached.appearance {
 				cached.shape = sh
-				cached.hideCloak, cached.hideHelmet = hideCloak, hideHelmet
+				cached.hideCloak, cached.hideHelmet, cached.costumes = hideCloak, hideHelmet, settings.Costumes
 			}
 			if (newEntity || appearance != cached.appearance) && (!deferredRemote || prepared != nil) {
 				clip := "000_normal"

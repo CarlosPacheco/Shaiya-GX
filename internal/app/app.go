@@ -107,6 +107,7 @@ type App struct {
 	socialUI                            *ui.SocialPanel
 	socialInviteUI                      *ui.Message
 	appliedHideCloak, appliedHideHelmet bool
+	appliedCostumes                     bool
 	combatNumbers                       []combatNumber
 	buffLayout                          ui.BuffLayout
 	gameMenu                            *ui.GameMenu

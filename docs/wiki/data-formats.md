@@ -102,8 +102,10 @@ equips the item and applies its configured stats and recreation. Enchanting
 and lapis sockets are unavailable for costumes. World sends costume changes in
 the existing equipment update, including when a viewer enters range, and
 accepts at most one costume change per second per session. The appearance
-replaces the regular meshes within the same actor draws. Costume products sit
-in Item Mall category 5, and migration 54 restores the type 150 definitions
+replaces the regular meshes within the same actor draws. The **Costumes**
+option in Graphic Option (Etc.) turns costume drawing off, and inventory icons
+come from `interface/icon/icon_duallayer_dds.png`. Costume products sit
+in Item Mall category 5, named "... Gear N Costume", and migrations 54 and 55 restores the type 150 definitions
 and their products in SQLite.
 
 ## Interface PNG
