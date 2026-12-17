@@ -103,7 +103,7 @@ type ClientSettings struct {
 	BetterSkies                            bool // painted skies and light by time of day
 	BetterIllumination                     bool // sun rays under Better Skies
 	DungeonEnvironments                    bool // dark dungeons lit by their effects
-	VolumetricClouds                       bool // clouds in the painted sky
+	BetterClouds                           bool // clouds in the painted sky
 	VolumetricFog                          bool // low drifting fog
 	BetterWeather                          bool // shader rain and snow instead of the particles
 	RichTerrain                            bool // ground relief, variation and blending
@@ -350,7 +350,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.BetterWeather = defaults.BetterWeather
 			m.Settings.BetterSkies = defaults.BetterSkies
 			m.Settings.VolumetricFog = defaults.VolumetricFog
-			m.Settings.VolumetricClouds = defaults.VolumetricClouds
+			m.Settings.BetterClouds = defaults.BetterClouds
 			m.Settings.BetterIllumination = defaults.BetterIllumination
 			m.Settings.DungeonEnvironments = defaults.DungeonEnvironments
 		case MenuSound:
@@ -479,7 +479,7 @@ func (m *GameMenu) checks() []menuCheck {
 	switch m.Page {
 	case MenuEffects:
 		// Rows of tools/patch_option_effects.py.
-		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}, {33, 390, &s.BetterIllumination}, {33, 434, &s.DungeonEnvironments}, {33, 478, &s.Wind}, {33, effectsCloudRow, &s.VolumetricClouds}}
+		return []menuCheck{{33, 82, &s.DynamicShadows}, {33, 126, &s.RealisticWater}, {33, 170, &s.AmbientOcclusion}, {33, 214, &s.RichTerrain}, {33, 258, &s.BetterWeather}, {33, 302, &s.BetterSkies}, {33, 346, &s.VolumetricFog}, {33, 390, &s.BetterIllumination}, {33, 434, &s.DungeonEnvironments}, {33, 478, &s.Wind}, {33, effectsCloudRow, &s.BetterClouds}}
 	case MenuSound:
 		return []menuCheck{{33, 284, &s.CharacterSound}, {33, 314, &s.RiskSensor}}
 	case MenuUser:
@@ -596,7 +596,7 @@ func (m *GameMenu) drawEffectsFrame(s render.QuadDrawer, f *Font, tex *render.Te
 	if m.cloudCaption != nil {
 		s.Draw(m.cloudCaption, float32(x+60), float32(y+effectsCloudRow-3), effectsCloudCaptionWidth, float32(m.cloudCaption.H), 0, 0, 1, 1, white)
 	} else if f != nil {
-		f.Draw(s, "Volumetric Clouds", x+61, y+effectsCloudRow-2, RGBColor(0xece8e0), width-72)
+		f.Draw(s, "Better Clouds", x+61, y+effectsCloudRow-2, RGBColor(0xece8e0), width-72)
 		f.Draw(s, "Requires Better Skies", x+61, y+effectsCloudRow+14, RGBColor(0xa09a8e), width-72)
 	}
 }

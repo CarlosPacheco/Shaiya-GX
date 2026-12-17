@@ -59,7 +59,7 @@ func (m *GameMenu) LoadCloudCaption(fonts *FontSource, upload func(img.Texture) 
 		draw.DrawMask(label, bounds.Add(image.Pt(0, top)), image.NewUniform(ink), image.Point{}, coverage, image.Point{}, draw.Over)
 		return nil
 	}
-	if err := paint("Volumetric Clouds", 13, 0, 2, color.NRGBA{R: 236, G: 232, B: 224, A: 255}); err != nil {
+	if err := paint("Better Clouds", 13, 0, 2, color.NRGBA{R: 236, G: 232, B: 224, A: 255}); err != nil {
 		return err
 	}
 	if err := paint("Requires Better Skies", 11, 17, 0, color.NRGBA{R: 160, G: 154, B: 142, A: 255}); err != nil {

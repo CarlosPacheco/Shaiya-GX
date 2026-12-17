@@ -178,7 +178,7 @@ var configFields = func() []iniField {
 		boolField("GX", "OTHER_SHADOWS", func(s *ui.ClientSettings) *bool { return &s.OtherShadows }, false),
 		boolField("GX", "DYNAMIC_SHADOWS", func(s *ui.ClientSettings) *bool { return &s.DynamicShadows }, false),
 		boolField("GX", "AMBIENT_OCCLUSION", func(s *ui.ClientSettings) *bool { return &s.AmbientOcclusion }, false),
-		boolField("GX", "VOLUMETRIC_CLOUDS", func(s *ui.ClientSettings) *bool { return &s.VolumetricClouds }, false),
+		boolField("GX", "BETTER_CLOUDS", func(s *ui.ClientSettings) *bool { return &s.BetterClouds }, false),
 		boolField("GX", "VOLUMETRIC_FOG", func(s *ui.ClientSettings) *bool { return &s.VolumetricFog }, false),
 		boolField("GX", "BETTER_ILLUMINATION", func(s *ui.ClientSettings) *bool { return &s.BetterIllumination }, false),
 		boolField("GX", "DUNGEON_ENVIRONMENTS", func(s *ui.ClientSettings) *bool { return &s.DungeonEnvironments }, false),
@@ -250,7 +250,11 @@ func decodeConfigINI(raw []byte) (ui.ClientSettings, error) {
 			if !strings.EqualFold(sec.Name, f.section) {
 				continue
 			}
-			if v, ok := sec.Get(f.key); ok {
+			v, ok := sec.Get(f.key)
+			if !ok && f.section == "GX" && f.key == "BETTER_CLOUDS" {
+				v, ok = sec.Get("VOLUMETRIC_CLOUDS")
+			}
+			if ok {
 				if err := f.set(&s, v); err != nil {
 					return s, fmt.Errorf("%s: %w", configININame, err)
 				}

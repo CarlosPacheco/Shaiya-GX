@@ -29,6 +29,7 @@ type Sky struct {
 	DomeTex                          *render.Texture
 	Overcast                         *render.Texture
 	Clouds                           [2]*render.Texture
+	paintedClouds                    [2]*render.Texture
 	clearBrightness, stormBrightness float32
 	cloudUV                          SkyCloudScroll
 	quad                             *render.Mesh
@@ -73,6 +74,12 @@ func LoadSky(a *Assets, w *world.WLD) *Sky {
 	for _, c := range s.Clouds {
 		if c != nil {
 			c.SetWrap(true)
+		}
+	}
+	for i, name := range [2]string{"Sky/clouds01_A1.png", "Sky/clouds02_A1.png"} {
+		if cloud := a.optionalTexture(name); cloud != nil {
+			cloud.SetWrap(true)
+			s.paintedClouds[i] = cloud
 		}
 	}
 	vertices, indices := SkyCloudQuad(0)
@@ -139,7 +146,7 @@ func (s *Sky) DrawPainted(r *render.Scene3D, eye render.V3, palette render.M4) {
 		palette[8], palette[9], palette[10], 0,
 		palette[12], palette[13], palette[14], 0,
 	}
-	r.DrawPaintedSky(s.Dome, s.DomeTex, dome, palette)
+	r.DrawPaintedSky(s.Dome, s.DomeTex, dome, palette, s.paintedClouds)
 	r.EndSky()
 }
 

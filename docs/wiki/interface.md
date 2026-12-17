@@ -282,7 +282,7 @@ persists them. Opening Options remains nonmodal.
 The **GX Effects** button of the options window opens the custom graphics, all
 off by default: Dynamic Shadows, Realistic Water, Ambient Occlusion, Rich
 Terrain, Better Weather, Better Skies, Volumetric Fog, Better Illumination,
-Dungeon Environments, Wind and Volumetric Clouds. Wind sways tree crowns, cut-out foliage and grass
+Dungeon Environments, Wind and Better Clouds. Wind sways tree crowns, cut-out foliage and grass
 slightly, and faster and stronger in storms.
 
 Better Skies paints outdoor skies and lights the map for morning, midday, afternoon,
@@ -300,9 +300,9 @@ login, server and creation screens keep the original look.
 **Dungeon Environments** keeps dungeons dim and cool, whatever the hour: map
 effects, weapon enchantments and a soft light over your character light the way.
 
-Volumetric Clouds adds layered cloud depth to Better Skies. The clouds pick up
-the colours of the current sky, the sun or moon, aurora light and overcast
-weather. Wind moves the cloud deck, while denser billows shade their own cores. The option is off by default.
+Better Clouds uses two scrolling PNG layers with Better Skies. Their lighting
+follows the sun, moon, aurora and overcast weather across the seven skies.
+The option is off by default.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.
@@ -492,8 +492,8 @@ independently to active playback; Cancel, Reset and older settings retain their
 expected behaviour. Older settings default the newly added channel to full volume.
 Minimizing the window pauses music and ambience, and stops sound effects. Music
 and ambience resume when the window is restored. The choice of sky does not
-start ambient loops. Rain keeps its weather ambience. Map ambience, including birds, insects and
-faction sound beds, plays within the zones and emitter radii defined by the map.
+start ambient loops. Rain keeps its weather ambience. Birds, insects and faction sound beds play within the map’s authored sound
+zones or emitter radii. Water and wind fade in as you approach their emitters.
 
 
 ## Loading and character-screen options
