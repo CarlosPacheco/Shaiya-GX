@@ -151,6 +151,8 @@ bone effect pair places a `Monster.EFT` emitter on a bone. They follow the own
 and other players' skill effect options. The **Own Wings** and **Other Wings** options in Graphic Option (Etc.)
 turns wing drawing off, inventory icons come from `interface/icon/wings.png`
 (the original `icon_Wing.dds` as PNG), and wings sell in the Item Mall Pets section (migration 59) and preview on the character.
+Migration 60 adds Celestial Wings (121008) for the first Core wing model, which
+had no item.
 The icon cells are the ones the original item data assigns (9, 3, 4, 5, 6, 7, 12).
 Migration 58 restores the seven type 121 definitions.
 

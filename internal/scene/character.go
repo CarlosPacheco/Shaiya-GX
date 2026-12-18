@@ -1216,6 +1216,12 @@ func (c *Character) prepareDrawPose(shadow bool) ([]render.M4, bool) {
 }
 
 func (c *Character) drawOcclusionBounds() (render.V3, render.V3, bool) {
+	if c.preCulled {
+		// A fixed box around a pet or wings: exact posed bounds cost more
+		// than the draw the occlusion test could save.
+		at := render.V3{c.World[12], c.World[13], c.World[14]}
+		return at.Add(render.V3{-4, -3, -4}), at.Add(render.V3{4, 4, 4}), true
+	}
 	lo, hi, valid := c.WorldBounds()
 	if valid {
 		if c.CloakVisible() && (c.cloak.reused || c.cloak.usingGrid) {
