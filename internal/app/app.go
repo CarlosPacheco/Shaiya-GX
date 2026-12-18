@@ -586,7 +586,12 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.emblemUI, err = ui.NewEmblemWindow(a); err != nil {
 		return nil, err
 	}
-	if a.blacksmithUI, err = ui.NewBlacksmith(a); err != nil {
+	if a.blacksmithUI, err = ui.NewBlacksmith(a); err == nil {
+		a.blacksmithUI.Inventory = func(w, h int) (int, int) {
+			x, y := ui.InventoryOrigin(w, h)
+			return a.shop.inventoryAnchor.Origin(w, h, ui.InventoryWidth, ui.InventoryHeight, x, y)
+		}
+	} else {
 		return nil, err
 	}
 	if a.appearanceConfirm, err = ui.NewMessage(a); err != nil {

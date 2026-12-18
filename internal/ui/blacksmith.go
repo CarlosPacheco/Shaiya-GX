@@ -22,6 +22,9 @@ const (
 )
 
 type Blacksmith struct {
+	// Inventory reports where the inventory opens. Each page sits to its
+	// left, or right when there is no room (0x48fa04), until dragged.
+	Inventory                              func(w, h int) (int, int)
 	Position                               WindowPosition
 	Mode, GemSlot                          int
 	frame, lapis, enchantFrame, menuFrame  *render.Texture
@@ -86,7 +89,14 @@ func NewBlacksmith(t Textures) (*Blacksmith, error) {
 }
 func (v *Blacksmith) Origin(w, h int) (int, int) {
 	width, height := v.Size()
-	return v.Position.Origin(w, h, width, height, min(32, max(0, w-width)), min(82, max(0, h-height)))
+	x, y := min(32, max(0, w-width)), min(82, max(0, h-height))
+	if v.Inventory != nil {
+		ix, iy := v.Inventory(w, h)
+		if x, y = ix-width, iy; x < 0 {
+			x = ix + InventoryWidth
+		}
+	}
+	return v.Position.Origin(w, h, width, height, x, y)
 }
 func BlacksmithSlot(slot int) (int, int) { return (&Blacksmith{}).Slot(slot) }
 func (v *Blacksmith) Slot(slot int) (int, int) {
@@ -163,6 +173,7 @@ func (v *Blacksmith) place(x, y int, busy, ready, extractReady, enchantReady, co
 // Reset restores the main menu page and clears scroll and socket state.
 func (v *Blacksmith) Reset() {
 	v.Mode, v.GemSlot, v.textOffset = ForgeMenu, 0, 0
+	v.Position = WindowPosition{}
 }
 
 // Update returns the close, link, extract, enchant and recreate actions.
@@ -184,7 +195,7 @@ func (v *Blacksmith) Update(in *platform.Input, w, h int, busy, ready, extractRe
 			case 2:
 				v.Mode = ForgeEnchant
 			}
-			v.textOffset = 0
+			v.textOffset, v.Position = 0, WindowPosition{}
 			return false, false, false, false, false
 		}
 		v.textOffset = v.menuWelcome.Update(in, x, y, v.textLines, 11, v.textOffset)

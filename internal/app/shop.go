@@ -208,7 +208,7 @@ func (a *App) drawShop(w, h int) {
 		return
 	}
 	if a.recreator(e) {
-		a.drawRecreator(w, h, e)
+		a.drawBlacksmith(w, h, a.npcDefs[sdata.NPCKey{Type: e.NpcType, ID: e.TypeID}].Name, "")
 		return
 	}
 	if a.emblemNPC(e) {

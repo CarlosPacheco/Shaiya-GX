@@ -636,7 +636,8 @@ conversation; a service action returns to that NPC's service. List and detail
 windows retain their respective authored heights.
 
 The common blacksmith has Link Lapis and Enhance views; the special blacksmith
-opens a conversation whose Reconstruction button leads to the Recreate view, with
+opens the Recreate view from the Blacksmith button of its conversation. Every
+view sits beside the inventory: to its left, or right when there is no room. With
 original rapis, rapisian and Remake3 frames. Their equipment, sockets, hammer,
 lapisia, material and rune positions follow those panels. Changing operation
 clears stale selections without sending requests. Repair actions and durability

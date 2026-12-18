@@ -281,7 +281,7 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 			return false
 		}
 	}
-	if e := a.state.Entities[a.shop.npcID]; e != nil && a.npcTalkUI != nil && (a.shop.talk || a.recreationMenu(e)) {
+	if e := a.state.Entities[a.shop.npcID]; e != nil && a.shop.talk && a.npcTalkUI != nil {
 		x, y := a.npcTalkUI.Origin(w, h)
 		if startFrame(&a.npcTalkUI.Position, x, y, ui.NPCTalkWidth, ui.NPCTalkHeight, frameFree(a.npcTalkUI, x, y, nil, [4]int{16, 82, 227, 225})) {
 			return true

@@ -13,6 +13,9 @@ import (
 
 // npcServiceLabel is FUN_0050f790 / FUN_0050f8e0: the service button text.
 func (a *App) npcServiceLabel(e *game.Entity, def sdata.NPC) string {
+	if a.recreator(e) {
+		return a.msg.Get(5161) // one button, straight to recreation
+	}
 	id := 0x14b8 // OK
 	switch e.NpcType {
 	case 1:
@@ -113,8 +116,13 @@ func (a *App) enterNPCService(e *game.Entity) {
 	if (merchant || a.warehouseOpen()) && !a.inventory.open {
 		a.toggleInventory()
 	}
-	if a.recreator(e) {
-		a.npcTalkUI.Reset()
+	if e.NpcType == 3 || a.recreator(e) {
+		if a.inventoryUI != nil {
+			a.shop.inventoryAnchor = a.inventoryUI.Position
+		}
+		if a.recreator(e) {
+			a.openRecreation()
+		}
 	}
 	if e.NpcType == 4 {
 		a.openPvPRewards()
