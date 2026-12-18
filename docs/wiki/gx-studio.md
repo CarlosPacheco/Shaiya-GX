@@ -19,3 +19,10 @@ development.
 Square that shows each one, product, success rate and material cells. The
 client needs no copy. Restart GX World after saving; see
 [Chaotic Square](chaotic-square.md).
+
+## Item boxes
+
+**Server Data → ItemBoxes.ini** edits what each box gives: its number (the box
+item's `ReqVg`), whether it picks one reward by weight or rolls each one, and
+the rewards, as items or item grades. The list shows the item that opens each
+box. The client needs no copy. Restart GX World after saving.
