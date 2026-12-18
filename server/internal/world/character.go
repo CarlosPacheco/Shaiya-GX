@@ -226,6 +226,7 @@ func realType(t uint8) uint8 { return itemtype.Real(t) }
 func GetEquipmentStats(items []db.Item) EquipmentStats {
 	defs := db.MustDefs()
 	var e EquipmentStats
+	var pieces map[uint16]int // equipped pieces per item set
 	for i := range items {
 		it := &items[i]
 		if it.Bag != 0 {
@@ -234,6 +235,12 @@ func GetEquipmentStats(items []db.Item) EquipmentStats {
 		d := defs.Item(it.Type, it.TypeID)
 		if d != nil {
 			e.addItemDef(it.Type, d)
+			if itemSets[d.Drop] != nil {
+				if pieces == nil {
+					pieces = map[uint16]int{}
+				}
+				pieces[d.Drop]++
+			}
 		}
 		for _, g := range activeLapis(it, d) {
 			if g == nil {
@@ -282,6 +289,12 @@ func GetEquipmentStats(items []db.Item) EquipmentStats {
 			default:
 				e.Absorption = satAdd(e.Absorption, armorEnchantAbsorption[step])
 			}
+		}
+	}
+	// Recomputed from the worn items every time: nothing to undo on changes.
+	for id, n := range pieces {
+		if bonus, ok := itemSets[id].Active(n); ok {
+			e.addSetBonus(bonus)
 		}
 	}
 	return e

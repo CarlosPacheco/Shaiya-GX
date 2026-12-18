@@ -59,12 +59,12 @@ func buildDropCatalog() {
 	grades := map[uint16][]*gradeEntry{}
 	for pass := 0; pass < 2; pass++ {
 		for _, d := range all {
-			restricted := (d.Server != 0 && d.Server < 10) || d.Drop != 0
+			restricted := (d.Server != 0 && d.Server < 10) || (d.Drop != 0 && itemSets[d.Drop] == nil)
 			if restricted != (pass == 1) {
 				continue
 			}
 			e := &gradeEntry{def: d}
-			if d.Drop != 0 && int(d.Drop) < len(dropLimitIntervals) {
+			if d.Drop != 0 && int(d.Drop) < len(dropLimitIntervals) && itemSets[d.Drop] == nil {
 				interval := time.Duration(dropLimitIntervals[d.Drop]) * time.Millisecond
 				e.limited, e.randDelay = true, interval/10
 				e.delay = interval - e.randDelay

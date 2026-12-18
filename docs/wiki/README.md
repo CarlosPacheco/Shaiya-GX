@@ -70,6 +70,7 @@ These pages follow the current development branch. See the [binary update instru
 - [Recreation and world loot](recreation-and-loot.md): rune requirements, valid
   random rolls, attribute pools, Craftname encoding, creation versus pickup and
   persistence without free rerolls.
+- [Item sets](item-sets.md): SetItem.ini bonuses and the set window.
 - [Item Mall](item-mall.md): native Cash.SData, SQL ProductList, product bundles,
   255 stacks, catalog synchronization and migration tooling.
 - [Weapon visual effects](weapon-effects.md): enchant glow tiers, native weapon

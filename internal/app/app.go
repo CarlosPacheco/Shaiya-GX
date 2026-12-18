@@ -246,6 +246,7 @@ type App struct {
 	worlds                              map[string]*scene.World
 	skinner                             *render.Skinner
 	items                               map[sdata.ItemKey]*sdata.Item
+	itemSets                            *itemSetCatalog
 	mallCatalog                         []cash.Product
 	blessingBannerUntil                 float64
 	blessingFeedbackActive              bool
