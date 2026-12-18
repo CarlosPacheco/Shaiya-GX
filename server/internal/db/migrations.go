@@ -81,6 +81,9 @@ var addCelestialWingsMigration string
 //go:embed add_auras.sql
 var addAurasMigration string
 
+//go:embed add_aura_colors.sql
+var addAuraColorsMigration string
+
 //go:embed starter_items.sql
 var starterItemsMigration string
 
@@ -320,6 +323,7 @@ var migrations = []migration{
 	{59, "add_wing_products", addWingProductsMigration},
 	{60, "add_celestial_wings", addCelestialWingsMigration},
 	{61, "add_auras", addAurasMigration},
+	{62, "add_aura_colors", addAuraColorsMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

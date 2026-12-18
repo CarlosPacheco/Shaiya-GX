@@ -62,6 +62,10 @@ type Effect struct {
 	batchFrames          []float32
 	batchPoses           []render.EffectPose
 	draws                []effectDraw
+	instanceWorld        []render.M4 // spare buffers of DrawEffectInstances
+	instanceColor        [][4]float32
+	instanceFrames       []float32
+	instancePoses        []render.EffectPose
 	geometryCache        *render.EffectGeometryCache
 	light                effectLight
 }

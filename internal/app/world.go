@@ -93,8 +93,8 @@ type worldView struct {
 	selfAppearance              scene.Appearance
 	selfPet                     petActor
 	selfWings                   wingActor
-	selfAura                    auraActor
-	auraEffects                 []*scene.Effect
+	auraOthers                  []auraWearer
+	auras                       [256]auraGroup // by aura item Model
 	blobs                       blobShadows
 	selfMount                   *scene.Vehicle
 	selfMountShape              uint8

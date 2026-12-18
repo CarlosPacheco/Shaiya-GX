@@ -1,6 +1,9 @@
 package app
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
@@ -9,6 +12,9 @@ import (
 const (
 	// Other players' auras farther than this are not simulated or drawn.
 	auraRange = 30
+	// Only the nearest others keep their aura in a crowd: every drawn
+	// particle costs CPU and overdraw.
+	auraLimit = 32
 	// Sphere that encloses an aura, for frustum culling.
 	auraCullRadius = 4
 )
@@ -31,8 +37,22 @@ func (a *App) selfAuraItem() [2]uint8 {
 	return [2]uint8{}
 }
 
+// auraGroup is the one simulation that every visible wearer of an aura shares.
+type auraGroup struct {
+	effect  *scene.Effect
+	checked bool
+	at      []render.V3 // this frame's wearers
+}
+
+// auraWearer is another player's aura waiting to be chosen by distance.
+type auraWearer struct {
+	model    uint8
+	at       render.V3
+	distance float32 // squared, from the player
+}
+
 // advanceAura moves an aura to a position and simulates one frame, returning
-// the effect to draw. A finished sequence starts again.
+// the effect to draw. Its particles stay attached, so they move with the body.
 func (a *App) advanceAura(u *auraActor, item [2]uint8, at render.V3) *scene.Effect {
 	if u.item != item {
 		*u = auraActor{item: item}
@@ -51,42 +71,64 @@ func (a *App) advanceAura(u *auraActor, item [2]uint8, at render.V3) *scene.Effe
 	}
 	m := render.Identity()
 	m[12], m[13], m[14] = at[0], at[1], at[2]
-	u.effect.SetTransform(m)
+	u.effect.SetAttachedTransform(m)
 	u.effect.Update(float32(a.frameDT))
 	return u.effect
 }
 
-// queueAura collects a visible character's aura for drawAuras. The simulation
-// runs in the main pass only, once per frame.
-func (a *App) queueAura(u *auraActor, item [2]uint8, owner *scene.Character, hidden, own bool, frustum render.Frustum) {
+// queueAura collects a visible character's aura for drawAuras. It runs in the
+// main pass only.
+func (a *App) queueAura(item [2]uint8, owner *scene.Character, hidden, own bool, frustum render.Frustum) {
 	s := a.scene3d
 	enabled := a.clientSettings().Aura
 	if !own {
 		enabled = a.clientSettings().OtherAuras
 	}
-	if owner == nil || hidden || !enabled || s.Shadow || s.ClipPlane != ([4]float32{}) {
+	if item[0] != proto.AuraType || owner == nil || hidden || !enabled || s.Shadow || s.ClipPlane != ([4]float32{}) {
 		return
 	}
 	at := render.V3{owner.World[12], owner.World[13], owner.World[14]}
-	if !own {
-		if d := at.Sub(a.wv.pos); d.Dot(d) > auraRange*auraRange {
-			return
-		}
-	}
-	if !companionVisible(frustum, at, auraCullRadius) {
+	d := at.Sub(a.wv.pos)
+	if !own && d.Dot(d) > auraRange*auraRange || !companionVisible(frustum, at, auraCullRadius) {
 		return
 	}
-	if effect := a.advanceAura(u, item, at); effect != nil {
-		a.wv.auraEffects = append(a.wv.auraEffects, effect)
+	model, ok := a.itemModel(item[0], item[1])
+	switch {
+	case !ok:
+	case own:
+		a.wv.auras[model].at = append(a.wv.auras[model].at, at)
+	default:
+		a.wv.auraOthers = append(a.wv.auraOthers, auraWearer{model, at, d.Dot(d)})
 	}
 }
 
-// drawAuras draws the collected auras after the opaque characters.
+// drawAuras simulates each worn aura once and draws it under all its wearers,
+// after the opaque characters.
 func (a *App) drawAuras() {
-	v := a.wv
-	scene.DrawEffects(a.scene3d, v.auraEffects)
-	clear(v.auraEffects)
-	v.auraEffects = v.auraEffects[:0]
+	others := a.wv.auraOthers
+	if len(others) > auraLimit {
+		slices.SortFunc(others, func(x, y auraWearer) int { return cmp.Compare(x.distance, y.distance) })
+		others = others[:auraLimit]
+	}
+	for _, w := range others {
+		a.wv.auras[w.model].at = append(a.wv.auras[w.model].at, w.at)
+	}
+	a.wv.auraOthers = a.wv.auraOthers[:0]
+	for model := range a.wv.auras {
+		group := &a.wv.auras[model]
+		if len(group.at) == 0 {
+			continue
+		}
+		if !group.checked || group.effect != nil && group.effect.Done() {
+			group.checked, group.effect = true, a.assets.BuildAura(uint8(model))
+		}
+		if group.effect != nil {
+			group.effect.SetAttachedTransform(render.Identity())
+			group.effect.Update(float32(a.frameDT))
+			scene.DrawEffectInstances(a.scene3d, group.effect, group.at)
+		}
+		group.at = group.at[:0]
+	}
 }
 
 // drawRosterAura draws the selected character's aura on the selection scene.

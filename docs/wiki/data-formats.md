@@ -129,7 +129,9 @@ Effect = Aura1.EFT
 
 The effect loops at the character's feet in the world, on character selection
 and in the Item Mall preview. **Own Aura** and **Other Auras** in Graphic Option
-(Etc.) turn them off; other players' auras are not drawn beyond 30 units. Icons
+(Etc.) turn them off. Auras stay attached to the body while it moves. Only the
+32 nearest other players within 30 units show theirs, and all wearers of one
+aura share its animation. Models 7 to 9 (blue, green, pink) are recolours. Icons
 come from `interface/icon/auras.png` and migration 61 adds the items and their
 Item Mall products. GX Studio plays and assigns the effects.
 
