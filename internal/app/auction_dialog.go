@@ -134,6 +134,12 @@ func (a *App) updateAuctionDialog(in *platform.Input, w, h int) {
 		v.durationOpen = !in.Pressed
 		return
 	}
+	// A click on the filled slot takes the item back out, as in the forge
+	// windows. A drag onto the form is a new item and never reaches here.
+	if v.modal == "setup" && v.source.Type != 0 && (in.Clicked && !a.inventory.dragging || in.RightPressed) && b.source().contains(in.MouseX, in.MouseY) {
+		a.resetAuctionSetup()
+		return
+	}
 	ctrls := a.auctionDialogControls(b.x, b.y)
 	clicked := -1
 	for i, c := range ctrls {
