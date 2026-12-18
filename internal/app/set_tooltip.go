@@ -3,7 +3,6 @@ package app
 import (
 	"fmt"
 	"log"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -12,8 +11,8 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
-// The item set window follows the EP6 client (0x4b6ec0), a box beside the item
-// tooltip, abbreviated and framed like that tooltip.
+// The item set window, laid out as the EP6 client draws it (0x4b6ec0): a box
+// beside the item tooltip with the set's name, its pieces and each tier.
 type itemSetCatalog struct {
 	sets    synergy.Catalog
 	members map[uint32]uint16 // piece -> set
@@ -27,29 +26,9 @@ var (
 )
 
 const (
-	setWindowWidth = 208 // the item tooltip's
-	setLine        = 14
-	setPadding     = 8
-	setMinLimit    = 250 // short item tooltips still fit a whole set
+	setWindowWidth = 198 // the tooltip's width less ten
+	setLine        = 15
 )
-
-// itemSetView is what the window shows: a title, the pieces' names and one
-// short line per tier.
-type itemSetView struct {
-	title  string
-	pieces []itemSetPiece
-	tiers  []itemSetTier
-}
-
-type itemSetPiece struct {
-	def  *sdata.Item
-	worn bool
-}
-
-type itemSetTier struct {
-	text            string
-	reached, active bool // active is the one that applies
-}
 
 // itemSetData reads Synergy.ini, once.
 func (a *App) itemSetData() *itemSetCatalog {
@@ -82,156 +61,96 @@ func (a *App) itemSetOf(d *sdata.Item) uint16 {
 	return 0
 }
 
-func (a *App) itemSetView(id uint16) *itemSetView {
+// itemSetRows are the window's lines; an empty one is a spacer.
+func (a *App) itemSetRows(id uint16) []itemDetailLine {
 	c := a.itemSetData()
 	if c == nil || c.sets[id] == nil {
 		return nil
 	}
 	set := c.sets[id]
-	worn := map[uint32]int{}
+	worn := map[uint32]bool{}
 	equipped := 0 // counted like the server: every worn piece, twins included
 	if a.state != nil {
 		for slot, it := range a.state.Inventory {
 			if piece := itemSetID(it.Type, it.TypeID); slot[0] == 0 && c.members[piece] == id {
-				worn[piece]++
+				worn[piece] = true
 				equipped++
 			}
 		}
 	}
-	view := &itemSetView{}
-	for _, piece := range set.Items {
-		if d := a.itemsItem(uint8(piece/1000), uint8(piece%1000)); d != nil {
-			view.pieces = append(view.pieces, itemSetPiece{d, worn[piece] > 0})
-		}
+	var rows []itemDetailLine
+	add := func(text string, color [4]float32) { rows = append(rows, itemDetailLine{text, color}) }
+	if set.Name != "" {
+		add(set.Name, setTitleColor)
+		add("", white)
 	}
-	view.title = fmt.Sprintf("%s  %d/%d", set.Name, equipped, len(view.pieces))
-	active := -1
-	for tier, bonus := range set.Tiers {
-		if bonus == (synergy.Bonus{}) {
+	for _, piece := range set.Items {
+		d := a.itemsItem(uint8(piece/1000), uint8(piece%1000))
+		if d == nil {
 			continue
 		}
-		reached := tier < equipped && equipped <= synergy.MaxTiers
-		if reached {
-			active = len(view.tiers)
+		color := setOffColor
+		if worn[piece] {
+			color = setWornColor
 		}
-		text := strings.ReplaceAll(a.tr(12432), "<v>", strconv.Itoa(tier+1)) + " " + a.itemSetBonus(bonus)
-		view.tiers = append(view.tiers, itemSetTier{text: text, reached: reached})
+		add("- "+d.Name, color)
 	}
-	if active >= 0 {
-		view.tiers[active].active = true
-	}
-	return view
-}
-
-// itemSetBonus abbreviates a tier: stats sharing a value are listed once.
-func (a *App) itemSetBonus(bonus synergy.Bonus) string {
+	// Indexed by synergy column; the six stats and pools use the item rows' names.
 	names := [synergy.Stats]string{"STR", "DEX", "REC", "INT", "WIS", "LUC", "HP", "MP", "SP"}
 	for i, label := range []string{a.tr(12433), a.tr(12434), a.tr(12435), a.tr(12436), a.tr(12437), a.tr(12438)} {
 		names[synergy.AtkMelee+i] = label
 	}
-	var parts []string
-	var done [synergy.Stats]bool
-	six := bonus[:synergy.Luc+1]
-	if six[0] != 0 && slices.Min(six) == slices.Max(six) {
-		parts = append(parts, fmt.Sprintf("%s +%d", a.tr(12439), six[0]))
-		for i := range six {
-			done[i] = true
-		}
-	}
-	for i, v := range bonus {
-		if v == 0 || done[i] {
+	for tier, bonus := range set.Tiers {
+		if bonus == (synergy.Bonus{}) {
 			continue
 		}
-		group := []string{}
-		for j := i; j < synergy.Stats; j++ {
-			if bonus[j] == v && !done[j] {
-				group, done[j] = append(group, names[j]), true
+		color := setOffColor
+		if tier < equipped && equipped <= synergy.MaxTiers {
+			color = setActiveColor
+		}
+		add("", white)
+		add(strings.ReplaceAll(a.tr(12432), "<v>", strconv.Itoa(tier+1)), color)
+		for k, v := range bonus {
+			if v != 0 {
+				add(fmt.Sprintf("- %s +%d", names[k], v), color)
 			}
 		}
-		parts = append(parts, fmt.Sprintf("%s +%d", strings.Join(group, "/"), v))
 	}
-	return strings.Join(parts, ", ")
-}
-
-type itemSetLayout struct {
-	lines  []itemDetailLine
-	height int
-}
-
-// layoutItemSet keeps the window within the given height: when every
-// tier does not fit, only the active one and the next remain.
-func layoutItemSet(f *ui.Font, view *itemSetView, limit int) itemSetLayout {
-	build := func(tiers []itemSetTier) itemSetLayout {
-		var out itemSetLayout
-		add := func(text string, color [4]float32) {
-			for _, glyphs := range wrapTooltip(f, text, color) {
-				var line strings.Builder
-				for _, g := range glyphs {
-					line.WriteRune(g.char)
-				}
-				out.lines = append(out.lines, itemDetailLine{line.String(), color})
-			}
-		}
-		add(view.title, setTitleColor)
-		for _, piece := range view.pieces {
-			color := setOffColor
-			if piece.worn {
-				color = setWornColor
-			}
-			add("- "+piece.def.Name, color)
-		}
-		for _, tier := range tiers {
-			color := setOffColor
-			switch {
-			case tier.active:
-				color = setActiveColor
-			case tier.reached:
-				color = setWornColor
-			}
-			add(tier.text, color)
-		}
-		out.height = 2*setPadding + len(out.lines)*setLine
-		return out
-	}
-	full := build(view.tiers)
-	if full.height <= limit || len(view.tiers) <= 2 {
-		return full
-	}
-	first := 0
-	for i, tier := range view.tiers {
-		if tier.active {
-			first = i
-		}
-	}
-	first = min(first, len(view.tiers)-2)
-	return build(view.tiers[first : first+2])
+	return rows
 }
 
 // drawItemSet places the window left of the tooltips, or right when it does
-// not fit there. It is no larger than the item tooltip (limit), or a full
-// tooltip when that one is short.
-func (a *App) drawItemSet(id uint16, f *ui.Font, tooltipLeft, tooltipRight, top, limit, w, h int, scale float32) {
+// not fit there.
+func (a *App) drawItemSet(id uint16, f *ui.Font, tooltipLeft, tooltipRight, top, w, h int, scale float32) {
 	if id == 0 {
 		return
 	}
-	view := a.itemSetView(id)
-	if view == nil {
+	var lines []itemDetailLine
+	for _, row := range a.itemSetRows(id) {
+		wrapped := wrapTooltip(f, row.text, row.color)
+		for _, glyphs := range wrapped {
+			var text strings.Builder
+			for _, g := range glyphs {
+				text.WriteRune(g.char)
+			}
+			lines = append(lines, itemDetailLine{text.String(), row.color})
+		}
+	}
+	if len(lines) == 0 {
 		return
 	}
-	limit = max(limit, setMinLimit)
-	layout := layoutItemSet(f, view, limit)
-	scale *= min(1, float32(limit)/float32(layout.height))
-	width, height := int(setWindowWidth*scale), int(float32(layout.height)*scale)
+	height := (len(lines) + 2) * setLine
+	scale = min(scale, float32(h)/float32(height))
+	width, scaled := int(setWindowWidth*scale), int(float32(height)*scale)
 	left := tooltipLeft - width
 	if left < 0 {
 		left = min(tooltipRight, max(0, w-width))
 	}
-	top = max(0, min(top, h-height))
-	a.drawTipBox(left, top, setWindowWidth, layout.height, scale)
-	x, y := float32(left)+setPadding*scale, float32(top)+setPadding*scale
-	for _, line := range layout.lines {
+	top = max(0, min(top, h-scaled))
+	a.drawTipBox(left, top, setWindowWidth, height, scale) // the item tooltip's translucency
+	for i, line := range lines {
+		x, y := float32(left)+10*scale, float32(top)+float32((i+1)*setLine)*scale
 		f.DrawScaled(a.sprites, line.text, x+scale, y+scale, scale, [4]float32{0, 0, 0, 1}, 185)
 		f.DrawScaled(a.sprites, line.text, x, y, scale, line.color, 185)
-		y += setLine * scale
 	}
 }

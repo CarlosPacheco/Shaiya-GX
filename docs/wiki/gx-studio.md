@@ -12,3 +12,10 @@ effect, texture and audio viewers.
 The game and server build independently of Studio. Older GX archives may
 contain the retired Go editor. Use the standalone beta for current Studio
 development.
+
+## Chaotic Squares
+
+**Server Data → ChaoticSquare.ini** edits the recipes of each square: product,
+success rate and material cells. Recipes can be copied from one square to the
+others. The client needs no copy. Restart GX World after saving; see
+[Chaotic Square](chaotic-square.md).
