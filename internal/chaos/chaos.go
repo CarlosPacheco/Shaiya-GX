@@ -19,7 +19,7 @@ const (
 	HammerEffect = 102 // Items.Special of a crafting hammer; ReqVg is its bonus
 
 	Cells   = 24 // material cells around the product
-	Results = 10 // products one window lists
+	Results = 40 // recipes one square may list
 
 	// Success rates are in ten thousandths.
 	FullRate = 10000

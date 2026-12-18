@@ -40,19 +40,16 @@ func ChaosSynthesisPacket(bag, slot uint8, money, index uint32, hammerBag, hamme
 // DecodeChaosList returns the products, in recipe order.
 func DecodeChaosList(p []byte) ([]chaos.Item, error) {
 	r := NewReader(p)
-	var all [chaos.Results]chaos.Item
-	for i := range all {
-		all[i].Type = r.U8()
+	n := int(r.U8())
+	if n > chaos.Results {
+		return nil, ErrShort
 	}
+	all := make([]chaos.Item, n)
 	for i := range all {
-		all[i].TypeID = r.U8()
+		all[i].Type, all[i].TypeID = r.U8(), r.U8()
 	}
 	r.U32() // gold per percent
-	n := 0
-	for n < len(all) && all[n].Type != 0 {
-		n++
-	}
-	return all[:n], r.Err()
+	return all, r.Err()
 }
 
 func DecodeChaosRecipe(p []byte) (chaos.Recipe, error) {
