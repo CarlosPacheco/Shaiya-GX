@@ -125,18 +125,35 @@ func (w *Window) windowWorkarea() (x, y, width, height int) {
 
 // maximizeOversized maximizes the window when a client area of this size would
 // reach past the work area, under the taskbar, and reports that it did.
-// Wayland compositors place and limit windows themselves.
 func (w *Window) maximizeOversized(width, height int) bool {
 	if glfw.GetPlatform() == glfw.PlatformWayland {
-		return false
-	}
-	_, _, maxWidth, maxHeight := w.windowWorkarea()
-	if maxWidth <= 0 || maxHeight <= 0 || width <= maxWidth && height <= maxHeight {
-		return false
+		// Wayland reports no work area: leave room for a panel and title bar
+		// and let the compositor size the maximized window.
+		m := w.displayMonitor()
+		if m == nil || m.GetVideoMode() == nil {
+			return false
+		}
+		sx, sy := m.GetContentScale()
+		v := m.GetVideoMode()
+		if !reachesPanel(width, height, int(float32(v.Width)/max(sx, 1)), int(float32(v.Height)/max(sy, 1))) {
+			return false
+		}
+	} else {
+		_, _, maxWidth, maxHeight := w.windowWorkarea()
+		if maxWidth <= 0 || maxHeight <= 0 || width <= maxWidth && height <= maxHeight {
+			return false
+		}
 	}
 	w.Maximize()
 	w.maximized = true
 	return true
+}
+
+// panelAllowance is the height assumed taken by a panel and a title bar.
+const panelAllowance = 80
+
+func reachesPanel(width, height, monitorWidth, monitorHeight int) bool {
+	return width >= monitorWidth || height > monitorHeight-panelAllowance
 }
 
 // CurrentDisplayMode is the window's size; zero outside windowed mode, so the
