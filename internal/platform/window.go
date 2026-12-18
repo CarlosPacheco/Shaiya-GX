@@ -94,6 +94,9 @@ func OpenVulkanWindow(c Config) (*Window, error) {
 			win.maximized = true
 		}
 	}
+	if !c.Hidden && !win.maximized {
+		win.maximizeOversized(c.Width, c.Height)
+	}
 	return win, nil
 }
 

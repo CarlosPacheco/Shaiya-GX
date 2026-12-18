@@ -123,6 +123,22 @@ func (w *Window) windowWorkarea() (x, y, width, height int) {
 	return
 }
 
+// maximizeOversized maximizes the window when a client area of this size would
+// reach past the work area, under the taskbar, and reports that it did.
+// Wayland compositors place and limit windows themselves.
+func (w *Window) maximizeOversized(width, height int) bool {
+	if glfw.GetPlatform() == glfw.PlatformWayland {
+		return false
+	}
+	_, _, maxWidth, maxHeight := w.windowWorkarea()
+	if maxWidth <= 0 || maxHeight <= 0 || width <= maxWidth && height <= maxHeight {
+		return false
+	}
+	w.Maximize()
+	w.maximized = true
+	return true
+}
+
 // CurrentDisplayMode is the window's size; zero outside windowed mode, so the
 // saved window resolution is kept.
 func (w *Window) CurrentDisplayMode() DisplayMode {
@@ -173,12 +189,13 @@ func (w *Window) ApplyDisplayMode(mode DisplayMode) (err error) {
 	if w.CurrentDisplayMode() == mode && w.GetAttrib(glfw.Maximized) == 0 {
 		return nil
 	}
+	if w.maximizeOversized(mode.Width, mode.Height) {
+		return nil
+	}
 	x, y, width, height := w.windowWorkarea()
 	if w.GetAttrib(glfw.Maximized) != 0 {
 		w.Restore()
 	}
-	// Keep the title bar reachable for native-size choices that extend beyond
-	// the work area once decorations are included. Preserve the requested size.
 	if glfw.GetPlatform() == glfw.PlatformWayland {
 		w.SetSize(mode.Width, mode.Height)
 	} else {
