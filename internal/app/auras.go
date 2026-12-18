@@ -125,7 +125,7 @@ func (a *App) drawAuras() {
 		if group.effect != nil {
 			group.effect.SetAttachedTransform(render.Identity())
 			group.effect.Update(float32(a.frameDT))
-			scene.DrawEffectInstances(a.scene3d, group.effect, group.at)
+			scene.DrawEffectInstances(a.scene3d, group.effect, group.at, a.wv.world)
 			for _, at := range group.at {
 				scene.AddAuraLight(a.scene3d, group.effect, at)
 			}

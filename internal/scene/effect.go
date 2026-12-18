@@ -63,6 +63,8 @@ type Effect struct {
 	batchPoses           []render.EffectPose
 	draws                []effectDraw
 	instanceWorld        []render.M4 // spare buffers of DrawEffectInstances
+	groundWeights        []float32
+	groundPieces         []groundPiece
 	instanceColor        [][4]float32
 	instanceFrames       []float32
 	instancePoses        []render.EffectPose
@@ -479,6 +481,8 @@ type effectDraw struct {
 	start, end, poses   int
 	source, destination int32
 	clamp               bool
+	flat                bool // a horizontal quad, which can follow the ground
+	ground0, ground1    int  // its clipped pieces
 }
 
 func (x *Effect) drawInPass(s *render.Scene3D) {
@@ -498,6 +502,7 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion,
 		p := e.definition.Parameters()
 		skipZeroAlpha := render.EffectZeroAlphaIsInvisible(p.SourceBlend, p.DestinationBlend)
 		draw := effectDraw{mesh: x.quad, geometry: e.geometry, texture: e.textures[e.textureFrame], start: len(x.batchWorld), poses: len(x.batchPoses), source: p.SourceBlend, destination: p.DestinationBlend, clamp: e.definition.Unk29 != 0}
+		draw.flat = e.geometry == nil && e.definition.BaseAxis == 1
 		if draw.clamp {
 			draw.mesh = x.mirrorQuad
 		}
@@ -588,28 +593,32 @@ func effectSphereVisible(frustum *render.Frustum, center render.V3, world render
 
 func (x *Effect) submitDraw(s *render.Scene3D) {
 	for _, draw := range x.draws {
-		worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
-		if g := draw.geometry; g != nil {
-			cached := x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
-
-			if cached != nil {
-				poses := x.batchPoses[draw.poses : draw.poses+len(worlds)]
-				s.DrawEffectGeometry(cached, draw.texture, worlds, colors, poses, draw.source, draw.destination)
-			} else {
-				frames := x.batchFrames[draw.poses : draw.poses+len(worlds)]
-				for start := 0; start < len(frames); {
-					end := start + 1
-					for end < len(frames) && frames[start] == frames[end] {
-						end++
-					}
-					s.DrawEffectMeshBatch(g.verticesAt(frames[start]), g.indices, draw.texture, worlds[start:end], colors[start:end], draw.source, draw.destination)
-					start = end
-				}
-			}
-			continue
-		}
-		s.DrawVisibleEffectBatch(draw.mesh, draw.texture, worlds, colors, draw.source, draw.destination, draw.clamp)
+		x.submit(s, draw)
 	}
+}
+
+func (x *Effect) submit(s *render.Scene3D, draw effectDraw) {
+	worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
+	if g := draw.geometry; g != nil {
+		cached := x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
+
+		if cached != nil {
+			poses := x.batchPoses[draw.poses : draw.poses+len(worlds)]
+			s.DrawEffectGeometry(cached, draw.texture, worlds, colors, poses, draw.source, draw.destination)
+		} else {
+			frames := x.batchFrames[draw.poses : draw.poses+len(worlds)]
+			for start := 0; start < len(frames); {
+				end := start + 1
+				for end < len(frames) && frames[start] == frames[end] {
+					end++
+				}
+				s.DrawEffectMeshBatch(g.verticesAt(frames[start]), g.indices, draw.texture, worlds[start:end], colors[start:end], draw.source, draw.destination)
+				start = end
+			}
+		}
+		return
+	}
+	s.DrawVisibleEffectBatch(draw.mesh, draw.texture, worlds, colors, draw.source, draw.destination, draw.clamp)
 }
 
 func (x *Effect) particlePosition(v effectParticle, d *effect.Emitter) render.V3 {
