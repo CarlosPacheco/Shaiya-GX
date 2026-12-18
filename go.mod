@@ -11,12 +11,12 @@ require (
 	github.com/go-text/typesetting v0.3.4
 	github.com/jfreymuth/oggvorbis v1.0.5
 	github.com/woozymasta/bcn v0.7.0
-	golang.org/x/crypto v0.59.0
-	golang.org/x/image v0.24.0
-	golang.org/x/net v0.62.0
-	golang.org/x/sys v0.50.0
-	golang.org/x/term v0.48.0
-	golang.org/x/text v0.44.0
+	golang.org/x/crypto v0.61.0
+	golang.org/x/image v0.49.0
+	golang.org/x/net v0.65.0
+	golang.org/x/sys v0.51.0
+	golang.org/x/term v0.49.0
+	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.59.0
 )
 
