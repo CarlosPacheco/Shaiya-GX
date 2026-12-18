@@ -108,6 +108,9 @@ func (v *Inventory) Draw(s render.QuadDrawer, f *Font, w, h int, bag uint8, mone
 	f.Draw(s, text, x+220-f.Width(text), y+460, goldTint(money), 110)
 }
 
+// GoldTint is the colour the interface gives an amount of gold.
+func GoldTint(money uint32) [4]float32 { return goldTint(money) }
+
 func (v *Inventory) Origin(w, h int) (int, int) {
 	x, y := InventoryOrigin(w, h)
 	if v == nil {

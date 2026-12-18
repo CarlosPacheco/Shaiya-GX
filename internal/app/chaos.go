@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/chaos"
@@ -14,23 +15,33 @@ import (
 
 // The Chaotic Square window (Shaiya Core's EP6 interface): the list scroll on
 // the left and the square with its 24 material cells around the product.
-// Offsets are relative to the window.
+// Offsets are the native ones, relative to the window (0x55a500).
 const (
-	chaosWidth, chaosHeight  = 619, 412
-	chaosBoardX, chaosBoardY = 222, 3
+	chaosWidth, chaosHeight  = 617, 409
+	chaosBoardX              = 220
 	chaosGridX, chaosGridY   = 307, 36
 	chaosStep, chaosIcon     = 47, 32
-	chaosHammerX             = chaosBoardX + 87
-	chaosHammerY             = chaosBoardY + 293
-	chaosMoneyX              = chaosBoardX + 221 // right edge of both values
-	chaosMoneyY              = chaosBoardY + 289
-	chaosRateY               = chaosBoardY + 315
-	chaosOKX, chaosOKY       = chaosBoardX + 154, chaosBoardY + 355
-	chaosCloseX, chaosCloseY = chaosBoardX + 318, chaosBoardY + 10
-	chaosRowX, chaosRowY     = 46, 40
-	chaosRowW, chaosRowH     = 168, 35
+	chaosHammerX             = 307
+	chaosHammerY             = 293
+	chaosValueRight          = 515 // right edge of both values
+	chaosMoneyY, chaosRateY  = 291, 318
+	chaosMoneyFieldX         = 350
+	chaosMoneyFieldY         = 285
+	chaosMoneyFieldW         = 180
+	chaosMoneyFieldH         = 22
+	chaosOKX, chaosOKY       = 373, 343 // sheet origin; the button is inset
+	chaosCloseX, chaosCloseY = 558, 19
+	chaosRowX, chaosRowY     = 60, 48 // product names
+	chaosRowH, chaosRowIcon  = 20, 16
+	chaosRowW                = 150
+	chaosGlowX, chaosGlowY   = 281, 16
+	chaosBannerX             = 420 // banner centre
+	chaosBannerY             = 100
 
-	chaosBannerSeconds = 2.0
+	// The square glows as sin(1.5t) until t reaches pi/1.5, then the request
+	// is sent; the result banner beats at 1±0.15 (0x557a40, 0x559b55).
+	chaosGlowRate    = 1.5
+	chaosGlowSeconds = math.Pi / chaosGlowRate
 )
 
 type chaosView struct {
@@ -41,8 +52,9 @@ type chaosView struct {
 	recipe                chaos.Recipe
 	loaded                bool // recipe holds the selected one
 	money                 uint32
-	result                uint8 // banner shown until clock reaches until
-	until, deadline       float64
+	glowing               bool
+	result                uint8   // banner shown until the next click
+	started, deadline     float64 // glow or banner start; reply timeout
 	position              ui.WindowPosition
 	dragging              bool
 	grabX, grabY          int
@@ -96,7 +108,7 @@ func (a *App) confirmedChaos(p []byte) {
 			a.questMessageID(12600)
 			return
 		}
-		v.result, v.until, v.money, v.hammer = result, a.clock+chaosBannerSeconds, 0, [2]uint8{}
+		v.result, v.started, v.money, v.hammer = result, a.clock, 0, [2]uint8{}
 	}
 }
 
@@ -112,7 +124,7 @@ func (a *App) chaosProduct(p chaos.Item) chaos.Item {
 
 func (a *App) selectChaosRecipe(i int) {
 	v := &a.chaos
-	if i < 0 || i >= len(v.products) || v.pending {
+	if i < 0 || i >= len(v.products) || v.pending || v.glowing {
 		return
 	}
 	v.selected, v.loaded, v.money, v.typing = i, false, 0, false
@@ -127,7 +139,7 @@ func (a *App) selectChaosHammer(key [2]uint8, it proto.InventoryItem) bool {
 	if !a.chaos.open || def == nil || def.Special != chaos.HammerEffect || key[0] == 0 {
 		return false
 	}
-	if !a.chaos.pending {
+	if !a.chaos.pending && !a.chaos.glowing {
 		a.chaos.hammer = key
 	}
 	return true
@@ -169,7 +181,7 @@ func (a *App) chaosHeld(typ, id uint8) int {
 
 func (a *App) chaosReady() bool {
 	v := &a.chaos
-	if !v.loaded || v.pending || v.result != 0 || !a.chaosSquare(v.square) {
+	if !v.loaded || v.pending || v.glowing || v.result != 0 || !a.chaosSquare(v.square) {
 		return false
 	}
 	for item, need := range v.recipe.Need() {
@@ -185,6 +197,16 @@ func (a *App) synthesize() {
 	if !a.chaosReady() {
 		return
 	}
+	v.glowing, v.typing, v.started = true, false, a.clock
+}
+
+// sendSynthesis asks the server once the square has glowed.
+func (a *App) sendSynthesis() {
+	v := &a.chaos
+	v.glowing = false
+	if !a.chaosReady() {
+		return
+	}
 	hammer := v.hammer
 	if _, def := a.chaosHammer(); def == nil {
 		hammer = [2]uint8{}
@@ -193,7 +215,7 @@ func (a *App) synthesize() {
 		a.backToLoginID(12129)
 		return
 	}
-	v.pending, v.typing, v.deadline = true, false, a.clock+10
+	v.pending, v.deadline = true, a.clock+10
 }
 
 func (a *App) chaosOrigin(w, h int) (int, int) {
@@ -212,8 +234,8 @@ func (a *App) updateChaos(in *platform.Input, w, h int) bool {
 	if !v.open {
 		return false
 	}
-	if v.result != 0 && a.clock >= v.until {
-		v.result = 0
+	if v.glowing && a.clock-v.started >= chaosGlowSeconds {
+		a.sendSynthesis()
 	}
 	if v.pending && a.clock > v.deadline {
 		v.pending = false
@@ -227,12 +249,14 @@ func (a *App) updateChaos(in *platform.Input, w, h int) bool {
 	x, y := a.chaosOrigin(w, h)
 	rx, ry := in.MouseX-x, in.MouseY-y
 	hit := func(px, py, pw, ph int) bool { return rx >= px && ry >= py && rx < px+pw && ry < py+ph }
+	setMoney := func(n int64) {
+		v.money = uint32(max(0, min(n, int64(min(chaos.MaxMoney, a.state.Details.Money)))))
+	}
 	typed := v.typing && len(in.Chars)+len(in.Keys)+len(in.Actions) > 0
 	if v.typing {
 		for _, r := range in.Chars {
 			if r >= '0' && r <= '9' {
-				n := min(uint64(v.money)*10+uint64(r-'0'), uint64(min(chaos.MaxMoney, a.state.Details.Money)))
-				v.money = uint32(n)
+				setMoney(int64(v.money)*10 + int64(r-'0'))
 			}
 		}
 		for _, k := range in.Keys {
@@ -249,26 +273,52 @@ func (a *App) updateChaos(in *platform.Input, w, h int) bool {
 		v.dragging = in.MouseDown
 		return true
 	}
-	// The window covers its two scrolls, not the gap below the list.
 	inside := hit(0, 0, chaosWidth, chaosHeight)
+	// An inventory drag released here places a hammer, never drops it.
+	if inv := &a.inventory; inv.dragging {
+		if !inside {
+			return typed
+		}
+		if in.Clicked {
+			if it, ok := a.state.Inventory[inv.source]; ok && hit(chaosHammerX-6, chaosHammerY-6, 44, 44) {
+				a.selectChaosHammer(inv.source, it)
+			}
+			inv.cancelItemPointer()
+		}
+		return true
+	}
 	if !inside {
 		if in.Pressed || in.RightPressed {
 			v.typing = false
 		}
 		return typed
 	}
+	money := hit(chaosMoneyFieldX, chaosMoneyFieldY, chaosMoneyFieldW, chaosMoneyFieldH) && v.loaded && !v.pending && !v.glowing
+	if money && in.Wheel != 0 {
+		// One notch is one percent.
+		step := int64(chaos.GoldPerPercent)
+		if in.Wheel < 0 {
+			step = -step
+		}
+		setMoney(int64(v.money) + step)
+	}
 	if in.Pressed {
-		v.typing = hit(chaosBoardX+135, chaosMoneyY-3, 172, 22) && v.loaded && !v.pending
+		v.typing = money
 		switch {
 		case hit(chaosCloseX, chaosCloseY, 16, 16):
 			v.open = false
-		case hit(chaosOKX, chaosOKY, 82, 24):
+		case v.result != 0:
+			v.result = 0
+		case hit(chaosOKX+2, chaosOKY+3, 82, 24):
 			a.synthesize()
-		case hit(chaosHammerX, chaosHammerY, 38, 38) && !v.pending:
-			v.hammer = [2]uint8{}
-		case hit(chaosRowX, chaosRowY, chaosRowW, chaosRowH*len(v.products)):
+		case hit(chaosHammerX-3, chaosHammerY-3, 38, 38):
+			if !v.pending && !v.glowing {
+				v.hammer = [2]uint8{}
+			}
+		case hit(chaosRowX-18, chaosRowY, chaosRowW+18, chaosRowH*len(v.products)):
 			a.selectChaosRecipe((ry - chaosRowY) / chaosRowH)
-		case ry < chaosGridY && rx >= chaosBoardX:
+		case !money:
+			// Any free part of the window drags it.
 			v.dragging, v.grabX, v.grabY = true, rx, ry
 		}
 	}
@@ -294,7 +344,15 @@ func (a *App) drawChaos(w, h int) {
 	}
 	text := func(s string, px, py int, c [4]float32) { a.font.Draw(a.sprites, s, x+px, y+py, c, 0) }
 	draw(list, 0, 0, 256, 512, 0, 0, 1, 1)
-	draw(bg, chaosBoardX, chaosBoardY, 512, 512, 0, 0, 1, 1)
+	draw(bg, chaosBoardX, 0, 512, 512, 0, 0, 1, 1)
+	// Icons are drawn after the glow, so they stay readable over it.
+	if v.glowing {
+		if t := art("success"); t != nil {
+			light := float32(max(0, math.Sin(chaosGlowRate*(a.clock-v.started))))
+			a.sprites.DrawAdditive(t, float32(x+chaosGlowX), float32(y+chaosGlowY), 512, 512, 0, 0, 1, 1,
+				[4]float32{light, light, light, light}, true)
+		}
+	}
 
 	mx, my := a.lastMouseX-x, a.lastMouseY-y
 	hover := func(px, py, pw, ph int) bool { return mx >= px && my >= py && mx < px+pw && my < py+ph }
@@ -311,15 +369,19 @@ func (a *App) drawChaos(w, h int) {
 	}
 	for i, p := range v.products {
 		row := chaosRowY + i*chaosRowH
-		def := item(p.Type, p.TypeID, chaosRowX, row, white)
+		def := a.itemsItem(p.Type, p.TypeID)
 		if def == nil {
 			continue
 		}
+		a.drawItemIcon(def, x+chaosRowX-18, y+row, chaosRowIcon, white)
 		color := ui.RGBColor(0xffffff)
 		if i == v.selected {
 			color = ui.RGBColor(0xffd24a)
 		}
-		a.font.Draw(a.sprites, def.Name, x+chaosRowX+chaosIcon+4, y+row+10, color, chaosRowW-chaosIcon-4)
+		if hover(chaosRowX-18, row, chaosRowIcon, chaosRowIcon) {
+			tip = def
+		}
+		a.font.Draw(a.sprites, def.Name, x+chaosRowX+2, y+row+2, color, chaosRowW)
 	}
 	if v.loaded {
 		cell := 0
@@ -346,13 +408,14 @@ func (a *App) drawChaos(w, h int) {
 		if v.recipe.Product.Count > 1 {
 			text(strconv.Itoa(int(v.recipe.Product.Count)), px+2, py+19, white)
 		}
-		money := strconv.FormatUint(uint64(v.money), 10)
+		money := ui.GoldText(v.money)
+		width := a.font.Width(money)
+		text(money, chaosValueRight-width, chaosMoneyY, ui.GoldTint(v.money))
 		if v.typing && int(a.clock*2)%2 == 0 {
-			money += "_"
+			text("_", chaosValueRight, chaosMoneyY, white)
 		}
-		text(money, chaosMoneyX-a.font.Width(money)+60, chaosMoneyY, white)
-		rate := fmt.Sprintf("%d%%", a.chaosRate()/chaos.MinRate)
-		text(rate, chaosMoneyX-a.font.Width(rate)+60, chaosRateY, white)
+		rate := fmt.Sprintf("%g%%", float64(a.chaosRate())/chaos.MinRate)
+		text(rate, chaosValueRight-a.font.Width(rate), chaosRateY, white)
 	}
 	if it, def := a.chaosHammer(); def != nil {
 		item(it.Type, it.TypeID, chaosHammerX+3, chaosHammerY+3, white)
@@ -361,21 +424,20 @@ func (a *App) drawChaos(w, h int) {
 	switch {
 	case !a.chaosReady():
 		state = 2
-	case hover(chaosOKX, chaosOKY, 82, 24):
+	case hover(chaosOKX+2, chaosOKY+3, 82, 24):
 		state = 1
 	}
-	draw(art("ok"), chaosOKX-2, chaosOKY-3, 128, 32, 0, float32(state)/4, 1, float32(state+1)/4)
+	draw(art("ok"), chaosOKX, chaosOKY, 128, 32, 0, float32(state)/4, 1, float32(state+1)/4)
 	close := 0
 	if hover(chaosCloseX, chaosCloseY, 16, 16) {
 		close = 1
 	}
 	draw(art("close"), chaosCloseX, chaosCloseY, 16, 16, float32(close)/4, 0, float32(close+1)/4, 1)
-	switch v.result {
-	case proto.ChaosSucceeded:
-		draw(art("success"), chaosGridX-26, chaosGridY-13, 512, 512, 0, 0, 1, 1)
-		draw(art("success_text"), chaosGridX+110-256, chaosGridY+110-64, 512, 128, 0, 0, 1, 1)
-	case proto.ChaosFailed:
-		draw(art("fail_text"), chaosGridX+110-256, chaosGridY+110-64, 512, 128, 0, 0, 1, 1)
+	banner := map[uint8]string{proto.ChaosSucceeded: "success_text", proto.ChaosFailed: "fail_text"}[v.result]
+	if banner != "" {
+		scale := 1 + .15*math.Sin(math.Pi*(a.clock-v.started))
+		bw, bh := int(math.Round(512*scale)), int(math.Round(128*scale))
+		draw(art(banner), chaosBannerX-bw/2, chaosBannerY-bh/2, bw, bh, 0, 0, 1, 1)
 	}
 	if tip != nil {
 		a.drawItemDetails(tip, nil, 1, a.lastMouseX+16, a.lastMouseY+16, w, h, "")

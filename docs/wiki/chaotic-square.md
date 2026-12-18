@@ -9,13 +9,15 @@ Right-click it in the inventory to open its window. The inventory opens with it.
 - The 24 cells around the centre show the materials of the selected product.
   A dimmed icon means you do not carry enough of it. Materials are taken from
   the bags, across stacks; equipped items are never used.
-- **Hammer slot:** right-click a crafting hammer in the inventory. Click the slot
-  to empty it.
+- **Hammer slot:** right-click a crafting hammer in the inventory or drag it to
+  the slot. Click the slot to empty it.
 - **Fortune Money:** click the field and type an amount. Every 100,000,000 gold
-  adds 1% success, up to 5%.
+  adds 1% success, up to 5%. The mouse wheel over the field steps 1%.
 - **Success Rate** adds the recipe, the hammer and the money, up to 100%.
 
-**OK** spends one square, the hammer, the Fortune Money and the materials, then
+Drag any free part of the window to move it.
+
+**OK** lights the square for two seconds, then spends one square, the hammer, the Fortune Money and the materials, then
 rolls. A failure spends them too. A request the server refuses (missing
 materials, no room for the product) spends nothing.
 
