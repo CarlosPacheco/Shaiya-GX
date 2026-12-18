@@ -439,6 +439,7 @@ func (a *App) drawCharacters(w, h int) {
 		a.drawChat(w, h)
 		a.drawQuestTracker(w, h)
 		a.drawShop(w, h)
+		a.drawChaos(w, h)
 		a.drawGuildRanking(w, h)
 		a.drawInspect(w, h)
 		a.drawStacked(w, h)

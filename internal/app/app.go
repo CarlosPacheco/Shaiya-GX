@@ -157,6 +157,7 @@ type App struct {
 	bank                                warehouseView
 	bankUI                              *ui.Warehouse
 	blacksmithUI                        *ui.Blacksmith
+	chaos                               chaosView
 	emblemUI                            *ui.EmblemWindow
 	emblem                              emblemState
 	drop                                itemDrop
@@ -1051,6 +1052,7 @@ func (a *App) resetCharacterViews() {
 	a.gemRemove = gemRemoveView{}
 	a.enchant = enchantView{}
 	a.compose = composeView{}
+	a.chaos = chaosView{}
 	a.bank = warehouseView{}
 	a.exchange = exchangeView{}
 	a.duel = duelView{}

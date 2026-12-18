@@ -223,6 +223,7 @@ func (a *App) applyWorldPacket(p []byte) {
 		return
 	}
 	a.confirmedCompose(p)
+	a.confirmedChaos(p)
 	if a.state == nil {
 		return
 	}

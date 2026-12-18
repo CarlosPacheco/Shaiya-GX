@@ -99,6 +99,12 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) error {
 		s.handleCloakRemove(p)
 	case packet.ItemCompose:
 		s.handleItemCompose(p)
+	case packet.Opcode(proto.ChaosList):
+		s.handleChaosList(p)
+	case packet.Opcode(proto.ChaosRecipe):
+		s.handleChaosRecipe(p)
+	case packet.Opcode(proto.ChaosSynthesis):
+		s.handleChaosSynthesis(p)
 	case packet.RemoveItem:
 		s.handleDropItem(p)
 	case packet.AddItem:
@@ -331,7 +337,7 @@ func economicOpcode(op packet.Opcode) bool {
 		packet.ExchangeRequest, packet.ExchangeAnswer, packet.ExchangeReady, packet.ExchangeAdd, packet.ExchangeRemove, packet.ExchangeAddMoney, packet.ExchangeConfirm,
 		0x2202, 0x2203, 0x2205, 0x2206, 0x2209, 0x220a, 0x220b, 0x220c,
 		packet.AccountFaction, packet.CreateCharacter, packet.DeleteCharacter, packet.RestoreCharacter, packet.RenameCharacter, packet.SelectCharacter,
-		packet.Opcode(proto.GXAuction), packet.Opcode(proto.GXTeleportStone), packet.UseItem, packet.ChangeAppearance, packet.EnchantAdd, packet.GemAdd, packet.GemRemove, packet.CloakAdd, packet.CloakRemove, packet.ItemCompose, packet.RemoveItem, packet.AddItem, packet.ItemBagToBag, packet.ShopSell, packet.ShopBuy,
+		packet.Opcode(proto.GXAuction), packet.Opcode(proto.GXTeleportStone), packet.UseItem, packet.ChangeAppearance, packet.EnchantAdd, packet.GemAdd, packet.GemRemove, packet.CloakAdd, packet.CloakRemove, packet.ItemCompose, packet.Opcode(proto.ChaosSynthesis), packet.RemoveItem, packet.AddItem, packet.ItemBagToBag, packet.ShopSell, packet.ShopBuy,
 		packet.QuestStart, packet.QuestStartAlt, packet.QuestEnd, packet.QuestChoose, packet.QuestAbandon, packet.LearnNewSkill, packet.SetStatPoint, packet.PointBuy, packet.PointGiftSend, packet.PointStoredItemGet:
 		return true
 	}

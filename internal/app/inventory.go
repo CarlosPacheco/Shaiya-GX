@@ -108,7 +108,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 	// equipment or uses the item.
 	if in.RightPressed && v.hovered && !a.state.Self.Dead {
 		if it, ok := a.state.Inventory[v.hover]; ok && !a.itemBusy(v.hover) {
-			if a.selectBlacksmithLapisItem(v.hover, it) || a.selectBlacksmithRecreationItem(v.hover, it) || a.selectBlacksmithEnchantItem(v.hover, it) {
+			if a.selectChaosHammer(v.hover, it) || a.selectBlacksmithLapisItem(v.hover, it) || a.selectBlacksmithRecreationItem(v.hover, it) || a.selectBlacksmithEnchantItem(v.hover, it) {
 				return true
 			}
 			if v.hover[0] != 0 && len(inventoryEquipSlots(it.Type)) > 0 {
@@ -279,6 +279,10 @@ func (a *App) useInventoryItem(key [2]uint8) {
 		return
 	}
 	if a.openAppearanceEditor(key) || a.itemCooldown(it) > 0 {
+		return
+	}
+	if a.chaosSquare(key) {
+		a.openChaos(key)
 		return
 	}
 	if isQuestInventoryItem(it.Type) {

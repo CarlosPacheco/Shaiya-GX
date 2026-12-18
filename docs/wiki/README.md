@@ -67,6 +67,8 @@ These pages follow the current development branch. See the [binary update instru
 - [Item effects](item-effects.md): passive stats, triggered gem skills, recovery,
   healing, cooldown groups, utility items, elements, native field overloading and
   compatible-target tooltips.
+- [Chaotic Square](chaotic-square.md): synthesis window, hammers, Fortune Money
+  and the recipe file.
 - [Recreation and world loot](recreation-and-loot.md): rune requirements, valid
   random rolls, attribute pools, Craftname encoding, creation versus pickup and
   persistence without free rerolls.

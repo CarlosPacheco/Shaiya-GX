@@ -136,6 +136,9 @@ func LoadGameConfig(log *logx.Logger) error {
 	if err := loadItemSets(log); err != nil {
 		return fmt.Errorf("item sets: %w", err)
 	}
+	if err := loadChaos(log); err != nil {
+		return fmt.Errorf("chaotic squares: %w", err)
+	}
 	buildDropCatalog()
 	if err := loadItemBoxes(log); err != nil {
 		return fmt.Errorf("item boxes: %w", err)

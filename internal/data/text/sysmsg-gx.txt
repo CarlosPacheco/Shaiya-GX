@@ -549,3 +549,6 @@
 12437		"R.Def"
 12438		"M.Def"
 12439		"All stats"
+600		"Chaotic Square synthesis was successful."
+601		"Chaotic Square synthesis failed."
+12600		"The synthesis could not be started."
