@@ -191,7 +191,7 @@ func (a *App) drawSharedTooltipAt(w, h int, position *[2]int) {
 		top = max(top, headerRoom(tip, scale), headerRoom(comparison, scale))
 		a.drawTooltipContent(tip, layout, f, heading, left, top, scale)
 		a.drawTooltipContent(comparison, other, f, heading, otherLeft, top, scale)
-		a.drawItemSet(tip.tooltipSet, f, min(left, otherLeft), max(left, otherLeft)+int(width*scale), top, w, h, scale)
+		a.drawItemSet(tip.tooltipSet, f, min(left, otherLeft), max(left, otherLeft)+int(width*scale), top, layout.height, w, h, scale)
 		return
 	}
 	left, top := ui.TooltipOriginFor(a.lastMouseX, a.lastMouseY, width, layout.height, w, h, tip.tooltipItem, scale)
@@ -202,7 +202,7 @@ func (a *App) drawSharedTooltipAt(w, h int, position *[2]int) {
 	top = max(top, headerRoom(tip, scale))
 	a.drawTooltipContent(tip, layout, f, heading, left, top, scale)
 	if tip.tooltipItem {
-		a.drawItemSet(tip.tooltipSet, f, left, left+int(width*scale), top, w, h, scale)
+		a.drawItemSet(tip.tooltipSet, f, left, left+int(width*scale), top, layout.height, w, h, scale)
 	}
 }
 

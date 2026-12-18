@@ -27,8 +27,10 @@ that the worn count reaches applies, so each one states the total. The columns
 are `STR DEX REC INT WIS LUC HP MP SP AtkFL AtkSH AtkMG DefFL DefSH DefMG`
 (melee, ranged and magic). `Name` and `Items` are GX keys.
 
-Hovering a set item opens a second window beside the tooltip with the pieces
-(highlighted when worn) and the effects (highlighted when reached).
+Hovering a set item opens a compact window beside the tooltip, with the same
+frame: the set name and worn count, one icon per piece (grey when not worn) and
+one line per effect (yellow for the one applying). It is never larger than the
+item tooltip: if the effects do not fit, only the applying and the next remain.
 
 GX Studio edits the file under **Server Data → Synergy.ini** and writes the
 server and client copies together. Pieces are added and removed there too. Restart GX World and the client after saving.
