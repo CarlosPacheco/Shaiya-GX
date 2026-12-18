@@ -93,6 +93,8 @@ type worldView struct {
 	selfAppearance              scene.Appearance
 	selfPet                     petActor
 	selfWings                   wingActor
+	selfAura                    auraActor
+	auraEffects                 []*scene.Effect
 	blobs                       blobShadows
 	selfMount                   *scene.Vehicle
 	selfMountShape              uint8
@@ -255,7 +257,7 @@ func (a *App) enterWorld() {
 	v.gmPortalBlocked = gmArrival
 	a.wv = v
 	a.rosterPet = petActor{}
-	a.rosterWings = wingActor{}
+	a.rosterWings, a.rosterAura = wingActor{}, auraActor{}
 	a.loadLocalActions()
 }
 
@@ -1401,6 +1403,8 @@ func (a *App) selfSlot() (proto.CharacterSlot, bool) {
 			slot.Pet = [2]uint8{pet.Type, pet.TypeID}
 			wings := a.state.Inventory[[2]uint8{0, proto.WingSlot}]
 			slot.Wings = [2]uint8{wings.Type, wings.TypeID}
+			aura := a.state.Inventory[[2]uint8{0, proto.AuraSlot}]
+			slot.Aura = [2]uint8{aura.Type, aura.TypeID}
 		}
 		return slot, true
 	}

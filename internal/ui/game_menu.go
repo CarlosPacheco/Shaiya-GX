@@ -97,6 +97,7 @@ type ClientSettings struct {
 	Costumes, OtherCostumes                bool // draw equipped costumes instead of the real gear (own, others)
 	Pets, OtherPets                        bool // draw equipped pets
 	Wings, OtherWings                      bool // draw equipped wings
+	Aura, OtherAuras                       bool // draw equipped auras
 	OtherShadows                           bool // Shadows is Own Shadows
 	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
 	RealisticWater                         bool // depth-coloured water lit by the sun
@@ -122,7 +123,7 @@ type ClientSettings struct {
 func DefaultClientSettings() ClientSettings {
 	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
-		EnchantEffects: true, MapEffects: true, MobEffects: true, Costumes: true, OtherCostumes: true, Pets: true, OtherPets: true, Wings: true, OtherWings: true, OtherShadows: true,
+		EnchantEffects: true, MapEffects: true, MobEffects: true, Costumes: true, OtherCostumes: true, Pets: true, OtherPets: true, Wings: true, OtherWings: true, Aura: true, OtherAuras: true, OtherShadows: true,
 		OtherSkillEffects: true, OtherEnchantEffects: true,
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
@@ -374,6 +375,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.DisplayMode = platform.DisplayMode{}
 			m.Settings.AntiAliasing, m.Settings.MobEffects = defaults.AntiAliasing, defaults.MobEffects
 			m.Settings.Costumes, m.Settings.Pets, m.Settings.Wings = defaults.Costumes, defaults.Pets, defaults.Wings
+			m.Settings.Aura, m.Settings.OtherAuras = defaults.Aura, defaults.OtherAuras
 			m.Settings.OtherCostumes, m.Settings.OtherPets, m.Settings.OtherWings = defaults.OtherCostumes, defaults.OtherPets, defaults.OtherWings
 			m.Settings.VSync, m.Settings.FPSCap = defaults.VSync, defaults.FPSCap
 			m.Settings.ScreenMode = defaults.ScreenMode
@@ -488,7 +490,7 @@ func (m *GameMenu) checks() []menuCheck {
 		// Etc. Option rows of tools/patch_option_graphic.py: two options per
 		// row, every 24 px from 404.
 		const left, right = 35, 156
-		row := func(i int) int { return 404 + graphicsShift + 24*i }
+		row := func(i int) int { return 404 + graphicsShift + 22*i }
 		return []menuCheck{
 			{left, row(0), &s.Shadows}, {right, row(0), &s.OtherShadows},
 			{left, row(1), &s.HideCloak}, {right, row(1), &s.HideOtherCloak},
@@ -500,6 +502,7 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(7), &s.Costumes}, {right, row(7), &s.OtherCostumes},
 			{left, row(8), &s.Pets}, {right, row(8), &s.OtherPets},
 			{left, row(9), &s.Wings}, {right, row(9), &s.OtherWings},
+			{left, row(10), &s.Aura}, {right, row(10), &s.OtherAuras},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
 	}

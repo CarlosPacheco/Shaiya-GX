@@ -108,6 +108,7 @@ type App struct {
 	socialInviteUI                      *ui.Message
 	appliedHideCloak, appliedHideHelmet bool
 	previewWing                         *scene.CreatureActor // drawn behind the next previewed character
+	previewAura                         *scene.Effect
 	previewWingAppearance               scene.Appearance
 	appliedCostumes                     bool
 	appliedOtherCostumes                bool
@@ -261,6 +262,7 @@ type App struct {
 	actorAppearance                     scene.Appearance
 	rosterPet                           petActor
 	rosterWings                         wingActor
+	rosterAura                          auraActor
 	createActor                         *scene.Character
 	createAppearance                    scene.Appearance
 	createDeadline                      float64

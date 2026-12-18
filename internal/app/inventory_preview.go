@@ -73,6 +73,11 @@ func (a *App) drawFramedActor(actor *scene.Character, ap scene.Appearance, x, y,
 				wing.Character.Draw(a.skinner, &s)
 			}
 		}
+		if aura := a.previewAura; aura != nil {
+			aura.SetTransform(render.Identity())
+			aura.Update(float32(a.frameDT))
+			aura.Draw(&s)
+		}
 		s.End()
 	})
 	a.sprites.Begin(w, h)

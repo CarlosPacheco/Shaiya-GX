@@ -45,6 +45,7 @@ type remoteActor struct {
 	hideCloak       bool
 	pet             petActor
 	wings           wingActor
+	aura            auraActor
 	hideHelmet      bool
 	costumes        bool
 	character       *scene.Character
@@ -406,6 +407,7 @@ func (a *App) drawRemotePlayers() {
 	a.queuePet(&v.selfPet, frustum)
 	if v.self != nil && !a.editorPreview {
 		a.queueWings(&v.selfWings, a.selfWingItem(), v.self, v.selfAppearance, a.state.Self.Dead || a.state.Self.Mounted || a.wv.ladder.Active, a.state.Self.Concealed, true, frustum)
+		a.queueAura(&v.selfAura, a.selfAuraItem(), v.self, a.state.Self.Dead, true, frustum)
 	}
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindUser || e.Shape == nil {
@@ -417,6 +419,7 @@ func (a *App) drawRemotePlayers() {
 		}
 		a.queuePet(&cached.pet, frustum)
 		a.queueWings(&cached.wings, e.Shape.Wings, cached.character, cached.appearance, e.Dead || e.Mounted || e.ClimbMode != 0, e.Concealed, false, frustum)
+		a.queueAura(&cached.aura, e.Shape.Aura, cached.character, e.Dead, false, frustum)
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
 		actor := cached.character
@@ -456,6 +459,7 @@ func (a *App) drawRemotePlayers() {
 	clear(v.visiblePlayers)
 	clear(v.visiblePlayerMounts)
 	clear(v.visiblePlayerCloth)
+	a.drawAuras()
 }
 
 func (a *App) flushCharacterBatch() {

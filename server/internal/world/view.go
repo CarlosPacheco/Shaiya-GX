@@ -367,7 +367,7 @@ func (p *ConnectedPlayer) enterFrames() [][]byte {
 	p.mu.Lock()
 	sp, known := p.speeds, p.speedKnown
 	ladderIndex, ladderMode := p.ladderIndex, p.ladderMode
-	for _, slot := range [...]uint8{proto.PetSlot, proto.CostumeSlot, proto.WingSlot} {
+	for _, slot := range [...]uint8{proto.PetSlot, proto.CostumeSlot, proto.WingSlot, proto.AuraSlot} {
 		if equippedItem(p.items, slot) != nil {
 			frames = append(frames, buildCharacterEquipment(&p.character, p.items, slot))
 		}

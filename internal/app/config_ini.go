@@ -190,6 +190,8 @@ var configFields = func() []iniField {
 		boolField("GX", "OTHER_COSTUMES", func(s *ui.ClientSettings) *bool { return &s.OtherCostumes }, true),
 		boolField("GX", "OTHER_PETS", func(s *ui.ClientSettings) *bool { return &s.OtherPets }, true),
 		boolField("GX", "OTHER_WINGS", func(s *ui.ClientSettings) *bool { return &s.OtherWings }, true),
+		boolField("GX", "AURA", func(s *ui.ClientSettings) *bool { return &s.Aura }, true),
+		boolField("GX", "OTHER_AURAS", func(s *ui.ClientSettings) *bool { return &s.OtherAuras }, true),
 		boolField("GX", "WINGS", func(s *ui.ClientSettings) *bool { return &s.Wings }, true),
 		boolField("GX", "PETS", func(s *ui.ClientSettings) *bool { return &s.Pets }, true),
 		boolField("GX", "COSTUMES", func(s *ui.ClientSettings) *bool { return &s.Costumes }, true),

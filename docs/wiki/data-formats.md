@@ -116,6 +116,23 @@ come from `interface/icon/costumes.png`. Costume products sit
 in Item Mall category 5, named "... Gear N Costume", and migrations 54 and 55 restores the type 150 definitions
 and their products in SQLite.
 
+## Auras
+
+Item type 125 equips in slot 17 and is purely cosmetic in appearance: its stats
+work like any other item. The native Item.SData Model byte selects a section of
+`Item/Auras.ini`, which names an effect of the client's `Effect` folder:
+
+```ini
+[Aura_1]
+Effect = Aura1.EFT
+```
+
+The effect loops at the character's feet in the world, on character selection
+and in the Item Mall preview. **Own Aura** and **Other Auras** in Graphic Option
+(Etc.) turn them off; other players' auras are not drawn beyond 30 units. Icons
+come from `interface/icon/auras.png` and migration 61 adds the items and their
+Item Mall products. GX Studio plays and assigns the effects.
+
 ## Pets
 
 Item type 120 equips in slot 14 and follows its owner. The item's Model byte is

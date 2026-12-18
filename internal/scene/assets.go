@@ -31,6 +31,8 @@ type Assets struct {
 	GroundGeometryOnly bool
 	costumes           map[uint16]sdata.CostumeParts
 	costumesLoaded     bool
+	auras              map[uint8]string // Item/Auras.ini
+	aurasLoaded        bool
 
 	costumeLooks map[costumeKey]costumeLook
 	characterMLT map[string]*model.MLT
