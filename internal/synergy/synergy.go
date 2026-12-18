@@ -1,4 +1,4 @@
-// Package synergy reads SetItem.ini, the item set bonuses shared by the server
+// Package synergy reads Synergy.ini, the item set bonuses shared by the server
 // and the client's tooltips. Each set lists its own pieces.
 package synergy
 
@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	FileName = "SetItem.ini"
+	FileName = "Synergy.ini"
 	MaxSets  = 200
 	MaxTiers = 13
 )

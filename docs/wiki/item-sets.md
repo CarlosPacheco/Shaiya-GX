@@ -1,8 +1,8 @@
 # Item sets
 
-Wearing several pieces of a set grants bonuses, as in Episode 6. `SetItem.ini`
+Wearing several pieces of a set grants bonuses, as in Episode 6. `Synergy.ini`
 defines them, in the dialect of the original server. GX World reads
-`data/game/SetItem.ini` and the client reads `data/Item/SetItem.ini`, once at
+`data/game/Synergy.ini` and the client reads `data/Item/Synergy.ini`, once at
 startup; keep both copies identical.
 
 `Items` in `[SetItem_N]` lists the pieces of set `N`, as item ids
@@ -30,5 +30,5 @@ are `STR DEX REC INT WIS LUC HP MP SP AtkFL AtkSH AtkMG DefFL DefSH DefMG`
 Hovering a set item opens a second window beside the tooltip with the pieces
 (highlighted when worn) and the effects (highlighted when reached).
 
-GX Studio edits the file under **Server Data → SetItem.ini** and writes the
+GX Studio edits the file under **Server Data → Synergy.ini** and writes the
 server and client copies together. Pieces are added and removed there too. Restart GX World and the client after saving.

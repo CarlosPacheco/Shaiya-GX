@@ -7,7 +7,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/server/internal/logx"
 )
 
-// itemSets is SetItem.ini, loaded once at boot.
+// itemSets is Synergy.ini, loaded once at boot.
 var itemSets synergy.Catalog
 
 // itemSetOf maps each piece to its set.

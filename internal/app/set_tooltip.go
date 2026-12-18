@@ -32,7 +32,7 @@ const (
 	setLine        = 15
 )
 
-// itemSetData reads SetItem.ini, once.
+// itemSetData reads Synergy.ini, once.
 func (a *App) itemSetData() *itemSetCatalog {
 	if a.itemSets != nil {
 		return a.itemSets
