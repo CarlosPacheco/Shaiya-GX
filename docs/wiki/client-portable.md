@@ -1,8 +1,8 @@
 # Shaiya GX portable client and server
 
-## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/1taJkjS4aJOLhZYtRuDBVTxjDztUiMWtn/view?usp=sharing)
+## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/1_azU0sFl1613vZVAr4VhKuAEZrW-vs2X/view?usp=sharing)
 
-**gx-v0.1.37 for Windows and Linux.** This
+**gx-v0.1.38 for Windows and Linux.** This
 Google Drive package includes the clients, GX Server, GX Studio, client game
 data, fonts and the development database.
 **Everything is included; no separate data download is needed.**
