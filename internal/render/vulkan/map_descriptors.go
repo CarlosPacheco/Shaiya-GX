@@ -22,12 +22,6 @@ func (m *mapDescriptors) close(d *Device) {
 	if m.pool != 0 {
 		vk.DestroyDescriptorPool(d.logical, m.pool, nil)
 	}
-	if m.pipelineLayout != 0 {
-		vk.DestroyPipelineLayout(d.logical, m.pipelineLayout, nil)
-	}
-	if m.layout != 0 {
-		vk.DestroyDescriptorSetLayout(d.logical, m.layout, nil)
-	}
 }
 
 func (p *scenePass) prepareMapDescriptors(frame *Frame) error {
@@ -35,19 +29,14 @@ func (p *scenePass) prepareMapDescriptors(frame *Frame) error {
 	const kind = vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
 	if m.pipelineLayout == 0 {
 		var err error
-		m.layout, err = vk.CreateDescriptorSetLayout(d.logical, &vk.DescriptorSetLayoutCreateInfo{
-			PBindings: []vk.DescriptorSetLayoutBinding{{
-				Binding: 0, DescriptorType: kind, DescriptorCount: MapBatchTextures, StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT,
-			}},
-		}, nil)
+		m.layout, err = d.descriptorSetLayout(&d.layouts.mapSet, []vk.DescriptorSetLayoutBinding{{
+			Binding: 0, DescriptorType: kind, DescriptorCount: MapBatchTextures, StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT,
+		}})
 		if err != nil {
 			return fmt.Errorf("create Vulkan map set layout: %w", err)
 		}
-		m.pipelineLayout, err = vk.CreatePipelineLayout(d.logical,
-			&vk.PipelineLayoutCreateInfo{PSetLayouts: []vk.DescriptorSetLayout{p.setLayout, m.layout}}, nil)
+		m.pipelineLayout, err = d.pipelineLayout(&d.layouts.mapped, p.setLayout, m.layout)
 		if err != nil {
-			vk.DestroyDescriptorSetLayout(d.logical, m.layout, nil)
-			m.layout = 0
 			return fmt.Errorf("create Vulkan map pipeline layout: %w", err)
 		}
 	}

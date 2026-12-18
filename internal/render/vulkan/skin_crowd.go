@@ -129,15 +129,6 @@ func (p *skinCrowdPass) close(d *Device) {
 	if p.pool != 0 {
 		vk.DestroyDescriptorPool(d.logical, p.pool, nil)
 	}
-	if p.batchLayout != 0 {
-		vk.DestroyPipelineLayout(d.logical, p.batchLayout, nil)
-	}
-	if p.layout != 0 {
-		vk.DestroyPipelineLayout(d.logical, p.layout, nil)
-	}
-	if p.setLayout != 0 {
-		vk.DestroyDescriptorSetLayout(d.logical, p.setLayout, nil)
-	}
 	*p = skinCrowdPass{}
 }
 
@@ -152,13 +143,11 @@ func (p *skinCrowdPass) init(d *Device, sceneLayout vk.DescriptorSetLayout) (err
 		{Binding: 0, DescriptorType: storage, DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_VERTEX_BIT},
 		{Binding: 1, DescriptorType: storage, DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_VERTEX_BIT},
 	}
-	p.setLayout, err = vk.CreateDescriptorSetLayout(d.logical, &vk.DescriptorSetLayoutCreateInfo{PBindings: bindings}, nil)
+	p.setLayout, err = d.descriptorSetLayout(&d.layouts.crowdSet, bindings)
 	if err != nil {
 		return err
 	}
-	p.layout, err = vk.CreatePipelineLayout(d.logical, &vk.PipelineLayoutCreateInfo{
-		PSetLayouts: []vk.DescriptorSetLayout{sceneLayout, p.setLayout},
-	}, nil)
+	p.layout, err = d.pipelineLayout(&d.layouts.crowd, sceneLayout, p.setLayout)
 	if err != nil {
 		return err
 	}
@@ -187,9 +176,7 @@ func (p *scenePass) prepareSkinCrowd(f *Frame) error {
 	}
 	if p.mapDescriptors.layout != 0 && crowd.batchLayout == 0 {
 		var err error
-		crowd.batchLayout, err = vk.CreatePipelineLayout(p.device.logical, &vk.PipelineLayoutCreateInfo{
-			PSetLayouts: []vk.DescriptorSetLayout{p.setLayout, crowd.setLayout, p.mapDescriptors.layout},
-		}, nil)
+		crowd.batchLayout, err = p.device.pipelineLayout(&p.device.layouts.batch, p.setLayout, crowd.setLayout, p.mapDescriptors.layout)
 		if err != nil {
 			return err
 		}

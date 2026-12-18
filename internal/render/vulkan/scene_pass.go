@@ -200,11 +200,11 @@ func (p *scenePass) init() (err error) {
 		Binding: sunShadowBinding, DescriptorType: vk.DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
 		DescriptorCount: 1, StageFlags: vk.SHADER_STAGE_FRAGMENT_BIT,
 	}
-	p.setLayout, err = vk.CreateDescriptorSetLayout(d.logical, &vk.DescriptorSetLayoutCreateInfo{PBindings: bindings}, nil)
+	p.setLayout, err = d.descriptorSetLayout(&d.layouts.set, bindings)
 	if err != nil {
 		return err
 	}
-	p.layout, err = vk.CreatePipelineLayout(d.logical, &vk.PipelineLayoutCreateInfo{PSetLayouts: []vk.DescriptorSetLayout{p.setLayout}}, nil)
+	p.layout, err = d.pipelineLayout(&d.layouts.scene, p.setLayout)
 	if err != nil {
 		return err
 	}
@@ -264,19 +264,7 @@ func (p *scenePass) close() {
 	}
 
 	p.crowd.close(d)
-	if p.effectLayout != 0 {
-		vk.DestroyPipelineLayout(d.logical, p.effectLayout, nil)
-	}
-	if p.packedEffectLayout != 0 {
-		vk.DestroyPipelineLayout(d.logical, p.packedEffectLayout, nil)
-	}
 	p.mapDescriptors.close(d)
-	if p.layout != 0 {
-		vk.DestroyPipelineLayout(d.logical, p.layout, nil)
-	}
-	if p.setLayout != 0 {
-		vk.DestroyDescriptorSetLayout(d.logical, p.setLayout, nil)
-	}
 	for _, sampler := range p.samplers {
 		if sampler != 0 {
 			vk.DestroySampler(d.logical, sampler, nil)
@@ -476,9 +464,7 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 	if state.EffectKeyframes {
 		if p.effectLayout == 0 {
 			var err error
-			p.effectLayout, err = vk.CreatePipelineLayout(p.device.logical, &vk.PipelineLayoutCreateInfo{
-				PSetLayouts: []vk.DescriptorSetLayout{p.setLayout, p.device.effectKeyLayout},
-			}, nil)
+			p.effectLayout, err = p.device.pipelineLayout(&p.device.layouts.effect, p.setLayout, p.device.effectKeyLayout)
 			if err != nil {
 				return 0, err
 			}
@@ -550,9 +536,7 @@ func (p *scenePass) newPipeline(key scenePipelineKey) (vk.Pipeline, error) {
 		if state.EffectPackedKeys {
 			if p.packedEffectLayout == 0 {
 				var err error
-				p.packedEffectLayout, err = vk.CreatePipelineLayout(p.device.logical, &vk.PipelineLayoutCreateInfo{
-					PSetLayouts: []vk.DescriptorSetLayout{p.setLayout, p.mapDescriptors.layout, p.device.effectKeyLayout},
-				}, nil)
+				p.packedEffectLayout, err = p.device.pipelineLayout(&p.device.layouts.packedEffect, p.setLayout, p.mapDescriptors.layout, p.device.effectKeyLayout)
 				if err != nil {
 					return 0, err
 				}

@@ -27,6 +27,7 @@ type Device struct {
 	commands          commandStream
 	lastPresent       *commandStream
 	scenePipelines    map[deviceScenePipelineKey]vk.Pipeline
+	layouts           sceneLayouts
 	pipelineCache     vk.PipelineCache
 	pipelineCachePath string
 	name              string
@@ -349,6 +350,7 @@ func (d *Device) Close() {
 		for _, pipeline := range d.scenePipelines {
 			vk.DestroyPipeline(d.logical, pipeline, nil)
 		}
+		d.layouts.close(d)
 		d.uploads.complete(d)
 		d.geometry.complete(d)
 		for i := range d.freeChunks {
