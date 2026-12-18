@@ -15,7 +15,7 @@ development.
 
 ## Chaotic Squares
 
-**Server Data → ChaoticSquare.ini** edits the recipes of each square: product,
-success rate and material cells. Recipes can be copied from one square to the
-others. The client needs no copy. Restart GX World after saving; see
+**Server Data → ChaoticSquare.ini** edits one list of recipes: the Chaotic
+Square that shows each one, product, success rate and material cells. The
+client needs no copy. Restart GX World after saving; see
 [Chaotic Square](chaotic-square.md).
