@@ -61,11 +61,13 @@ func (s *Session) handleChaosList(p []byte) {
 		return
 	}
 	s.chaosSquare = [2]uint8{p[2], p[3]}
-	w := packet.New(packet.Opcode(proto.ChaosList))
-	w.U8(uint8(len(recipes)))
-	for _, r := range recipes {
-		w.Bytes([]byte{r.Product.Type, r.Product.TypeID})
+	var types, ids [chaos.Results]byte
+	for i, r := range recipes {
+		types[i], ids[i] = r.Product.Type, r.Product.TypeID
 	}
+	w := packet.New(packet.Opcode(proto.ChaosList))
+	w.Bytes(types[:])
+	w.Bytes(ids[:])
 	w.U32(chaos.GoldPerPercent)
 	s.send(w.MustFinish(), "0x0830 chaotic square")
 }

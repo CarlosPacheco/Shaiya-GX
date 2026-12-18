@@ -85,11 +85,3 @@ func (p *panelScroll) Draw(s render.QuadDrawer, x, y, count, visible, offset int
 	thumb := p.y + 19 + max(0, min(count-visible, offset))*max(1, p.height-46)/(count-visible)
 	drawScrollbarThumb(s, p.texture, x+p.x, y+thumb, white)
 }
-
-// ListScroll is the native scrollbar for lists drawn outside this package.
-type ListScroll = panelScroll
-
-// NewListScroll places it at x, y of its window with the given height.
-func NewListScroll(texture *render.Texture, x, y, height int) ListScroll {
-	return newPanelScroll(texture, x, y, height)
-}

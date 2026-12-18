@@ -33,9 +33,7 @@ const (
 	chaosCloseX, chaosCloseY = 558, 19
 	chaosRowX, chaosRowY     = 74, 48 // product names; the icon is 18 to the left
 	chaosRowH, chaosRowIcon  = 20, 16
-	chaosRowW                = 131
-	chaosRows                = 16 // visible without scrolling
-	chaosScrollX             = 208
+	chaosRowW                = 140
 	chaosGlowX, chaosGlowY   = 281, 16
 	chaosBannerX             = 420 // banner centre
 	chaosBannerY             = 100
@@ -51,8 +49,6 @@ type chaosView struct {
 	square, hammer        [2]uint8
 	variant               uint16 // the square's ReqVg: which window art
 	products              []chaos.Item
-	scroll                ui.ListScroll
-	first                 int // first visible recipe
 	selected              int // recipe index, -1 none
 	recipe                chaos.Recipe
 	loaded                bool // recipe holds the selected one
@@ -92,10 +88,7 @@ func (a *App) confirmedChaos(p []byte) {
 		if err != nil || v.square == ([2]uint8{}) {
 			return
 		}
-		v.open, v.products, v.first = true, products, 0
-		if bar, err := a.Interface("scrollbar.png"); err == nil {
-			v.scroll = ui.NewListScroll(bar, chaosScrollX, chaosRowY, chaosRows*chaosRowH)
-		}
+		v.open, v.products = true, products
 		if !a.inventory.open {
 			a.toggleInventory()
 		}
@@ -286,15 +279,6 @@ func (a *App) updateChaos(in *platform.Input, w, h int) bool {
 		return true
 	}
 	inside := hit(0, 0, chaosWidth, chaosHeight)
-	// The scrollbar, and the wheel anywhere over the list.
-	if len(v.products) > chaosRows && !a.inventory.dragging && (hit(0, 0, chaosBoardX, chaosHeight) || in.MouseDown) {
-		bar := hit(chaosScrollX, chaosRowY, 13, chaosRows*chaosRowH)
-		v.first = v.scroll.Update(in, x, y, len(v.products), chaosRows, v.first)
-		if bar && in.Pressed {
-			v.typing = false
-			return true
-		}
-	}
 	// An inventory drag released here places a hammer, never drops it.
 	if inv := &a.inventory; inv.dragging {
 		if !inside {
@@ -336,8 +320,8 @@ func (a *App) updateChaos(in *platform.Input, w, h int) bool {
 			if !v.pending && !v.glowing {
 				v.hammer = [2]uint8{}
 			}
-		case hit(chaosRowX-18, chaosRowY, chaosRowW+18, chaosRowH*min(chaosRows, len(v.products)-v.first)):
-			a.selectChaosRecipe(v.first + (ry-chaosRowY)/chaosRowH)
+		case hit(chaosRowX-18, chaosRowY, chaosRowW+18, chaosRowH*len(v.products)):
+			a.selectChaosRecipe((ry - chaosRowY) / chaosRowH)
 		case !money:
 			// Any free part of the window drags it.
 			v.dragging, v.grabX, v.grabY = true, rx, ry
@@ -399,12 +383,8 @@ func (a *App) drawChaos(w, h int) {
 		}
 		return def
 	}
-	if len(v.products) > chaosRows {
-		v.scroll.Draw(a.sprites, x, y, len(v.products), chaosRows, v.first)
-	}
-	for i, p := range v.products[v.first:min(len(v.products), v.first+chaosRows)] {
+	for i, p := range v.products {
 		row := chaosRowY + i*chaosRowH
-		i += v.first
 		def := a.itemsItem(p.Type, p.TypeID)
 		if def == nil {
 			continue

@@ -5,8 +5,7 @@ Right-click it in the inventory to open its window. The inventory opens with it.
 
 ## Window
 
-- The list on the left shows the square's products, forty at most. It scrolls
-  with its bar or the mouse wheel when they do not fit.
+- The list on the left shows the square's products, ten at most.
 - The 24 cells around the centre show the materials of the selected product.
   A dimmed icon means you do not carry enough of it. Materials are taken from
   the bags, across stacks; equipped items are never used.
