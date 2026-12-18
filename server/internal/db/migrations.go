@@ -84,6 +84,9 @@ var addAurasMigration string
 //go:embed add_aura_colors.sql
 var addAuraColorsMigration string
 
+//go:embed add_aura_stats.sql
+var addAuraStatsMigration string
+
 //go:embed starter_items.sql
 var starterItemsMigration string
 
@@ -324,6 +327,7 @@ var migrations = []migration{
 	{60, "add_celestial_wings", addCelestialWingsMigration},
 	{61, "add_auras", addAurasMigration},
 	{62, "add_aura_colors", addAuraColorsMigration},
+	{63, "add_aura_stats", addAuraStatsMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

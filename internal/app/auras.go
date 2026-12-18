@@ -126,6 +126,9 @@ func (a *App) drawAuras() {
 			group.effect.SetAttachedTransform(render.Identity())
 			group.effect.Update(float32(a.frameDT))
 			scene.DrawEffectInstances(a.scene3d, group.effect, group.at)
+			for _, at := range group.at {
+				scene.AddAuraLight(a.scene3d, group.effect, at)
+			}
 		}
 		group.at = group.at[:0]
 	}
@@ -143,5 +146,6 @@ func (a *App) drawRosterAura(owner *scene.Character) {
 	at := render.V3{owner.World[12], owner.World[13], owner.World[14]}
 	if effect := a.advanceAura(&a.rosterAura, item, at); effect != nil {
 		effect.Draw(a.scene3d)
+		scene.AddAuraLight(a.scene3d, effect, at)
 	}
 }
