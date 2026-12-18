@@ -262,23 +262,34 @@ func (a *App) drawMarket(w, h int, def sdata.NPC) {
 			a.drawItemIcon(d, x+cx, y+cy, 32, white)
 		}
 	}
-	message := ""
-	switch a.state.LastShop.Result {
-	case 1:
-		message = a.tr(303)
-		if a.state.LastShop.Bag != 0 {
-			// Sale refusals identify the source stack. Buy failures use bag zero.
-			message = a.tr(467)
-		}
-	case 2:
-		message = a.tr(238)
-	}
-	a.font.Draw(a.sprites, message, x, y+ui.MarketHeight+4, white, 256)
 	if cell, ok := ui.MarketHit(a.lastMouseX-x, a.lastMouseY-y); ok && !v.dragging && start+cell < len(def.Items) {
 		it := def.Items[start+cell]
 		if d := a.itemsItem(it.Type, it.TypeID); d != nil {
 			a.drawItemDetails(d, nil, 1, min(x+ui.MarketWidth+8, max(0, w-296)), min(y+112, max(0, h-106)), w, h, a.shopPriceText(def, d))
 		}
+	}
+}
+
+// shopMessage reports a merchant's answer as system chat, as Game.exe does
+// (0x56b910 buy, 0x56ba20 sell).
+func (a *App) shopMessage(op proto.Opcode) {
+	r := a.state.LastShop
+	switch {
+	case r.Result == 0:
+		if item := a.itemsItem(r.Type, r.TypeID); item != nil {
+			id := 52 // attained
+			if op == proto.ShopSell {
+				id = 54 // sold
+			}
+			a.systemMessage(3, id, map[string]string{"i": item.Name})
+		}
+	case op == proto.ShopSell:
+		// The server refuses a sale only at the money or point limit.
+		a.systemMessage(17, 467, nil)
+	case r.Result == 1:
+		a.systemMessage(17, proto.MsgInsufficientGold, nil)
+	case r.Result == 2:
+		a.systemMessage(17, 238, nil)
 	}
 }
 

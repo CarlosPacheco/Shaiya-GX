@@ -152,6 +152,8 @@ func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
 		if gain.Perfect != 0 {
 			a.systemMessage(3, 66, map[string]string{"b": number(gain.Perfect)})
 		}
+	case proto.ShopBuy, proto.ShopSell:
+		a.shopMessage(proto.Op(p))
 	case proto.SetMoney:
 		if s.Details.Money > previousMoney {
 			a.systemMessage(3, 53, map[string]string{"b": number(s.Details.Money - previousMoney)})
