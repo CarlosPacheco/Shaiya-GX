@@ -209,6 +209,9 @@ func (c *Character) Visible(frustum render.Frustum, clip [4]float32) bool {
 }
 
 func (c *Character) crowdVisible(frustum render.Frustum, clip [4]float32) bool {
+	if c.preCulled {
+		return true
+	}
 	if lo, hi, valid := c.CoarseBodyBounds(); valid {
 		visible, inside := frustum.ClassifyBox(lo, hi, clip)
 		if !visible || inside {
@@ -243,4 +246,19 @@ func (c *Character) occlusionWitness() (render.V3, bool) {
 		m = p.pose[bone].MulAffine(m)
 	}
 	return transformPoint(p.top.Pos, m), true
+}
+
+// Companion marks pets and wings: their owner tests them with a cheap sphere
+// before queueing, so the crowd never computes their posed bounds.
+func (c *Character) Companion() { c.preCulled = true }
+
+// SyncLoop puts the current loop on a shared clock, so equal pets and wings
+// reuse one sampled pose.
+func (c *Character) SyncLoop(clock float64) {
+	if c.clip == nil || c.oneShot || c.blendLeft > 0 {
+		return
+	}
+	if d := float64(c.clip.Duration()); d > 0 {
+		c.Time = float32(math.Mod(clock*float64(c.rate.factor()), d))
+	}
 }

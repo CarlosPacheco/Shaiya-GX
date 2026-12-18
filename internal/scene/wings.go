@@ -149,6 +149,7 @@ func (s *Assets) BuildWing(id uint8) *CreatureActor {
 	if err != nil {
 		return nil
 	}
+	actor.Companion()
 	if err := s.loadCreatureParts(actor); err != nil || len(actor.parts) == 0 {
 		return nil
 	}

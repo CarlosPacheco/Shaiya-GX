@@ -129,6 +129,10 @@ Height. The **Pets** option in Graphic Option (Etc.) turns pet drawing off,
 inventory icons come from `interface/icon/pets.png` (the original `icon_pet.dds` as PNG), and pets appear in Item
 Mall category 6. Migration 56 restores the type 120 definitions and products.
 
+Pets farther than 25 units from the player are not moved or drawn. Pets and
+wings are culled with a sphere around them before any pose is computed, and equal
+ones share one animation pose.
+
 ## Wings
 
 Item type 121 equips in slot 16 and is drawn on the owner's back. The item's
@@ -147,6 +151,7 @@ bone effect pair places a `Monster.EFT` emitter on a bone. They follow the own
 and other players' skill effect options. The **Own Wings** and **Other Wings** options in Graphic Option (Etc.)
 turns wing drawing off, inventory icons come from `interface/icon/wings.png`
 (the original `icon_Wing.dds` as PNG), and wings sell in the Item Mall Pets section (migration 59) and preview on the character.
+The icon cells are the ones the original item data assigns (9, 3, 4, 5, 6, 7, 12).
 Migration 58 restores the seven type 121 definitions.
 
 ## Interface PNG

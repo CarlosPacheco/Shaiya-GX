@@ -112,6 +112,7 @@ func (s *Assets) BuildPet(id uint8) *CreatureActor {
 		return nil
 	}
 	actor.visualScale = PetScale(visual)
+	actor.Companion()
 	if err := s.loadCreatureParts(actor); err != nil || len(actor.parts) == 0 {
 		return nil
 	}

@@ -6,6 +6,20 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
+// Pets farther than this from the player are not moved, animated or drawn.
+const petRange = 25
+
+// Sphere radii that enclose a pet and a pair of wings, for frustum culling.
+const (
+	petCullRadius  = 3
+	wingCullRadius = 4
+)
+
+// companionVisible culls a pet or wings without posing it.
+func companionVisible(frustum render.Frustum, at render.V3, radius float32) bool {
+	return frustum.SphereVisible(at.Add(render.V3{0, 1, 0}), radius)
+}
+
 type petActor struct {
 	item      [2]uint8
 	actor     *scene.CreatureActor
@@ -62,7 +76,7 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	}
 	// Keep distant actors in cache, but skip their movement, animation and draw.
 	distanceFromSelf := owner.Sub(a.wv.pos)
-	if hidden || distanceFromSelf.Dot(distanceFromSelf) > 45*45 {
+	if hidden || distanceFromSelf.Dot(distanceFromSelf) > petRange*petRange {
 		p.visible = false
 		return
 	}
@@ -141,12 +155,13 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	p.visible = true
 	p.actor.SetPetMotion(p.running)
 	p.actor.Update(float32(a.frameDT))
+	p.actor.SyncLoop(a.clock)
 	p.actor.SetTransform(render.Basis(p.pos, p.facing.Scale(-1), render.V3{0, 1, 0}))
 }
 
 func (a *App) queuePet(p *petActor, frustum render.Frustum) {
 	s := a.scene3d
-	if p.visible && !s.Shadow && s.ClipPlane == ([4]float32{}) && p.actor.Visible(frustum, s.ClipPlane) {
+	if p.visible && !s.Shadow && s.ClipPlane == ([4]float32{}) && companionVisible(frustum, p.pos, petCullRadius) {
 		a.queueCompanion(p.actor, p.concealed, p.own)
 	}
 }

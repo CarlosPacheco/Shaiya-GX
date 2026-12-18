@@ -53,15 +53,18 @@ func (a *App) queueWings(w *wingActor, item [2]uint8, owner *scene.Character, ap
 	if s.Shadow || s.ClipPlane != ([4]float32{}) {
 		return
 	}
+	at := render.V3{owner.World[12], owner.World[13], owner.World[14]}
+	if !companionVisible(frustum, at, wingCullRadius) {
+		return
+	}
 	world, ok := scene.WingMatrix(owner, ap.Race, ap.Job, ap.Gender)
 	if !ok {
 		return
 	}
 	actor.SetTransform(world)
 	actor.Update(float32(a.frameDT))
-	if actor.Visible(frustum, s.ClipPlane) {
-		a.queueCompanion(actor, concealed, own)
-	}
+	actor.SyncLoop(a.clock)
+	a.queueCompanion(actor, concealed, own)
 }
 
 // drawRosterWings draws the selected character's wings on the selection scene.

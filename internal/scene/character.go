@@ -106,6 +106,7 @@ type Character struct {
 	Concealed            bool
 	FadeOpacity          float32 // replaces the stealth fade when set (spirits)
 	Hidden               bool    // shown as another creature instead (Degeneration)
+	preCulled            bool    // see Companion
 	hideDistantCloak     bool
 	CorpseFade           float32 // opaque screen-door coverage, 0 visible, 1 gone
 	enchantTime          float64
