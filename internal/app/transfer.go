@@ -227,7 +227,7 @@ func (a *App) updateTransfer(in *platform.Input, w, h int) bool {
 			if !v.pending {
 				v.set[slot] = false
 			}
-		} else {
+		} else if !a.transferUI.OnButton(in) {
 			v.dragging, v.grabX, v.grabY = true, rx, ry
 		}
 	}

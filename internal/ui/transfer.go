@@ -55,6 +55,12 @@ func (v *Transfer) place(x, y int, busy, ready bool) {
 	v.close.Disabled, v.cancel.Disabled, v.confirm.Disabled = busy, busy, busy || !ready
 }
 
+// OnButton reports whether the pointer is on one of the buttons, which must not
+// start a window drag.
+func (v *Transfer) OnButton(in *platform.Input) bool {
+	return v.close.hit(in) || v.confirm.hit(in) || v.cancel.hit(in)
+}
+
 // Update reports a close and a confirmation.
 func (v *Transfer) Update(in *platform.Input, x, y int, busy, ready bool) (closed, confirm bool) {
 	v.place(x, y, busy, ready)
@@ -75,7 +81,7 @@ func (v *Transfer) Draw(s render.QuadDrawer, f *Font, x, y int, text []TransferL
 		}
 	}
 	for slot, label := range labels {
-		f.Draw(s, label, x+387-f.Width(label)/2, y+[TransferSlots]int{149, 234, 324}[slot], white, 0)
+		f.Draw(s, label, x+387-f.Width(label)/2, y+[TransferSlots]int{148, 233, 326}[slot], white, 0)
 	}
 	v.cancel.Draw(s)
 	v.confirm.Draw(s)
