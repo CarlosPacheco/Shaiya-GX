@@ -10,12 +10,15 @@ import (
 // itemSets is SetItem.ini, loaded once at boot.
 var itemSets synergy.Catalog
 
+// itemSetOf maps each piece to its set.
+var itemSetOf map[uint32]uint16
+
 func loadItemSets(log *logx.Logger) error {
 	sets, err := synergy.Load(filepath.Join(gameDataDir(), synergy.FileName))
 	if err != nil {
 		return err
 	}
-	itemSets = sets
+	itemSets, itemSetOf = sets, sets.Members()
 	log.Printf("GX Server World loaded %s sets=%d", synergy.FileName, len(sets))
 	return nil
 }

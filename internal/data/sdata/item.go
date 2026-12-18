@@ -36,7 +36,6 @@ type Item struct {
 	BuyPrice                           uint32
 	SellPrice                          uint32
 	Count                              uint16
-	Set                                uint16
 }
 
 type ItemKey struct{ Type, TypeID uint8 }
@@ -120,8 +119,7 @@ func ParseItems(raw []byte) (map[ItemKey]*Item, error) {
 			it.Speed = c.u8()
 			it.ExpAbsorb = c.u8()
 			it.BuyPrice, it.SellPrice = c.u32(), c.u32()
-			c.take(2)        // Grade
-			it.Set = c.u16() // Drop: the item set number (SetItem.ini)
+			c.take(4) // Grade, Drop
 			it.Server = c.u8()
 			it.Count = uint16(c.u8())
 			if it.Count > 1 {

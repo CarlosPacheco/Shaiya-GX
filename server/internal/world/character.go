@@ -235,12 +235,12 @@ func GetEquipmentStats(items []db.Item) EquipmentStats {
 		d := defs.Item(it.Type, it.TypeID)
 		if d != nil {
 			e.addItemDef(it.Type, d)
-			if itemSets[d.Drop] != nil {
-				if pieces == nil {
-					pieces = map[uint16]int{}
-				}
-				pieces[d.Drop]++
+		}
+		if set := itemSetOf[uint32(it.Type)*1000+uint32(it.TypeID)]; set != 0 {
+			if pieces == nil {
+				pieces = map[uint16]int{}
 			}
+			pieces[set]++
 		}
 		for _, g := range activeLapis(it, d) {
 			if g == nil {

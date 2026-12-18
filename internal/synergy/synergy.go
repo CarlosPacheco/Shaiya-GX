@@ -1,5 +1,5 @@
 // Package synergy reads SetItem.ini, the item set bonuses shared by the server
-// and the client's tooltips. An item belongs to set N when its Drop field is N.
+// and the client's tooltips. Each set lists its own pieces.
 package synergy
 
 import (
@@ -46,11 +46,23 @@ var Keys = [Stats]string{"STR", "DEX", "REC", "INT", "WIS", "LUC", "HP", "MP", "
 // Bonus is what one tier grants; tiers state totals, they do not add up.
 type Bonus [Stats]uint16
 
-// Set is one item set. Tiers[n-1] applies with n pieces equipped. Name is a GX
-// key in [SetItem_N]; the original server ignores that section.
+// Set is one item set. Tiers[n-1] applies with n pieces equipped. Name and
+// Items (item ids, type*1000+typeid) are GX keys in [SetItem_N].
 type Set struct {
 	Name  string
+	Items []uint32
 	Tiers [MaxTiers]Bonus
+}
+
+// Members maps each piece to its set.
+func (c Catalog) Members() map[uint32]uint16 {
+	out := map[uint32]uint16{}
+	for id, set := range c {
+		for _, item := range set.Items {
+			out[item] = id
+		}
+	}
+	return out
 }
 
 type Catalog map[uint16]*Set
@@ -69,7 +81,8 @@ func (s *Set) Active(equipped int) (Bonus, bool) {
 	return Bonus{}, false
 }
 
-// Parse reads the original dialect. Sets without any bonus are omitted.
+// Parse reads the original dialect. Sets without any bonus are omitted, and a
+// piece belongs to one set only.
 func Parse(raw []byte) (Catalog, error) {
 	f, err := gameini.Parse(raw)
 	if err != nil {
@@ -100,9 +113,24 @@ func Parse(raw []byte) (Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
+	owner := map[uint32]int{}
 	for id := 1; id <= sets; id++ {
 		set := &Set{Name: f[fmt.Sprintf("%s_%d", main, id)]["NAME"]}
 		used := false
+		for _, text := range strings.Split(f[fmt.Sprintf("%s_%d", main, id)]["ITEMS"], ",") {
+			if text = strings.TrimSpace(text); text == "" {
+				continue
+			}
+			item, err := strconv.Atoi(text)
+			if err != nil || item/1000 < 1 || item/1000 > 255 || item%1000 < 1 || item%1000 > 255 {
+				return nil, fmt.Errorf("[%s_%d] Items: %q is not an item id", main, id, text)
+			}
+			if other, taken := owner[uint32(item)]; taken {
+				return nil, fmt.Errorf("item %d is listed in sets %d and %d", item, other, id)
+			}
+			owner[uint32(item)] = id
+			set.Items = append(set.Items, uint32(item))
+		}
 		for i := range tiers {
 			section := fmt.Sprintf("%s_%d_%s_%d", main, id, sub, i+1)
 			for k, key := range Keys {

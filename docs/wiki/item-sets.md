@@ -5,18 +5,19 @@ defines them, in the dialect of the original server. GX World reads
 `data/game/SetItem.ini` and the client reads `data/Item/SetItem.ini`, once at
 startup; keep both copies identical.
 
-An item belongs to set `N` when its **Drop** field is `N`, both in `Item.SData`
-and in the server database. A set number defined in the file is not treated as
-a drop time limit.
+`Items` in `[SetItem_N]` lists the pieces of set `N`, as item ids
+(`type * 1000 + typeid`). A piece belongs to one set. Two worn copies of a
+piece count twice.
 
 ```ini
-[SetItem_97]
-Name = Dread Chryssis
+[SetItem_1]
+Name = Synergy Jewelry
+Items = 23200,22200,22201,40200,40201
 
-[SetItem_97_Effect_2]
+[SetItem_1_Effect_2]
 STR = 20
 
-[SetItem_97_Effect_4]
+[SetItem_1_Effect_4]
 STR = 20
 AtkFL = 5
 ```
@@ -24,11 +25,10 @@ AtkFL = 5
 `Effect_N` applies with `N` pieces equipped. Only the highest defined effect
 that the worn count reaches applies, so each one states the total. The columns
 are `STR DEX REC INT WIS LUC HP MP SP AtkFL AtkSH AtkMG DefFL DefSH DefMG`
-(melee, ranged and magic). `Name` is a GX key shown in the tooltip.
+(melee, ranged and magic). `Name` and `Items` are GX keys.
 
 Hovering a set item opens a second window beside the tooltip with the pieces
 (highlighted when worn) and the effects (highlighted when reached).
 
 GX Studio edits the file under **Server Data → SetItem.ini** and writes the
-server and client copies together. Pieces are assigned with the item's
-**Item set** field. Restart GX World and the client after saving.
+server and client copies together. Pieces are added and removed there too. Restart GX World and the client after saving.

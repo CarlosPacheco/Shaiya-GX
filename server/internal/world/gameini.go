@@ -136,7 +136,7 @@ func LoadGameConfig(log *logx.Logger) error {
 	if err := loadItemSets(log); err != nil {
 		return fmt.Errorf("item sets: %w", err)
 	}
-	buildDropCatalog() // set numbers are not drop limits
+	buildDropCatalog()
 	if err := loadItemBoxes(log); err != nil {
 		return fmt.Errorf("item boxes: %w", err)
 	}

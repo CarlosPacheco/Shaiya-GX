@@ -1,10 +1,8 @@
 package app
 
 import (
-	"cmp"
 	"fmt"
 	"log"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -17,7 +15,7 @@ import (
 // box beside the item tooltip with the set's name, its pieces and each tier.
 type itemSetCatalog struct {
 	sets    synergy.Catalog
-	members map[uint16][]*sdata.Item
+	members map[uint32]uint16 // piece -> set
 }
 
 var (
@@ -34,15 +32,15 @@ const (
 	setLine        = 15
 )
 
-// itemSetData reads SetItem.ini and groups the catalog's pieces, once.
+// itemSetData reads SetItem.ini, once.
 func (a *App) itemSetData() *itemSetCatalog {
 	if a.itemSets != nil {
 		return a.itemSets
 	}
-	if a.arc == nil || a.items == nil {
+	if a.arc == nil {
 		return nil
 	}
-	c := &itemSetCatalog{members: map[uint16][]*sdata.Item{}}
+	c := &itemSetCatalog{}
 	a.itemSets = c
 	raw, err := a.arc.ReadFile("Item/" + synergy.FileName)
 	if err != nil {
@@ -52,32 +50,32 @@ func (a *App) itemSetData() *itemSetCatalog {
 		log.Printf("%s: %v", synergy.FileName, err)
 		return c
 	}
-	for _, d := range a.items {
-		if c.sets[d.Set] != nil {
-			c.members[d.Set] = append(c.members[d.Set], d)
-		}
-	}
-	for _, list := range c.members {
-		slices.SortFunc(list, func(x, y *sdata.Item) int {
-			return cmp.Or(cmp.Compare(x.Type, y.Type), cmp.Compare(x.TypeID, y.TypeID))
-		})
-	}
+	c.members = c.sets.Members()
 	return c
+}
+
+func itemSetID(typ, typeID uint8) uint32 { return uint32(typ)*1000 + uint32(typeID) }
+
+func (a *App) itemSetOf(d *sdata.Item) uint16 {
+	if c := a.itemSetData(); c != nil {
+		return c.members[itemSetID(d.Type, d.TypeID)]
+	}
+	return 0
 }
 
 // itemSetRows are the window's lines; an empty one is a spacer.
 func (a *App) itemSetRows(id uint16) []itemDetailLine {
 	c := a.itemSetData()
-	if c == nil || c.sets[id] == nil || len(c.members[id]) == 0 {
+	if c == nil || c.sets[id] == nil {
 		return nil
 	}
 	set := c.sets[id]
-	worn := map[sdata.ItemKey]bool{}
+	worn := map[uint32]bool{}
 	equipped := 0 // counted like the server: every worn piece, twins included
 	if a.state != nil {
 		for slot, it := range a.state.Inventory {
-			if d := a.items[sdata.ItemKey{Type: it.Type, TypeID: it.TypeID}]; slot[0] == 0 && d != nil && d.Set == id {
-				worn[sdata.ItemKey{Type: it.Type, TypeID: it.TypeID}] = true
+			if piece := itemSetID(it.Type, it.TypeID); slot[0] == 0 && c.members[piece] == id {
+				worn[piece] = true
 				equipped++
 			}
 		}
@@ -88,9 +86,13 @@ func (a *App) itemSetRows(id uint16) []itemDetailLine {
 		add(set.Name, setTitleColor)
 		add("", white)
 	}
-	for _, d := range c.members[id] {
+	for _, piece := range set.Items {
+		d := a.itemsItem(uint8(piece/1000), uint8(piece%1000))
+		if d == nil {
+			continue
+		}
 		color := setOffColor
-		if worn[sdata.ItemKey{Type: d.Type, TypeID: d.TypeID}] {
+		if worn[piece] {
 			color = setWornColor
 		}
 		add("- "+d.Name, color)

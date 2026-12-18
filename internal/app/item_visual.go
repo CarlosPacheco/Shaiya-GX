@@ -218,7 +218,7 @@ func (a *App) itemTooltip(def *sdata.Item, instance *proto.InventoryItem, count 
 			}
 		}
 	}
-	tip := tooltipContent{tooltip: rows, tooltipItem: true, tooltipDescription: description, tooltipSet: def.Set}
+	tip := tooltipContent{tooltip: rows, tooltipItem: true, tooltipDescription: description, tooltipSet: a.itemSetOf(def)}
 	// Prices and what follows sit five pixels below the properties.
 	for i, row := range rows {
 		for _, id := range []int{5218, 5219, 5220, 8025} {
