@@ -52,7 +52,7 @@ Client codecs operate on opcode + body; server packet.Writer emits length + opco
 
 Reports failure to create a guild.
 
-Declarations: [packet.GuildCreateFailed](../../server/internal/packet/packet.go#L157), [proto.GuildCreateFailed](../../internal/proto/opcodes.go#L144).
+Declarations: [packet.GuildCreateFailed](../../server/internal/packet/packet.go#L158), [proto.GuildCreateFailed](../../internal/proto/opcodes.go#L144).
 
 Source notes: Guilds (CUser::PacketGuild and the CGuild senders).
 
@@ -60,7 +60,7 @@ Source notes: Guilds (CUser::PacketGuild and the CGuild senders).
 
 **S→C serializers:** [buildGuildCreateFailed (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L109)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L409), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L409), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -121,9 +121,9 @@ case proto.GuildCreateFailed:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -140,13 +140,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Requests guild disband and starts the disband flow.
 
-Declarations: [packet.GuildDisband](../../server/internal/packet/packet.go#L158), [proto.GuildDisband](../../internal/proto/opcodes.go#L145).
+Declarations: [packet.GuildDisband](../../server/internal/packet/packet.go#L159), [proto.GuildDisband](../../internal/proto/opcodes.go#L145).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L303)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L303)
 
 **S→C serializers:** [guildResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L138)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L431), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L431), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -180,7 +180,7 @@ func GuildDisbandPacket() []byte { return NewWriter(GuildDisband).Bytes() }
 
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L209)
+[Source definition](../../internal/proto/world.go#L210)
 
 **Field operations in source order** — `r.U8()`.
 
@@ -280,9 +280,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -321,9 +321,9 @@ case proto.GuildDisband:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -340,13 +340,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Answers a guild disband prompt and reports its state.
 
-Declarations: [packet.GuildDisbandAgree](../../server/internal/packet/packet.go#L159), [proto.GuildDisbandAgree](../../internal/proto/opcodes.go#L146).
+Declarations: [packet.GuildDisbandAgree](../../server/internal/packet/packet.go#L160), [proto.GuildDisbandAgree](../../internal/proto/opcodes.go#L146).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L305)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L305)
 
 **S→C serializers:** [guildID32 (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L151)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L438), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L438), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -390,7 +390,7 @@ func GuildDisbandAnswerPacket(accept bool) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -490,9 +490,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -533,9 +533,9 @@ case proto.GuildDisbandAgree:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -552,13 +552,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Submits a guild application and reports its outcome.
 
-Declarations: [packet.GuildApply](../../server/internal/packet/packet.go#L160), [proto.GuildApply](../../internal/proto/opcodes.go#L147).
+Declarations: [packet.GuildApply](../../server/internal/packet/packet.go#L161), [proto.GuildApply](../../internal/proto/opcodes.go#L147).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L309)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L309)
 
 **S→C serializers:** [guildResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L138)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L319), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L298)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L319), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L300)
 
 ### Wire layouts and validation
 
@@ -598,7 +598,7 @@ func idPacket(op Opcode, id uint32) []byte {
 
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L209)
+[Source definition](../../internal/proto/world.go#L210)
 
 **Field operations in source order** — `r.U8()`.
 
@@ -698,9 +698,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -742,9 +742,9 @@ case proto.GuildApply:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -755,9 +755,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:298</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:300</summary>
 
-[Source branch](../../internal/app/world_packets.go#L298)
+[Source branch](../../internal/app/world_packets.go#L300)
 
 ```go
 case proto.GuildApply:
@@ -778,13 +778,13 @@ case proto.GuildApply:
 
 Accepts or denies a guild application and delivers the join result.
 
-Declarations: [packet.GuildJoinResult](../../server/internal/packet/packet.go#L161), [proto.GuildJoinResult](../../internal/proto/opcodes.go#L148).
+Declarations: [packet.GuildJoinResult](../../server/internal/packet/packet.go#L162), [proto.GuildJoinResult](../../internal/proto/opcodes.go#L148).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L314)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L314)
 
 **S→C serializers:** [buildGuildJoined (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L129)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L369), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L306)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L369), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L308)
 
 ### Wire layouts and validation
 
@@ -945,9 +945,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -1000,9 +1000,9 @@ case proto.GuildJoinResult:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -1013,9 +1013,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -1024,9 +1024,9 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:306</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:308</summary>
 
-[Source branch](../../internal/app/world_packets.go#L306)
+[Source branch](../../internal/app/world_packets.go#L308)
 
 ```go
 case proto.GuildJoinResult:
@@ -1046,13 +1046,13 @@ case proto.GuildJoinResult:
 
 Processes leaving a guild and updates membership.
 
-Declarations: [packet.GuildLeave](../../server/internal/packet/packet.go#L162), [proto.GuildLeave](../../internal/proto/opcodes.go#L149).
+Declarations: [packet.GuildLeave](../../server/internal/packet/packet.go#L163), [proto.GuildLeave](../../internal/proto/opcodes.go#L149).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L319)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L319)
 
 **S→C serializers:** [guildResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L138)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L416), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L416), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -1086,7 +1086,7 @@ func GuildLeavePacket() []byte   { return NewWriter(GuildLeave).Bytes() }
 
 <details><summary>DecodeU8 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L209)
+[Source definition](../../internal/proto/world.go#L210)
 
 **Field operations in source order** — `r.U8()`.
 
@@ -1186,9 +1186,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -1235,9 +1235,9 @@ case proto.GuildLeave:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -1248,9 +1248,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -1265,13 +1265,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Processes a guild member expulsion and updates membership.
 
-Declarations: [packet.GuildExpel](../../server/internal/packet/packet.go#L163), [proto.GuildExpel](../../internal/proto/opcodes.go#L150).
+Declarations: [packet.GuildExpel](../../server/internal/packet/packet.go#L164), [proto.GuildExpel](../../internal/proto/opcodes.go#L150).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L321)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L321)
 
 **S→C serializers:** [guildResultID (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L144)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L445), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L445), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -1423,9 +1423,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -1473,9 +1473,9 @@ case proto.GuildExpel:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -1486,9 +1486,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -1503,13 +1503,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Requests or reports a guild member's rank or status change.
 
-Declarations: [packet.GuildStatus](../../server/internal/packet/packet.go#L164), [proto.GuildStatus](../../internal/proto/opcodes.go#L151).
+Declarations: [packet.GuildStatus](../../server/internal/packet/packet.go#L165), [proto.GuildStatus](../../internal/proto/opcodes.go#L151).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L326)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L326)
 
 **S→C serializers:** [guildStatus (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L7)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L326), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L326), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -1673,9 +1673,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -1753,9 +1753,9 @@ case proto.GuildStatus:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -1766,9 +1766,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -1783,13 +1783,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Marks the start of a guild-list refresh.
 
-Declarations: [packet.GuildListBegin](../../server/internal/packet/packet.go#L165), [proto.GuildListBegin](../../internal/proto/opcodes.go#L152).
+Declarations: [packet.GuildListBegin](../../server/internal/packet/packet.go#L166), [proto.GuildListBegin](../../internal/proto/opcodes.go#L152).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [guildListPackets (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L171)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L227), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L292)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L227), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
 
 ### Wire layouts and validation
 
@@ -1846,9 +1846,9 @@ case proto.GuildListBegin:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -1859,9 +1859,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:292</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
 
-[Source branch](../../internal/app/world_packets.go#L292)
+[Source branch](../../internal/app/world_packets.go#L294)
 
 ```go
 case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, proto.GuildDisbanded:
@@ -1876,13 +1876,13 @@ case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, 
 
 Marks the end of a guild-list refresh.
 
-Declarations: [packet.GuildListEnd](../../server/internal/packet/packet.go#L166), [proto.GuildListEnd](../../internal/proto/opcodes.go#L153).
+Declarations: [packet.GuildListEnd](../../server/internal/packet/packet.go#L167), [proto.GuildListEnd](../../internal/proto/opcodes.go#L153).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [guildListPackets (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L171)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L230), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L292)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L230), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
 
 ### Wire layouts and validation
 
@@ -1938,9 +1938,9 @@ case proto.GuildListEnd:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -1951,9 +1951,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:292</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
 
-[Source branch](../../internal/app/world_packets.go#L292)
+[Source branch](../../internal/app/world_packets.go#L294)
 
 ```go
 case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, proto.GuildDisbanded:
@@ -1968,13 +1968,13 @@ case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, 
 
 Tells the client that the guild was disbanded.
 
-Declarations: [packet.GuildDisbanded](../../server/internal/packet/packet.go#L167), [proto.GuildDisbanded](../../internal/proto/opcodes.go#L154).
+Declarations: [packet.GuildDisbanded](../../server/internal/packet/packet.go#L168), [proto.GuildDisbanded](../../internal/proto/opcodes.go#L154).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [guildID32 (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L151)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L258), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L292)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L258), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
 
 ### Wire layouts and validation
 
@@ -1998,7 +1998,7 @@ func guildID32(op packet.Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2026,9 +2026,9 @@ case proto.GuildDisbanded:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -2039,9 +2039,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:292</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
 
-[Source branch](../../internal/app/world_packets.go#L292)
+[Source branch](../../internal/app/world_packets.go#L294)
 
 ```go
 case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, proto.GuildDisbanded:
@@ -2056,13 +2056,13 @@ case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, 
 
 Sends online guild roster entries in batches of up to 40 members.
 
-Declarations: [packet.GuildOnlineList](../../server/internal/packet/packet.go#L168), [proto.GuildOnlineList](../../internal/proto/opcodes.go#L155).
+Declarations: [packet.GuildOnlineList](../../server/internal/packet/packet.go#L169), [proto.GuildOnlineList](../../internal/proto/opcodes.go#L155).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [memberListPackets (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L24)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L265), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L265), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -2188,9 +2188,9 @@ case proto.GuildOnlineList, proto.GuildOfflineList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -2201,9 +2201,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -2218,13 +2218,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Sends offline guild roster entries in batches of up to 40 members.
 
-Declarations: [packet.GuildOfflineList](../../server/internal/packet/packet.go#L169), [proto.GuildOfflineList](../../internal/proto/opcodes.go#L156).
+Declarations: [packet.GuildOfflineList](../../server/internal/packet/packet.go#L170), [proto.GuildOfflineList](../../internal/proto/opcodes.go#L156).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [memberListPackets (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L24)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L265), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L265), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -2350,9 +2350,9 @@ case proto.GuildOnlineList, proto.GuildOfflineList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -2363,9 +2363,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -2380,13 +2380,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Adds a member to the guild roster.
 
-Declarations: [packet.GuildMemberAdded](../../server/internal/packet/packet.go#L170), [proto.GuildMemberAdded](../../internal/proto/opcodes.go#L157).
+Declarations: [packet.GuildMemberAdded](../../server/internal/packet/packet.go#L171), [proto.GuildMemberAdded](../../internal/proto/opcodes.go#L157).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildGuildMemberAdded (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L159)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L280), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L280), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -2465,9 +2465,9 @@ case proto.GuildMemberAdded:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -2478,9 +2478,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -2495,13 +2495,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Sends a list of guild applicants.
 
-Declarations: [packet.GuildApplicantList](../../server/internal/packet/packet.go#L171), [proto.GuildApplicantList](../../internal/proto/opcodes.go#L158).
+Declarations: [packet.GuildApplicantList](../../server/internal/packet/packet.go#L172), [proto.GuildApplicantList](../../internal/proto/opcodes.go#L158).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [applicantListPackets (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L65)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L293), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L293), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -2596,9 +2596,9 @@ case proto.GuildApplicantList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -2609,9 +2609,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -2626,13 +2626,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Adds or replaces an applicant record in the guild UI.
 
-Declarations: [packet.GuildApplicant](../../server/internal/packet/packet.go#L172), [proto.GuildApplicant](../../internal/proto/opcodes.go#L159).
+Declarations: [packet.GuildApplicant](../../server/internal/packet/packet.go#L173), [proto.GuildApplicant](../../internal/proto/opcodes.go#L159).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [guildApply (server/internal/world/guild_membership.go)](../../server/internal/world/guild_membership.go#L8)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L304), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L304), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -2716,9 +2716,9 @@ case proto.GuildApplicant:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -2729,9 +2729,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -2746,13 +2746,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Removes an applicant record from the guild UI.
 
-Declarations: [packet.GuildApplicantRemoved](../../server/internal/packet/packet.go#L173), [proto.GuildApplicantRemoved](../../internal/proto/opcodes.go#L160).
+Declarations: [packet.GuildApplicantRemoved](../../server/internal/packet/packet.go#L174), [proto.GuildApplicantRemoved](../../internal/proto/opcodes.go#L160).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [guildID32 (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L151)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L313), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L313), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -2776,7 +2776,7 @@ func guildID32(op packet.Opcode, id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2803,9 +2803,9 @@ case proto.GuildApplicantRemoved:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -2816,9 +2816,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -2833,13 +2833,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Requests or broadcasts a guild remark change.
 
-Declarations: [packet.GuildRemark](../../server/internal/packet/packet.go#L174), [proto.GuildRemark](../../internal/proto/opcodes.go#L161).
+Declarations: [packet.GuildRemark](../../server/internal/packet/packet.go#L175), [proto.GuildRemark](../../internal/proto/opcodes.go#L161).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L331)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L331)
 
 **S→C serializers:** [guildRemark (server/internal/world/guild.go)](../../server/internal/world/guild.go#L482)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L156), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L317)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L156), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L319)
 
 ### Wire layouts and validation
 
@@ -3021,9 +3021,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3069,9 +3069,9 @@ case proto.GuildRemark:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -3082,9 +3082,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:317</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:319</summary>
 
-[Source branch](../../internal/app/world_packets.go#L317)
+[Source branch](../../internal/app/world_packets.go#L319)
 
 ```go
 if op == proto.GuildRemark {
@@ -3106,13 +3106,13 @@ if op == proto.GuildRemark {
 
 Requests creation of a guild and opens its agreement flow.
 
-Declarations: [packet.GuildCreate](../../server/internal/packet/packet.go#L182), [proto.GuildCreate](../../internal/proto/opcodes.go#L169).
+Declarations: [packet.GuildCreate](../../server/internal/packet/packet.go#L183), [proto.GuildCreate](../../internal/proto/opcodes.go#L169).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L297)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L297)
 
 **S→C serializers:** [buildGuildCreateResult (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L119)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L387), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L387), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L296)
 
 ### Wire layouts and validation
 
@@ -3271,9 +3271,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3320,9 +3320,9 @@ case proto.GuildCreate:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -3333,9 +3333,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:296</summary>
 
-[Source branch](../../internal/app/world_packets.go#L294)
+[Source branch](../../internal/app/world_packets.go#L296)
 
 ```go
 case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildLeave, proto.GuildExpel:
@@ -3350,13 +3350,13 @@ case proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, prot
 
 Answers the guild creation agreement and reports the outcome.
 
-Declarations: [packet.GuildCreateAgree](../../server/internal/packet/packet.go#L183), [proto.GuildCreateAgree](../../internal/proto/opcodes.go#L170).
+Declarations: [packet.GuildCreateAgree](../../server/internal/packet/packet.go#L184), [proto.GuildCreateAgree](../../internal/proto/opcodes.go#L170).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L299)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L299)
 
 **S→C serializers:** [guildCreateRequest (server/internal/world/guild_creation.go)](../../server/internal/world/guild_creation.go#L11)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L402), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L402), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -3575,9 +3575,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3618,9 +3618,9 @@ case proto.GuildCreateAgree:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -3637,13 +3637,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Requests or reports the guild's Etin balance or donation state.
 
-Declarations: [packet.GuildEtin](../../server/internal/packet/packet.go#L184), [proto.GuildEtin](../../internal/proto/opcodes.go#L171).
+Declarations: [packet.GuildEtin](../../server/internal/packet/packet.go#L185), [proto.GuildEtin](../../internal/proto/opcodes.go#L171).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L333)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L333)
 
 **S→C serializers:** [guildID32 (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L151)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L86), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L86), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -3677,7 +3677,7 @@ func GuildEtinPacket() []byte { return NewWriter(GuildEtin).Bytes() }
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -3777,9 +3777,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -3823,9 +3823,9 @@ case proto.GuildEtin:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -3842,13 +3842,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Sends the list of guild-house NPC services and their levels.
 
-Declarations: [packet.GuildNpcList](../../server/internal/packet/packet.go#L185), [proto.GuildNpcList](../../internal/proto/opcodes.go#L172).
+Declarations: [packet.GuildNpcList](../../server/internal/packet/packet.go#L186), [proto.GuildNpcList](../../internal/proto/opcodes.go#L172).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [npcListPacket (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L265)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L100), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L100), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -3940,9 +3940,9 @@ case proto.GuildNpcList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -3959,13 +3959,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Requests a guild NPC upgrade and reports the result.
 
-Declarations: [packet.GuildNpcUpgrade](../../server/internal/packet/packet.go#L186), [proto.GuildNpcUpgrade](../../internal/proto/opcodes.go#L173).
+Declarations: [packet.GuildNpcUpgrade](../../server/internal/packet/packet.go#L187), [proto.GuildNpcUpgrade](../../internal/proto/opcodes.go#L173).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L341)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L341)
 
 **S→C serializers:** [buildGuildNpcResult (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L286)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L113), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L113), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -4129,9 +4129,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -4183,9 +4183,9 @@ case proto.GuildNpcUpgrade:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -4202,13 +4202,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Sends a guild ranking notice.
 
-Declarations: [packet.GuildRankingNotice](../../server/internal/packet/packet.go#L175), [proto.GuildRankingNotice](../../internal/proto/opcodes.go#L162).
+Declarations: [packet.GuildRankingNotice](../../server/internal/packet/packet.go#L176), [proto.GuildRankingNotice](../../internal/proto/opcodes.go#L162).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [TickGuildRanking (server/internal/world/grb.go)](../../server/internal/world/grb.go#L270)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L170), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [confirmedGuildRanking (internal/app/guild_ranking.go)](../../internal/app/guild_ranking.go#L16)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L170), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [confirmedGuildRanking (internal/app/guild_ranking.go)](../../internal/app/guild_ranking.go#L16)
 
 ### Wire layouts and validation
 
@@ -4309,9 +4309,9 @@ case proto.GuildRankingNotice:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -4355,13 +4355,13 @@ case proto.GuildRankingNotice:
 
 Sends the guild's ranking points.
 
-Declarations: [packet.GuildRankingPoints](../../server/internal/packet/packet.go#L176), [proto.GuildRankingPoints](../../internal/proto/opcodes.go#L163).
+Declarations: [packet.GuildRankingPoints](../../server/internal/packet/packet.go#L177), [proto.GuildRankingPoints](../../internal/proto/opcodes.go#L163).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [grbKill (server/internal/world/grb.go)](../../server/internal/world/grb.go#L228)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L176), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L176), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -4460,9 +4460,9 @@ case proto.GuildRankingPoints:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -4479,13 +4479,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Reports the result of a guild bank operation.
 
-Declarations: [packet.GuildBankResult](../../server/internal/packet/packet.go#L178), [proto.GuildBankResult](../../internal/proto/opcodes.go#L165).
+Declarations: [packet.GuildBankResult](../../server/internal/packet/packet.go#L179), [proto.GuildBankResult](../../internal/proto/opcodes.go#L165).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildGuildBankResult (server/internal/world/guildbank.go)](../../server/internal/world/guildbank.go#L94)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L220), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L276)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L220), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L278)
 
 ### Wire layouts and validation
 
@@ -4546,9 +4546,9 @@ case proto.GuildBankResult:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -4559,9 +4559,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:276</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:278</summary>
 
-[Source branch](../../internal/app/world_packets.go#L276)
+[Source branch](../../internal/app/world_packets.go#L278)
 
 ```go
 if ev.Op == proto.GuildBankResult && a.bank.guildPending {
@@ -4578,13 +4578,13 @@ if ev.Op == proto.GuildBankResult && a.bank.guildPending {
 
 Sends the guild bank contents.
 
-Declarations: [packet.GuildBankList](../../server/internal/packet/packet.go#L179), [proto.GuildBankList](../../internal/proto/opcodes.go#L166).
+Declarations: [packet.GuildBankList](../../server/internal/packet/packet.go#L180), [proto.GuildBankList](../../internal/proto/opcodes.go#L166).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [bankListPackets (server/internal/world/guildbank.go)](../../server/internal/world/guildbank.go#L41)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L196), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L196), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -4683,9 +4683,9 @@ case proto.GuildBankList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -4702,13 +4702,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Sends guild directory entries.
 
-Declarations: [packet.GuildList](../../server/internal/packet/packet.go#L190), [proto.GuildList](../../internal/proto/opcodes.go#L177).
+Declarations: [packet.GuildList](../../server/internal/packet/packet.go#L191), [proto.GuildList](../../internal/proto/opcodes.go#L177).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [guildListPackets (server/internal/world/guild_packets.go)](../../server/internal/world/guild_packets.go#L171)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L232), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L292)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L232), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
 
 ### Wire layouts and validation
 
@@ -4808,9 +4808,9 @@ case proto.GuildList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -4821,9 +4821,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:292</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
 
-[Source branch](../../internal/app/world_packets.go#L292)
+[Source branch](../../internal/app/world_packets.go#L294)
 
 ```go
 case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, proto.GuildDisbanded:
@@ -4838,13 +4838,13 @@ case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, 
 
 Announces a guild directory entry for a newly created guild.
 
-Declarations: [packet.GuildNew](../../server/internal/packet/packet.go#L191), [proto.GuildNew](../../internal/proto/opcodes.go#L178).
+Declarations: [packet.GuildNew](../../server/internal/packet/packet.go#L192), [proto.GuildNew](../../internal/proto/opcodes.go#L178).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [complete (server/internal/world/guild_creation.go)](../../server/internal/world/guild_creation.go#L130)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L246), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L292)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L246), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [applyGuildFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L294)
 
 ### Wire layouts and validation
 
@@ -4976,9 +4976,9 @@ case proto.GuildNew:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -4989,9 +4989,9 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 </details>
 
-<details><summary>applyGuildFeedback — internal/app/world_packets.go:292</summary>
+<details><summary>applyGuildFeedback — internal/app/world_packets.go:294</summary>
 
-[Source branch](../../internal/app/world_packets.go#L292)
+[Source branch](../../internal/app/world_packets.go#L294)
 
 ```go
 case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, proto.GuildDisbanded:
@@ -5006,13 +5006,13 @@ case proto.GuildListBegin, proto.GuildList, proto.GuildListEnd, proto.GuildNew, 
 
 Updates the guild bank after an item deposit.
 
-Declarations: [packet.GuildBankPlaced](../../server/internal/packet/packet.go#L180), [proto.GuildBankPlaced](../../internal/proto/opcodes.go#L167).
+Declarations: [packet.GuildBankPlaced](../../server/internal/packet/packet.go#L181), [proto.GuildBankPlaced](../../internal/proto/opcodes.go#L167).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildGuildBankSlot (server/internal/world/guildbank.go)](../../server/internal/world/guildbank.go#L75)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L207), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L207), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -5117,9 +5117,9 @@ case proto.GuildBankPlaced, proto.GuildBankTaken:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -5136,13 +5136,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Updates the guild bank after an item withdrawal.
 
-Declarations: [packet.GuildBankTaken](../../server/internal/packet/packet.go#L181), [proto.GuildBankTaken](../../internal/proto/opcodes.go#L168).
+Declarations: [packet.GuildBankTaken](../../server/internal/packet/packet.go#L182), [proto.GuildBankTaken](../../internal/proto/opcodes.go#L168).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildGuildBankSlot (server/internal/world/guildbank.go)](../../server/internal/world/guildbank.go#L75)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L207), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L207), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -5247,9 +5247,9 @@ case proto.GuildBankPlaced, proto.GuildBankTaken:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -5266,13 +5266,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Sends the guild-house maintenance cost in Etin.
 
-Declarations: [packet.GuildHouseKeepEtin](../../server/internal/packet/packet.go#L187), [proto.GuildHouseKeepEtin](../../internal/proto/opcodes.go#L174).
+Declarations: [packet.GuildHouseKeepEtin](../../server/internal/packet/packet.go#L188), [proto.GuildHouseKeepEtin](../../internal/proto/opcodes.go#L174).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [houseStatusPacket (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L612)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L126), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L126), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -5312,7 +5312,7 @@ func (g *guild) houseStatusPacket() []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -5344,9 +5344,9 @@ case proto.GuildHouseKeepEtin:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -5363,13 +5363,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Requests purchase of a guild house and reports the result.
 
-Declarations: [packet.GuildHouseBuy](../../server/internal/packet/packet.go#L188), [proto.GuildHouseBuy](../../internal/proto/opcodes.go#L175).
+Declarations: [packet.GuildHouseBuy](../../server/internal/packet/packet.go#L189), [proto.GuildHouseBuy](../../internal/proto/opcodes.go#L175).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L350)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L350)
 
 **S→C serializers:** [buildGuildHouseBuy (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L401)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L137), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L137), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -5517,9 +5517,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -5569,9 +5569,9 @@ case proto.GuildHouseBuy:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -5588,13 +5588,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Requests a guild donation and reports the donation result.
 
-Declarations: [packet.GuildDonate](../../server/internal/packet/packet.go#L189), [proto.GuildDonate](../../internal/proto/opcodes.go#L176).
+Declarations: [packet.GuildDonate](../../server/internal/packet/packet.go#L190), [proto.GuildDonate](../../internal/proto/opcodes.go#L176).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L173), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L361)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L181), [handleGuild (server/internal/world/guild.go)](../../server/internal/world/guild.go#L361)
 
 **S→C serializers:** [guildDonate (server/internal/world/guildhouse.go)](../../server/internal/world/guildhouse.go#L466)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L146), [Apply (internal/game/state.go)](../../internal/game/state.go#L646)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L146), [Apply (internal/game/state.go)](../../internal/game/state.go#L669)
 
 ### Wire layouts and validation
 
@@ -5775,9 +5775,9 @@ func (s *Session) handleGuild(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:173</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:181</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L173)
+[Source branch](../../server/internal/world/dispatch.go#L181)
 
 ```go
 case packet.GuildCreate, packet.GuildCreateAgree, packet.GuildDisband, packet.GuildDisbandAgree,
@@ -5823,9 +5823,9 @@ case proto.GuildDonate:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:
@@ -5842,13 +5842,13 @@ case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, 
 
 Sends the guild ranking list.
 
-Declarations: [packet.GuildRankingList](../../server/internal/packet/packet.go#L177), [proto.GuildRankingList](../../internal/proto/opcodes.go#L164).
+Declarations: [packet.GuildRankingList](../../server/internal/packet/packet.go#L178), [proto.GuildRankingList](../../internal/proto/opcodes.go#L164).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [updateGuildRanking (server/internal/world/grb.go)](../../server/internal/world/grb.go#L348)
 
-**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L646), [confirmedGuildRanking (internal/app/guild_ranking.go)](../../internal/app/guild_ranking.go#L34)
+**Client receive paths:** [applyGuild (internal/game/guild.go)](../../internal/game/guild.go#L182), [Apply (internal/game/state.go)](../../internal/game/state.go#L669), [confirmedGuildRanking (internal/app/guild_ranking.go)](../../internal/app/guild_ranking.go#L34)
 
 ### Wire layouts and validation
 
@@ -6005,9 +6005,9 @@ case proto.GuildRankingList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:646</summary>
+<details><summary>Apply — internal/game/state.go:669</summary>
 
-[Source branch](../../internal/game/state.go#L646)
+[Source branch](../../internal/game/state.go#L669)
 
 ```go
 case proto.GuildListBegin, proto.GuildListEnd, proto.GuildList, proto.GuildNew, proto.GuildDisbanded, proto.GuildOnlineList, proto.GuildOfflineList, proto.GuildMemberAdded, proto.GuildApplicantList, proto.GuildApplicant, proto.GuildApplicantRemoved, proto.GuildApply, proto.GuildStatus, proto.GuildJoinResult, proto.GuildCreate, proto.GuildCreateAgree, proto.GuildCreateFailed, proto.GuildLeave, proto.GuildDisband, proto.GuildDisbandAgree, proto.GuildExpel, proto.GuildBankList, proto.GuildBankPlaced, proto.GuildBankTaken, proto.GuildBankResult, proto.GuildRankingNotice, proto.GuildRankingPoints, proto.GuildRankingList, proto.GuildEtin, proto.GuildRemark, proto.GuildNpcList, proto.GuildNpcUpgrade, proto.GuildHouseBuy, proto.GuildHouseKeepEtin, proto.GuildDonate, proto.GXGuildHouseServices:

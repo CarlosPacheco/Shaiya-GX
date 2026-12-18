@@ -8,7 +8,6 @@ From the GX root:
 
 ```sh
 ./server/tools/build.sh
-python3 server/tools/package.py --output out/portable
 ```
 
 On Windows use `server/tools/build.ps1`. Portable Linux/Windows archives, including the terminal console and login/world services, are published in [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).

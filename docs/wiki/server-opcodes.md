@@ -125,6 +125,10 @@ Read [wire conventions and session phases](server-protocol.md) first. The family
 | `0x0806` | [ItemCompose](protocol-services.md#opcode-0806) | yes | yes | yes |
 | `0x0809` | [GemAddPossibility](protocol-services.md#opcode-0809) | — | — | — |
 | `0x080A` | [GemRemovePossibility](protocol-services.md#opcode-080a) | — | — | — |
+| `0x0811` | [ItemTransfer](protocol-services.md#opcode-0811) | yes | yes | yes |
+| `0x0830` | [ChaosList](protocol-services.md#opcode-0830) | yes | yes | yes |
+| `0x0831` | [ChaosRecipe](protocol-services.md#opcode-0831) | yes | yes | yes |
+| `0x0832` | [ChaosSynthesis](protocol-services.md#opcode-0832) | yes | yes | yes |
 | `0x0901` | [QuestList](protocol-quests.md#opcode-0901) | — | yes | yes |
 | `0x0902` | [QuestStart](protocol-quests.md#opcode-0902) | yes | yes | yes |
 | `0x0903` | [QuestEnd](protocol-quests.md#opcode-0903) | yes | yes | yes |
@@ -334,6 +338,8 @@ Read [wire conventions and session phases](server-protocol.md) first. The family
 | `0x7F31` | [GXCompulsion](protocol-extensions.md#opcode-7f31) | — | yes | yes |
 | `0x7F32` | [GXForcedTarget](protocol-extensions.md#opcode-7f32) | — | yes | yes |
 | `0x7F33` | [GXLoading](protocol-extensions.md#opcode-7f33) | yes | — | — |
+| `0x7F34` | [GXSelectEnchants](protocol-extensions.md#opcode-7f34) | — | yes | yes |
+| `0x7F35` | [GXMallHistory](protocol-extensions.md#opcode-7f35) | yes | yes | yes |
 | `0xA101` | [LoginHandshake](protocol-authentication.md#opcode-a101) | yes | yes | yes |
 | `0xA102` | [LoginRequest](protocol-authentication.md#opcode-a102) | yes | yes | yes |
 | `0xA106` | [LoginRequestEx](protocol-authentication.md#opcode-a106) | — | — | — |
@@ -347,6 +353,6 @@ Read [wire conventions and session phases](server-protocol.md) first. The family
 | `0xF501` | [GmCommandError](protocol-chat.md#opcode-f501) | — | — | — |
 | `0xF702` | [GmCommandGetItem](protocol-chat.md#opcode-f702) | — | — | — |
 
-Inventory: **336 numeric opcodes**, **548 typed declarations**, **15 families**.
+Inventory: **342 numeric opcodes**, **554 typed declarations**, **15 families**.
 
 Maintainers regenerate these pages with the local server reference tool. The generator parses source for both operating systems and tests are excluded from implementation evidence. Source links track main; use Git history when comparing older binaries.

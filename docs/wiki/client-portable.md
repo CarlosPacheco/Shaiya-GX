@@ -62,20 +62,6 @@ go run ./cmd/assets -data "$ORIGINAL_CLIENT" png cl.tga "$SHAIYA_DATA/interface/
 
 The light uses `interface/cl.png`.
 
-## Optional maintainer packaging
-
-The complete Drive download above needs no assembly. Maintainers who want a
-binary-only folder from GitHub release archives can run:
-
-```sh
-python3 tools/package_bundle.py --archives /path/to/archives --without-data --output /path/to/new-folder
-```
-
-The resulting `Client/` and `Server/` directories contain both operating
-systems. Add updated game resources to `Client/data/` separately, retaining the
-packaged external fonts. The server includes its distributable maps and seed;
-keep an existing personal runtime separate during upgrades.
-
 ## Startup diagnostics
 
 Missing or damaged interface images use placeholders instead of aborting startup.

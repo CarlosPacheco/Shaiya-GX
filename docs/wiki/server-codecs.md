@@ -238,6 +238,81 @@ func CancelBuffPacket(skill uint16) []byte { return UseSkillPacket(0xff, uint32(
 
 </details>
 
+## chaos
+
+[internal/proto/chaos.go](../../internal/proto/chaos.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+func ChaosListPacket(bag, slot uint8) []byte {
+	w := NewWriter(ChaosList)
+	w.Raw([]byte{bag, slot})
+	return w.Bytes()
+}
+```
+
+```go
+func ChaosRecipePacket(typ, typeID uint8, index uint32) []byte {
+	w := NewWriter(ChaosRecipe)
+	w.Raw([]byte{typ, typeID})
+	w.U32(index)
+	return w.Bytes()
+}
+```
+
+```go
+func ChaosSynthesisPacket(bag, slot uint8, money, index uint32, hammerBag, hammerSlot uint8) []byte {
+	w := NewWriter(ChaosSynthesis)
+	w.Raw([]byte{bag, slot})
+	w.U32(money)
+	w.U32(index)
+	w.Raw([]byte{hammerBag, hammerSlot})
+	return w.Bytes()
+}
+```
+
+```go
+func DecodeChaosList(p []byte) ([]chaos.Item, error) {
+	r := NewReader(p)
+	var all [chaos.Results]chaos.Item
+	for i := range all {
+		all[i].Type = r.U8()
+	}
+	for i := range all {
+		all[i].TypeID = r.U8()
+	}
+	r.U32() // gold per percent
+	n := 0
+	for n < len(all) && all[n].Type != 0 {
+		n++
+	}
+	return all[:n], r.Err()
+}
+```
+
+```go
+func DecodeChaosRecipe(p []byte) (chaos.Recipe, error) {
+	r := NewReader(p)
+	v := chaos.Recipe{Rate: int(r.U32())}
+	for i := range v.Materials {
+		v.Materials[i].Type = r.U8()
+	}
+	v.Product.Type = r.U8()
+	for i := range v.Materials {
+		v.Materials[i].TypeID = r.U8()
+	}
+	v.Product.TypeID = r.U8()
+	for i := range v.Materials {
+		v.Materials[i].Count = r.U8()
+	}
+	v.Product.Count = r.U8()
+	return v, r.Err()
+}
+```
+
+</details>
+
 ## chat items
 
 [internal/proto/chat_items.go](../../internal/proto/chat_items.go#L1)
@@ -531,6 +606,36 @@ func ComposePacket(runeBag, runeSlot, itemBag, itemSlot uint8) []byte {
 ```go
 func ForcedMovementDetail[T ~uint8 | ~uint16](detail T) bool {
 	return detail >= SkillDetailCompulsion && detail <= SkillDetailFear
+}
+```
+
+</details>
+
+## cosmetics
+
+[internal/proto/cosmetics.go](../../internal/proto/cosmetics.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+func CosmeticSlot(typ uint8) uint8 {
+	switch typ {
+	case PetType:
+		return PetSlot
+	case CostumeType:
+		return CostumeSlot
+	case WingType:
+		return WingSlot
+	case AuraType:
+		return AuraSlot
+	}
+	return 0
+}
+```
+
+```go
+func IsCosmeticSlot(slot uint8) bool {
+	return slot == PetSlot || slot == CostumeSlot || slot == WingSlot || slot == AuraSlot
 }
 ```
 
@@ -854,6 +959,7 @@ func DecodeAppearanceChange(p []byte) (m AppearanceChange, err error) {
 
 ```go
 type UserShape struct {
+	Costume, Pet, Wings, Aura                          [2]uint8 // Populated by separate equipment updates.
 	ID                                                 uint32
 	Dead, Motion, Faction                              uint8
 	Race, Hair, Face, Height, Class, Gender, Unk, Mode uint8
@@ -2836,6 +2942,63 @@ func MallClaimPacket(slot uint8) []byte {
 
 </details>
 
+## mall history
+
+[internal/proto/mall_history.go](../../internal/proto/mall_history.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+type MallHistoryEntry struct {
+	UseType   uint8
+	Date      uint32 // unix seconds
+	Code      string
+	Target    string // gift recipient
+	Cost      uint32
+	Remaining uint32
+}
+```
+
+```go
+func MallHistoryRequestPacket() []byte { return NewWriter(GXMallHistory).Bytes() }
+```
+
+```go
+func MallHistoryPacket(rows []MallHistoryEntry) []byte {
+	w := NewWriter(GXMallHistory)
+	w.U8(uint8(min(len(rows), MallHistoryLimit)))
+	for _, e := range rows[:min(len(rows), MallHistoryLimit)] {
+		w.U8(e.UseType)
+		w.U32(e.Date)
+		w.Fixed(e.Code, 21, true)
+		w.Fixed(e.Target, 21, true)
+		w.U32(e.Cost)
+		w.U32(e.Remaining)
+	}
+	return w.Bytes()
+}
+```
+
+```go
+func DecodeMallHistory(p []byte) ([]MallHistoryEntry, error) {
+	r := NewReader(p)
+	n := int(r.U8())
+	if err := r.Err(); err != nil {
+		return nil, err
+	}
+	if n > MallHistoryLimit || n > r.Remaining()/55 {
+		return nil, fmt.Errorf("mall: invalid history size")
+	}
+	rows := make([]MallHistoryEntry, n)
+	for i := range rows {
+		rows[i] = MallHistoryEntry{UseType: r.U8(), Date: r.U32(), Code: r.Fixed(21), Target: r.Fixed(21), Cost: r.U32(), Remaining: r.U32()}
+	}
+	return rows, r.Err()
+}
+```
+
+</details>
+
 ## mob element
 
 [internal/proto/mob_element.go](../../internal/proto/mob_element.go#L1)
@@ -3576,16 +3739,6 @@ func DecodeEvolutionBar(p []byte) (v EvolutionBar, err error) {
 		a.Skill, a.Range, a.CooldownMS, a.LeftMS = r.U16(), r.U8(), r.U32(), r.U32()
 	}
 	return v, r.Err()
-}
-```
-
-```go
-func EvolutionCastPacket(generation uint32, cell uint8, target uint32) []byte {
-	w := NewWriter(GXEvolutionCast)
-	w.U32(generation)
-	w.U8(cell)
-	w.U32(target)
-	return w.Bytes()
 }
 ```
 
@@ -4502,6 +4655,45 @@ func Op(payload []byte) Opcode {
 
 </details>
 
+## select enchants
+
+[internal/proto/select_enchants.go](../../internal/proto/select_enchants.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+type SelectEnchants [8][2]uint8
+```
+
+```go
+func SelectEnchantsPacket(v SelectEnchants) []byte {
+	w := NewWriter(GXSelectEnchants)
+	for _, hands := range v {
+		w.U8(hands[0])
+		w.U8(hands[1])
+	}
+	return w.Bytes()
+}
+```
+
+```go
+func DecodeSelectEnchants(p []byte) (v SelectEnchants, err error) {
+	if len(p) != 2+len(v)*2 || Op(p) != GXSelectEnchants {
+		return v, fmt.Errorf("invalid selection enchants")
+	}
+	for slot := range v {
+		for hand := range v[slot] {
+			if level := p[2+slot*2+hand]; level < 50 {
+				v[slot][hand] = level
+			}
+		}
+	}
+	return v, nil
+}
+```
+
+</details>
+
 ## server notice
 
 [internal/proto/server_notice.go](../../internal/proto/server_notice.go#L1)
@@ -5363,6 +5555,66 @@ func DecodeTeleportStone(p []byte) (out TeleportStoneResult, err error) {
 
 </details>
 
+## transfer
+
+[internal/proto/transfer.go](../../internal/proto/transfer.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+type TransferredItem struct {
+	Bag, Slot uint8
+	Gems      [6]uint8
+	Craft     string
+}
+```
+
+```go
+type TransferResult struct {
+	Result uint8
+	Items  [2]TransferredItem // source and target, on success
+}
+```
+
+```go
+func TransferPacket(cube, source, target, catalyst [2]uint8) []byte {
+	w := NewWriter(ItemTransfer)
+	for _, key := range [][2]uint8{cube, source, target, catalyst} {
+		w.Raw(key[:])
+	}
+	return w.Bytes()
+}
+```
+
+```go
+func DecodeTransferResult(p []byte) (TransferResult, error) {
+	r := NewReader(p)
+	v := TransferResult{Result: r.U8()}
+	if v.Result == TransferSucceeded {
+		for i := range v.Items {
+			item := &v.Items[i]
+			item.Bag, item.Slot = r.U8(), r.U8()
+			for g := range item.Gems {
+				item.Gems[g] = r.U8()
+			}
+			item.Craft = r.Fixed(21)
+			if item.Bag > 5 || item.Slot >= 24 {
+				return v, fmt.Errorf("invalid transfer position")
+			}
+		}
+	}
+	if err := r.Err(); err != nil {
+		return v, err
+	}
+	if v.Result > TransferRefused {
+		return v, fmt.Errorf("invalid transfer result")
+	}
+	return v, nil
+}
+```
+
+</details>
+
 ## transform
 
 [internal/proto/transform.go](../../internal/proto/transform.go#L1)
@@ -5700,6 +5952,7 @@ type CharacterSlot struct {
 	Str, Rec, Int, Wis, Dex, Luc                  uint16
 	MaxHP, MaxMP, MaxSP                           uint16
 	EquipType, EquipTypeID                        [8]uint8
+	Costume, Pet, Wings, Aura                     [2]uint8 // Populated by separate equipment updates.
 	Cloak                                         [6]uint8 // gem bytes of the equipped cloak: its emblem
 	Name                                          string
 	PendingDelete, RenamePending                  bool

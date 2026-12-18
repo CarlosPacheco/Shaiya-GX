@@ -45,13 +45,13 @@ Client codecs operate on opcode + body; server packet.Writer emits length + opco
 
 The empty client request acknowledges a loaded map. The server form announces a character entering visibility with ID, entry marker, position, guild and vehicle fields.
 
-Declarations: [packet.CharacterEnteredMap](../../server/internal/packet/packet.go#L38), [proto.CharacterEnteredMap](../../internal/proto/opcodes.go#L22).
+Declarations: [packet.CharacterEnteredMap](../../server/internal/packet/packet.go#L39), [proto.CharacterEnteredMap](../../internal/proto/opcodes.go#L22).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L226)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L234)
 
-**S→C serializers:** [buildCharacterEnteredMapGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L489)
+**S→C serializers:** [buildCharacterEnteredMapGuild (server/internal/world/character.go)](../../server/internal/world/character.go#L507)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1325), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L10), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L39)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1348), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L10), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L39)
 
 ### Wire layouts and validation
 
@@ -59,7 +59,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterEnteredMapGuild — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L489)
+[Source definition](../../server/internal/world/character.go#L507)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U8(marker)` → `w.U16(0)` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)` → `w.U32(guildID)` → `w.U32(0)`.
 
@@ -99,7 +99,7 @@ func MapLoadedPacket() []byte { return NewWriter(CharacterEnteredMap).Bytes() }
 
 <details><summary>DecodeUserEnter — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L247)
+[Source definition](../../internal/proto/world.go#L248)
 
 **Field operations in source order** — `r.U32()` → `r.U8()` → `r.U16()` → `r.F32()` → `r.F32()` → `r.F32()` → `r.U32()` → `r.U32()`.
 
@@ -128,9 +128,9 @@ type UserEnter struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:226</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:234</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L226)
+[Source branch](../../server/internal/world/dispatch.go#L234)
 
 ```go
 case packet.CharacterEnteredMap:
@@ -139,9 +139,9 @@ case packet.CharacterEnteredMap:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1325</summary>
+<details><summary>Apply — internal/game/state.go:1348</summary>
 
-[Source branch](../../internal/game/state.go#L1325)
+[Source branch](../../internal/game/state.go#L1348)
 
 ```go
 case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLeave, proto.ChangeAppearance, proto.CharacterEquipment, proto.CharacterShape, proto.CharacterMove, proto.MobEnter, proto.GXMobEnter, proto.MobMove, proto.GXMobMove, proto.MapNpcEnter, proto.MapNpcMove, proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
@@ -214,9 +214,9 @@ Source notes: Opcodes not named in Rapture's catalog. client handler 0x0059cf70 
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildUserLeave (server/internal/world/view.go)](../../server/internal/world/view.go#L235)
+**S→C serializers:** [buildUserLeave (server/internal/world/view.go)](../../server/internal/world/view.go#L237)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1325), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L40), [confirmedSummonRune (internal/app/summon_rune.go)](../../internal/app/summon_rune.go#L16), [confirmedVehicle (internal/app/vehicle.go)](../../internal/app/vehicle.go#L52), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L243)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1348), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L40), [confirmedSummonRune (internal/app/summon_rune.go)](../../internal/app/summon_rune.go#L16), [confirmedVehicle (internal/app/vehicle.go)](../../internal/app/vehicle.go#L52), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L245)
 
 ### Wire layouts and validation
 
@@ -224,7 +224,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildUserLeave — server/internal/world/view.go</summary>
 
-[Source definition](../../server/internal/world/view.go#L235)
+[Source definition](../../server/internal/world/view.go#L237)
 
 **Field operations in source order** — `w.U32(id)`.
 
@@ -240,7 +240,7 @@ func buildUserLeave(id uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -333,9 +333,9 @@ type SummonRuneEvent struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1325</summary>
+<details><summary>Apply — internal/game/state.go:1348</summary>
 
-[Source branch](../../internal/game/state.go#L1325)
+[Source branch](../../internal/game/state.go#L1348)
 
 ```go
 case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLeave, proto.ChangeAppearance, proto.CharacterEquipment, proto.CharacterShape, proto.CharacterMove, proto.MobEnter, proto.GXMobEnter, proto.MobMove, proto.GXMobMove, proto.MapNpcEnter, proto.MapNpcMove, proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
@@ -395,9 +395,9 @@ if proto.Op(p) == proto.UserLeave {
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:243</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:245</summary>
 
-[Source branch](../../internal/app/world_packets.go#L243)
+[Source branch](../../internal/app/world_packets.go#L245)
 
 ```go
 if ev.Op == proto.GXSummonRune || ev.Op == proto.UserLeave {
@@ -413,13 +413,13 @@ if ev.Op == proto.GXSummonRune || ev.Op == proto.UserLeave {
 
 Requests an inventory move and reports the authoritative bag and slot changes.
 
-Declarations: [packet.ItemBagToBag](../../server/internal/packet/packet.go#L86), [proto.ItemBagToBag](../../internal/proto/opcodes.go#L69).
+Declarations: [packet.ItemBagToBag](../../server/internal/packet/packet.go#L87), [proto.ItemBagToBag](../../internal/proto/opcodes.go#L69).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L106)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L114)
 
 **S→C serializers:** [buildBagToBag (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L88)
 
-**Client receive paths:** [questMapInventoryChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L48), [Apply (internal/game/state.go)](../../internal/game/state.go#L1020), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L31), [confirmedCompose (internal/app/compose.go)](../../internal/app/compose.go#L51), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L68), [confirmedGemLink (internal/app/gem_link.go)](../../internal/app/gem_link.go#L99), [confirmedGemRemove (internal/app/gem_remove.go)](../../internal/app/gem_remove.go#L81), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L482), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L122), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L373)
+**Client receive paths:** [questMapInventoryChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L48), [Apply (internal/game/state.go)](../../internal/game/state.go#L1043), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L31), [confirmedCompose (internal/app/compose.go)](../../internal/app/compose.go#L51), [confirmedEnchant (internal/app/enchant.go)](../../internal/app/enchant.go#L68), [confirmedGemLink (internal/app/gem_link.go)](../../internal/app/gem_link.go#L99), [confirmedGemRemove (internal/app/gem_remove.go)](../../internal/app/gem_remove.go#L81), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L482), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L122), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L375)
 
 ### Wire layouts and validation
 
@@ -451,6 +451,18 @@ func ItemMovePacket(srcBag, srcSlot, dstBag, dstSlot uint8) []byte {
 	w := NewWriter(ItemBagToBag)
 	w.Raw([]byte{srcBag, srcSlot, dstBag, dstSlot})
 	return w.Bytes()
+}
+```
+
+</details>
+
+<details><summary>IsCosmeticSlot — internal/proto/cosmetics.go</summary>
+
+[Source definition](../../internal/proto/cosmetics.go#L29)
+
+```go
+func IsCosmeticSlot(slot uint8) bool {
+	return slot == PetSlot || slot == CostumeSlot || slot == WingSlot || slot == AuraSlot
 }
 ```
 
@@ -527,6 +539,13 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	// Anything entering an equipment slot must pass CUser::EnableEquipment;
 	// a refused move echoes the unchanged slots.
+	cosmeticMove := (srcBag == 0 && proto.IsCosmeticSlot(srcSlot) || destBag == 0 && proto.IsCosmeticSlot(destSlot)) &&
+		(srcBag != destBag || srcSlot != destSlot) && findItem(s.items, srcBag, srcSlot) >= 0
+	if cosmeticMove && time.Since(s.cosmeticChangedAt) < time.Second {
+		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
+			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 cosmetic change on cooldown")
+		return
+	}
 	if rejected, reason := s.equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot); reason != "" {
 		s.log.Printf("GX Server World refused equip (%d,%d)->(%d,%d): %s", srcBag, srcSlot, destBag, destSlot, reason)
 		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
@@ -540,10 +559,13 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	s.send(frame, "0x0204 item bag-to-bag")
 	var slots []uint8
-	if srcBag == 0 && srcSlot < 8 {
+	if cosmeticMove {
+		s.cosmeticChangedAt = time.Now()
+	}
+	if srcBag == 0 && (srcSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(srcSlot)) {
 		slots = append(slots, srcSlot)
 	}
-	if destBag == 0 && destSlot < 8 && !(srcBag == 0 && srcSlot == destSlot) {
+	if destBag == 0 && (destSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(destSlot)) && !(srcBag == 0 && srcSlot == destSlot) {
 		slots = append(slots, destSlot)
 	}
 	if len(slots) > 0 {
@@ -559,9 +581,9 @@ func (s *Session) handleItemBagToBag(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:106</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:114</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L106)
+[Source branch](../../server/internal/world/dispatch.go#L114)
 
 ```go
 case packet.ItemBagToBag:
@@ -581,9 +603,9 @@ case proto.CharacterItems, proto.AddItem, proto.RemoveItem, proto.ItemBagToBag:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1020</summary>
+<details><summary>Apply — internal/game/state.go:1043</summary>
 
-[Source branch](../../internal/game/state.go#L1020)
+[Source branch](../../internal/game/state.go#L1043)
 
 ```go
 case proto.MapAddItem, proto.MapRemoveItem, proto.CharacterItems, proto.ItemBagToBag, proto.WarehouseItemList, proto.AddItem, proto.RemoveItem, proto.SetMoney:
@@ -726,9 +748,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:373</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:375</summary>
 
-[Source branch](../../internal/app/world_packets.go#L373)
+[Source branch](../../internal/app/world_packets.go#L375)
 
 ```go
 if op == proto.ItemBagToBag {
@@ -755,13 +777,13 @@ if op == proto.ItemBagToBag {
 
 Requests pickup of a ground item. The world validates the pickup and sends an inventory slot update or a pickup error. A successful removal of the ground item is announced separately with [0x0402](protocol-targets.md#opcode-0402).
 
-Declarations: [packet.AddItem](../../server/internal/packet/packet.go#L87), [proto.AddItem](../../internal/proto/opcodes.go#L70).
+Declarations: [packet.AddItem](../../server/internal/packet/packet.go#L88), [proto.AddItem](../../internal/proto/opcodes.go#L70).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L104)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L112)
 
 **S→C serializers:** [buildAddItem (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L95), [buildAddItemError (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L107)
 
-**Client receive paths:** [questMapInventoryChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L48), [Apply (internal/game/state.go)](../../internal/game/state.go#L1020), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L52), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L134), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L139), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L167)
+**Client receive paths:** [questMapInventoryChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L48), [Apply (internal/game/state.go)](../../internal/game/state.go#L1043), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L52), [confirmedSound (internal/app/audio.go)](../../internal/app/audio.go#L151), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L139), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L167)
 
 ### Wire layouts and validation
 
@@ -923,9 +945,9 @@ func (s *Session) handlePickupItem(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:104</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:112</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L104)
+[Source branch](../../server/internal/world/dispatch.go#L112)
 
 ```go
 case packet.AddItem:
@@ -945,9 +967,9 @@ case proto.CharacterItems, proto.AddItem, proto.RemoveItem, proto.ItemBagToBag:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1020</summary>
+<details><summary>Apply — internal/game/state.go:1043</summary>
 
-[Source branch](../../internal/game/state.go#L1020)
+[Source branch](../../internal/game/state.go#L1043)
 
 ```go
 case proto.MapAddItem, proto.MapRemoveItem, proto.CharacterItems, proto.ItemBagToBag, proto.WarehouseItemList, proto.AddItem, proto.RemoveItem, proto.SetMoney:
@@ -979,9 +1001,9 @@ case proto.AddItem:
 
 </details>
 
-<details><summary>confirmedSound — internal/app/audio.go:134</summary>
+<details><summary>confirmedSound — internal/app/audio.go:151</summary>
 
-[Source branch](../../internal/app/audio.go#L134)
+[Source branch](../../internal/app/audio.go#L151)
 
 ```go
 case proto.AddItem:
@@ -1034,13 +1056,13 @@ case proto.AddItem:
 
 Requests dropping an item from inventory. The server form reports the inventory removal, with separate layouts for removing the full slot and changing its quantity.
 
-Declarations: [packet.RemoveItem](../../server/internal/packet/packet.go#L88), [proto.RemoveItem](../../internal/proto/opcodes.go#L71).
+Declarations: [packet.RemoveItem](../../server/internal/packet/packet.go#L89), [proto.RemoveItem](../../internal/proto/opcodes.go#L71).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L102)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L110)
 
 **S→C serializers:** [buildRemoveItem (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L127)
 
-**Client receive paths:** [questMapInventoryChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L48), [Apply (internal/game/state.go)](../../internal/game/state.go#L1020), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L66)
+**Client receive paths:** [questMapInventoryChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L48), [Apply (internal/game/state.go)](../../internal/game/state.go#L1043), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L66)
 
 ### Wire layouts and validation
 
@@ -1184,9 +1206,9 @@ func (s *Session) handleDropItem(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:102</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:110</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L102)
+[Source branch](../../server/internal/world/dispatch.go#L110)
 
 ```go
 case packet.RemoveItem:
@@ -1206,9 +1228,9 @@ case proto.CharacterItems, proto.AddItem, proto.RemoveItem, proto.ItemBagToBag:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1020</summary>
+<details><summary>Apply — internal/game/state.go:1043</summary>
 
-[Source branch](../../internal/game/state.go#L1020)
+[Source branch](../../internal/game/state.go#L1043)
 
 ```go
 case proto.MapAddItem, proto.MapRemoveItem, proto.CharacterItems, proto.ItemBagToBag, proto.WarehouseItemList, proto.AddItem, proto.RemoveItem, proto.SetMoney:
@@ -1242,13 +1264,13 @@ case proto.RemoveItem:
 
 Applies experience gains to the character's client-side progression display.
 
-Declarations: [packet.ExpGain](../../server/internal/packet/packet.go#L41), [proto.ExpGain](../../internal/proto/opcodes.go#L25).
+Declarations: [packet.ExpGain](../../server/internal/packet/packet.go#L42), [proto.ExpGain](../../internal/proto/opcodes.go#L25).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildExpGain (server/internal/world/combat.go)](../../server/internal/world/combat.go#L649)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L979), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L144)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1002), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L144)
 
 ### Wire layouts and validation
 
@@ -1293,9 +1315,9 @@ type ExperienceGain struct{ Base, Perfect uint32 }
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:979</summary>
+<details><summary>Apply — internal/game/state.go:1002</summary>
 
-[Source branch](../../internal/game/state.go#L979)
+[Source branch](../../internal/game/state.go#L1002)
 
 ```go
 case proto.ExpGain:
@@ -1334,13 +1356,13 @@ case proto.ExpGain:
 
 Requests spending a stat point and returns the resulting stat allocation information.
 
-Declarations: [packet.SetStatPoint](../../server/internal/packet/packet.go#L89), [proto.SetStatPoint](../../internal/proto/opcodes.go#L72).
+Declarations: [packet.SetStatPoint](../../server/internal/packet/packet.go#L90), [proto.SetStatPoint](../../internal/proto/opcodes.go#L72).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L230)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L238)
 
 **S→C serializers:** [handleSetStatPoint (server/internal/world/skills.go)](../../server/internal/world/skills.go#L266)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L699), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L259)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L722), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L261)
 
 ### Wire layouts and validation
 
@@ -1449,9 +1471,9 @@ func DecodeStatPoints(p []byte) (d StatPoints, err error) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:230</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:238</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L230)
+[Source branch](../../server/internal/world/dispatch.go#L238)
 
 ```go
 case packet.SetStatPoint:
@@ -1460,9 +1482,9 @@ case packet.SetStatPoint:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:699</summary>
+<details><summary>Apply — internal/game/state.go:722</summary>
 
-[Source branch](../../internal/game/state.go#L699)
+[Source branch](../../internal/game/state.go#L722)
 
 ```go
 case proto.SetStatPoint:
@@ -1475,9 +1497,9 @@ case proto.SetStatPoint:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:259</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:261</summary>
 
-[Source branch](../../internal/app/world_packets.go#L259)
+[Source branch](../../internal/app/world_packets.go#L261)
 
 ```go
 if ev.Op == proto.SetStatPoint || ev.Op == proto.StatsReset {
@@ -1496,13 +1518,13 @@ if ev.Op == proto.SetStatPoint || ev.Op == proto.StatsReset {
 
 Requests learning a skill and reports the result to the client skill book.
 
-Declarations: [packet.LearnNewSkill](../../server/internal/packet/packet.go#L91), [proto.LearnNewSkill](../../internal/proto/opcodes.go#L74).
+Declarations: [packet.LearnNewSkill](../../server/internal/packet/packet.go#L92), [proto.LearnNewSkill](../../internal/proto/opcodes.go#L74).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L228)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L236)
 
 **S→C serializers:** [buildLearnSkillError (server/internal/world/skills.go)](../../server/internal/world/skills.go#L130), [buildLearnSkillResult (server/internal/world/skills.go)](../../server/internal/world/skills.go#L159)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L796), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L50), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L191), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L265)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L819), [confirmedPlayerFeedback (internal/app/player_feedback.go)](../../internal/app/player_feedback.go#L50), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L191), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L267)
 
 ### Wire layouts and validation
 
@@ -1695,9 +1717,9 @@ func (s *Session) handleLearnSkill(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:228</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:236</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L228)
+[Source branch](../../server/internal/world/dispatch.go#L236)
 
 ```go
 case packet.LearnNewSkill:
@@ -1706,9 +1728,9 @@ case packet.LearnNewSkill:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:796</summary>
+<details><summary>Apply — internal/game/state.go:819</summary>
 
-[Source branch](../../internal/game/state.go#L796)
+[Source branch](../../internal/game/state.go#L819)
 
 ```go
 case proto.LearnNewSkill:
@@ -1752,9 +1774,9 @@ case proto.LearnNewSkill:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:265</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:267</summary>
 
-[Source branch](../../internal/app/world_packets.go#L265)
+[Source branch](../../internal/app/world_packets.go#L267)
 
 ```go
 if ev.Op == proto.LearnNewSkill {
@@ -1776,9 +1798,9 @@ if ev.Op == proto.LearnNewSkill {
 
 Reports entry into a map portal. GX validates the portal and uses the configured destination when allowed.
 
-Declarations: [packet.CharacterEnteredPortal](../../server/internal/packet/packet.go#L92), [proto.CharacterEnteredPortal](../../internal/proto/opcodes.go#L75).
+Declarations: [packet.CharacterEnteredPortal](../../server/internal/packet/packet.go#L93), [proto.CharacterEnteredPortal](../../internal/proto/opcodes.go#L75).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L220)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L228)
 
 **S→C serializers:** [buildPortalResult (server/internal/world/partyzone.go)](../../server/internal/world/partyzone.go#L115)
 
@@ -1865,9 +1887,9 @@ func PortalMessageID(code uint8) int {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:220</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:228</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L220)
+[Source branch](../../server/internal/world/dispatch.go#L228)
 
 ```go
 case packet.CharacterEnteredPortal:
@@ -1897,13 +1919,13 @@ if proto.Op(p) == proto.CharacterEnteredPortal {
 
 Sends the destination map and position for a world transfer.
 
-Declarations: [packet.CharacterMapTeleport](../../server/internal/packet/packet.go#L93), [proto.CharacterMapTeleport](../../internal/proto/opcodes.go#L76).
+Declarations: [packet.CharacterMapTeleport](../../server/internal/packet/packet.go#L94), [proto.CharacterMapTeleport](../../internal/proto/opcodes.go#L76).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildCharacterMapPosition (server/internal/world/character.go)](../../server/internal/world/character.go#L509)
+**S→C serializers:** [buildCharacterMapPosition (server/internal/world/character.go)](../../server/internal/world/character.go#L527)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L1233), [reconcileTeleportEcho (internal/app/teleport.go)](../../internal/app/teleport.go#L62), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L296)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L1256), [reconcileTeleportEcho (internal/app/teleport.go)](../../internal/app/teleport.go#L62), [confirmedPosition (internal/app/world_motion.go)](../../internal/app/world_motion.go#L296)
 
 ### Wire layouts and validation
 
@@ -1911,7 +1933,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildCharacterMapPosition — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L509)
+[Source definition](../../server/internal/world/character.go#L527)
 
 **Field operations in source order** — `w.U32(charID(ch))` → `w.U16(realMap(mapID))` → `w.F32(x)` → `w.F32(y)` → `w.F32(z)`.
 
@@ -1936,7 +1958,7 @@ func buildCharacterMapPosition(ch *db.Character) []byte {
 
 <details><summary>DecodeMapPosition — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L416)
+[Source definition](../../internal/proto/world.go#L417)
 
 **Field operations in source order** — `r.U32()` → `r.U16()` → `r.F32()` → `r.F32()` → `r.F32()`.
 
@@ -2041,9 +2063,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1233</summary>
+<details><summary>Apply — internal/game/state.go:1256</summary>
 
-[Source branch](../../internal/game/state.go#L1233)
+[Source branch](../../internal/game/state.go#L1256)
 
 ```go
 case proto.CharacterMapTeleport:
@@ -2174,13 +2196,13 @@ case proto.CharacterMove, proto.CharacterMapTeleport, proto.CharacterResurrect:
 
 Requests a gatekeeper route and reports the outcome of the NPC travel request.
 
-Declarations: [packet.Gatekeeper](../../server/internal/packet/packet.go#L77), [proto.Gatekeeper](../../internal/proto/opcodes.go#L61).
+Declarations: [packet.Gatekeeper](../../server/internal/packet/packet.go#L78), [proto.Gatekeeper](../../internal/proto/opcodes.go#L61).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L180)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L188)
 
 **S→C serializers:** [buildGatekeeperResult (server/internal/world/npcquest.go)](../../server/internal/world/npcquest.go#L226)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L522)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L529)
 
 ### Wire layouts and validation
 
@@ -2315,9 +2337,9 @@ func (s *Session) handleGatekeeper(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:180</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:188</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L180)
+[Source branch](../../server/internal/world/dispatch.go#L188)
 
 ```go
 case packet.Gatekeeper:
@@ -2326,9 +2348,9 @@ case packet.Gatekeeper:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:522</summary>
+<details><summary>Apply — internal/game/state.go:529</summary>
 
-[Source branch](../../internal/game/state.go#L522)
+[Source branch](../../internal/game/state.go#L529)
 
 ```go
 case proto.Gatekeeper:
@@ -2349,13 +2371,13 @@ case proto.Gatekeeper:
 
 Refreshes the character's PvP kill count state.
 
-Declarations: [packet.UserKillCountUpdate](../../server/internal/packet/packet.go#L94), [proto.UserKillCountUpdate](../../internal/proto/opcodes.go#L77).
+Declarations: [packet.UserKillCountUpdate](../../server/internal/packet/packet.go#L95), [proto.UserKillCountUpdate](../../internal/proto/opcodes.go#L77).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildKillCountUpdate (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L75)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L373)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L380)
 
 ### Wire layouts and validation
 
@@ -2409,9 +2431,9 @@ type PvPCountUpdate struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:373</summary>
+<details><summary>Apply — internal/game/state.go:380</summary>
 
-[Source branch](../../internal/game/state.go#L373)
+[Source branch](../../internal/game/state.go#L380)
 
 ```go
 case proto.UserKillCountUpdate:
@@ -2452,7 +2474,7 @@ Declarations: [proto.CountryKillCount](../../internal/proto/opcodes.go#L78).
 
 **S→C serializers:** [kcBroadcast (server/internal/world/killcount.go)](../../server/internal/world/killcount.go#L241)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L342)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L349)
 
 ### Wire layouts and validation
 
@@ -2526,9 +2548,9 @@ type BlessingUpdate struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:342</summary>
+<details><summary>Apply — internal/game/state.go:349</summary>
 
-[Source branch](../../internal/game/state.go#L342)
+[Source branch](../../internal/game/state.go#L349)
 
 ```go
 case proto.BlessInit, proto.CountryKillCount:
@@ -2547,13 +2569,13 @@ case proto.BlessInit, proto.CountryKillCount:
 
 Initializes faction blessing or kill-count status for the client according to the packet variant.
 
-Declarations: [packet.BlessInit](../../server/internal/packet/packet.go#L133), [proto.BlessInit](../../internal/proto/opcodes.go#L117).
+Declarations: [packet.BlessInit](../../server/internal/packet/packet.go#L134), [proto.BlessInit](../../internal/proto/opcodes.go#L117).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildKCStatus (server/internal/world/killcount.go)](../../server/internal/world/killcount.go#L275), [buildBlessInit (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L88)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L342)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L349)
 
 ### Wire layouts and validation
 
@@ -2639,9 +2661,9 @@ type BlessingUpdate struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:342</summary>
+<details><summary>Apply — internal/game/state.go:349</summary>
 
-[Source branch](../../internal/game/state.go#L342)
+[Source branch](../../internal/game/state.go#L349)
 
 ```go
 case proto.BlessInit, proto.CountryKillCount:
@@ -2660,9 +2682,9 @@ case proto.BlessInit, proto.CountryKillCount:
 
 Stops the player's ongoing auto-attack intent on the world server.
 
-Declarations: [packet.AutoAttackStop](../../server/internal/packet/packet.go#L39), [proto.AutoAttackStop](../../internal/proto/opcodes.go#L23).
+Declarations: [packet.AutoAttackStop](../../server/internal/packet/packet.go#L40), [proto.AutoAttackStop](../../internal/proto/opcodes.go#L23).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L234)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L242)
 
 **S→C serializers:** [syncVisibility (server/internal/world/visibility.go)](../../server/internal/world/visibility.go#L63)
 
@@ -2728,9 +2750,9 @@ func StopAttackPacket() []byte { return NewWriter(AutoAttackStop).Bytes() }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:234</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:242</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L234)
+[Source branch](../../server/internal/world/dispatch.go#L242)
 
 ```go
 case packet.AutoAttackStop, packet.TargetClear:
@@ -2745,13 +2767,13 @@ case packet.AutoAttackStop, packet.TargetClear:
 
 Replaces the client's displayed money balance with the server value.
 
-Declarations: [packet.SetMoney](../../server/internal/packet/packet.go#L40), [proto.SetMoney](../../internal/proto/opcodes.go#L24).
+Declarations: [packet.SetMoney](../../server/internal/packet/packet.go#L41), [proto.SetMoney](../../internal/proto/opcodes.go#L24).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildSetMoney (server/internal/world/inventory.go)](../../server/internal/world/inventory.go#L101)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1020), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L76), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L155)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1043), [applyInventoryPacket (internal/game/state_inventory_packets.go)](../../internal/game/state_inventory_packets.go#L76), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L155)
 
 ### Wire layouts and validation
 
@@ -2775,7 +2797,7 @@ func buildSetMoney(money uint32) []byte {
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -2787,9 +2809,9 @@ func DecodeU32(p []byte) (uint32, error) { r := NewReader(p); v := r.U32(); retu
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1020</summary>
+<details><summary>Apply — internal/game/state.go:1043</summary>
 
-[Source branch](../../internal/game/state.go#L1020)
+[Source branch](../../internal/game/state.go#L1043)
 
 ```go
 case proto.MapAddItem, proto.MapRemoveItem, proto.CharacterItems, proto.ItemBagToBag, proto.WarehouseItemList, proto.AddItem, proto.RemoveItem, proto.SetMoney:
@@ -2832,13 +2854,13 @@ case proto.SetMoney:
 
 Updates the client after a character stat reset.
 
-Declarations: [packet.StatsReset](../../server/internal/packet/packet.go#L90), [proto.StatsReset](../../internal/proto/opcodes.go#L73).
+Declarations: [packet.StatsReset](../../server/internal/packet/packet.go#L91), [proto.StatsReset](../../internal/proto/opcodes.go#L73).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
-**S→C serializers:** [buildStatsReset (server/internal/world/character.go)](../../server/internal/world/character.go#L449)
+**S→C serializers:** [buildStatsReset (server/internal/world/character.go)](../../server/internal/world/character.go#L467)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L705), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L259)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L728), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L261)
 
 ### Wire layouts and validation
 
@@ -2846,7 +2868,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildStatsReset — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L449)
+[Source definition](../../server/internal/world/character.go#L467)
 
 **Field operations in source order** — `w.U8(1)` → `w.U16(v)`.
 
@@ -2893,9 +2915,9 @@ type StatReset struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:705</summary>
+<details><summary>Apply — internal/game/state.go:728</summary>
 
-[Source branch](../../internal/game/state.go#L705)
+[Source branch](../../internal/game/state.go#L728)
 
 ```go
 case proto.StatsReset:
@@ -2916,9 +2938,9 @@ case proto.StatsReset:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:259</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:261</summary>
 
-[Source branch](../../internal/app/world_packets.go#L259)
+[Source branch](../../internal/app/world_packets.go#L261)
 
 ```go
 if ev.Op == proto.SetStatPoint || ev.Op == proto.StatsReset {
@@ -2937,13 +2959,13 @@ if ev.Op == proto.SetStatPoint || ev.Op == proto.StatsReset {
 
 Requests mount use or dismount and reports or broadcasts the vehicle action.
 
-Declarations: [packet.UseVehicle](../../server/internal/packet/packet.go#L85), [proto.UseVehicle](../../internal/proto/opcodes.go#L68).
+Declarations: [packet.UseVehicle](../../server/internal/packet/packet.go#L86), [proto.UseVehicle](../../internal/proto/opcodes.go#L68).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L246)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L25), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L254)
 
 **S→C serializers:** [vehicleResult (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L108)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L486), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L467)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L493), [dispatchShortcut (internal/app/revolver.go)](../../internal/app/revolver.go#L467)
 
 ### Wire layouts and validation
 
@@ -3061,9 +3083,9 @@ case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.Skill
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:246</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:254</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L246)
+[Source branch](../../server/internal/world/dispatch.go#L254)
 
 ```go
 case packet.UseVehicle:
@@ -3072,9 +3094,9 @@ case packet.UseVehicle:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:486</summary>
+<details><summary>Apply — internal/game/state.go:493</summary>
 
-[Source branch](../../internal/game/state.go#L486)
+[Source branch](../../internal/game/state.go#L493)
 
 ```go
 case proto.UseVehicle:
@@ -3119,7 +3141,7 @@ Source notes: Native requests and invitation messages. 0x021C is also the server
 
 **S→C serializers:** [handleUseVehicle (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L134)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L482)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L489)
 
 ### Wire layouts and validation
 
@@ -3171,9 +3193,9 @@ func (s *Session) handleUseVehicle() {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:482</summary>
+<details><summary>Apply — internal/game/state.go:489</summary>
 
-[Source branch](../../internal/game/state.go#L482)
+[Source branch](../../internal/game/state.go#L489)
 
 ```go
 case proto.VehicleCast:
@@ -3189,11 +3211,11 @@ Requests PvP reward status and returns the reward progress.
 
 Declarations: [proto.PvPRewardStatus](../../internal/proto/pvp_reward.go#L10).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L125)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L133)
 
 **S→C serializers:** [buildPvPRewardStatus (server/internal/world/pvpreward.go)](../../server/internal/world/pvpreward.go#L46)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L348), [confirmedPvPReward (internal/app/pvp_rewards.go)](../../internal/app/pvp_rewards.go#L53)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L355), [confirmedPvPReward (internal/app/pvp_rewards.go)](../../internal/app/pvp_rewards.go#L53)
 
 ### Wire layouts and validation
 
@@ -3310,9 +3332,9 @@ func (s *Session) handlePvPReward(op packet.Opcode, p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:125</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:133</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L125)
+[Source branch](../../server/internal/world/dispatch.go#L133)
 
 ```go
 case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), packet.Opcode(proto.PvPRewardDeath):
@@ -3321,9 +3343,9 @@ case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), p
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:348</summary>
+<details><summary>Apply — internal/game/state.go:355</summary>
 
-[Source branch](../../internal/game/state.go#L348)
+[Source branch](../../internal/game/state.go#L355)
 
 ```go
 case proto.PvPRewardStatus:
@@ -3356,11 +3378,11 @@ Claims the next eligible PvP kill reward. The request is empty. The reply contai
 
 Declarations: [proto.PvPRewardKill](../../internal/proto/pvp_reward.go#L11).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L125)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L133)
 
 **S→C serializers:** [handlePvPReward (server/internal/world/pvpreward.go)](../../server/internal/world/pvpreward.go#L12)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L354), [confirmedPvPReward (internal/app/pvp_rewards.go)](../../internal/app/pvp_rewards.go#L57)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L361), [confirmedPvPReward (internal/app/pvp_rewards.go)](../../internal/app/pvp_rewards.go#L57)
 
 ### Wire layouts and validation
 
@@ -3447,9 +3469,9 @@ type PvPRewardResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:125</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:133</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L125)
+[Source branch](../../server/internal/world/dispatch.go#L133)
 
 ```go
 case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), packet.Opcode(proto.PvPRewardDeath):
@@ -3458,9 +3480,9 @@ case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), p
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:354</summary>
+<details><summary>Apply — internal/game/state.go:361</summary>
 
-[Source branch](../../internal/game/state.go#L354)
+[Source branch](../../internal/game/state.go#L361)
 
 ```go
 case proto.PvPRewardKill, proto.PvPRewardDeath:
@@ -3506,11 +3528,11 @@ Claims the next eligible PvP death reward. The request is empty. The reply conta
 
 Declarations: [proto.PvPRewardDeath](../../internal/proto/pvp_reward.go#L12).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L125)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L133)
 
 **S→C serializers:** [handlePvPReward (server/internal/world/pvpreward.go)](../../server/internal/world/pvpreward.go#L12)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L354), [confirmedPvPReward (internal/app/pvp_rewards.go)](../../internal/app/pvp_rewards.go#L59)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L361), [confirmedPvPReward (internal/app/pvp_rewards.go)](../../internal/app/pvp_rewards.go#L59)
 
 ### Wire layouts and validation
 
@@ -3597,9 +3619,9 @@ type PvPRewardResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:125</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:133</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L125)
+[Source branch](../../server/internal/world/dispatch.go#L133)
 
 ```go
 case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), packet.Opcode(proto.PvPRewardDeath):
@@ -3608,9 +3630,9 @@ case packet.Opcode(proto.PvPRewardStatus), packet.Opcode(proto.PvPRewardKill), p
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:354</summary>
+<details><summary>Apply — internal/game/state.go:361</summary>
 
-[Source branch](../../internal/game/state.go#L354)
+[Source branch](../../internal/game/state.go#L361)
 
 ```go
 case proto.PvPRewardKill, proto.PvPRewardDeath:
@@ -3658,11 +3680,11 @@ Declarations: [proto.VehicleLeave](../../internal/proto/mount_state.go#L9).
 
 Source notes: Native requests and invitation messages. 0x021C is also the server's passenger attachment notification; direction determines its layout.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L252)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L260)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L484)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L491)
 
 ### Wire layouts and validation
 
@@ -3680,9 +3702,9 @@ func VehicleLeavePacket() []byte { return NewWriter(VehicleLeave).Bytes() }
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:252</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:260</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L252)
+[Source branch](../../server/internal/world/dispatch.go#L260)
 
 ```go
 case packet.Opcode(proto.VehicleLeave):
@@ -3691,9 +3713,9 @@ case packet.Opcode(proto.VehicleLeave):
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:484</summary>
+<details><summary>Apply — internal/game/state.go:491</summary>
 
-[Source branch](../../internal/game/state.go#L484)
+[Source branch](../../internal/game/state.go#L491)
 
 ```go
 case proto.VehicleLeave:
@@ -3711,11 +3733,11 @@ Declarations: [proto.VehicleInvite](../../internal/proto/mount_state.go#L10).
 
 Source notes: Native requests and invitation messages. 0x021C is also the server's passenger attachment notification; direction determines its layout.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L248)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L256)
 
 **S→C serializers:** [handleVehicleInvite (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L280)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L468)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L475)
 
 ### Wire layouts and validation
 
@@ -3818,9 +3840,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:248</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:256</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L248)
+[Source branch](../../server/internal/world/dispatch.go#L256)
 
 ```go
 case packet.Opcode(proto.VehicleInvite):
@@ -3829,9 +3851,9 @@ case packet.Opcode(proto.VehicleInvite):
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:468</summary>
+<details><summary>Apply — internal/game/state.go:475</summary>
 
-[Source branch](../../internal/game/state.go#L468)
+[Source branch](../../internal/game/state.go#L475)
 
 ```go
 case proto.VehicleInvite:
@@ -3855,11 +3877,11 @@ Declarations: [proto.VehicleAnswer](../../internal/proto/mount_state.go#L11).
 
 Source notes: Native requests and invitation messages. 0x021C is also the server's passenger attachment notification; direction determines its layout.
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L250)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L258)
 
 **S→C serializers:** [vehicleReply (server/internal/world/vehicle.go)](../../server/internal/world/vehicle.go#L273)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L475)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L482)
 
 ### Wire layouts and validation
 
@@ -3935,9 +3957,9 @@ type Reader struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:250</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:258</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L250)
+[Source branch](../../server/internal/world/dispatch.go#L258)
 
 ```go
 case packet.Opcode(proto.VehicleAnswer):
@@ -3946,9 +3968,9 @@ case packet.Opcode(proto.VehicleAnswer):
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:475</summary>
+<details><summary>Apply — internal/game/state.go:482</summary>
 
-[Source branch](../../internal/game/state.go#L475)
+[Source branch](../../internal/game/state.go#L482)
 
 ```go
 case proto.VehicleAnswer:
@@ -3968,7 +3990,7 @@ case proto.VehicleAnswer:
 
 Sends the saved teleport position list from the world.
 
-Declarations: [packet.TeleportSavePositionList](../../server/internal/packet/packet.go#L132), [proto.TeleportSavePositionList](../../internal/proto/opcodes.go#L116).
+Declarations: [packet.TeleportSavePositionList](../../server/internal/packet/packet.go#L133), [proto.TeleportSavePositionList](../../internal/proto/opcodes.go#L116).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -4002,15 +4024,15 @@ func buildZeroCount(op packet.Opcode) []byte {
 
 Requests an appearance change and reports the resulting appearance or failure.
 
-Declarations: [packet.ChangeAppearance](../../server/internal/packet/packet.go#L97), [proto.ChangeAppearance](../../internal/proto/opcodes.go#L80).
+Declarations: [packet.ChangeAppearance](../../server/internal/packet/packet.go#L98), [proto.ChangeAppearance](../../internal/proto/opcodes.go#L80).
 
 Source notes: Request bag,slot,hair,face,height,sex:u8; reply charId:u32,hair,face,height,sex:u8.
 
 **C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L88)
 
-**S→C serializers:** [buildChangeAppearance (server/internal/world/character.go)](../../server/internal/world/character.go#L587)
+**S→C serializers:** [buildChangeAppearance (server/internal/world/character.go)](../../server/internal/world/character.go#L605)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1325), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L54), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L43), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L387)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1348), [applyEntitiesPacket (internal/game/state_entities_packets.go)](../../internal/game/state_entities_packets.go#L54), [confirmedAnimation (internal/app/combat_animation.go)](../../internal/app/combat_animation.go#L43), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L126), [applyInventoryFeedback (internal/app/world_packets.go)](../../internal/app/world_packets.go#L389)
 
 ### Wire layouts and validation
 
@@ -4018,7 +4040,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildChangeAppearance — server/internal/world/character.go</summary>
 
-[Source definition](../../server/internal/world/character.go#L587)
+[Source definition](../../server/internal/world/character.go#L605)
 
 **Field operations in source order** — `w.U32(characterID)` → `w.Bytes([]byte{hair, face, height, sex})`.
 
@@ -4144,9 +4166,9 @@ case packet.ChangeAppearance:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1325</summary>
+<details><summary>Apply — internal/game/state.go:1348</summary>
 
-[Source branch](../../internal/game/state.go#L1325)
+[Source branch](../../internal/game/state.go#L1348)
 
 ```go
 case proto.CharacterEnteredMap, proto.UserLeave, proto.MobLeave, proto.MapNpcLeave, proto.ChangeAppearance, proto.CharacterEquipment, proto.CharacterShape, proto.CharacterMove, proto.MobEnter, proto.GXMobEnter, proto.MobMove, proto.GXMobMove, proto.MapNpcEnter, proto.MapNpcMove, proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
@@ -4218,9 +4240,9 @@ if proto.Op(p) == proto.ItemBagToBag || proto.Op(p) == proto.ChangeAppearance ||
 
 </details>
 
-<details><summary>applyInventoryFeedback — internal/app/world_packets.go:387</summary>
+<details><summary>applyInventoryFeedback — internal/app/world_packets.go:389</summary>
 
-[Source branch](../../internal/app/world_packets.go#L387)
+[Source branch](../../internal/app/world_packets.go#L389)
 
 ```go
 if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakAdd || op == proto.CloakRemove) && a.wv != nil {
@@ -4238,7 +4260,7 @@ if (op == proto.ChangeAppearance || op == proto.EnchantAdd || op == proto.CloakA
 
 Reports that a sex change was denied.
 
-Declarations: [packet.ChangeSexDenied](../../server/internal/packet/packet.go#L98), [proto.ChangeSexDenied](../../internal/proto/opcodes.go#L81).
+Declarations: [packet.ChangeSexDenied](../../server/internal/packet/packet.go#L99), [proto.ChangeSexDenied](../../internal/proto/opcodes.go#L81).
 
 Source notes: empty; SysMsg 862, Game.exe 0x56b820
 

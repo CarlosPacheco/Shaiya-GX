@@ -74,19 +74,13 @@ graphics initialization. Run with `-verbose` for detailed startup diagnostics.
 
 Place the converted loose `data/` directory beside the Shaiya GX executable, or set `SHAIYA_DATA` / `-data` to that directory. The game no longer reads SAH/SAF. See [data formats and conversion](data-formats.md). The client loads external fonts from `data/fonts/`. Official client packages include the pinned external pack with its coverage manifest and licenses.
 
-## Package a portable server
+## Portable packages
 
-```sh
-python3 server/tools/package.py --output out/portable
-```
-
-This requires Go and Python 3; the server needs no C compiler or GUI libraries. It emits `gx-server-linux-amd64.zip`, `gx-server-windows-amd64.zip` and `SHA256SUMS.txt`. Every package includes the terminal console, login/world, seed, server data, license notices and optional account/backup tools. The packager validates seed hashes, table counts and integrity before shipping and starts the native target in a disposable relocated directory.
-
-Rebuilding does not take a new snapshot from a personal runtime. Refresh deliberately using [server storage instructions](server-storage.md), then build. Release binaries are attached to the GX repository's releases rather than committed into source history.
-
-## Prepare a private client folder (Linux)
-
-`python3 tools/package.py --source /path/to/converted/data --output /path/to/play-folder` builds a private client with the executable and adjacent `data/` directory. It installs the versioned external fonts into `data/fonts/`; no launcher or development tools are needed. `--update` updates the client and preserves the installed game data and refreshes the external font resources. Start GX Server separately, then run the client directly. Windows uses the same converted data directory and its own `Shaiya GX.exe`; the Linux binary does not run on Windows. Keep source documentation/licenses in the repository and game archives out of Git.
+Portable client and server packages are built by the maintainers and attached to
+the [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest); the
+packaging scripts are not part of the source repository. To run from source,
+build with the scripts above and place the converted `data/` directory beside the
+client as described earlier. Keep game archives out of Git.
 
 ## External typography and UTF-8
 
@@ -96,8 +90,7 @@ redistributable pack is pinned by [`tools/font_pack.lock.json`](https://github.c
 native client release archives. Preserve its LGPL/OFL license notices and per-font
 copyrights. No game fonts are embedded and no OS font installation is required.
 The primary UI font is the bundled Tahoma (`data/fonts/ui.ttf`); a local `arial.ttf`
-is no longer preferred. `SHAIYA_FONT` and `SHAIYA_FONT_BOLD` override the font paths. `python3 tools/font_pack.py`
-verifies the pack inventory and hashes; [`tools/prepare_fonts.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/prepare_fonts.py) is an optional
+is no longer preferred. `SHAIYA_FONT` and `SHAIYA_FONT_BOLD` override the font paths. [`tools/prepare_fonts.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/prepare_fonts.py) is an optional
 maintainer import step requiring fontTools, not a runtime/build dependency.
 
 The gx-v0.1.4 client/server changes use UTF-8, retaining legacy ANSI decoding

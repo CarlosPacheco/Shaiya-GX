@@ -2,7 +2,7 @@
 
 > Generated from Go source by the local server reference tool.
 
-This reference covers **336 GX opcodes** in **15 families**, from login through live world traffic.
+This reference covers **342 GX opcodes** in **15 families**, from login through live world traffic.
 Each entry describes the packet’s purpose in GX and links the code for its payload, processing and client behavior. The same numeric opcode can have separate request and response bodies or different meanings in different session phases.
 
 - [Complete numeric index](server-opcodes.md) for lookup by hexadecimal opcode or source name.
@@ -18,7 +18,7 @@ Each entry describes the packet’s purpose in GX and links the code for its pay
 | [Targets, ground objects and world time](protocol-targets.md) | 12 |
 | [Combat, skills and character resources](protocol-combat.md) | 39 |
 | [Monsters and NPCs](protocol-mobs.md) | 18 |
-| [Shops, storage and blacksmith](protocol-services.md) | 12 |
+| [Shops, storage and blacksmith](protocol-services.md) | 16 |
 | [Quest lifecycle](protocol-quests.md) | 8 |
 | [Player exchange and personal markets](protocol-trade.md) | 24 |
 | [Party, raid and group resources](protocol-groups.md) | 34 |
@@ -26,7 +26,7 @@ Each entry describes the packet’s purpose in GX and links the code for its pay
 | [Chat and legacy administration](protocol-chat.md) | 16 |
 | [Relics, friends and PvP rewards](protocol-social.md) | 37 |
 | [Item Mall and account points](protocol-mall.md) | 6 |
-| [GX protocol extensions](protocol-extensions.md) | 47 |
+| [GX protocol extensions](protocol-extensions.md) | 49 |
 | [Login and world handshakes](protocol-authentication.md) | 7 |
 
 ## Reading an entry

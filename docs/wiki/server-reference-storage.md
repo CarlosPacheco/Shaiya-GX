@@ -885,6 +885,28 @@ type GiftEntry struct {
 
 </details>
 
+### mall_history.go
+
+[server/internal/db/mall_history.go](../../server/internal/db/mall_history.go#L1)
+
+| Declaration | Responsibility / source comment |
+|---|---|
+| [`MallLogEntry`](../../server/internal/db/mall_history.go#L8)<br>`type MallLogEntry` | MallLogEntry is one PS_GameData_PointLog row of an account. |
+| [`MallHistory`](../../server/internal/db/mall_history.go#L18)<br>`func MallHistory(userUID uint32, limit int) ([]MallLogEntry, error)` | MallHistory returns the newest Item Mall point log rows of an account, purchases, gifts and AP card credits, as the original NCash procedures wrote them. |
+
+<details><summary>Type definitions and owned fields</summary>
+
+```go
+type MallLogEntry struct {
+	UseType         uint8
+	Date            uint32
+	Code, Target    string
+	Cost, Remaining uint32
+}
+```
+
+</details>
+
 ### migrations.go
 
 [server/internal/db/migrations.go](../../server/internal/db/migrations.go#L1)
@@ -906,13 +928,22 @@ Direct GX dependencies: `internal/blessingrules`, `internal/enchantrules`, `inte
 | [`forgeHammersMigration`](../../server/internal/db/migrations.go#L55)<br>`var forgeHammersMigration string` | See the source definition and the subsystem ownership contract. |
 | [`classProgressionMigration`](../../server/internal/db/migrations.go#L58)<br>`var classProgressionMigration string` | See the source definition and the subsystem ownership contract. |
 | [`retireCosmeticItemsMigration`](../../server/internal/db/migrations.go#L61)<br>`var retireCosmeticItemsMigration string` | See the source definition and the subsystem ownership contract. |
-| [`starterItemsMigration`](../../server/internal/db/migrations.go#L64)<br>`var starterItemsMigration string` | See the source definition and the subsystem ownership contract. |
-| [`enchantLevelMigration`](../../server/internal/db/migrations.go#L67)<br>`var enchantLevelMigration string` | See the source definition and the subsystem ownership contract. |
-| [`battlefieldRuneMigration`](../../server/internal/db/migrations.go#L70)<br>`var battlefieldRuneMigration string` | See the source definition and the subsystem ownership contract. |
-| [`ep5TestSkillsMigration`](../../server/internal/db/migrations.go#L73)<br>`var ep5TestSkillsMigration string` | See the source definition and the subsystem ownership contract. |
-| [`retireEP5TestSkillsMigration`](../../server/internal/db/migrations.go#L76)<br>`var retireEP5TestSkillsMigration string` | See the source definition and the subsystem ownership contract. |
-| [`migrations`](../../server/internal/db/migrations.go#L78)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
-| [`migrate`](../../server/internal/db/migrations.go#L293)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
+| [`restoreCostumesMigration`](../../server/internal/db/migrations.go#L64)<br>`var restoreCostumesMigration string` | See the source definition and the subsystem ownership contract. |
+| [`restorePetsMigration`](../../server/internal/db/migrations.go#L67)<br>`var restorePetsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`cosmeticStatsMigration`](../../server/internal/db/migrations.go#L70)<br>`var cosmeticStatsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`addWingsMigration`](../../server/internal/db/migrations.go#L73)<br>`var addWingsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`addWingProductsMigration`](../../server/internal/db/migrations.go#L76)<br>`var addWingProductsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`addCelestialWingsMigration`](../../server/internal/db/migrations.go#L79)<br>`var addCelestialWingsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`addAurasMigration`](../../server/internal/db/migrations.go#L82)<br>`var addAurasMigration string` | See the source definition and the subsystem ownership contract. |
+| [`addAuraColorsMigration`](../../server/internal/db/migrations.go#L85)<br>`var addAuraColorsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`addAuraStatsMigration`](../../server/internal/db/migrations.go#L88)<br>`var addAuraStatsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`starterItemsMigration`](../../server/internal/db/migrations.go#L91)<br>`var starterItemsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`enchantLevelMigration`](../../server/internal/db/migrations.go#L94)<br>`var enchantLevelMigration string` | See the source definition and the subsystem ownership contract. |
+| [`battlefieldRuneMigration`](../../server/internal/db/migrations.go#L97)<br>`var battlefieldRuneMigration string` | See the source definition and the subsystem ownership contract. |
+| [`ep5TestSkillsMigration`](../../server/internal/db/migrations.go#L100)<br>`var ep5TestSkillsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`retireEP5TestSkillsMigration`](../../server/internal/db/migrations.go#L103)<br>`var retireEP5TestSkillsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`migrations`](../../server/internal/db/migrations.go#L105)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
+| [`migrate`](../../server/internal/db/migrations.go#L335)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
 
 <details><summary>Type definitions and owned fields</summary>
 

@@ -23,7 +23,7 @@ Client codecs operate on opcode + body; server packet.Writer emits length + opco
 
 Sends a uint32 account points balance as part of initial world state. The Item Mall points request and reply use [0x2605](protocol-mall.md#opcode-2605).
 
-Declarations: [packet.AccountPoints](../../server/internal/packet/packet.go#L203), [proto.AccountPoints](../../internal/proto/opcodes.go#L190).
+Declarations: [packet.AccountPoints](../../server/internal/packet/packet.go#L204), [proto.AccountPoints](../../internal/proto/opcodes.go#L190).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -58,13 +58,13 @@ func buildAccountPoints(points uint32) []byte {
 
 Purchases an Item Mall product with account points and returns the purchase result.
 
-Declarations: [packet.PointBuy](../../server/internal/packet/packet.go#L204), [proto.PointBuy](../../internal/proto/opcodes.go#L191).
+Declarations: [packet.PointBuy](../../server/internal/packet/packet.go#L205), [proto.PointBuy](../../internal/proto/opcodes.go#L191).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L287)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L295)
 
 **S→C serializers:** [buildPointBuyResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L29)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L31), [Apply (internal/game/state.go)](../../internal/game/state.go#L668), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L21)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L39), [Apply (internal/game/state.go)](../../internal/game/state.go#L691), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L21)
 
 ### Wire layouts and validation
 
@@ -166,7 +166,7 @@ type MallPurchase struct {
 
 <details><summary>handlePointBuy — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L79)
+[Source definition](../../server/internal/world/itemmall.go#L107)
 
 ```go
 func (s *Session) handlePointBuy(p []byte) {
@@ -241,9 +241,9 @@ func (s *Session) handlePointBuy(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:287</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:295</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L287)
+[Source branch](../../server/internal/world/dispatch.go#L295)
 
 ```go
 case packet.PointBuy:
@@ -252,9 +252,9 @@ case packet.PointBuy:
 
 </details>
 
-<details><summary>applyMall — internal/game/mall.go:31</summary>
+<details><summary>applyMall — internal/game/mall.go:39</summary>
 
-[Source branch](../../internal/game/mall.go#L31)
+[Source branch](../../internal/game/mall.go#L39)
 
 ```go
 case proto.PointBuy:
@@ -271,12 +271,12 @@ case proto.PointBuy:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:668</summary>
+<details><summary>Apply — internal/game/state.go:691</summary>
 
-[Source branch](../../internal/game/state.go#L668)
+[Source branch](../../internal/game/state.go#L691)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal, proto.GXMallHistory:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -307,13 +307,13 @@ case proto.PointBuy:
 
 Sends an Item Mall gift to a recipient and reports the outcome.
 
-Declarations: [packet.PointGiftSend](../../server/internal/packet/packet.go#L205), [proto.PointGiftSend](../../internal/proto/opcodes.go#L192).
+Declarations: [packet.PointGiftSend](../../server/internal/packet/packet.go#L206), [proto.PointGiftSend](../../internal/proto/opcodes.go#L192).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L289)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L297)
 
 **S→C serializers:** [buildGiftSendResult (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L44)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L41), [Apply (internal/game/state.go)](../../internal/game/state.go#L668), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L29)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L49), [Apply (internal/game/state.go)](../../internal/game/state.go#L691), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L29)
 
 ### Wire layouts and validation
 
@@ -397,7 +397,7 @@ type MallGiftResult struct {
 
 <details><summary>handleGiftSend — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L147)
+[Source definition](../../server/internal/world/itemmall.go#L175)
 
 ```go
 func (s *Session) handleGiftSend(p []byte) {
@@ -448,9 +448,9 @@ func (s *Session) handleGiftSend(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:289</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:297</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L289)
+[Source branch](../../server/internal/world/dispatch.go#L297)
 
 ```go
 case packet.PointGiftSend:
@@ -459,9 +459,9 @@ case packet.PointGiftSend:
 
 </details>
 
-<details><summary>applyMall — internal/game/mall.go:41</summary>
+<details><summary>applyMall — internal/game/mall.go:49</summary>
 
-[Source branch](../../internal/game/mall.go#L41)
+[Source branch](../../internal/game/mall.go#L49)
 
 ```go
 case proto.PointGiftSend:
@@ -478,12 +478,12 @@ case proto.PointGiftSend:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:668</summary>
+<details><summary>Apply — internal/game/state.go:691</summary>
 
-[Source branch](../../internal/game/state.go#L668)
+[Source branch](../../internal/game/state.go#L691)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal, proto.GXMallHistory:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -514,13 +514,13 @@ case proto.PointGiftSend:
 
 Queries or updates the Item Mall account points display.
 
-Declarations: [packet.CashPoint](../../server/internal/packet/packet.go#L208), [proto.CashPoint](../../internal/proto/opcodes.go#L195).
+Declarations: [packet.CashPoint](../../server/internal/packet/packet.go#L209), [proto.CashPoint](../../internal/proto/opcodes.go#L195).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L297)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L307)
 
 **S→C serializers:** [buildCashPoints (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L103)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L25), [Apply (internal/game/state.go)](../../internal/game/state.go#L668)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L33), [Apply (internal/game/state.go)](../../internal/game/state.go#L691)
 
 ### Wire layouts and validation
 
@@ -554,7 +554,7 @@ func MallPointsPacket() []byte { return NewWriter(CashPoint).Bytes() }
 
 <details><summary>DecodeU32 — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L212)
+[Source definition](../../internal/proto/world.go#L213)
 
 **Field operations in source order** — `r.U32()`.
 
@@ -566,9 +566,9 @@ func DecodeU32(p []byte) (uint32, error) { r := NewReader(p); v := r.U32(); retu
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:297</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:307</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L297)
+[Source branch](../../server/internal/world/dispatch.go#L307)
 
 ```go
 case packet.CashPoint:
@@ -577,9 +577,9 @@ case packet.CashPoint:
 
 </details>
 
-<details><summary>applyMall — internal/game/mall.go:25</summary>
+<details><summary>applyMall — internal/game/mall.go:33</summary>
 
-[Source branch](../../internal/game/mall.go#L25)
+[Source branch](../../internal/game/mall.go#L33)
 
 ```go
 case proto.CashPoint:
@@ -592,12 +592,12 @@ case proto.CashPoint:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:668</summary>
+<details><summary>Apply — internal/game/state.go:691</summary>
 
-[Source branch](../../internal/game/state.go#L668)
+[Source branch](../../internal/game/state.go#L691)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal, proto.GXMallHistory:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -611,13 +611,13 @@ case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItem
 
 Sends the account's stored Item Mall items.
 
-Declarations: [packet.PointStoredItemList](../../server/internal/packet/packet.go#L206), [proto.PointStoredItemList](../../internal/proto/opcodes.go#L193).
+Declarations: [packet.PointStoredItemList](../../server/internal/packet/packet.go#L207), [proto.PointStoredItemList](../../internal/proto/opcodes.go#L193).
 
 **C→S receive adapters:** no direct mapping found; inspect source before assuming support or direction.
 
 **S→C serializers:** [buildGiftBoxList (server/internal/world/itemmall.go)](../../server/internal/world/itemmall.go#L56)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L51), [Apply (internal/game/state.go)](../../internal/game/state.go#L668)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L59), [Apply (internal/game/state.go)](../../internal/game/state.go#L691)
 
 ### Wire layouts and validation
 
@@ -688,9 +688,9 @@ type MallStoredItem struct {
 
 ### Dispatch and client processing
 
-<details><summary>applyMall — internal/game/mall.go:51</summary>
+<details><summary>applyMall — internal/game/mall.go:59</summary>
 
-[Source branch](../../internal/game/mall.go#L51)
+[Source branch](../../internal/game/mall.go#L59)
 
 ```go
 case proto.PointStoredItemList:
@@ -707,12 +707,12 @@ case proto.PointStoredItemList:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:668</summary>
+<details><summary>Apply — internal/game/state.go:691</summary>
 
-[Source branch](../../internal/game/state.go#L668)
+[Source branch](../../internal/game/state.go#L691)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal, proto.GXMallHistory:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
@@ -726,13 +726,13 @@ case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItem
 
 Requests claiming a stored Item Mall item and returns the claim result.
 
-Declarations: [packet.PointStoredItemGet](../../server/internal/packet/packet.go#L207), [proto.PointStoredItemGet](../../internal/proto/opcodes.go#L194).
+Declarations: [packet.PointStoredItemGet](../../server/internal/packet/packet.go#L208), [proto.PointStoredItemGet](../../internal/proto/opcodes.go#L194).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L291)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L299)
 
 **S→C serializers:** [tradePacket (server/internal/world/trade.go)](../../server/internal/world/trade.go#L117)
 
-**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L61), [Apply (internal/game/state.go)](../../internal/game/state.go#L668), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L48)
+**Client receive paths:** [applyMall (internal/game/mall.go)](../../internal/game/mall.go#L69), [Apply (internal/game/state.go)](../../internal/game/state.go#L691), [confirmedMall (internal/app/mall.go)](../../internal/app/mall.go#L48)
 
 ### Wire layouts and validation
 
@@ -798,7 +798,7 @@ type MallClaim struct{ Slot, Bag, InventorySlot uint8 }
 
 <details><summary>handleGiftClaim — server/internal/world/itemmall.go</summary>
 
-[Source definition](../../server/internal/world/itemmall.go#L191)
+[Source definition](../../server/internal/world/itemmall.go#L219)
 
 ```go
 func (s *Session) handleGiftClaim(p []byte) {
@@ -853,9 +853,9 @@ func (s *Session) handleGiftClaim(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:291</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:299</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L291)
+[Source branch](../../server/internal/world/dispatch.go#L299)
 
 ```go
 case packet.PointStoredItemGet:
@@ -864,9 +864,9 @@ case packet.PointStoredItemGet:
 
 </details>
 
-<details><summary>applyMall — internal/game/mall.go:61</summary>
+<details><summary>applyMall — internal/game/mall.go:69</summary>
 
-[Source branch](../../internal/game/mall.go#L61)
+[Source branch](../../internal/game/mall.go#L69)
 
 ```go
 case proto.PointStoredItemGet:
@@ -888,12 +888,12 @@ case proto.PointStoredItemGet:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:668</summary>
+<details><summary>Apply — internal/game/state.go:691</summary>
 
-[Source branch](../../internal/game/state.go#L668)
+[Source branch](../../internal/game/state.go#L691)
 
 ```go
-case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal:
+case proto.CashPoint, proto.PointBuy, proto.PointGiftSend, proto.PointStoredItemList, proto.PointStoredItemGet, proto.GXGiftClaimRefusal, proto.GXMallHistory:
 		if err := s.applyMall(p); err != nil {
 			return fail(err)
 		}
