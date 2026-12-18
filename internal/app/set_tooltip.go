@@ -30,12 +30,10 @@ const (
 	setWindowWidth = 208 // the item tooltip's
 	setLine        = 14
 	setPadding     = 8
-	setIcon        = 16
-	setIconStep    = 18
-	setIconsPerRow = (setWindowWidth - 2*setPadding) / setIconStep
+	setMinLimit    = 250 // short item tooltips still fit a whole set
 )
 
-// itemSetView is what the window shows: a title, one icon per piece and one
+// itemSetView is what the window shows: a title, the pieces' names and one
 // short line per tier.
 type itemSetView struct {
 	title  string
@@ -156,16 +154,15 @@ func (a *App) itemSetBonus(bonus synergy.Bonus) string {
 }
 
 type itemSetLayout struct {
-	lines    []itemDetailLine
-	iconRows int
-	height   int
+	lines  []itemDetailLine
+	height int
 }
 
-// layoutItemSet keeps the window within the item tooltip's height: when every
+// layoutItemSet keeps the window within the given height: when every
 // tier does not fit, only the active one and the next remain.
 func layoutItemSet(f *ui.Font, view *itemSetView, limit int) itemSetLayout {
 	build := func(tiers []itemSetTier) itemSetLayout {
-		out := itemSetLayout{iconRows: (len(view.pieces) + setIconsPerRow - 1) / setIconsPerRow}
+		var out itemSetLayout
 		add := func(text string, color [4]float32) {
 			for _, glyphs := range wrapTooltip(f, text, color) {
 				var line strings.Builder
@@ -176,6 +173,13 @@ func layoutItemSet(f *ui.Font, view *itemSetView, limit int) itemSetLayout {
 			}
 		}
 		add(view.title, setTitleColor)
+		for _, piece := range view.pieces {
+			color := setOffColor
+			if piece.worn {
+				color = setWornColor
+			}
+			add("- "+piece.def.Name, color)
+		}
 		for _, tier := range tiers {
 			color := setOffColor
 			switch {
@@ -186,7 +190,7 @@ func layoutItemSet(f *ui.Font, view *itemSetView, limit int) itemSetLayout {
 			}
 			add(tier.text, color)
 		}
-		out.height = 2*setPadding + len(out.lines)*setLine + out.iconRows*setIconStep
+		out.height = 2*setPadding + len(out.lines)*setLine
 		return out
 	}
 	full := build(view.tiers)
@@ -204,7 +208,8 @@ func layoutItemSet(f *ui.Font, view *itemSetView, limit int) itemSetLayout {
 }
 
 // drawItemSet places the window left of the tooltips, or right when it does
-// not fit there. It is never larger than the item tooltip (limit).
+// not fit there. It is no larger than the item tooltip (limit), or a full
+// tooltip when that one is short.
 func (a *App) drawItemSet(id uint16, f *ui.Font, tooltipLeft, tooltipRight, top, limit, w, h int, scale float32) {
 	if id == 0 {
 		return
@@ -213,6 +218,7 @@ func (a *App) drawItemSet(id uint16, f *ui.Font, tooltipLeft, tooltipRight, top,
 	if view == nil {
 		return
 	}
+	limit = max(limit, setMinLimit)
 	layout := layoutItemSet(f, view, limit)
 	scale *= min(1, float32(limit)/float32(layout.height))
 	width, height := int(setWindowWidth*scale), int(float32(layout.height)*scale)
@@ -222,33 +228,10 @@ func (a *App) drawItemSet(id uint16, f *ui.Font, tooltipLeft, tooltipRight, top,
 	}
 	top = max(0, min(top, h-height))
 	a.drawTipBox(left, top, setWindowWidth, layout.height, scale)
-	y := float32(top) + setPadding*scale
-	text := func(line itemDetailLine) {
-		x := float32(left) + setPadding*scale
+	x, y := float32(left)+setPadding*scale, float32(top)+setPadding*scale
+	for _, line := range layout.lines {
 		f.DrawScaled(a.sprites, line.text, x+scale, y+scale, scale, [4]float32{0, 0, 0, 1}, 185)
 		f.DrawScaled(a.sprites, line.text, x, y, scale, line.color, 185)
 		y += setLine * scale
-	}
-	text(layout.lines[0])
-	for i, piece := range view.pieces {
-		file, uv, ok := ui.ItemIcon(piece.def.Type, piece.def.Icon)
-		if !ok || a.assets == nil {
-			continue
-		}
-		tex := a.assets.Texture("interface/" + file)
-		if tex == nil {
-			continue
-		}
-		x := float32(left) + float32(setPadding+i%setIconsPerRow*setIconStep)*scale
-		iy := y + float32(i/setIconsPerRow*setIconStep)*scale
-		if piece.worn {
-			a.sprites.Draw(tex, x, iy, setIcon*scale, setIcon*scale, uv.U0, uv.V0, uv.U1, uv.V1, white)
-		} else {
-			a.sprites.DrawGrayscale(tex, x, iy, setIcon*scale, setIcon*scale, uv.U0, uv.V0, uv.U1, uv.V1, [4]float32{.5, .5, .5, 1})
-		}
-	}
-	y += float32(layout.iconRows*setIconStep) * scale
-	for _, line := range layout.lines[1:] {
-		text(line)
 	}
 }
