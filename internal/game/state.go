@@ -534,6 +534,22 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 		s.Details.Money = min(result.Money, proto.MoneyCap)
 		s.LastGatekeeper = result
 		s.GatekeeperSerial++
+	case proto.ItemTransfer:
+		result, err := proto.DecodeTransferResult(p)
+		if err != nil {
+			return fail(err)
+		}
+		if result.Result == proto.TransferSucceeded {
+			for _, changed := range result.Items {
+				key := [2]uint8{changed.Bag, changed.Slot}
+				item, ok := s.Inventory[key]
+				if !ok {
+					return fail(fmt.Errorf("transfer references missing equipment"))
+				}
+				item.Gems, item.Craft = changed.Gems, changed.Craft
+				s.Inventory[key] = item
+			}
+		}
 	case proto.ItemCompose:
 		result, err := proto.DecodeComposeResult(p)
 		if err != nil {

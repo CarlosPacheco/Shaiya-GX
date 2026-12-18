@@ -158,6 +158,8 @@ type App struct {
 	bankUI                              *ui.Warehouse
 	blacksmithUI                        *ui.Blacksmith
 	chaos                               chaosView
+	transfer                            transferView
+	transferUI                          *ui.Transfer
 	emblemUI                            *ui.EmblemWindow
 	emblem                              emblemState
 	drop                                itemDrop
@@ -586,6 +588,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	a.summonMessage.Movable = true
 	if a.emblemUI, err = ui.NewEmblemWindow(a); err != nil {
 		return nil, err
+	}
+	if transferUI, err := ui.NewTransfer(a); err == nil {
+		a.transferUI = transferUI
 	}
 	if a.blacksmithUI, err = ui.NewBlacksmith(a); err == nil {
 		a.blacksmithUI.Inventory = func(w, h int) (int, int) {
@@ -1052,7 +1057,7 @@ func (a *App) resetCharacterViews() {
 	a.gemRemove = gemRemoveView{}
 	a.enchant = enchantView{}
 	a.compose = composeView{}
-	a.chaos = chaosView{}
+	a.chaos, a.transfer = chaosView{}, transferView{}
 	a.bank = warehouseView{}
 	a.exchange = exchangeView{}
 	a.duel = duelView{}

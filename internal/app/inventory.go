@@ -8,6 +8,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/transfer"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
@@ -108,7 +109,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 	// equipment or uses the item.
 	if in.RightPressed && v.hovered && !a.state.Self.Dead {
 		if it, ok := a.state.Inventory[v.hover]; ok && !a.itemBusy(v.hover) {
-			if a.selectChaosHammer(v.hover, it) || a.selectBlacksmithLapisItem(v.hover, it) || a.selectBlacksmithRecreationItem(v.hover, it) || a.selectBlacksmithEnchantItem(v.hover, it) {
+			if a.selectTransferItem(v.hover, it) || a.selectChaosHammer(v.hover, it) || a.selectBlacksmithLapisItem(v.hover, it) || a.selectBlacksmithRecreationItem(v.hover, it) || a.selectBlacksmithEnchantItem(v.hover, it) {
 				return true
 			}
 			if v.hover[0] != 0 && len(inventoryEquipSlots(it.Type)) > 0 {
@@ -281,7 +282,12 @@ func (a *App) useInventoryItem(key [2]uint8) {
 	if a.openAppearanceEditor(key) || a.itemCooldown(it) > 0 {
 		return
 	}
+	if a.holdsEffect(key, transfer.CubeEffect) {
+		a.openTransfer(key)
+		return
+	}
 	if a.chaosSquare(key) {
+		a.transfer.open = false
 		a.openChaos(key)
 		return
 	}
