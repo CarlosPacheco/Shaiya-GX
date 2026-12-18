@@ -20,6 +20,7 @@ type transferView struct {
 	items         [ui.TransferSlots]proto.InventoryItem
 	set           [ui.TransferSlots]bool
 	deadline      float64 // reply timeout
+	shineUntil    float64 // success flash over the target
 	position      ui.WindowPosition
 	dragging      bool
 	grabX, grabY  int
@@ -181,7 +182,8 @@ func (a *App) updateTransfer(in *platform.Input, w, h int) bool {
 		v.pending = false
 		a.questMessageID(msgTransferRefused)
 	}
-	gone := !v.pending && !a.holdsEffect(v.cube, transfer.CubeEffect)
+	// The window outlives its last cube until the flash ends.
+	gone := !v.pending && a.clock > v.shineUntil && !a.holdsEffect(v.cube, transfer.CubeEffect)
 	if a.state.Self.Dead || a.state.Exchange.Active || gone || in.HasKey(platform.KeyEscape) {
 		v.open = false
 		return in.HasKey(platform.KeyEscape)
@@ -260,16 +262,19 @@ func (a *App) confirmedTransfer(p []byte) {
 		return
 	}
 	v.pending = false
-	switch result.Result {
-	case proto.TransferSucceeded:
-		a.questMessageID(msgTransferDone)
-	case proto.TransferFailed:
-		a.questMessageID(msgTransferFailed)
-	default:
+	if result.Result == proto.TransferRefused {
 		a.questMessageID(msgTransferRefused)
 		return
 	}
-	v.open = false
+	// The window stays open, as the blacksmith's does, with its sound and flash.
+	success := result.Result == proto.TransferSucceeded
+	v.shineUntil = a.forgeCue(success)
+	if !success {
+		a.questMessageID(msgTransferFailed)
+		return
+	}
+	v.set[ui.TransferSource], v.set[ui.TransferCatalyst] = false, false
+	a.questMessageID(msgTransferDone)
 }
 
 func (a *App) drawTransfer(w, h int) {
@@ -306,4 +311,6 @@ func (a *App) drawTransfer(w, h int) {
 			a.drawItemDetails(def, &it, 1, a.lastMouseX+16, a.lastMouseY+16, w, h, "")
 		}
 	}
+	tx, ty := ui.TransferSlot(ui.TransferTarget)
+	a.drawSlotShine(x+tx, y+ty, v.shineUntil)
 }
