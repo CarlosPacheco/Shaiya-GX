@@ -635,7 +635,8 @@ separate story/reward regions and native scrollbars. Cancel closes the
 conversation; a service action returns to that NPC's service. List and detail
 windows retain their respective authored heights.
 
-Blacksmith operations have separate Link Lapis, Enhance and Recreate views with
+The common blacksmith has Link Lapis and Enhance views; the special blacksmith
+opens a conversation whose Reconstruction button leads to the Recreate view, with
 original rapis, rapisian and Remake3 frames. Their equipment, sockets, hammer,
 lapisia, material and rune positions follow those panels. Changing operation
 clears stale selections without sending requests. Repair actions and durability
@@ -683,7 +684,8 @@ Equipment, socketed/new lapis, hammers, lapisias, materials and recreation runes
 share inventory tooltips. The required enchantment material is suggested with a muted icon and
 a normal item tooltip; lapisias are chosen by the player. The window shows the native
 instructions (SysMsg 5506, 5178 and 5420). Enchant results use 67 and 68 with the level.
-The service menu has a Recreation button.
+Recreation is offered by the special blacksmiths (merchant types 15, 16 and
+20), not by the common blacksmith.
 
 A read-only server quote provides the current success rate and gold cost.
 Linking and extraction confirmations format original SysMsgTxt 10011/840;

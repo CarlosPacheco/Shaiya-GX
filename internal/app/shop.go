@@ -29,7 +29,7 @@ func (a *App) merchantOpen() bool {
 		return false
 	}
 	e := a.state.Entities[a.shop.npcID]
-	if a.marketUI == nil || e == nil || e.NpcType != 1 || a.shop.overlay() || a.state.Self.Dead || a.auctionBoard(a.shop.npcID) || a.emblemNPC(e) {
+	if a.marketUI == nil || e == nil || e.NpcType != 1 || a.shop.overlay() || a.state.Self.Dead || a.auctionBoard(a.shop.npcID) || a.emblemNPC(e) || a.recreator(e) {
 		return false
 	}
 	_, house := a.houseKind(e)
@@ -77,6 +77,9 @@ func (a *App) updateShop(in *platform.Input, w, h int) bool {
 	}
 	if kind, ok := a.houseKind(e); ok {
 		return a.updateHouse(in, w, h, e, kind)
+	}
+	if a.recreator(e) {
+		return a.updateRecreator(in, w, h)
 	}
 	if a.emblemNPC(e) {
 		return a.updateEmblem(in, w, h, e)
@@ -202,6 +205,10 @@ func (a *App) drawShop(w, h int) {
 	}
 	if kind, ok := a.houseKind(e); ok {
 		a.drawHouse(w, h, e, kind)
+		return
+	}
+	if a.recreator(e) {
+		a.drawRecreator(w, h, e)
 		return
 	}
 	if a.emblemNPC(e) {

@@ -7,9 +7,9 @@ import (
 )
 
 // The blacksmith is the repair window of Game.exe (0x4e4d30, 255x417) turned
-// into the forge menu, with the Link/Extract (0x494d00), Enchant (0x4e0910)
-// and Recreation (0x4ad1d0) pages of 512x446 behind it. Repair itself is
-// not offered: its first button opens the recreation page.
+// into the forge menu, with the Link/Extract (0x494d00) and Enchant (0x4e0910)
+// pages of 512x446 behind it. Repair itself is not offered. The Recreation
+// page (0x4ad1d0) belongs to the special blacksmiths.
 const (
 	BlacksmithWidth, BlacksmithHeight = 512, 446
 	ForgeMenuWidth, ForgeMenuHeight   = 255, 417
@@ -26,7 +26,7 @@ type Blacksmith struct {
 	Mode, GemSlot                          int
 	frame, lapis, enchantFrame, menuFrame  *render.Texture
 	close, link, extract, enchant, compose Button
-	menu                                   [4]Button // recreation, cancel, link/extract, enchant
+	menu                                   [3]Button // cancel, link/extract, enchant
 	back, menuClose                        Button    // cancel: return to the menu; menu close
 	welcome                                panelScroll
 	menuWelcome                            panelScroll
@@ -67,8 +67,7 @@ func NewBlacksmith(t Textures) (*Blacksmith, error) {
 	v.enchant = Button{Tex: enchantSheet, OffX: 348, OffY: 374, DrawW: 128, DrawH: 32, HitW: 65, HitH: 27, UV: npcVerticalUV}
 	remodel := ld.get("Btn_Remodeling.png")
 	v.compose = Button{Tex: remodel, OffX: 351, OffY: 390, DrawW: 128, DrawH: 32, HitW: 65, HitH: 27, UV: npcVerticalUV}
-	// repair_button1 holds the Recreation menu button (the retired Repair All
-	// cells, redrawn) and Cancel side by side.
+	// repair_button1 holds the Cancel cells on its right half.
 	cancel := ld.get("repair_button1.png")
 	cancelButton := func(x, y int) Button {
 		b := Button{Tex: cancel, OffX: x, OffY: y, DrawW: 128, DrawH: 32, HitW: 66, HitH: 26}
@@ -78,14 +77,10 @@ func NewBlacksmith(t Textures) (*Blacksmith, error) {
 		return b
 	}
 	v.back = cancelButton(97, 302)
-	v.menu[0] = Button{Tex: cancel, OffX: 31, OffY: 295, DrawW: 128, DrawH: 32, HitW: 96, HitH: 27}
-	for i, row := range []int{0, 1, 3, 3, 2} {
-		v.menu[0].UV[i] = UV{0, float32(row) / 4, .5, float32(row+1) / 4}
-	}
-	v.menu[1] = cancelButton(148, 295)
-	v.menu[1].HitW = 66
-	v.menu[2] = Button{Tex: ld.get("repair_button3.png"), OffX: 31, OffY: 357, DrawW: 128, DrawH: 32, HitW: 96, HitH: 27, UV: npcVerticalUV}
-	v.menu[3] = Button{Tex: enchantSheet, OffX: 147, OffY: 357, DrawW: 128, DrawH: 32, HitW: 65, HitH: 27, UV: npcVerticalUV}
+	v.menu[0] = cancelButton(148, 295)
+	v.menu[0].HitW = 66
+	v.menu[1] = Button{Tex: ld.get("repair_button3.png"), OffX: 31, OffY: 357, DrawW: 128, DrawH: 32, HitW: 96, HitH: 27, UV: npcVerticalUV}
+	v.menu[2] = Button{Tex: enchantSheet, OffX: 147, OffY: 357, DrawW: 128, DrawH: 32, HitW: 65, HitH: 27, UV: npcVerticalUV}
 	v.menuClose = nativeClose(ld.get("talk1_close_button.png"), 228, 5)
 	return v, ld.err
 }
@@ -156,7 +151,7 @@ func (v *Blacksmith) place(x, y int, busy, ready, extractReady, enchantReady, co
 		b.OriginX, b.OriginY = x, y
 	}
 	for i := range v.menu {
-		v.menu[i].OriginX, v.menu[i].OriginY, v.menu[i].Disabled = x, y, busy && i != 1
+		v.menu[i].OriginX, v.menu[i].OriginY, v.menu[i].Disabled = x, y, busy && i != 0
 	}
 	v.link.Disabled = busy || !ready
 	v.extract.Disabled = busy || !extractReady
@@ -183,12 +178,10 @@ func (v *Blacksmith) Update(in *platform.Input, w, h int, busy, ready, extractRe
 			}
 			switch i {
 			case 0:
-				v.Mode = ForgeRemake
-			case 1:
 				return true, false, false, false, false
-			case 2:
+			case 1:
 				v.Mode = ForgeLapis
-			case 3:
+			case 2:
 				v.Mode = ForgeEnchant
 			}
 			v.textOffset = 0

@@ -251,7 +251,7 @@ success roll. GX keeps these flags in the current character session.
 
 This is a catalog of supported paths, not a claim that every Special value from
 other servers works. A service item is not necessarily usable by double-clicking
-it. For example, recreation requires equipment and a rune at the blacksmith;
+it. For example, recreation requires equipment and a rune at a special blacksmith;
 extraction requires a selected socket and an extraction hammer.
 
 ### Skill Reset Stone

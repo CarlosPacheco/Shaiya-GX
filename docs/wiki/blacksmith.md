@@ -18,7 +18,8 @@ The only gray hint is the required enhancement material, with a normal tooltip. 
 the player; the window does not suggest one. Success/gold text is not drawn
 permanently in the panel. Link and extract show a fresh server quote in their confirmation. Enhancement
 executes directly and shows its server-quoted success percentage above the
-Enchant button. Recreation also executes immediately without confirmation.
+Enchant button. Recreation, at a special blacksmith (Carax Abigail and others of
+merchant types 15, 16 and 20), also executes immediately without confirmation.
 
 ## Gold
 

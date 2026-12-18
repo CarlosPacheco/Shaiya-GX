@@ -111,8 +111,8 @@ The **General Removal Recreation Rune** uses Type 101, TypeID 28, ReqVg 400.
 It sets all nine recreation pairs to zero while preserving enchantment (the
 tenth pair), lapis and base item stats. If all recreation pairs are already zero,
 it refuses without consumption. Neither variant changes equipment identity,
-quality or quantities. All accepted removals use the existing blacksmith
-Recreation button and consume exactly one rune.
+quality or quantities. All accepted removals use the special blacksmith's
+recreation page and consume exactly one rune.
 
 [`tools/update_recreation_content.py`](https://github.com/Spelunkern/Shaiya-GX/blob/c09edbcca1898f3d5865b7feaf56eeca0e16bee4/tools/update_recreation_content.py) creates the definitions and aligned native
 mall products in explicitly selected offline databases/client data, with backups

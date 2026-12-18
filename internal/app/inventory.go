@@ -95,7 +95,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 	}
 
 	merchant := a.state.Entities[a.shop.npcID]
-	if v.selected && v.source[0] != 0 && !a.itemBusy(v.source) && merchant != nil && merchant.NpcType == 1 && !a.auctionBoard(a.shop.npcID) && !a.shop.overlay() {
+	if v.selected && v.source[0] != 0 && !a.itemBusy(v.source) && merchant != nil && merchant.NpcType == 1 && !a.recreator(merchant) && !a.auctionBoard(a.shop.npcID) && !a.shop.overlay() {
 		for _, r := range in.Chars {
 			if r == 'v' || r == 'V' {
 				a.sellSingle(v.source)

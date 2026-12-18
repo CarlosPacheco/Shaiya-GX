@@ -113,6 +113,9 @@ func (a *App) enterNPCService(e *game.Entity) {
 	if (merchant || a.warehouseOpen()) && !a.inventory.open {
 		a.toggleInventory()
 	}
+	if a.recreator(e) {
+		a.npcTalkUI.Reset()
+	}
 	if e.NpcType == 4 {
 		a.openPvPRewards()
 	}
