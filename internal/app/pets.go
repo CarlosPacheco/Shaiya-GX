@@ -163,6 +163,11 @@ func petHeight(w *scene.World, pos, owner render.V3) float32 {
 	if w.SwimmingAt(owner[0], owner[1], owner[2]) {
 		return owner[1] + petSwimLift
 	}
+	// An owner with no floor right below is falling: the pet falls with them
+	// instead of waiting on the ledge or dropping straight to the ground.
+	if _, ok := w.RayFloor(render.V3{owner[0], owner[1] + .5, owner[2]}, render.V3{0, -1, 0}, 2.1); !ok {
+		return owner[1]
+	}
 	origin := render.V3{pos[0], owner[1] + 1.5, pos[2]}
 	if floor, ok := w.RayFloor(origin, render.V3{0, -1, 0}, 4); ok {
 		return floor[1]
