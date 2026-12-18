@@ -351,7 +351,7 @@ func (a *App) prepareRemotePlayers() {
 		} else {
 			fwd = cached.heading.update(wantFwd, e, cached.position.snapped, a.clock)
 		}
-		a.preparePet(&cached.pet, sh.Pet, pos, fwd, e.Dead || e.ClimbMode != 0, e.Concealed, false)
+		a.preparePet(&cached.pet, sh.Pet, pos, fwd, e.Dead || e.ClimbMode != 0, e.Concealed, false, walking)
 		if mountedDriver && cached.mount != nil {
 			cached.mount.SetMotion(moving, walking, reverse, e.Motion&proto.MotionFlag80 != 0)
 			stepAction, stepTime := cached.mount.StepCursor()

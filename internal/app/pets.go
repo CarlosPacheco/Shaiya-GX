@@ -4,6 +4,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"math/rand/v2"
 )
 
 // Pets farther than this from the player are not moved, animated or drawn.
@@ -30,6 +31,8 @@ type petActor struct {
 	own       bool // the local player's pet, for its effect option
 	concealed bool
 	running   bool
+	walking   bool    // moving at the owner's walking pace
+	idleAt    float64 // when a resting pet may next play its idle gesture
 	// ownerPrev and ownerSpeed track the owner's smoothed ground speed.
 	ownerPrev render.V3
 	ownerVel  render.V3
@@ -46,7 +49,7 @@ func (a *App) prepareSelfPet(pos, heading render.V3) {
 		item = slot.Pet
 	}
 	disguised := a.state.PlayerForms[a.state.SelfID].Kind == proto.FormDisguise
-	a.preparePet(&a.wv.selfPet, item, pos, heading, disguised || a.state.Self.Dead || a.wv.ladder.Active, a.state.Self.Concealed, true)
+	a.preparePet(&a.wv.selfPet, item, pos, heading, disguised || a.state.Self.Dead || a.wv.ladder.Active, a.state.Self.Concealed, true, a.wv.walking)
 }
 
 func (a *App) resolvePet(p *petActor) *scene.CreatureActor {
@@ -61,7 +64,7 @@ func (a *App) resolvePet(p *petActor) *scene.CreatureActor {
 
 // preparePet moves a pet beside its owner. A concealed owner keeps the pet,
 // drawn faded like the cape.
-func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, hidden, concealed, own bool) {
+func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, hidden, concealed, own, walking bool) {
 	if own {
 		hidden = hidden || !a.clientSettings().Pets
 	} else {
@@ -91,7 +94,7 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	gap := owner.Sub(p.pos)
 	dt := min(max(float32(a.frameDT), 1e-4), .1)
 	if !p.visible || gap.Dot(gap) > 30*30 {
-		p.pos, p.facing, p.running = target, heading, false
+		p.pos, p.facing, p.running, p.walking = target, heading, false, false
 		p.vel, p.ownerVel, p.dwell = render.V3{}, render.V3{}, 1
 	} else {
 		// The pet is a damped follower of its slot beside the owner. It adds
@@ -118,6 +121,8 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 		p.vel = p.vel.Add(change)
 		p.pos = p.pos.Add(p.vel.Scale(dt))
 		speed := p.vel.Len()
+		// A pet left behind runs to catch up even beside a walking owner.
+		p.walking = walking && distance < 2.5
 		// Hysteresis and a short dwell keep the clip from flickering.
 		p.dwell += dt
 		wantRun := p.running
@@ -146,10 +151,27 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 		p.pos[1] = petHeight(a.wv.world, p.pos, owner)
 	}
 	p.visible = true
-	p.actor.SetPetMotion(p.running)
+	p.actor.SetPetMotion(p.running, p.walking)
+	a.petIdle(p)
 	p.actor.Update(float32(a.frameDT))
 	p.actor.SyncLoop(a.clock)
 	p.actor.SetTransform(render.Basis(p.pos, p.facing.Scale(-1), render.V3{0, 1, 0}))
+}
+
+// petIdle plays a resting pet's occasional gesture on the creature schedule:
+// after five seconds still, then every three to five with even odds.
+func (a *App) petIdle(p *petActor) {
+	switch {
+	case p.running:
+		p.idleAt = 0
+	case p.idleAt == 0:
+		p.idleAt = a.clock + 5
+	case a.clock >= p.idleAt:
+		p.idleAt = a.clock + float64(3+rand.IntN(3))
+		if rand.IntN(2) == 0 {
+			p.actor.PlayIdleVariation()
+		}
+	}
 }
 
 // petSwimLift raises a swimming pet from its owner's feet, well below the

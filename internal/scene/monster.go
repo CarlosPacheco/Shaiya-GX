@@ -138,9 +138,16 @@ func PetScale(v model.Creature) float32 {
 // ModelScale is the uniform scale applied to the actor.
 func (m *CreatureActor) ModelScale() float32 { return m.modelScale() }
 
-func (m *CreatureActor) SetPetMotion(running bool) {
-	if running && m.SetAction(1) == nil {
-		return
+// SetPetMotion walks or runs a moving pet and rests a still one. Moving cuts
+// an idle gesture short; resting lets it finish.
+func (m *CreatureActor) SetPetMotion(moving, walking bool) {
+	if moving {
+		if m.action == 8 {
+			m.cueTime = 0
+		}
+		if walking && m.SetAction(0) == nil || m.SetAction(1) == nil {
+			return
+		}
 	}
 	_ = m.SetAction(6)
 }
