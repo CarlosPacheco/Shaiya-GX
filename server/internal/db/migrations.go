@@ -87,6 +87,9 @@ var addAuraColorsMigration string
 //go:embed add_aura_stats.sql
 var addAuraStatsMigration string
 
+//go:embed add_crafting_content.sql
+var addCraftingContentMigration string
+
 //go:embed starter_items.sql
 var starterItemsMigration string
 
@@ -328,6 +331,7 @@ var migrations = []migration{
 	{61, "add_auras", addAurasMigration},
 	{62, "add_aura_colors", addAuraColorsMigration},
 	{63, "add_aura_stats", addAuraStatsMigration},
+	{64, "add_crafting_content", addCraftingContentMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.
