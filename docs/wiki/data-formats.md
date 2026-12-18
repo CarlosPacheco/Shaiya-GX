@@ -88,10 +88,18 @@ Stage and verify the new directory and executable together before replacing an i
 ## Costumes
 
 Item type 150 equips in slot 15. The native Item.SData Model byte selects the
-explicit row ID in `Item/DualLayerClothes.SData`. The file uses the SData
-envelope and its plaintext starts with a little-endian uint32 row count. Each
-14-byte row contains seven uint16 values in order: ID, torso, hands, legs,
-boots, face and helmet. GX preserves the character's face and hair. The five
+costume in `Item/Costumes.ini`, one section per ID (0 to 255):
+
+```ini
+[Costume_60]
+Upper = 13
+Hands = 0
+Lower = 0
+Feet = 0
+Helmet = 0
+```
+
+GX preserves the character's face and hair. The five
 clothing selectors reference records in the corresponding character body's MLT
 files, including index zero. Weapon, shield and cloak selection use the real
 equipment and **Hide helmet** applies to costume helmets too.
@@ -104,7 +112,7 @@ the existing equipment update, including when a viewer enters range, and
 accepts at most one costume change per second per session. The appearance
 replaces the regular meshes within the same actor draws. The **Costumes**
 option in Graphic Option (Etc.) turns costume drawing off, and inventory icons
-come from `interface/icon/icon_duallayer_dds.png`. Costume products sit
+come from `interface/icon/costumes.png`. Costume products sit
 in Item Mall category 5, named "... Gear N Costume", and migrations 54 and 55 restores the type 150 definitions
 and their products in SQLite.
 

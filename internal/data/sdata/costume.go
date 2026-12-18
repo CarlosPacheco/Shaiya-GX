@@ -1,34 +1,42 @@
 package sdata
 
 import (
-	"encoding/binary"
 	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/gameini"
 )
 
 // CostumeParts lists the upper, hand, lower, foot and helmet MLT records.
 type CostumeParts [5]uint16
 
-// ParseCostumes reads native DualLayerClothes.SData by explicit row ID.
-// GX keeps the character's own face and hair.
+// ParseCostumes reads Costumes.ini: one [Costume_N] section per costume, N
+// being the item Model. GX keeps the character's own face and hair.
 func ParseCostumes(raw []byte) (map[uint16]CostumeParts, error) {
-	b, err := Decrypt(raw)
+	file, err := gameini.Parse(raw)
 	if err != nil {
 		return nil, err
 	}
-	if len(b) < 4 || (len(b)-4)%14 != 0 || uint64(binary.LittleEndian.Uint32(b)) != uint64((len(b)-4)/14) {
-		return nil, fmt.Errorf("invalid DualLayerClothes.SData count or size")
-	}
-	out := make(map[uint16]CostumeParts, (len(b)-4)/14)
-	for b = b[4:]; len(b) > 0; b = b[14:] {
-		id := binary.LittleEndian.Uint16(b)
-		if _, exists := out[id]; exists {
-			return nil, fmt.Errorf("duplicate costume ID %d", id)
+	out := map[uint16]CostumeParts{}
+	for name, keys := range file {
+		number, ok := strings.CutPrefix(name, "COSTUME_")
+		if !ok {
+			continue
 		}
-		out[id] = CostumeParts{
-			binary.LittleEndian.Uint16(b[2:]), binary.LittleEndian.Uint16(b[4:]),
-			binary.LittleEndian.Uint16(b[6:]), binary.LittleEndian.Uint16(b[8:]),
-			binary.LittleEndian.Uint16(b[12:]),
+		id, err := strconv.ParseUint(number, 10, 8)
+		if err != nil {
+			return nil, fmt.Errorf("[%s]: the ID goes from 0 to 255", name)
 		}
+		var parts CostumeParts
+		for i, key := range [...]string{"UPPER", "HANDS", "LOWER", "FEET", "HELMET"} {
+			v, err := strconv.ParseUint(keys[key], 10, 16)
+			if err != nil {
+				return nil, fmt.Errorf("[%s] %s must be a number from 0 to 65535", name, key)
+			}
+			parts[i] = uint16(v)
+		}
+		out[uint16(id)] = parts
 	}
 	return out, nil
 }

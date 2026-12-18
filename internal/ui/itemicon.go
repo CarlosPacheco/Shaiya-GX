@@ -18,7 +18,7 @@ func ItemIcon(typ, icon uint8) (string, UV, bool) {
 	case proto.PetType:
 		name, columns = "pets.png", 16
 	case proto.CostumeType:
-		name, columns = "icon_duallayer_dds.png", 16
+		name, columns = "costumes.png", 16
 	case 25, 38, 41, 42, 43, 44, 94:
 		name, columns = "icon_somo_dds.png", 16
 	case 78, 79, 80:

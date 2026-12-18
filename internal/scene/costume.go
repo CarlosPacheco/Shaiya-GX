@@ -66,7 +66,7 @@ func (s *Assets) loadCostumes() {
 		return
 	}
 	s.costumesLoaded = true
-	if raw, err := s.Arc.ReadFile("Item/DualLayerClothes.SData"); err == nil {
+	if raw, err := s.Arc.ReadFile("Item/Costumes.ini"); err == nil {
 		s.costumes, _ = sdata.ParseCostumes(raw)
 	}
 }
