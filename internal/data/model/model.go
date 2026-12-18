@@ -4,6 +4,7 @@
 package model
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"math"
@@ -140,10 +141,9 @@ type TransKey struct {
 }
 
 func ParseANI(b []byte) (*ANI, error) {
+	// EP6 files carry an "ANI_V2" prefix before the EP5 layout.
+	b = bytes.TrimPrefix(b, []byte("ANI_V2"))
 	c := &cursor{b: b}
-	if len(b) >= 6 && string(b[:6]) == "ANI_V2" {
-		return nil, fmt.Errorf("model: EP6 ANI not supported")
-	}
 	a := &ANI{Start: c.u32(), End: c.u32()}
 	n := int(c.u16())
 	for i := 0; i < n && c.err == nil; i++ {

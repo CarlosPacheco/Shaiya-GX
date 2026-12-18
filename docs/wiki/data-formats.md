@@ -129,6 +129,26 @@ Height. The **Pets** option in Graphic Option (Etc.) turns pet drawing off,
 inventory icons come from `interface/icon/pets.png` (the original `icon_pet.dds` as PNG), and pets appear in Item
 Mall category 6. Migration 56 restores the type 120 definitions and products.
 
+## Wings
+
+Item type 121 equips in slot 16 and is drawn on the owner's back. The item's
+Model byte is a record index in `Character/Wing/wing.MON` (MO4 layout, record 0
+empty), and the meshes, textures and clips load from `Character/Wing/3DC`,
+`ANI` and `DDS`. The original stored wings in `Monster.SData`; GX does not. Wings are drawn at
+their authored size. The original `ExcelXml/WingPosition.xml` is kept
+in code: for each race, class and gender it names the skeleton bone the wings
+hang from (bone 4), their rotation in degrees and their offsets. The wing
+matrix is offsets (the front/back one runs along -Z), then rotations X, Y and Z,
+then the bone pose and the character's world transform, as in the original
+client.
+
+Pets and wings show the effects of their MON record like monsters do: each
+bone effect pair places a `Monster.EFT` emitter on a bone. They follow the own
+and other players' skill effect options. The **Own Wings** and **Other Wings** options in Graphic Option (Etc.)
+turns wing drawing off, inventory icons come from `interface/icon/wings.png`
+(the original `icon_Wing.dds` as PNG), and wings sell in the Item Mall Pets section (migration 59) and preview on the character.
+Migration 58 restores the seven type 121 definitions.
+
 ## Interface PNG
 
 Every image under `interface/` is converted from its actual decoded content, including files whose old extension did not match their header. TGA, DDS, JPEG and BMP become real PNG files; this is not an extension-only rename. Conversion is lossless relative to the existing decoded pixels, including dimensions, alpha and RGB under fully transparent pixels. PNG uses best-compression deflate and lossless optipng optimization; no palette quantization or resizing is applied.

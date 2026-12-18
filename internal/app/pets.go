@@ -13,6 +13,7 @@ type petActor struct {
 	facing    render.V3
 	checked   bool
 	visible   bool
+	own       bool // the local player's pet, for its effect option
 	concealed bool
 	running   bool
 	// ownerPrev and ownerSpeed track the owner's smoothed ground speed.
@@ -55,7 +56,7 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	if p.item != item {
 		*p = petActor{item: item}
 	}
-	p.concealed = concealed
+	p.concealed, p.own = concealed, own
 	if item[0] != proto.PetType {
 		return
 	}
@@ -146,13 +147,38 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 func (a *App) queuePet(p *petActor, frustum render.Frustum) {
 	s := a.scene3d
 	if p.visible && !s.Shadow && s.ClipPlane == ([4]float32{}) && p.actor.Visible(frustum, s.ClipPlane) {
-		a.wv.mobPoseSamples.Sample(p.actor.Character)
-		p.actor.Concealed, p.actor.FadeOpacity = p.concealed, 0
-		if p.concealed {
-			p.actor.FadeOpacity = render.GhostOpacity
-		}
-		a.wv.crowdCharacters = append(a.wv.crowdCharacters, p.actor.Character)
+		a.queueCompanion(p.actor, p.concealed, p.own)
 	}
+}
+
+// queueCompanion queues a posed pet or wings with the crowd. One that carries
+// MON effects is drawn at once, so its transparent particles stay ordered with
+// the opaque geometry around them, as for monsters.
+func (a *App) queueCompanion(actor *scene.CreatureActor, concealed, own bool) {
+	actor.Concealed, actor.FadeOpacity = concealed, 0
+	if concealed {
+		actor.FadeOpacity = render.GhostOpacity
+	}
+	a.wv.mobPoseSamples.Sample(actor.Character)
+	effects := a.prepareCompanionEffects(actor, own)
+	if effects && actor.HasDrawEffects() {
+		a.flushCharacterBatch()
+		actor.Draw(a.skinner, a.scene3d)
+		actor.DrawEffects(a.scene3d)
+		return
+	}
+	a.wv.crowdCharacters = append(a.wv.crowdCharacters, actor.Character)
+}
+
+// prepareCompanionEffects runs the MON effects under the owner's skill effect
+// option, like a mount's.
+func (a *App) prepareCompanionEffects(actor *scene.CreatureActor, own bool) bool {
+	enabled := a.clientSettings().SkillEffects
+	if !own {
+		enabled = a.clientSettings().OtherSkillEffects
+	}
+	actor.PrepareEffects(float32(a.frameDT), enabled, true, &a.vehicle.effectBudget)
+	return enabled
 }
 
 func (a *App) drawRosterPet(w *scene.World, owner render.V3) {
@@ -170,6 +196,8 @@ func (a *App) drawRosterPet(w *scene.World, owner render.V3) {
 	pet.SetTransform(render.Basis(pos, selectActorFwd.Scale(-1), render.V3{0, 1, 0}))
 	pet.Update(float32(a.frameDT))
 	if s := a.scene3d; pet.Visible(render.ViewFrustum(s.View, s.VisibilityProjection()), s.ClipPlane) {
+		a.prepareCompanionEffects(pet, true)
 		pet.Draw(a.skinner, s)
+		pet.DrawEffects(s)
 	}
 }

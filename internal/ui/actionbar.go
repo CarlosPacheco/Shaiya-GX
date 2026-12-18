@@ -28,15 +28,15 @@ type ActionSlot struct {
 // Phoenix ep4_action_bars.gd and main_slot_hud.gd: two independently
 // movable bars, background drag handles and centre-preserving orientation.
 type ActionBar struct {
-	frames                [2]*render.Texture
-	change, plus          *render.Texture
-	pages                 [ActionBars]int // offset from each bar’s initial page
-	HideSecond, ShowThird bool
-	Position              [ActionBars]WindowPosition
+	frames                    [2]*render.Texture
+	change, plus              *render.Texture
+	pages                     [ActionBars]int // offset from each bar’s initial page
+	HideSecond, ShowThird     bool
+	Position                  [ActionBars]WindowPosition
 	Hover, held, mousePressed int
-	dragging, controlHeld int
-	control               int // one-based; zero means idle
-	offsetX, offsetY      int
+	dragging, controlHeld     int
+	control                   int // one-based; zero means idle
+	offsetX, offsetY          int
 	// SlotKeeps reports whether a press on a slot belongs to the slot (a held
 	// shortcut, an assignment). Without it every slot keeps its press; empty
 	// slots otherwise drag the bar like any other background.

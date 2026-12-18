@@ -69,6 +69,12 @@ var restorePetsMigration string
 //go:embed cosmetic_stats.sql
 var cosmeticStatsMigration string
 
+//go:embed add_wings.sql
+var addWingsMigration string
+
+//go:embed add_wing_products.sql
+var addWingProductsMigration string
+
 //go:embed starter_items.sql
 var starterItemsMigration string
 
@@ -304,6 +310,8 @@ var migrations = []migration{
 	`},
 	{56, "restore_pets", restorePetsMigration},
 	{57, "cosmetic_stats", cosmeticStatsMigration},
+	{58, "add_wings", addWingsMigration},
+	{59, "add_wing_products", addWingProductsMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

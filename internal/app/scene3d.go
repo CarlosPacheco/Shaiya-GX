@@ -77,6 +77,7 @@ func (a *App) drawWorld(w *scene.World, eye, target render.V3, width, height int
 			pos := selectActorPos
 			pos[1] = w.Height(pos[0], pos[2])
 			a.drawRosterPet(w, pos)
+			a.drawRosterWings(actor)
 		}
 	}
 	w.DrawWater(s)
