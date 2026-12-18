@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -211,21 +210,4 @@ func ParseValue(t ValueType, value string) (any, error) {
 		return int64(n), err
 	}
 	return nil, errors.New("unknown native field type")
-}
-
-func FormatValue(v any) string {
-	if n, ok := v.(float64); ok {
-		return strconv.FormatFloat(n, 'g', -1, 32)
-	}
-	return fmt.Sprint(v)
-}
-
-func Clone(cat Catalog) Catalog {
-	for table, rows := range cat {
-		cat[table] = slices.Clone(rows)
-		for i, row := range rows {
-			cat[table][i] = slices.Clone(row)
-		}
-	}
-	return cat
 }

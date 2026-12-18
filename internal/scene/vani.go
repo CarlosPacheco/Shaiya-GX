@@ -155,7 +155,6 @@ func (v *vaniAsset) releaseMeshes(release func(*render.Mesh)) {
 type vaniPlacement struct {
 	asset  *vaniAsset
 	matrix render.M4
-	depth  float32
 }
 
 type VANIPlacement struct {

@@ -6,7 +6,6 @@ import (
 	_ "embed"
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 )
 
@@ -53,24 +52,6 @@ func propertyFields() []Field {
 var MapFields = propertyFields()
 var StartFields = []Field{{"Race", 'i', false}, {"MapID", 'i', false}, {"X", 'f', false}, {"Y", 'f', false}, {"Z", 'f', false}}
 
-func ParseValue(f Field, text string) (any, error) {
-	text = strings.TrimSpace(text)
-	if f.Optional && text == "" {
-		return nil, nil
-	}
-	switch f.Kind {
-	case 's':
-		return strings.ToUpper(text), nil
-	case 'f':
-		v, err := strconv.ParseFloat(text, 32)
-		if err == nil && (math.IsNaN(v) || math.IsInf(v, 0)) {
-			return nil, fmt.Errorf("coordinate must be finite")
-		}
-		return v, err
-	default:
-		return strconv.ParseInt(text, 10, 32)
-	}
-}
 func columns(fields []Field) string {
 	names := make([]string, len(fields))
 	for i, f := range fields {
@@ -140,20 +121,4 @@ func readRows(ctx context.Context, q queryer, table string, fields []Field) ([]R
 		out = append(out, r)
 	}
 	return out, rows.Err()
-}
-func SetRow(ctx context.Context, tx *sql.Tx, table string, fields []Field, row Row) error {
-	assign := make([]string, len(fields)-1)
-	for i, f := range fields[1:] {
-		assign[i] = f.Name + "=?"
-	}
-	args := append(append([]any{}, row[1:]...), row[0])
-	result, err := tx.ExecContext(ctx, "UPDATE "+table+" SET "+strings.Join(assign, ",")+" WHERE "+fields[0].Name+"=?", args...)
-	if err != nil {
-		return err
-	}
-	count, err := result.RowsAffected()
-	if err == nil && count != 1 {
-		return fmt.Errorf("map or race row %v no longer exists", row[0])
-	}
-	return err
 }

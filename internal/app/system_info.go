@@ -62,21 +62,13 @@ func vendorIcon(names ...string) int {
 }
 
 var (
-	cpuNoise       = regexp.MustCompile(`\((R|TM|tm|r)\)|®|™|\s+CPU\s*@.*$|\s+@\s.*$|\s+\d+-Core Processor$|\s+Processor$|\s+with Radeon.*$`)
-	gpuParenthesis = regexp.MustCompile(`\s*\(.*$`)
-	spaces         = regexp.MustCompile(`\s+`)
+	cpuNoise = regexp.MustCompile(`\((R|TM|tm|r)\)|®|™|\s+CPU\s*@.*$|\s+@\s.*$|\s+\d+-Core Processor$|\s+Processor$|\s+with Radeon.*$`)
+	spaces   = regexp.MustCompile(`\s+`)
 )
 
 func cleanCPUName(name string) string {
 	name = spaces.ReplaceAllString(cpuNoise.ReplaceAllString(name, ""), " ")
 	return strings.TrimSpace(name)
-}
-
-// cleanGPUName drops Mesa driver details and NVIDIA's "/PCIe/SSE2" suffix.
-func cleanGPUName(renderer string) string {
-	renderer, _, _ = strings.Cut(renderer, "/")
-	renderer = gpuParenthesis.ReplaceAllString(renderer, "")
-	return strings.TrimSpace(spaces.ReplaceAllString(renderer, " "))
 }
 
 func detectSystemInfo(ramTotal uint64, adapter systemInfoItem) []systemInfoItem {

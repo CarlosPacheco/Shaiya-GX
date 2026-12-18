@@ -86,16 +86,6 @@ func wrapTooltip(f *ui.Font, text string, color [4]float32) [][]tooltipGlyph {
 	return lines
 }
 
-// The two Phoenix classes have distinct block spacing, not a single list of
-// evenly spaced rows. Height is measured with the actual reference font.
-func layoutTooltip(f *ui.Font, rows []itemDetailLine, item bool, description string, sockets int, extras ...tooltipExtras) tooltipLayout {
-	return layoutTooltipWithHeading(f, f, rows, item, description, sockets, extras...)
-}
-
-func layoutTooltipWithHeading(f, heading *ui.Font, rows []itemDetailLine, item bool, description string, sockets int, extras ...tooltipExtras) tooltipLayout {
-	return layoutTooltipPriced(f, heading, rows, item, description, sockets, 0, extras...)
-}
-
 func layoutTooltipPriced(f, heading *ui.Font, rows []itemDetailLine, item bool, description string, sockets, priceRow int, extras ...tooltipExtras) tooltipLayout {
 	layout := tooltipLayout{}
 	block := func(text string, color [4]float32, y int, shadow, emphasis bool) (height, lines int) {

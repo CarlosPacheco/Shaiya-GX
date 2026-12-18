@@ -1,7 +1,6 @@
 package mapgeometry
 
 import (
-	"fmt"
 	"math"
 	"path"
 	"strings"
@@ -216,14 +215,6 @@ func (g *Geometry) ladderExit(p Position, l Ladder, side float32) (Position, boo
 		}
 	}
 	return p, false
-}
-func ValidateLadders(ladders []Ladder) error {
-	for _, l := range ladders {
-		if l.Top[1] <= l.Bottom[1] {
-			return fmt.Errorf("invalid ladder height")
-		}
-	}
-	return nil
 }
 
 // LadderVisualAnchor is where a climbing character's model is drawn. The

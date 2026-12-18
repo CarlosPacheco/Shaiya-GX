@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"slices"
 )
 
 const MaxLevel = 49
@@ -65,10 +64,6 @@ type Level struct {
 
 type Catalog struct {
 	Attack, Defense []Level
-}
-
-func (c Catalog) Equal(other Catalog) bool {
-	return slices.Equal(c.Attack, other.Attack) && slices.Equal(c.Defense, other.Defense)
 }
 
 // Cap expects consecutive target levels starting at +1. Empty disables forging.

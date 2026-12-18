@@ -28,15 +28,12 @@ func (s *Scene3D) BeginEffects() {
 	if s.effectPass.active {
 		s.vulkanEffects.geometry.Trim()
 	}
-	return
 }
 
 func (s *Scene3D) EndEffects() {
-
 	s.flushVulkanEffects()
 	s.effectPass = effectPassState{}
 	s.End()
-	return
 }
 
 // DrawEffectBatch preserves particle order within one emitter while sharing
@@ -73,7 +70,6 @@ func (s *Scene3D) drawEffectBatch(m *Mesh, t *Texture, worlds []M4, colors [][4]
 	t.repeat = !clamp
 	s.queueVulkanTinted(m, nil, nil, worlds, colors, vulkanEffectStyle(t, colors[0], src, dst))
 	t.repeat = previous
-	return
 }
 
 // DrawGroundItems uses the native unlit texture-factor colour while retaining
@@ -90,14 +86,11 @@ func (s *Scene3D) DrawGroundItems(m *Mesh, t *Texture, worlds []M4, colors [][4]
 	style := vulkanSceneStyle{mode: 8, alphaRef: .5}
 	style.textures[0] = t
 	s.queueVulkanTinted(m, nil, nil, worlds, colors, style)
-	return
 }
 
 // DrawEffectMesh shares one GPU stream across every 3DE particle and cast.
 func (s *Scene3D) DrawEffectMesh(vertices []Vertex, indices []uint32, t *Texture, world M4, color [4]float32, source, destination int32) {
-
 	s.DrawEffectMeshBatch(vertices, indices, t, []M4{world}, [][4]float32{color}, source, destination)
-	return
 }
 
 // DrawEffectMeshBatch shares one sampled 3DE pose among consecutive
@@ -129,7 +122,6 @@ func (s *Scene3D) DrawEffectMeshBatch(vertices []Vertex, indices []uint32, t *Te
 	}
 	defer mesh.Delete()
 	s.DrawEffectBatch(mesh, t, worlds, colors, source, destination)
-	return
 }
 
 // EFTBlend follows the authored catalog at Game.exe 0x6ccc34, not D3D enums.
@@ -167,5 +159,4 @@ func (s *Scene3D) drawEffect(m *Mesh, t *Texture, world M4, color [4]float32, so
 	}
 
 	s.drawVulkanEffect(m, t, world, color, src, dst, clamp)
-	return
 }

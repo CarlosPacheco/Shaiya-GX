@@ -10,37 +10,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
-// pickGroundLabel uses the exact label anchor and font rectangle from the last
-// rendered frame. Rapture still validates ownership, distance and inventory.
-func (a *App) pickGroundLabel(in *platform.Input, w, h int) uint32 {
-	if !in.Clicked || a.scene3d == nil || a.font == nil || a.sprites == nil || a.wv == nil {
-		return 0
-	}
-	vp := a.scene3d.View.Mul(a.scene3d.Proj)
-	bestDepth, bestID := float32(math.MaxFloat32), uint32(0)
-	for id, it := range a.state.GroundItems {
-		pos := groundItemLabelPosition(a.wv.world, it)
-		if pos.Sub(a.wv.pos).Len() > 50 {
-			continue
-		}
-		x, y, depth, ok := projectLabel(pos, vp, w, h)
-		if !ok {
-			continue
-		}
-		width := a.font.Width(a.groundItemName(it))
-		if in.MouseX < x-width/2-1 || in.MouseX > x+(width+1)/2+1 || in.MouseY < y-a.font.Height-1 || in.MouseY > y+1 {
-			continue
-		}
-		if depth < bestDepth || depth == bestDepth && (bestID == 0 || id < bestID) {
-			bestDepth, bestID = depth, id
-		}
-	}
-	if bestID != 0 && a.pickNameVisibleAt(in.MouseX, in.MouseY, w, h, bestDepth) {
-		return bestID
-	}
-	return 0
-}
-
 // pickNPC uses the displayed position while eligibility uses the confirmed
 // position. Panel capture and ground-item handling occur before this test.
 func (a *App) pickNPC(in *platform.Input, w, h int) uint32 {

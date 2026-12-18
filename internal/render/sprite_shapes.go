@@ -16,9 +16,7 @@ func (s *Sprites) DrawCircle(t *Texture, x, y, diameter, u0, v0, u1, v1 float32,
 }
 
 func (s *Sprites) setCircle(x, y, radius float32) {
-
 	s.vulkanOptions.Circle = [3]float32{x, y, radius}
-	return
 }
 
 // DrawRotated rotates an ordinary atlas quad clockwise around its screen centre.

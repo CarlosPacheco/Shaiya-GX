@@ -100,7 +100,6 @@ func (a *App) drawBlobs(casters []shadowCaster) {
 	}
 
 	a.scene3d.DrawStreamedTinted(b.vertices, b.indices, b.texture, [4]float32{0, 0, 0, 1})
-	return
 }
 
 func (a *App) prepareBlobs(casters []shadowCaster) *blobShadows {

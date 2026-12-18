@@ -4,8 +4,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
-const maxClothPositions = 1 << 20
-
 type clothMaterial struct {
 	mesh    *Mesh
 	texture *Texture

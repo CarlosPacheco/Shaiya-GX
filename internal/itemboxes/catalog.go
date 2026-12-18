@@ -34,14 +34,6 @@ type Box struct {
 	Rewards           []Reward
 }
 
-func Clone(boxes []Box) []Box {
-	cloned := slices.Clone(boxes)
-	for i := range cloned {
-		cloned[i].Rewards = slices.Clone(cloned[i].Rewards)
-	}
-	return cloned
-}
-
 func Equal(a, b []Box) bool {
 	return slices.EqualFunc(a, b, Box.Equal)
 }

@@ -7,14 +7,10 @@ import (
 // TerrainRange identifies one cell in a shared indexed terrain mesh.
 type TerrainRange = vulkan.MeshRange
 
-type terrainCommand struct{ Count, Instances, First, BaseVertex, BaseInstance uint32 }
-
 // SetTerrainRanges uploads a compact list of visible cells once, reused by
 // each material layer of the same batch.
 func (s *Scene3D) SetTerrainRanges(ranges []TerrainRange) {
-
 	s.vulkanTerrainRanges = append(s.vulkanTerrainRanges[:0], ranges...)
-	return
 }
 
 func (s *Scene3D) drawTerrainRanges(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool, count int) {
@@ -23,7 +19,6 @@ func (s *Scene3D) drawTerrainRanges(m *Mesh, layer TerrainSplat, light, layerBlo
 	}
 
 	s.queueVulkanTerrain(m, layer, light, layerBlocks, first, s.vulkanTerrainRanges[:count])
-	return
 }
 
 // DrawTerrainRange is also used to compare grouped rendering against the
@@ -34,5 +29,4 @@ func (s *Scene3D) DrawTerrainRange(m *Mesh, layer TerrainSplat, light, layerBloc
 	}
 
 	s.queueVulkanTerrain(m, layer, light, layerBlocks, first, []TerrainRange{r})
-	return
 }

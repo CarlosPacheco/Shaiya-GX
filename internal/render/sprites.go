@@ -1,8 +1,6 @@
 package render
 
 import (
-	"unsafe"
-
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
@@ -32,8 +30,6 @@ type Sprites struct {
 }
 
 type spriteVertex = vulkan.SpriteVertex
-
-const spriteVertexBytes = int(unsafe.Sizeof(spriteVertex{}))
 
 // NewVulkanSprites uses GX's usual sprite batching with a Vulkan frame target.
 // The caller owns the target and any textures sent to it.

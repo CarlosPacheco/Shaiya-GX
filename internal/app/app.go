@@ -247,7 +247,6 @@ type App struct {
 	aaSamples                           []int
 	menuShadow                          *render.ShadowMap
 	menuShadowAttempted                 bool
-	frameWidth, frameHeight             int
 	physW, physH                        int // framebuffer size; the UI may work in a smaller-scale virtual window
 	worlds                              map[string]*scene.World
 	skinner                             *render.Skinner

@@ -142,10 +142,7 @@ func (s *Session) userAttackSwing(target uint32) bool {
 	x, z := p.PositionXZ()
 	distance := DistanceXZ(ch.PosX, ch.PosZ, x, z)
 	if distance > wc.Range+float32(stats.Range)+userAttackRange+autoAttackRangeGrace {
-		if distance > autoAttackCancelRange {
-			return false
-		}
-		return true
+		return distance <= autoAttackCancelRange
 	}
 	kind := attackMelee
 	if stats.RangedWeapon {

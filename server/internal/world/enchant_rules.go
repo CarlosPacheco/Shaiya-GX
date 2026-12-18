@@ -1,9 +1,9 @@
 package world
 
 import (
-	"fmt"
-	"github.com/Spelunkern/Shaiya-GX/internal/catalogfiles"
 	"path/filepath"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/catalogfiles"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/enchantrules"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
@@ -33,18 +33,6 @@ var enchantConfig = enchantRulesConfig{
 // Bonuses are indexed by the resulting enchantment level, starting at zero.
 var weaponEnchantAttackBonus = [enchantMaxLevel + 1]uint32{0, 7, 14, 21, 31, 41, 51, 64, 77, 90, 106, 122, 138, 157, 176, 195, 217, 239, 261, 286, 311}
 var armorEnchantAbsorption = [enchantMaxLevel + 1]uint32{0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100}
-
-func validateEnchantRules() error {
-	if max(enchantConfig.WeaponCap, enchantConfig.ArmorCap) > enchantMaxLevel {
-		return fmt.Errorf("enchant cap exceeds two-digit Craftname capacity (%d)", enchantMaxLevel)
-	}
-	for i := 0; i <= enchantMaxLevel; i++ {
-		if enchantConfig.WeaponRate[i] > 1000000 || enchantConfig.DefenseRate[i] > 1000000 {
-			return fmt.Errorf("enchant step %d exceeds 100%%", i)
-		}
-	}
-	return nil
-}
 
 func applyEnchantRules(rows enchantrules.Catalog) error {
 	weaponCap, armorCap, err := rows.Caps()

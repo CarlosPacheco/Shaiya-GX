@@ -7,10 +7,11 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/itemstack"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/textwire"
-	"math"
 )
 
 type Opcode uint16
@@ -287,8 +288,6 @@ func (w *Writer) FixedString(value string, size int) {
 	w.data = append(w.data, value...)
 	w.data = append(w.data, make([]byte, size-len(value))...)
 }
-
-func (w *Writer) Len() int { return len(w.data) }
 
 // Finish returns the frame with its length prefix set.
 func (w *Writer) Finish() ([]byte, error) {

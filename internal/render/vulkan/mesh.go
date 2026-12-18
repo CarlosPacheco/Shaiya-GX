@@ -24,10 +24,8 @@ type Mesh struct {
 	vertexSize int
 	references int
 	closed     bool
-	// CPU copies of device-local meshes, for map packing; dynamic meshes are
-	// rewritten often and stay in host memory.
+	// CPU copies of device-local meshes, for map packing.
 	vertexData, indexData []byte
-	dynamic               bool
 	effectKeys            allocation
 	effectKeyBytes        int
 	effectKeyBound        vk.Buffer

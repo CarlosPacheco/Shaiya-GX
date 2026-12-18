@@ -18,6 +18,7 @@ func Finite(p Position) bool {
 	}
 	return true
 }
+
 // Within measures on the ground plane, like the basic attack: World holds no
 // floor geometry, so heights are client reports or hints.
 func Within(a, b Position, radius float32) bool {

@@ -1,10 +1,11 @@
 package world
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -48,7 +49,6 @@ type party struct {
 	slots        []uint16 // wire slot per member
 	autoJoin     bool
 	itemDivision int32
-	itemDivSeq   int // m_nItemDivSeq, the rotation for divisions 1 and 3
 
 	loot map[uint32]*lootEntry // universal loot rounds, see loot.go
 }

@@ -146,7 +146,6 @@ func LapisSocketAt(x, y int) int {
 	return -1
 }
 
-func BlacksmithHit(x, y int) int { return (&Blacksmith{}).Hit(x, y) }
 func (v *Blacksmith) Hit(x, y int) int {
 	for slot := 0; slot < 4; slot++ {
 		sx, sy := v.Slot(slot)

@@ -105,11 +105,3 @@ func DecodeEvolutionBar(p []byte) (v EvolutionBar, err error) {
 	}
 	return v, r.Err()
 }
-
-func EvolutionCastPacket(generation uint32, cell uint8, target uint32) []byte {
-	w := NewWriter(GXEvolutionCast)
-	w.U32(generation)
-	w.U8(cell)
-	w.U32(target)
-	return w.Bytes()
-}

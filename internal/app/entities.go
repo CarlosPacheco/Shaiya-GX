@@ -471,12 +471,6 @@ func (a *App) flushCharacterBatch() {
 	v.crowdCharacters = v.crowdCharacters[:0]
 }
 
-// projectName maps a world point to the UI's top-left pixel coordinates.
-func projectName(p render.V3, vp render.M4, w, h int) (int, int, bool) {
-	x, y, _, ok := projectLabel(p, vp, w, h)
-	return x, y, ok
-}
-
 func projectLabel(p render.V3, vp render.M4, w, h int) (int, int, float32, bool) {
 	x := p[0]*vp[0] + p[1]*vp[4] + p[2]*vp[8] + vp[12]
 	y := p[0]*vp[1] + p[1]*vp[5] + p[2]*vp[9] + vp[13]
@@ -586,10 +580,6 @@ func groundItemPosition(w *scene.World, it proto.GroundItem) render.V3 {
 		y = w.DropFloor(it.X, it.Z)
 	}
 	return render.V3{it.X, y, it.Z}
-}
-
-func groundItemLabelPosition(w *scene.World, it proto.GroundItem) render.V3 {
-	return groundItemPosition(w, it).Add(render.V3{0, .3, 0})
 }
 
 // playerNameplateAnchor uses the projected actor origin from the native

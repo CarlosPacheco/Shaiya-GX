@@ -590,9 +590,7 @@ func (x *Effect) submitDraw(s *render.Scene3D) {
 	for _, draw := range x.draws {
 		worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
 		if g := draw.geometry; g != nil {
-			var cached *render.EffectGeometry
-
-			cached = x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
+			cached := x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
 
 			if cached != nil {
 				poses := x.batchPoses[draw.poses : draw.poses+len(worlds)]

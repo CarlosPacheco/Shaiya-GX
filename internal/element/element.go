@@ -56,9 +56,6 @@ func Multiplier(attacker, defender uint8) float32 {
 	return damage[attacker][defender]
 }
 
-// DamageTable returns an independent copy for documentation/oracle inspection.
-func DamageTable() [9][9]float32 { return damage }
-
 // CGameData::m_AttackAttr, raw float32 values at ps_game.exe VA 0x00542260.
 var damage = [9][9]float32{
 	{1.0, 0.8, 0.8, 0.8, 0.8, 0.7, 0.7, 0.7, 0.7},

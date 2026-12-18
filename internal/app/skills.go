@@ -2,11 +2,12 @@ package app
 
 import (
 	"fmt"
-	"github.com/Spelunkern/Shaiya-GX/internal/itemtype"
 	"log"
 	"math"
 	"sort"
 	"strings"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/itemtype"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -520,12 +521,6 @@ func (a *App) useAction(index int) {
 	if p := a.actionPacket(index); p != nil {
 		a.dispatchShortcut(p)
 	}
-}
-
-func (a *App) drawActionBar(w, h int) {
-	slots := a.actionBarSlots()
-	a.actionBar.Draw(a.sprites, a.font, a.white, w, h, slots, a.skills.heldActions)
-	a.queueActionTooltip(w, h)
 }
 
 // drawActionBarAt draws one bar in its place in the window stack.

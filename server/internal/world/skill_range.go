@@ -63,4 +63,3 @@ func (s *Session) sendUserSkillRangeFailure(k db.CharacterSkill, p *ConnectedPla
 func (s *Session) sendMobSkillRangeFailure(k db.CharacterSkill, m *MapMob) {
 	s.sendSkillRangeFailure(k, skillrange.Position{m.PosX, m.PosY, m.PosZ})
 }
-

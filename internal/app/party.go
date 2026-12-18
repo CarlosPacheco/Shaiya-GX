@@ -240,16 +240,6 @@ func (a *App) applyUnionConfig() bool {
 	a.closeUnionConfig()
 	return true
 }
-func (a *App) drawParty(w, h int) {
-	if a.partyUI == nil {
-		return
-	}
-	a.prepareMemberBuffs()
-	defer a.drawMemberBuffTooltip()
-	for _, part := range [...]uint8{personalParty, personalRaidGrid, personalUnion} {
-		a.drawPartyPart(part, w, h)
-	}
-}
 
 // drawPartyPart draws one of the party windows in its place in the window
 // stack: the party (or raid side) list, the raid grid or the union window.

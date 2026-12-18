@@ -50,34 +50,3 @@ func ParseBlessing(raw []byte) ([]BlessingTier, error) {
 	}
 	return out, nil
 }
-
-func BlessingMaximum(tiers []BlessingTier, country uint8) uint32 {
-	var result uint32
-	for _, tier := range tiers {
-		if tier.Country == country {
-			result = max(result, tier.Kills)
-		}
-	}
-	return result
-}
-
-// BlessingBonuses follows Game.exe 00479df0/00479d70: later rows retain
-// the maximum value of each earlier type, independently for each country.
-// Type zero is padding. Below the first threshold the native dummy row is empty.
-func BlessingBonuses(tiers []BlessingTier, country uint8, count uint32) (out [28]uint16) {
-	for _, tier := range tiers {
-		if tier.Country != country || tier.Kills > count {
-			continue
-		}
-		var row [28]uint16
-		for _, effect := range tier.Effects {
-			if effect.Type > 0 && int(effect.Type) < len(row) {
-				row[effect.Type] = effect.Value
-			}
-		}
-		for typ, value := range row {
-			out[typ] = max(out[typ], value)
-		}
-	}
-	return
-}

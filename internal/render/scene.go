@@ -26,7 +26,6 @@ type Scene3D struct {
 	cameraValid         bool
 	projection          M4   // current main/sky projection, combined before vertex transformation
 	Shadow              bool // native black silhouette capture, preserving texture alpha
-	effectStream        *Mesh
 	effectPass          effectPassState
 	terrainHalo         terrainHalo
 	View, Proj, SkyProj M4

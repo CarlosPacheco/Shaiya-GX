@@ -94,7 +94,7 @@ type fieldVisibility struct {
 type fieldStream struct {
 	// hidden lists the collision boxes among objects; the editor asks every
 	// frame, so the name tests run once per set of objects.
-	hidden hiddenIndex
+	hidden                             hiddenIndex
 	resources                          []fieldResource
 	resourceIndex                      map[string]int
 	resourceObjectCount                int

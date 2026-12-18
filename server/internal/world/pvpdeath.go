@@ -1,10 +1,10 @@
 package world
 
 import (
+	"time"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/pvprank"
-	"math"
-	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
@@ -38,7 +38,6 @@ const (
 	damageByMob  = 2
 	pvpKillCap   = pvprank.CounterCap
 	pvpDeathCap  = pvprank.CounterCap
-	pvpExpFactor = 1.2
 )
 
 // damageEntry is one CDamage node.
@@ -71,17 +70,6 @@ func (s *Session) topDamage() (damageEntry, bool) {
 		}
 	}
 	return top, true
-}
-
-// pvpExp is CUser::GetExp: the dead user's level x 50 x ((dead - killer +
-// 1) x 0.2 + 1), at least 1, and 0 when the dead user is 10+ levels above.
-func pvpExp(deadLevel, killerLevel uint16) uint32 {
-	diff := int32(deadLevel) - int32(killerLevel)
-	if diff > 9 {
-		return 0
-	}
-	v := int64(math.Trunc(float64(int32(deadLevel)*50) * (float64(diff+1)*0.2 + 1)))
-	return uint32(max(v, 1))
 }
 
 // QueuePvPKill captures the rune bonus when the kill is credited, before

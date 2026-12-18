@@ -337,11 +337,6 @@ func isNeighborCell(a, b cell) bool {
 	return dx <= 2 && dz <= 2
 }
 
-// EntitiesNear returns the entities in the 5x5 cell window around (x, z).
-func EntitiesNear(mapID uint16, x, z float32) MapEntities {
-	return EntitiesInView(mapID, cellFor(x, z))
-}
-
 // EntitiesInView returns the NPCs and the visible mobs whose cell is in the
 // 5x5 window around the viewer's cell.
 func EntitiesInView(mapID uint16, viewer cell) MapEntities {
@@ -756,13 +751,6 @@ func TickMobCorpses() []entityMove {
 	}
 	return out
 }
-
-// SetMobAggro is CMob::SetTarget for a player's hit: an idle mob takes the
-// attacker as its target. The ledger grows through AddMobAggro, with the
-// original amount (hitAggro): the attacker's REC times ten plus the skill's
-// Arrow, whatever the damage. CMob::AttackAI later turns to the top of the
-// ledger (ReTargetByAggro).
-func SetMobAggro(mapID uint16, id, characterID uint32) { AddMobAggro(mapID, id, characterID, 0) }
 
 func AddMobAggro(mapID uint16, id, characterID uint32, amount int64) {
 	if characterID == 0 {

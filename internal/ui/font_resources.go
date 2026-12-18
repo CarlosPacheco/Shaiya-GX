@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 
 	textFont "github.com/go-text/typesetting/font"
@@ -145,14 +144,4 @@ func (s *FontSource) LoadEmphasisWithUpload(height int, upload func(img.Texture)
 	source.primaryData, source.primary = data, face
 	source.resolved = map[rune]*textFont.Face{}
 	return source.LoadWithUpload(height, upload)
-}
-
-func externalFontSource() (*FontSource, error) {
-	dir := os.Getenv("SHAIYA_DATA")
-	if dir == "" {
-		if exe, err := os.Executable(); err == nil {
-			dir = filepath.Join(filepath.Dir(exe), "data")
-		}
-	}
-	return LoadFontSource(func(name string) ([]byte, error) { return os.ReadFile(filepath.Join(dir, filepath.FromSlash(name))) })
 }

@@ -111,9 +111,6 @@ func (b *ActionBar) SlotAt(mx, my, w, h int) int {
 	return -1
 }
 
-// ActionSlotAt retains the default-layout helper for synthetic fixtures.
-func ActionSlotAt(mx, my, w, h int) int { return (&ActionBar{}).SlotAt(mx, my, w, h) }
-
 const (
 	barBackground = iota
 	barPrevious
