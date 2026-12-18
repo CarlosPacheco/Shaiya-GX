@@ -76,6 +76,9 @@ func worldMusicZone(w *world.WLD, listener render.V3) string {
 // client holds their buffers within twenty times that distance (0x53cd20).
 func soundEmitterRange(radius float32) float32 { return 20 * radius }
 
+// maxSoundPan leaves the far ear at 40% for a source exactly to one side.
+const maxSoundPan = .6
+
 func mapPointSounds(out []audio.LoopTarget, w *world.WLD, listener, player, forward render.V3) []audio.LoopTarget {
 	for i, e := range w.Sounds {
 		center := render.V3(e.Center)
@@ -88,7 +91,10 @@ func mapPointSounds(out []audio.LoopTarget, w *world.WLD, listener, player, forw
 			direction := center.Sub(player)
 			direction[1], forward[1] = 0, 0
 			direction, facing := direction.Norm(), forward.Norm()
-			pan := direction[0]*facing[2] - direction[2]*facing[0]
+			// A 3D voice never mutes one ear, and has no side on top of its
+			// source: full panning flipped hard from ear to ear in passing.
+			near := min(1, player.Sub(center).Len()/e.Radius)
+			pan := (direction[0]*facing[2] - direction[2]*facing[0]) * maxSoundPan * near
 			out = append(out, audio.LoopTarget{File: file, Gain: float64(gain), Emitter: i + 1, Pan: pan})
 		}
 	}
