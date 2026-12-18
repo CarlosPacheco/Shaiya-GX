@@ -139,24 +139,35 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 			p.facing = turned.Norm()
 		}
 	}
+	lastOwnerY := p.ownerPrev[1]
 	p.ownerPrev = owner
-	if !p.visible || p.pos != previous {
-		w := a.wv.world
-		if w.HasTerrain() {
-			p.pos = w.MobGroundPosition(p.pos)
-		} else {
-			// Stay on the owner's floor in dungeons with overlapping levels.
-			origin := render.V3{p.pos[0], owner[1] + 1.5, p.pos[2]}
-			if floor, ok := w.RayFloor(origin, render.V3{0, -1, 0}, 4); ok {
-				p.pos[1] = floor[1]
-			}
-		}
+	// The height also follows an owner that only climbs, dives or surfaces.
+	if !p.visible || p.pos != previous || owner[1] != lastOwnerY {
+		p.pos[1] = petHeight(a.wv.world, p.pos, owner)
 	}
 	p.visible = true
 	p.actor.SetPetMotion(p.running)
 	p.actor.Update(float32(a.frameDT))
 	p.actor.SyncLoop(a.clock)
 	p.actor.SetTransform(render.Basis(p.pos, p.facing.Scale(-1), render.V3{0, 1, 0}))
+}
+
+// petSwimLift raises a swimming pet from its owner's feet, well below the
+// surface, to about where the owner's swimming body shows.
+const petSwimLift = 1
+
+// petHeight keeps a pet level with its owner: beside them in the water, else on
+// the floor around their own height, so that bridges and other structures hold
+// it above the terrain. With no floor there, past a ledge, it stays level.
+func petHeight(w *scene.World, pos, owner render.V3) float32 {
+	if w.SwimmingAt(owner[0], owner[1], owner[2]) {
+		return owner[1] + petSwimLift
+	}
+	origin := render.V3{pos[0], owner[1] + 1.5, pos[2]}
+	if floor, ok := w.RayFloor(origin, render.V3{0, -1, 0}, 4); ok {
+		return floor[1]
+	}
+	return owner[1]
 }
 
 func (a *App) queuePet(p *petActor, frustum render.Frustum) {
