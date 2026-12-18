@@ -47,6 +47,7 @@ const (
 type chaosView struct {
 	open, pending, typing bool
 	square, hammer        [2]uint8
+	variant               uint16 // the square's ReqVg: which window art
 	products              []chaos.Item
 	selected              int // recipe index, -1 none
 	recipe                chaos.Recipe
@@ -69,7 +70,11 @@ func (a *App) chaosSquare(key [2]uint8) bool {
 
 // openChaos asks for the square's products; the reply opens the window.
 func (a *App) openChaos(key [2]uint8) {
+	it := a.state.Inventory[key]
 	a.chaos = chaosView{square: key, selected: -1, position: a.chaos.position}
+	if def := a.itemsItem(it.Type, it.TypeID); def != nil {
+		a.chaos.variant = def.ReqVG
+	}
 	if err := a.world.Send(proto.ChaosListPacket(key[0], key[1])); err != nil {
 		a.backToLoginID(12129)
 	}
@@ -325,12 +330,23 @@ func (a *App) updateChaos(in *platform.Input, w, h int) bool {
 	return true
 }
 
+// chaosArt is the window art of the square's variant. A variant without a
+// folder, or a file a folder lacks, uses the default.
+func (a *App) chaosArt(name string) *render.Texture {
+	if a.chaos.variant != 0 {
+		if t := a.OptionalInterface(fmt.Sprintf("chaoticsquare/%d/%s.png", a.chaos.variant, name)); t != nil {
+			return t
+		}
+	}
+	return a.OptionalInterface("chaoticsquare/" + name + ".png")
+}
+
 func (a *App) drawChaos(w, h int) {
 	v := &a.chaos
 	if !v.open || a.state == nil {
 		return
 	}
-	art := func(name string) *render.Texture { return a.OptionalInterface("chaoticsquare/" + name + ".png") }
+	art := a.chaosArt
 	bg, list := art("bg"), art("list")
 	if bg == nil || list == nil {
 		return

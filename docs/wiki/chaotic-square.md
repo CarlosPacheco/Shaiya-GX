@@ -21,6 +21,22 @@ Drag any free part of the window to move it.
 rolls. A failure spends them too. A request the server refuses (missing
 materials, no room for the product) spends nothing.
 
+## Variants
+
+The square's `ReqVg` (GX Studio's **Variant** field) picks the window art; the
+server ignores it, so every square has its own recipes by item id. `0` is the
+default window. A value `N` uses `data/interface/chaoticsquare/N/`, with any of
+`bg.png`, `list.png`, `ok.png`, `close.png` and `success.png`; missing files and
+unknown values fall back to the default.
+
+| `ReqVg` | Window |
+| --- | --- |
+| 1 | Christmas |
+| 2 | Halloween |
+| 3 | Dasher |
+| 4 | Easter |
+| 5 | Lunar New Year |
+
 ## Recipes
 
 The server reads `data/game/ChaoticSquare.ini` when it starts. Each section is
