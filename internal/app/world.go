@@ -91,6 +91,7 @@ type worldView struct {
 	selfGhost                   *scene.Character // own spirit while dead
 	personalLight               bool
 	selfAppearance              scene.Appearance
+	selfPet                     petActor
 	blobs                       blobShadows
 	selfMount                   *scene.Vehicle
 	selfMountShape              uint8
@@ -252,6 +253,7 @@ func (a *App) enterWorld() {
 	}
 	v.gmPortalBlocked = gmArrival
 	a.wv = v
+	a.rosterPet = petActor{}
 	a.loadLocalActions()
 }
 
@@ -1317,6 +1319,9 @@ func (a *App) prepareSelfForDraw() {
 		v.self.World = render.Basis(riderPos, heading.Scale(-1), render.V3{0, 1, 0})
 		v.self.World = v.selfAppearance.ScaleMatrix().Mul(v.self.World)
 		a.prepareSelfSpirit()
+		if !a.editorPreview {
+			a.prepareSelfPet(visualPos, heading)
+		}
 	}
 }
 
@@ -1388,7 +1393,10 @@ func (a *App) selfSlot() (proto.CharacterSlot, bool) {
 				slot.EquipType[i], slot.EquipTypeID[i] = it.Type, it.TypeID
 			}
 			slot.Cloak = a.state.Inventory[[2]uint8{0, 7}].Gems
-
+			costume := a.state.Inventory[[2]uint8{0, proto.CostumeSlot}]
+			slot.Costume = [2]uint8{costume.Type, costume.TypeID}
+			pet := a.state.Inventory[[2]uint8{0, proto.PetSlot}]
+			slot.Pet = [2]uint8{pet.Type, pet.TypeID}
 		}
 		return slot, true
 	}
@@ -1404,6 +1412,7 @@ func (a *App) refreshSelf(v *worldView) {
 	form := a.state.PlayerForms[a.state.SelfID]
 	if form.Kind == proto.FormDisguise {
 		sh := form.Shape
+		slot.Costume = [2]uint8{}
 		slot.Race, slot.Gender, slot.Class, slot.Face, slot.Hair, slot.Height = sh.Race, sh.Gender, sh.Class, sh.Face, sh.Hair, sh.Height
 		for i, item := range sh.Equipment {
 			slot.EquipType[i], slot.EquipTypeID[i] = item[0], item[1]

@@ -187,6 +187,10 @@ var configFields = func() []iniField {
 		boolField("GX", "WATER_REFRACTION", func(s *ui.ClientSettings) *bool { return &s.WaterRefraction }, false),
 		boolField("GX", "WIND", func(s *ui.ClientSettings) *bool { return &s.Wind }, false),
 		boolField("GX", "REALISTIC_WATER", func(s *ui.ClientSettings) *bool { return &s.RealisticWater }, false),
+		boolField("GX", "OTHER_COSTUMES", func(s *ui.ClientSettings) *bool { return &s.OtherCostumes }, true),
+		boolField("GX", "OTHER_PETS", func(s *ui.ClientSettings) *bool { return &s.OtherPets }, true),
+		boolField("GX", "PETS", func(s *ui.ClientSettings) *bool { return &s.Pets }, true),
+		boolField("GX", "COSTUMES", func(s *ui.ClientSettings) *bool { return &s.Costumes }, true),
 		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),
 		boolField("GX", "VSYNC", func(s *ui.ClientSettings) *bool { return &s.VSync }, false),
 		// 0 or 120; any older nonzero limit reads as the cap.

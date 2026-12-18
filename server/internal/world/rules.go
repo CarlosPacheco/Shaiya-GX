@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/pvprank"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 )
@@ -167,7 +168,7 @@ func slotFailure(def *db.ItemDef, slot uint8, items []db.Item) string {
 		return 0, false
 	}
 	switch want, ok := equipSlotRealType[slot]; {
-	case slot >= 14:
+	case (proto.IsCosmeticSlot(slot) || proto.CosmeticSlot(def.Type) != 0) && slot != proto.CosmeticSlot(def.Type):
 		return "This item cannot be equipped in that slot."
 	case slot == 5:
 		if !isWeaponReal(rt) {

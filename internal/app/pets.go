@@ -1,0 +1,175 @@
+package app
+
+import (
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+)
+
+type petActor struct {
+	item      [2]uint8
+	actor     *scene.CreatureActor
+	pos       render.V3
+	facing    render.V3
+	checked   bool
+	visible   bool
+	concealed bool
+	running   bool
+	// ownerPrev and ownerSpeed track the owner's smoothed ground speed.
+	ownerPrev render.V3
+	ownerVel  render.V3
+	vel       render.V3
+	dwell     float32 // seconds since the clip last changed
+}
+
+func (a *App) prepareSelfPet(pos, heading render.V3) {
+	var item [2]uint8
+	if a.state.InventoryReady {
+		it := a.state.Inventory[[2]uint8{0, proto.PetSlot}]
+		item = [2]uint8{it.Type, it.TypeID}
+	} else if slot, ok := a.selfSlot(); ok {
+		item = slot.Pet
+	}
+	disguised := a.state.PlayerForms[a.state.SelfID].Kind == proto.FormDisguise
+	a.preparePet(&a.wv.selfPet, item, pos, heading, disguised || a.state.Self.Dead || a.wv.ladder.Active, a.state.Self.Concealed, true)
+}
+
+func (a *App) resolvePet(p *petActor) *scene.CreatureActor {
+	if p.item[0] == proto.PetType && !p.checked {
+		p.checked = true
+		if model, ok := a.itemModel(p.item[0], p.item[1]); ok {
+			p.actor = a.assets.BuildPet(model)
+		}
+	}
+	return p.actor
+}
+
+// preparePet moves a pet beside its owner. A concealed owner keeps the pet,
+// drawn faded like the cape.
+func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, hidden, concealed, own bool) {
+	if own {
+		hidden = hidden || !a.clientSettings().Pets
+	} else {
+		hidden = hidden || !a.clientSettings().OtherPets
+	}
+	if p.item != item {
+		*p = petActor{item: item}
+	}
+	p.concealed = concealed
+	if item[0] != proto.PetType {
+		return
+	}
+	// Keep distant actors in cache, but skip their movement, animation and draw.
+	distanceFromSelf := owner.Sub(a.wv.pos)
+	if hidden || distanceFromSelf.Dot(distanceFromSelf) > 45*45 {
+		p.visible = false
+		return
+	}
+	if a.resolvePet(p) == nil {
+		return
+	}
+	heading[1] = 0
+	heading = heading.Norm()
+	right := render.V3{-heading[2], 0, heading[0]}
+	target := owner.Sub(heading.Scale(.75)).Add(right.Scale(1.2))
+	previous := p.pos
+	gap := owner.Sub(p.pos)
+	dt := min(max(float32(a.frameDT), 1e-4), .1)
+	if !p.visible || gap.Dot(gap) > 30*30 {
+		p.pos, p.facing, p.running = target, heading, false
+		p.vel, p.ownerVel, p.dwell = render.V3{}, render.V3{}, 1
+	} else {
+		// The pet is a damped follower of its slot beside the owner. It adds
+		// the owner's velocity, so it keeps pace whatever the direction of
+		// travel (forward, backward or sidestepping), and accelerates
+		// gradually instead of snapping to the slot.
+		moved := owner.Sub(p.ownerPrev)
+		moved[1] = 0
+		p.ownerVel = p.ownerVel.Add(moved.Scale(1 / dt).Sub(p.ownerVel).Scale(min(1, dt*10)))
+		towards := target.Sub(p.pos)
+		towards[1] = 0
+		distance := towards.Len()
+		want := p.ownerVel
+		if distance > .05 {
+			want = want.Add(towards.Scale(1 / distance).Scale(min(distance*5, 12)))
+		}
+		if m := want.Len(); m > 14 {
+			want = want.Scale(14 / m)
+		}
+		change := want.Sub(p.vel)
+		if m, limit := change.Len(), 40*dt; m > limit {
+			change = change.Scale(limit / m)
+		}
+		p.vel = p.vel.Add(change)
+		p.pos = p.pos.Add(p.vel.Scale(dt))
+		speed := p.vel.Len()
+		// Hysteresis and a short dwell keep the clip from flickering.
+		p.dwell += dt
+		wantRun := p.running
+		if p.running && speed < .5 {
+			wantRun = false
+		} else if !p.running && speed > 1.2 {
+			wantRun = true
+		}
+		if wantRun != p.running && p.dwell > .25 {
+			p.running, p.dwell = wantRun, 0
+		}
+		// Face the direction of travel, turning smoothly; rest facing the owner's heading.
+		look := heading
+		if speed > 1 {
+			look = p.vel.Scale(1 / speed)
+		}
+		turned := p.facing.Add(look.Sub(p.facing).Scale(min(1, dt*8)))
+		if turned.Len() > .01 {
+			p.facing = turned.Norm()
+		}
+	}
+	p.ownerPrev = owner
+	if !p.visible || p.pos != previous {
+		w := a.wv.world
+		if w.HasTerrain() {
+			p.pos = w.MobGroundPosition(p.pos)
+		} else {
+			// Stay on the owner's floor in dungeons with overlapping levels.
+			origin := render.V3{p.pos[0], owner[1] + 1.5, p.pos[2]}
+			if floor, ok := w.RayFloor(origin, render.V3{0, -1, 0}, 4); ok {
+				p.pos[1] = floor[1]
+			}
+		}
+	}
+	p.visible = true
+	p.actor.SetPetMotion(p.running)
+	p.actor.Update(float32(a.frameDT))
+	p.actor.SetTransform(render.Basis(p.pos, p.facing.Scale(-1), render.V3{0, 1, 0}))
+}
+
+func (a *App) queuePet(p *petActor, frustum render.Frustum) {
+	s := a.scene3d
+	if p.visible && !s.Shadow && s.ClipPlane == ([4]float32{}) && p.actor.Visible(frustum, s.ClipPlane) {
+		a.wv.mobPoseSamples.Sample(p.actor.Character)
+		p.actor.Concealed, p.actor.FadeOpacity = p.concealed, 0
+		if p.concealed {
+			p.actor.FadeOpacity = render.GhostOpacity
+		}
+		a.wv.crowdCharacters = append(a.wv.crowdCharacters, p.actor.Character)
+	}
+}
+
+func (a *App) drawRosterPet(w *scene.World, owner render.V3) {
+	item := a.chars.Chars[a.chars.Selected].Pet
+	if a.rosterPet.item != item {
+		a.rosterPet = petActor{item: item}
+	}
+	pet := a.resolvePet(&a.rosterPet)
+	if pet == nil || !a.clientSettings().Pets {
+		return
+	}
+	// Core places the pet to the side of the character on the selection scene.
+	pos := owner.Add(render.V3{-1.5, 0, 1})
+	pos[1] = w.Height(pos[0], pos[2])
+	pet.SetTransform(render.Basis(pos, selectActorFwd.Scale(-1), render.V3{0, 1, 0}))
+	pet.Update(float32(a.frameDT))
+	if s := a.scene3d; pet.Visible(render.ViewFrustum(s.View, s.VisibilityProjection()), s.ClipPlane) {
+		pet.Draw(a.skinner, s)
+	}
+}
