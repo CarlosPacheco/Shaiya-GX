@@ -130,6 +130,7 @@ func (a *App) queueWorldEffect(source uint32, instance *scene.Effect) {
 	v := a.wv
 	b := &v.remoteEffects
 	own := a.personalEffect(source)
+	instance.Grounded = own
 	if b.collecting {
 		if !own && instance.HasLiveParticles() {
 			b.offer(instance.Origin, remoteEffectCandidate{effect: instance, projectile: -1}, 8)

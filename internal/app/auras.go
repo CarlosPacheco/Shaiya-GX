@@ -41,7 +41,8 @@ func (a *App) selfAuraItem() [2]uint8 {
 type auraGroup struct {
 	effect  *scene.Effect
 	checked bool
-	at      []render.V3 // this frame's wearers
+	at      []render.V3 // this frame's other wearers
+	own     []render.V3 // the player's own, which follows the ground
 }
 
 // auraWearer is another player's aura waiting to be chosen by distance.
@@ -112,7 +113,7 @@ func (a *App) queueAura(item [2]uint8, owner *scene.Character, at render.V3, hid
 	switch {
 	case !ok:
 	case own:
-		a.wv.auras[model].at = append(a.wv.auras[model].at, at)
+		a.wv.auras[model].own = append(a.wv.auras[model].own, at)
 	default:
 		a.wv.auraOthers = append(a.wv.auraOthers, auraWearer{model, at, d.Dot(d)})
 	}
@@ -132,7 +133,7 @@ func (a *App) drawAuras() {
 	a.wv.auraOthers = a.wv.auraOthers[:0]
 	for model := range a.wv.auras {
 		group := &a.wv.auras[model]
-		if len(group.at) == 0 {
+		if len(group.at)+len(group.own) == 0 {
 			continue
 		}
 		if !group.checked || group.effect != nil && group.effect.Done() {
@@ -141,12 +142,19 @@ func (a *App) drawAuras() {
 		if group.effect != nil {
 			group.effect.SetAttachedTransform(render.Identity())
 			group.effect.Update(float32(a.frameDT))
-			scene.DrawEffectInstances(a.scene3d, group.effect, group.at)
-			for _, at := range group.at {
-				scene.AddAuraLight(a.scene3d, group.effect, at)
+			if len(group.own) > 0 {
+				scene.DrawEffectInstances(a.scene3d, group.effect, group.own, a.wv.world)
+			}
+			if len(group.at) > 0 {
+				scene.DrawEffectInstances(a.scene3d, group.effect, group.at, nil)
+			}
+			for _, wearers := range [][]render.V3{group.own, group.at} {
+				for _, at := range wearers {
+					scene.AddAuraLight(a.scene3d, group.effect, at)
+				}
 			}
 		}
-		group.at = group.at[:0]
+		group.own, group.at = group.own[:0], group.at[:0]
 	}
 }
 

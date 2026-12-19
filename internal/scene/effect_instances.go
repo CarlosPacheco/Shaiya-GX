@@ -5,30 +5,36 @@ import "github.com/Spelunkern/Shaiya-GX/internal/render"
 // DrawEffectInstances draws one simulated effect at several places. The effect
 // must be attached at the origin (SetAttachedTransform), so its particles are
 // local and each place only translates them. One simulation and one batch per
-// emitter serve every instance.
-func DrawEffectInstances(s *render.Scene3D, x *Effect, at []render.V3) {
+// emitter serve every instance. With a world, flat quads follow its terrain.
+func DrawEffectInstances(s *render.Scene3D, x *Effect, at []render.V3, ground *World) {
 	if len(at) == 0 {
 		return
 	}
 	x.prepareDraw(s.View, nil, nil)
-	x.repeatDraws(at)
+	x.repeatDraws(at, ground)
+	x.layOnGround(ground)
 	s.BeginEffects()
 	x.submitDraw(s)
 	s.EndEffects()
 }
 
 // repeatDraws replaces the prepared batches with one copy of each per place.
-func (x *Effect) repeatDraws(at []render.V3) {
+func (x *Effect) repeatDraws(at []render.V3, ground *World) {
 	worlds, colors := x.instanceWorld[:0], x.instanceColor[:0]
 	frames, poses := x.instanceFrames[:0], x.instancePoses[:0]
 	for i := range x.draws {
 		d := &x.draws[i]
 		start, first := len(worlds), len(poses)
 		for _, p := range at {
+			weight := ground.groundWeight(p)
 			for _, m := range x.batchWorld[d.start:d.end] {
 				m[12] += p[0]
 				m[13] += p[1]
 				m[14] += p[2]
+				// Particles away from the centre rise or sink with the ground there.
+				if weight > 0 && !d.flat {
+					m[13] += weight * (ground.Height(m[12], m[14]) - ground.Height(p[0], p[2]))
+				}
 				worlds = append(worlds, m)
 			}
 			colors = append(colors, x.batchColor[d.start:d.end]...)

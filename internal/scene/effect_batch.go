@@ -32,6 +32,7 @@ func DrawEffects(s *render.Scene3D, effects []*Effect) {
 	parallelEffects(len(effects), func(i int) { effects[i].prepareDraw(view, occlusion, &frustum) })
 	s.BeginEffects()
 	for _, effect := range effects {
+		effect.layOnGround(effect.ownGround())
 		effect.submitDraw(s)
 	}
 	s.EndEffects()
