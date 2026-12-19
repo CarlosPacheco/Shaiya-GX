@@ -108,7 +108,7 @@ func (g *groundMesh) add(w *World, m render.M4, feetY, weight float32, mirror bo
 				uneven = uneven || abs32(height-y) > groundFlat
 				uv := [2]float32{q.u + .5, .5 - q.v}
 				if mirror {
-					uv = [2]float32{1 - 2*abs32(q.u), 1 - 2*abs32(q.v)}
+					uv = [2]float32{2 * abs32(q.u), 1 - 2*abs32(q.v)}
 				}
 				g.vertices = append(g.vertices, render.Vertex{Pos: render.V3{cx + q.u*ax + q.v*bx, height, cz + q.u*az + q.v*bz}, UV: uv})
 			}
