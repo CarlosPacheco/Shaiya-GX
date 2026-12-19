@@ -33,11 +33,11 @@ type attachment struct {
 
 func itemBaseType(typ uint8) uint8 {
 	switch typ {
-	// Union of Fury shields (34, 84, 90) use the 34.ITM models, the Union of
-	// Light ones (69, 75) those of 19.ITM.
-	case 34, 84, 90:
+	// Union of Fury shields (34, 84) use the 34.ITM models, the Union of
+	// Light ones (19, 69) those of 19.ITM.
+	case 34, 84:
 		return 34
-	case 69, 75:
+	case 69:
 		return 19
 	}
 	if family := effect.WeaponFamily(typ); family != 0 {
