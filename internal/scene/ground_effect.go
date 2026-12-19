@@ -130,51 +130,68 @@ func (g *groundMesh) add(w *World, m render.M4, height, weight float32, mirror b
 	start, startIndex, uneven := len(g.vertices), len(g.indices), false
 
 	emit := func(p [3][2]int) {
-		var poly, next [10]groundVertex
+		var whole [3]groundVertex
 		for i, s := range p {
 			dx, dz := float32(s[0])*w.step-cx, float32(s[1])*w.step-cz
-			poly[i] = groundVertex{(dx*bz - dz*bx) / det, (dz*ax - dx*az) / det, w.heights[s[1]*w.side+s[0]]}
+			whole[i] = groundVertex{(dx*bz - dz*bx) / det, (dz*ax - dx*az) / det, w.heights[s[1]*w.side+s[0]]}
 		}
-		n := 3
+		// Bounds in quad coordinates: most triangles miss a piece entirely,
+		// and most edges cut none of the ones that do not.
+		low := [2]float32{min(whole[0].u, whole[1].u, whole[2].u), min(whole[0].v, whole[1].v, whole[2].v)}
+		high := [2]float32{max(whole[0].u, whole[1].u, whole[2].u), max(whole[0].v, whole[1].v, whole[2].v)}
 		// A mirrored quad has its UV folded at the middle lines.
 		pieces := 1
 		if mirror {
 			pieces = 4
 		}
-		whole := poly
 		for piece := range pieces {
 			lo, hi := [2]float32{-.5, -.5}, [2]float32{.5, .5}
 			if mirror {
 				lo = [2]float32{float32(piece&1)*.5 - .5, float32(piece>>1)*.5 - .5}
 				hi = [2]float32{lo[0] + .5, lo[1] + .5}
 			}
-			poly, n = whole, 3
+			if low[0] >= hi[0] || high[0] <= lo[0] || low[1] >= hi[1] || high[1] <= lo[1] {
+				continue
+			}
+			var buffers [2][10]groundVertex
+			poly, next := &buffers[0], &buffers[1]
+			copy(poly[:], whole[:])
+			n := 3
 			for edge := 0; edge < 4 && n > 0; edge++ {
-				axis, sign, limit := edge&1, float32(1), lo[edge&1]
+				axis := edge & 1
+				sign, limit := float32(1), lo[axis]
 				if edge >= 2 {
 					sign, limit = -1, hi[axis]
-				}
-				inside := func(q groundVertex) float32 {
-					if axis == 0 {
-						return sign * (q.u - limit)
+					if high[axis] <= limit {
+						continue
 					}
-					return sign * (q.v - limit)
+				} else if low[axis] >= limit {
+					continue
 				}
 				k := 0
-				for i := range n {
-					a, b := poly[i], poly[(i+1)%n]
-					da, db := inside(a), inside(b)
-					if da >= 0 {
-						next[k] = a
-						k++
-					}
-					if (da >= 0) != (db >= 0) {
-						t := da / (da - db)
-						next[k] = groundVertex{a.u + (b.u-a.u)*t, a.v + (b.v-a.v)*t, a.y + (b.y-a.y)*t}
-						k++
-					}
+				previous := poly[n-1]
+				pd := sign * (previous.u - limit)
+				if axis == 1 {
+					pd = sign * (previous.v - limit)
 				}
-				poly, n = next, k
+				for i := range n {
+					b := poly[i]
+					d := sign * (b.u - limit)
+					if axis == 1 {
+						d = sign * (b.v - limit)
+					}
+					if (pd >= 0) != (d >= 0) {
+						t := pd / (pd - d)
+						next[k] = groundVertex{previous.u + (b.u-previous.u)*t, previous.v + (b.v-previous.v)*t, previous.y + (b.y-previous.y)*t}
+						k++
+					}
+					if d >= 0 {
+						next[k] = b
+						k++
+					}
+					previous, pd = b, d
+				}
+				poly, next, n = next, poly, k
 			}
 			if n < 3 {
 				continue
