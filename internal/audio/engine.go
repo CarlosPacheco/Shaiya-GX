@@ -36,6 +36,9 @@ type Engine struct {
 	music                            *oto.Player
 	musicName                        string
 	musicFade                        float64
+	musicLoading                     string
+	musicLoadingCh                   chan decodedAudio
+	musicLoop                        bool
 	ambientCue                       *oto.Player
 	volume                           float64
 	suspended                        bool
@@ -264,6 +267,12 @@ func (e *Engine) takePrewarmed(key string) {
 
 func (e *Engine) Music(file string) error {
 	e.musicFade = 0
+	if err := e.pollMusicDecode(); err != nil {
+		return err
+	}
+	if e.musicName == file {
+		return e.playSelectedMusic()
+	}
 	return e.playMusic(file, true)
 }
 
@@ -275,17 +284,23 @@ func (e *Engine) musicVolume() float64 {
 // A finished one-shot is kept as the selected name until the map asks for
 // a different track, so standing in its zone does not restart it.
 func (e *Engine) WorldMusic(file string, loop bool, dt float64) error {
+	if err := e.pollMusicDecode(); err != nil {
+		return err
+	}
 	if e.musicName == file {
 		if e.musicFade != 0 && e.music != nil {
 			e.musicFade = 0
 			e.music.SetVolume(e.musicVolume())
 		}
-		return nil
+		return e.playSelectedMusic()
 	}
 	if e.music != nil && !e.suspended && e.music.IsPlaying() {
 		e.musicFade += max(0, dt)
 		if e.musicFade < 3 {
 			e.music.SetVolume(e.musicVolume())
+			// Decode the upcoming track during the fade instead of on the
+			// frame the zone change starts it.
+			e.prefetchMusic(file)
 			return nil
 		}
 	}
@@ -298,6 +313,7 @@ func (e *Engine) playMusic(file string, loop bool) error {
 		return nil
 	}
 	e.musicName = file
+	e.musicLoop = loop
 	if e.music != nil {
 		p := e.music
 		p.PauseAndStopReading()
@@ -307,20 +323,104 @@ func (e *Engine) playMusic(file string, loop bool) error {
 		}
 	}
 	if file == "" || e.volume == 0 {
+		e.musicLoading, e.musicLoadingCh = "", nil
 		return nil
 	}
 	e.takePrewarmed(strings.ToLower(file))
-	pcm, err := e.pcm(file)
-	if err != nil {
+	key := strings.ToLower(file)
+	if err := e.failed[key]; err != nil {
 		return err
 	}
-	var source io.Reader = bytes.NewReader(pcm)
-	if loop {
-		source = &loopReader{pcm: pcm}
+	if _, ok := e.cache[key]; !ok && e.musicLoading != file {
+		e.startMusicDecode(file)
 	}
-	e.music = e.context.NewPlayer(source)
-	e.music.SetVolume(e.musicVolume())
-	e.setTrackPlaying(e.music)
+	return e.playSelectedMusic()
+}
+
+// startMusicDecode reads and decodes a track off the main thread. Only the
+// latest request is kept; an abandoned request's buffered result is dropped.
+func (e *Engine) startMusicDecode(file string) {
+	ch := make(chan decodedAudio, 1)
+	e.musicLoading, e.musicLoadingCh = file, ch
+	read := e.read
+	go func() {
+		raw, err := read(file)
+		var pcm []byte
+		if err == nil {
+			pcm, err = DecodeOGG(raw)
+		}
+		if err != nil {
+			err = fmt.Errorf("%s: %w", file, err)
+		}
+		ch <- decodedAudio{pcm, err}
+	}()
+}
+
+// pollMusicDecode caches a finished track decode. A failure of the selected
+// track is reported once; later calls simply leave the slot silent.
+func (e *Engine) pollMusicDecode() error {
+	if e.musicLoadingCh == nil {
+		return nil
+	}
+	select {
+	case result := <-e.musicLoadingCh:
+		file := e.musicLoading
+		e.musicLoading, e.musicLoadingCh = "", nil
+		key := strings.ToLower(file)
+		if result.err != nil {
+			e.failed[key] = result.err
+			if e.musicName == file {
+				return result.err
+			}
+			return nil
+		}
+		e.rememberPCM(key, result.pcm)
+	default:
+	}
+	return nil
+}
+
+// prefetchMusic starts decoding an upcoming track while the outgoing track
+// fades, so the switch starts from the PCM cache instead of blocking.
+func (e *Engine) prefetchMusic(file string) {
+	if file == "" || e.volume == 0 || !e.readyNow() {
+		return
+	}
+	key := strings.ToLower(file)
+	if e.failed[key] != nil {
+		return
+	}
+	if _, ok := e.cache[key]; ok {
+		return
+	}
+	if e.musicLoading == file && e.musicLoadingCh != nil {
+		return
+	}
+	e.startMusicDecode(file)
+}
+
+func (e *Engine) playSelectedMusic() error {
+	if e.music != nil || e.musicName == "" || e.volume == 0 || !e.readyNow() {
+		return nil
+	}
+	key := strings.ToLower(e.musicName)
+	if e.failed[key] != nil {
+		return nil
+	}
+	if hit, ok := e.cache[key]; ok {
+		e.clock++
+		hit.used = e.clock
+		e.cache[key] = hit
+		var source io.Reader = bytes.NewReader(hit.pcm)
+		if e.musicLoop {
+			source = &loopReader{pcm: hit.pcm}
+		}
+		e.music = e.context.NewPlayer(source)
+		e.music.SetVolume(e.musicVolume())
+		e.setTrackPlaying(e.music)
+	} else if e.musicLoading != e.musicName {
+		e.startMusicDecode(e.musicName)
+	}
 	return nil
 }
 func (e *Engine) AmbientCuePlaying() bool {
@@ -371,6 +471,10 @@ func (e *Engine) Close() error {
 		<-ch
 	}
 	e.pending = nil
+	if e.musicLoadingCh != nil {
+		<-e.musicLoadingCh
+		e.musicLoading, e.musicLoadingCh = "", nil
+	}
 	for _, v := range e.loops {
 		v.player.PauseAndStopReading()
 		if err := v.player.Err(); err != nil && first == nil {
