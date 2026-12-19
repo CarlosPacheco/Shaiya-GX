@@ -10,6 +10,7 @@ const (
 	groundNear = .3   // feet this close to the terrain attach fully
 	groundFar  = .6   // and from here on (bridges, jumps) not at all
 	groundFlat = .03  // deviation that still draws as the plain quad
+	groundStep = .3   // reach above and below the feet for an asset floor
 )
 
 type groundVertex struct{ u, v, y float32 } // quad coordinates and terrain height
@@ -19,7 +20,13 @@ func (w *World) groundWeight(feet render.V3) float32 {
 	if w == nil || w.side < 2 {
 		return 0
 	}
-	gap := abs32(feet[1] - w.Height(feet[0], feet[2]))
+	ground := w.Height(feet[0], feet[2])
+	// A wearer standing on a floor, bridge or step keeps the ring at its feet:
+	// lowered to the terrain it would hide under that asset.
+	if floor, ok := w.RayFloor(render.V3{feet[0], feet[1] + groundStep, feet[2]}, render.V3{0, -1, 0}, 2*groundStep); ok && floor[1] > ground+groundFlat {
+		return 0
+	}
+	gap := abs32(feet[1] - ground)
 	return min(1, max(0, (groundFar-gap)/(groundFar-groundNear)))
 }
 
