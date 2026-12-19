@@ -276,13 +276,11 @@ func (a *App) shopMessage(op proto.Opcode) {
 	r := a.state.LastShop
 	switch {
 	case r.Result == 0:
-		if item := a.itemsItem(r.Type, r.TypeID); item != nil {
-			id := 52 // attained
-			if op == proto.ShopSell {
-				id = 54 // sold
-			}
-			a.systemMessage(3, id, map[string]string{"i": item.Name})
+		id := 52 // attained
+		if op == proto.ShopSell {
+			id = 54 // sold
 		}
+		a.itemNotice(id, r.Type, r.TypeID, a.state.LastItemAmount)
 	case op == proto.ShopSell:
 		// The server refuses a sale only at the money or point limit.
 		a.systemMessage(17, 467, nil)

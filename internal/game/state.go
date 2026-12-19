@@ -200,31 +200,34 @@ type State struct {
 	GemRemoveSerial        uint64
 	GemAddSerial           uint64
 	LastShop               proto.ShopResult
-	SkillBarReady          bool
-	Skills                 map[uint8]proto.LearnedSkill
-	QuickSlots             []proto.QuickSlot
-	LastLearn              proto.LearnResult
-	LastSkill              proto.SkillResult
-	LastSkillExtra         proto.SkillResult
-	LastReflectedDamage    proto.ReflectedDamage
-	LastCast               proto.SkillCast
-	GroundItems            map[uint32]proto.GroundItem
-	InventoryReady         bool
-	Inventory              map[[2]uint8]proto.InventoryItem
-	Target                 uint32
-	PreviousTarget         uint32
-	Pools                  proto.Pools
-	LastAttack             proto.AttackResult
-	PvPCountsKnown         [4]bool
-	PvPRewards             proto.PvPRewards
-	LastPvPReward          proto.PvPRewardResult
-	Relics                 []proto.Relic // current map's relics (0x2101/0x2102)
-	LastRelicNotice        proto.RelicDestroyed
-	LastServerNotice       string
-	LastPortalNotice       proto.PortalOwnerNotice
-	Phase                  Phase
-	Faction                proto.Faction
-	Slots                  map[uint8]proto.CharacterSlot // non-empty slots only
+	// LastItemAmount is how many items the last AddItem, buy or sale moved;
+	// the packets only carry the slot's new total.
+	LastItemAmount      uint16
+	SkillBarReady       bool
+	Skills              map[uint8]proto.LearnedSkill
+	QuickSlots          []proto.QuickSlot
+	LastLearn           proto.LearnResult
+	LastSkill           proto.SkillResult
+	LastSkillExtra      proto.SkillResult
+	LastReflectedDamage proto.ReflectedDamage
+	LastCast            proto.SkillCast
+	GroundItems         map[uint32]proto.GroundItem
+	InventoryReady      bool
+	Inventory           map[[2]uint8]proto.InventoryItem
+	Target              uint32
+	PreviousTarget      uint32
+	Pools               proto.Pools
+	LastAttack          proto.AttackResult
+	PvPCountsKnown      [4]bool
+	PvPRewards          proto.PvPRewards
+	LastPvPReward       proto.PvPRewardResult
+	Relics              []proto.Relic // current map's relics (0x2101/0x2102)
+	LastRelicNotice     proto.RelicDestroyed
+	LastServerNotice    string
+	LastPortalNotice    proto.PortalOwnerNotice
+	Phase               Phase
+	Faction             proto.Faction
+	Slots               map[uint8]proto.CharacterSlot // non-empty slots only
 
 	SelfID          uint32
 	MapID           uint16
@@ -797,6 +800,7 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 			s.Details.Money = min(result.Money, proto.MoneyCap)
 			it := s.Inventory[[2]uint8{result.Bag, result.Slot}]
 			it.Bag, it.Slot, it.Type, it.TypeID, it.Count = result.Bag, result.Slot, result.Type, result.TypeID, result.Count
+			s.LastItemAmount = stackChange(s.Inventory[[2]uint8{result.Bag, result.Slot}], it, proto.Op(p) == proto.ShopSell)
 			s.applyItem(it)
 		}
 	case proto.CharacterSkills:

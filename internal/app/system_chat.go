@@ -70,6 +70,23 @@ func (a *App) chatEntityName(id uint32) string {
 	return ""
 }
 
+// itemNotice is an item line of the system chat ("<i>" attained or sold), with
+// the item's icon and link and, for more than one, how many.
+func (a *App) itemNotice(id int, typ, typeID uint8, amount uint16) {
+	if a.arc == nil || a.msg.Get(id) == "" {
+		return
+	}
+	d := a.itemsItem(typ, typeID)
+	if d == nil || d.Name == "" {
+		return
+	}
+	name := "\uFFFC " + d.Name
+	if amount > 1 {
+		name += " x" + strconv.FormatUint(uint64(amount), 10)
+	}
+	a.state.AddChat(game.ChatLine{Text: a.msg.Format(id, map[string]string{"i": name}), Style: 3, MessageID: id, ItemType: typ, ItemID: typeID})
+}
+
 // Called only after State.Apply accepts the packet. This reports acknowledgments,
 // never predicted attacks, inventory changes, or rewards.
 func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
@@ -172,11 +189,7 @@ func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
 		}
 		it, err := proto.DecodeItemAdd(p)
 		if err == nil && it.Type != 26 {
-			if name := itemName(it.Type, it.TypeID); name != "" {
-				if a.msg.Get(52) != "" {
-					a.state.AddChat(game.ChatLine{Text: a.msg.Format(52, map[string]string{"i": "\uFFFC " + name}), Style: 3, MessageID: 52, ItemType: it.Type, ItemID: it.TypeID})
-				}
-			}
+			a.itemNotice(52, it.Type, it.TypeID, a.state.LastItemAmount)
 		}
 	case proto.UseItem:
 		it := s.LastItemUse

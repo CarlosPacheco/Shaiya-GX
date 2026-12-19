@@ -61,6 +61,7 @@ func (s *State) applyInventoryPacket(p []byte, ev Event) (Event, error) {
 		// Rapture's gold acknowledgement uses a synthetic slot (26/0).
 		// Only 0x0213 changes the balance; this packet must not replace a bag item.
 		if it.Type != 26 || it.TypeID != 0 {
+			s.LastItemAmount = stackChange(s.Inventory[[2]uint8{it.Bag, it.Slot}], it, false)
 			s.applyItem(it)
 		}
 	case proto.RemoveItem:
@@ -81,4 +82,21 @@ func (s *State) applyInventoryPacket(p []byte, ev Event) (Event, error) {
 		s.Details.Money = min(money, proto.MoneyCap)
 	}
 	return ev, nil
+}
+
+// stackChange is how many of the item in now a slot gained, or lost when
+// removed, against what it held before.
+func stackChange(before, now proto.InventoryItem, removed bool) uint16 {
+	held := before.Count
+	if before.Type != now.Type || before.TypeID != now.TypeID {
+		held = 0
+	}
+	after := now.Count
+	if removed {
+		held, after = after, held
+	}
+	if after < held {
+		return 0
+	}
+	return after - held
 }
