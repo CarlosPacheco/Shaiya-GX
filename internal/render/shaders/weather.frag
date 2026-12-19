@@ -176,14 +176,21 @@ float patchNoise(vec2 p) {
 
 // What lies on the ground and on upward faces, drawn in the full resolution
 // pass. The face's tilt comes free from how depth changes between neighbouring
-// pixels, so it costs one depth read; across an edge the tilt is unknown and
-// the surface is left alone. Snow gathers in world-fixed patches, more of it
+// pixels of the same surface. Snow gathers in world-fixed patches, more of it
 // on bright, upward surfaces as it builds. Rain darkens everything a little
 // and, once it has lasted, stands as shallow puddles that mirror the sky and
 // ring where drops land.
-vec3 settle(vec3 c, vec3 v, vec3 dx, vec3 dy, bool snow) {
+// The step along the surface towards one of the two neighbours on an axis: the
+// one closer in depth, so a silhouette beside the pixel does not tilt it.
+vec3 along(ivec2 p, vec3 v, ivec2 axis) {
+ vec3 before = v - viewAt(p - axis), after = viewAt(p + axis) - v;
+ return abs(before.z) < abs(after.z) ? before : after;
+}
+
+vec3 settle(vec3 c, ivec2 p, vec3 v, bool snow) {
  float settled = w.amount.y;
  if (settled <= 0.0 || v.z > 140.0) return c;
+ vec3 dx = along(p, v, ivec2(1,0)), dy = along(p, v, ivec2(0,1));
  float edge = max(abs(dx.z), abs(dy.z))/max(v.z, 0.1);
  float sure = 1.0 - smoothstep(0.05, 0.16, edge);
  vec3 n = normalize(toWorld(cross(dx, dy)));
@@ -297,13 +304,13 @@ void main() {
  ivec2 p = ivec2(gl_FragCoord.xy);
  vec4 scene = texelFetch(sceneTexture, p, 0);
  vec4 layer = upsampleLayer(p);
- vec3 vv = viewAt(p); // depth derivatives need every pixel of a quad here
+ vec3 vv = viewAt(p);
  vec3 c = scene.rgb;
  bool sky = texelFetch(depthTexture, p, 0).r <= 0.0;
  float falling = w.amount.x, settled = w.amount.y;
  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
 
- if (!sky && scene.a > 0.99 && w.eye.w > 0.5) c = settle(c, vv, dFdx(vv), dFdy(vv), snow);
+ if (!sky && scene.a > 0.99 && w.eye.w > 0.5) c = settle(c, p, vv, snow);
 
  // Overcast light: a touch less colour, the same in every channel.
  float gloom = snow ? max(falling, settled)*0.5 : falling;

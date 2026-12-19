@@ -346,7 +346,7 @@ func (a *App) confirmAuction() {
 		req.ID, req.Version = r.ID, r.Version
 		if req.Action == "bid" {
 			amount, _ := strconv.ParseUint(v.fields[0], 10, 32)
-			if amount < uint64(r.Price)*110/100 || amount >= uint64(r.Buyout) {
+			if !auctionBidAllowed(amount, r) {
 				v.say(a.msg.Get(7104))
 				return
 			}
@@ -424,10 +424,39 @@ func (a *App) openAuctionPrice(field, w, h int) {
 	a.auctionPrice.X, a.auctionPrice.Y = b.x+b.width, b.y
 }
 
+// auctionBidField is the priceField value of the bid amount.
+const auctionBidField = 3
+
+// openAuctionBid shows the money window for the bid. It opens empty, so the
+// typed amount replaces the suggested one instead of being added to it.
+func (a *App) openAuctionBid(w, h int) {
+	v := &a.auction
+	if a.auctionPrice == nil || v.row() == nil {
+		return
+	}
+	v.priceField, v.focus = auctionBidField, -1
+	a.auctionPrice.OpenEmpty(w, h)
+	b := a.auctionDialog(w, h)
+	a.auctionPrice.X, a.auctionPrice.Y = b.x+b.width, b.y
+}
+
+// auctionBidAllowed: at least 10% over the price and below the buyout.
+func auctionBidAllowed(amount uint64, r *proto.AuctionRow) bool {
+	return amount >= uint64(r.Price)*110/100 && amount < uint64(r.Buyout)
+}
+
 // applyAuctionPrice validates the money window (Game.exe 0x45e71b). A refused
 // amount leaves the window open.
 func (a *App) applyAuctionPrice(unit uint64) {
 	v := &a.auction
+	if v.priceField == auctionBidField {
+		if r := v.row(); r == nil || !auctionBidAllowed(unit, r) {
+			v.say(a.msg.Get(7104))
+			return
+		}
+		v.fields[0], v.priceField = strconv.FormatUint(unit, 10), 0
+		return
+	}
 	count, _ := strconv.ParseUint(v.fields[0], 10, 16)
 	if count == 0 {
 		count = 1

@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
@@ -51,6 +52,16 @@ func (a *App) gestureCommand(text string) bool {
 	motion, ok := gestures[strings.ToLower(strings.TrimSpace(text))]
 	if !ok {
 		return false
+	}
+	// In a duel /defeat also concedes it to the opponent.
+	if strings.EqualFold(strings.TrimSpace(text), "/defeat") && a.state != nil && a.state.Duel.Phase == game.DuelFighting && a.world != nil {
+		if err := a.world.Send(proto.DuelGiveUpPacket()); err != nil {
+			a.backToLoginID(12038)
+			return true
+		}
+		if a.wv != nil && (a.wv.moving || a.wv.swimming() || a.state.Self.Mounted) {
+			return true // conceded; there is no pose to play
+		}
 	}
 	a.sendGesture(motion)
 	return true

@@ -87,7 +87,7 @@ func (a *App) auctionDialogControls(ox, oy int) []auctionControl {
 		button("dbuy", "auction_objectsearch_button", 1, 0x8c, 0xb5, 84, 28, v.actionAvailable("buy"), func() { a.closeAuctionDialog(); a.auctionAction("buy") })
 		button("dwatch", "auction_objectsearch_button", 2, 0x1c, 0xd8, 84, 28, v.actionAvailable("watch"), func() { a.closeAuctionDialog(); a.auctionAction("watch") })
 		closeButton(0x8c, 0xd8)
-		input("dinput0", 0x8b, func() { v.focus = 0 })
+		input("dinput0", 0x8b, func() { a.openAuctionBid(a.screenW, a.screenH) })
 	case "setup":
 		price := func(field int) func() { return func() { a.openAuctionPrice(field, a.screenW, a.screenH) } }
 		input("dinput1", 0x57, price(1))

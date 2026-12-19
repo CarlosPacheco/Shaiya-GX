@@ -31,7 +31,7 @@ import (
 //     and 0x2404 (damage ledgers reset). 0x2409 1 cancels ready, 2 closes
 //     the window (0x2408 2 / 3, both end).
 //   - State 4: the two are hostile (IsTeam) and not team-usable for
-//     anyone. 0x2406 gives up (0x2406 2 to both); leaving the 40-unit
+//     anyone. 0x2406 gives up (GX: a defeat, the opponent wins); leaving the 40-unit
 //     circle around the center 0x2406 1; another attacker or a mob hitting
 //     either, or a death that is not the duel's, 0x2406 3; leaving the zone
 //     0x2406 0 to the opponent. In all of these each wager drops back for
@@ -363,15 +363,18 @@ func (s *Session) duelAnswer(accept bool) {
 	r.Send(open(me.CharacterID), "0x2407 duel window")
 }
 
+// duelGiveUp concedes the fight: the opponent wins it as if they had killed
+// this user (the original only cancelled the duel).
 func (s *Session) duelGiveUp() {
 	me := s.player
 	duelMu.Lock()
-	defer duelMu.Unlock()
-	if me.duel.state != duelFighting {
+	opponent := me.duel.opponent
+	fighting := me.duel.state == duelFighting
+	duelMu.Unlock()
+	if !fighting {
 		return
 	}
-	frame := duelResult(0x2406, 2, me.CharacterID)
-	endDuelLocked(me, FindPlayerByID(me.duel.opponent), frame, frame, "0x2406 duel given up")
+	s.duelLose(FindPlayerByID(opponent))
 }
 
 // windowPeerLocked returns the opponent while both are in the window.
@@ -729,6 +732,15 @@ func (s *Session) duelCheckMove() {
 // duelDeath is PvPGetDeathType 4 + PvPChkLoseDeath for this (dead) user
 // killed by winner; false when the death is not the duel's.
 func (s *Session) duelDeath(winner *ConnectedPlayer) bool {
+	if !s.duelLose(winner) {
+		return false
+	}
+	s.duelDeathMark = true
+	return true
+}
+
+// duelLose ends this user's fight with winner as a defeat.
+func (s *Session) duelLose(winner *ConnectedPlayer) bool {
 	me := s.player
 	if me == nil || winner == nil {
 		return false
@@ -753,7 +765,6 @@ func (s *Session) duelDeath(winner *ConnectedPlayer) bool {
 	winner.queueDuelWin()
 	winner.Send(duelByte(0x2405, 1), "0x2405 duel won")
 	s.send(duelByte(0x2405, 2), "0x2405 duel lost")
-	s.duelDeathMark = true
 	s.log.Printf("GX Server World duel lost character_id=%d winner_id=%d", s.char.ID, winner.CharacterID)
 	return true
 }
