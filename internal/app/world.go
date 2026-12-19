@@ -1124,6 +1124,10 @@ func (a *App) drawWorldView(w, h int) {
 		s.Pushers = v.grass.pushers(v, float32(a.frameDT))
 	}
 	a.drawWorldContents(eye, underwater)
+	var emerged [4]float32
+	if surfaceVisible && !underwater {
+		emerged = v.world.DrawSubmergedVANI(s)
+	}
 	if s.WaterReflection != nil && !s.WaterBelow && v.world.HasWaterNormals() {
 		// Refraction has a shorter displacement than reflection and can use
 		// the same conservative region, including its filtering border.
@@ -1146,7 +1150,9 @@ func (a *App) drawWorldView(w, h int) {
 		s.EndActor()
 	}
 	beforeVANI := render.DrawCalls()
+	s.ClipPlane = emerged
 	v.world.DrawTranslucentVANI(s)
+	s.ClipPlane = [4]float32{}
 	v.draws.MapTranslucent = render.DrawCalls() - beforeVANI
 	v.draws.WorldGeometry += v.draws.MapTranslucent
 	if v.effectsLast {

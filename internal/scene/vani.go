@@ -266,11 +266,31 @@ func vaniDepthKey(depth float32, index uint32) uint64 {
 	return uint64(^bits)<<32 | uint64(index)
 }
 
+// DrawSubmergedVANI draws the parts of the blended placements below the water
+// surface, before the water covers them: they write no depth, so drawn later
+// they would show over it. It returns the plane that keeps the rest for
+// DrawTranslucentVANI.
+func (w *World) DrawSubmergedVANI(s *render.Scene3D) (emerged [4]float32) {
+	previous := s.ClipPlane
+	queued := len(w.visibleBlendedVani)
+	s.ClipPlane = [4]float32{0, -1, 0, waterSurfaceY}
+	w.drawTranslucentVANI(s)
+	s.ClipPlane = previous
+	// Keep what the opaque pass queued for the second half.
+	w.visibleBlendedVani = w.visibleBlendedVani[:queued]
+	return [4]float32{0, 1, 0, -waterSurfaceY}
+}
+
 // DrawTranslucentVANI runs after opaque geometry and actors so that transparent
 // texels reveal the correct surface. All visible placements are sorted strictly
 // back-to-front and submitted through vaniBatch so mixed foliage assets share
 // indirect draw calls without changing compositing order.
 func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
+	w.drawTranslucentVANI(s)
+	w.clearBlendedVANI()
+}
+
+func (w *World) drawTranslucentVANI(s *render.Scene3D) {
 	if s.Shadow {
 		return
 	}
@@ -343,7 +363,6 @@ func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
 		i += runLen
 	}
 	batch.DrawTranslucent(s)
-	w.clearBlendedVANI()
 }
 
 func (v *vaniAsset) frameAt(elapsed float64) int {
