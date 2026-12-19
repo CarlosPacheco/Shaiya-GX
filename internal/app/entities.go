@@ -405,8 +405,8 @@ func (a *App) drawRemotePlayers() {
 	v.visiblePlayerMounts = v.visiblePlayerMounts[:0]
 	a.queuePet(&v.selfPet, frustum)
 	if v.self != nil && !a.editorPreview {
-		a.queueWings(&v.selfWings, a.selfWingItem(), v.self, v.selfAppearance, a.state.Self.Dead || a.state.Self.Mounted || a.wv.ladder.Active, a.state.Self.Concealed, true, frustum)
-		a.queueAura(a.selfAuraItem(), v.self, a.state.Self.Dead, true, frustum)
+		a.queueWings(&v.selfWings, a.selfWingItem(), v.self, v.selfAppearance, a.state.Self.Dead || a.wv.ladder.Active || a.transformed(a.state.SelfID), a.state.Self.Concealed, true, frustum)
+		a.queueAura(a.selfAuraItem(), v.self, a.auraFeet(a.state.SelfID, a.state.Self.Vehicle, v.self), a.state.Self.Dead, true, frustum)
 	}
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindUser || e.Shape == nil {
@@ -417,8 +417,8 @@ func (a *App) drawRemotePlayers() {
 			continue
 		}
 		a.queuePet(&cached.pet, frustum)
-		a.queueWings(&cached.wings, e.Shape.Wings, cached.character, cached.appearance, e.Dead || e.Mounted || e.ClimbMode != 0, e.Concealed, false, frustum)
-		a.queueAura(e.Shape.Aura, cached.character, e.Dead, false, frustum)
+		a.queueWings(&cached.wings, e.Shape.Wings, cached.character, cached.appearance, e.Dead || e.ClimbMode != 0 || a.transformed(id), e.Concealed, false, frustum)
+		a.queueAura(e.Shape.Aura, cached.character, a.auraFeet(id, e.Vehicle, cached.character), e.Dead, false, frustum)
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
 		actor := cached.character

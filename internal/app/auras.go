@@ -76,9 +76,26 @@ func (a *App) advanceAura(u *auraActor, item [2]uint8, at render.V3) *scene.Effe
 	return u.effect
 }
 
+// auraFeet is where a character's aura stands: at its feet, or under the mount
+// that carries it, its own or the driver's.
+func (a *App) auraFeet(id uint32, v proto.VehicleState, c *scene.Character) render.V3 {
+	if c == nil {
+		return render.V3{}
+	}
+	if c.Mounted {
+		if v.State == proto.VehiclePassenger {
+			id = v.Driver
+		}
+		if m := a.driverMount(id); m != nil {
+			return render.V3{m.World[12], m.World[13], m.World[14]}
+		}
+	}
+	return render.V3{c.World[12], c.World[13], c.World[14]}
+}
+
 // queueAura collects a visible character's aura for drawAuras. It runs in the
 // main pass only.
-func (a *App) queueAura(item [2]uint8, owner *scene.Character, hidden, own bool, frustum render.Frustum) {
+func (a *App) queueAura(item [2]uint8, owner *scene.Character, at render.V3, hidden, own bool, frustum render.Frustum) {
 	s := a.scene3d
 	enabled := a.clientSettings().Aura
 	if !own {
@@ -87,7 +104,6 @@ func (a *App) queueAura(item [2]uint8, owner *scene.Character, hidden, own bool,
 	if item[0] != proto.AuraType || owner == nil || hidden || !enabled || s.Shadow || s.ClipPlane != ([4]float32{}) {
 		return
 	}
-	at := render.V3{owner.World[12], owner.World[13], owner.World[14]}
 	d := at.Sub(a.wv.pos)
 	if !own && d.Dot(d) > auraRange*auraRange || !companionVisible(frustum, at, auraCullRadius) {
 		return

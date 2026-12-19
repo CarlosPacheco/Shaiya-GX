@@ -69,6 +69,12 @@ func (a *App) formMonster(id uint32) uint16 {
 	return 0
 }
 
+// transformed reports a character shown as something else: a monster, an
+// evolution or another player's look.
+func (a *App) transformed(id uint32) bool {
+	return a.formMonster(id) != 0 || a.state.PlayerForms[id].Kind != proto.FormNone
+}
+
 func (a *App) prepareTransforms() {
 	v := a.wv
 	for id := range v.transforms {

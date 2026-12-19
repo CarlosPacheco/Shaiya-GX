@@ -37,7 +37,7 @@ func (a *App) resolveWings(w *wingActor) *scene.CreatureActor {
 
 // queueWings poses the wings on the owner's current skeleton pose and queues
 // them with the crowd. hidden covers states where the owner is not shown
-// normally (concealed, dead, mounted, on a ladder).
+// normally (dead, on a ladder, transformed).
 func (a *App) queueWings(w *wingActor, item [2]uint8, owner *scene.Character, ap scene.Appearance, hidden, concealed, own bool, frustum render.Frustum) {
 	if w.item != item {
 		*w = wingActor{item: item}
