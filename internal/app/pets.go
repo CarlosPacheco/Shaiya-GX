@@ -49,7 +49,7 @@ func (a *App) prepareSelfPet(pos, heading render.V3) {
 		item = slot.Pet
 	}
 	item = a.selfCosmetic(item, func(s *proto.UserShape) [2]uint8 { return s.Pet })
-	a.preparePet(&a.wv.selfPet, item, pos, heading, a.state.Self.Dead || a.wv.ladder.Active, a.state.Self.Concealed, true, a.wv.walking)
+	a.preparePet(&a.wv.selfPet, item, pos, heading, a.state.Self.Dead || a.wv.ladder.Active || a.transformed(a.state.SelfID), a.state.Self.Concealed, true, a.wv.walking)
 }
 
 func (a *App) resolvePet(p *petActor) *scene.CreatureActor {

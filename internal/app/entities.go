@@ -351,7 +351,7 @@ func (a *App) prepareRemotePlayers() {
 		} else {
 			fwd = cached.heading.update(wantFwd, e, cached.position.snapped, a.clock)
 		}
-		a.preparePet(&cached.pet, sh.Pet, pos, fwd, e.Dead || e.ClimbMode != 0, e.Concealed, false, walking)
+		a.preparePet(&cached.pet, sh.Pet, pos, fwd, e.Dead || e.ClimbMode != 0 || a.transformed(id), e.Concealed, false, walking)
 		if mountedDriver && cached.mount != nil {
 			cached.mount.SetMotion(moving, walking, reverse, e.Motion&proto.MotionFlag80 != 0)
 			stepAction, stepTime := cached.mount.StepCursor()
@@ -406,7 +406,7 @@ func (a *App) drawRemotePlayers() {
 	a.queuePet(&v.selfPet, frustum)
 	if v.self != nil && !a.editorPreview {
 		a.queueWings(&v.selfWings, a.selfWingItem(), v.self, v.selfAppearance, a.state.Self.Dead || a.wv.ladder.Active || a.transformed(a.state.SelfID), a.state.Self.Concealed, true, frustum)
-		a.queueAura(a.selfAuraItem(), v.self, a.auraFeet(a.state.SelfID, a.state.Self.Vehicle, v.self), a.state.Self.Dead, true, frustum)
+		a.queueAura(a.selfAuraItem(), v.self, a.auraFeet(a.state.SelfID, a.state.Self.Vehicle, v.self), a.state.Self.Dead || a.transformed(a.state.SelfID), true, frustum)
 	}
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindUser || e.Shape == nil {
@@ -419,7 +419,7 @@ func (a *App) drawRemotePlayers() {
 		a.queuePet(&cached.pet, frustum)
 		look := a.remoteAppearanceShape(id, e)
 		a.queueWings(&cached.wings, look.Wings, cached.character, cached.appearance, e.Dead || e.ClimbMode != 0 || a.transformed(id), e.Concealed, false, frustum)
-		a.queueAura(look.Aura, cached.character, a.auraFeet(id, e.Vehicle, cached.character), e.Dead, false, frustum)
+		a.queueAura(look.Aura, cached.character, a.auraFeet(id, e.Vehicle, cached.character), e.Dead || a.transformed(id), false, frustum)
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
 		actor := cached.character

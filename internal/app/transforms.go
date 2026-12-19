@@ -35,15 +35,10 @@ func turnToward(yaw, want, rate float64) float64 {
 	return yaw + delta*min(1, rate)
 }
 
-// transformWorld orients the character's world matrix toward forward while
-// keeping its position and scale.
+// transformWorld places a creature where the character stands, facing forward.
+// The character's height scale is left out: the creature keeps its own size.
 func transformWorld(world render.M4, forward render.V3) render.M4 {
-	scale := render.V3{world[0], world[1], world[2]}.Len()
-	m := render.Basis(render.V3{world[12], world[13], world[14]}, forward, render.V3{0, 1, 0})
-	for i := range 11 {
-		m[i] *= scale
-	}
-	return m
+	return render.Basis(render.V3{world[12], world[13], world[14]}, forward, render.V3{0, 1, 0})
 }
 
 func (a *App) transformedCharacter(id uint32) *scene.Character {
@@ -148,7 +143,7 @@ func (a *App) prepareTransform(id uint32, mob uint16, budget *int) {
 	if moving && t.travel.Len() > 0 {
 		target = t.travel.Scale(-1)
 	}
-	world := ch.World
+	world := transformWorld(ch.World, render.V3{ch.World[8], 0, ch.World[10]}.Norm())
 	if target.Len() > 0 {
 		want := math.Atan2(float64(target[0]), float64(target[2]))
 		if !t.turned {
@@ -187,6 +182,8 @@ func (a *App) drawTransforms() {
 	for _, t := range v.transforms {
 		if t.actor != nil && t.actor.Visible(frustum, a.scene3d.ClipPlane) {
 			t.actor.Draw(a.skinner, a.scene3d)
+			// The creature's own effects, as for a real monster.
+			t.actor.DrawEffects(a.scene3d)
 		}
 	}
 }
