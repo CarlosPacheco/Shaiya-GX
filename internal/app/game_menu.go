@@ -225,7 +225,7 @@ func (a *App) updateGameMenu(in *platform.Input, w, h int) {
 		a.applyClientSettings()
 	case ui.MenuSave:
 		a.applyClientSettings()
-		if a.applyDisplaySettings() {
+		if !a.gameMenu.DisplayChanged() || a.applyDisplaySettings() {
 			a.saveClientSettings()
 		} else {
 			a.gameMenu.Open(ui.MenuGraphics)

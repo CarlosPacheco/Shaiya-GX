@@ -234,6 +234,12 @@ func (m *GameMenu) DiscardPage() {
 	m.Open(MenuMain)
 }
 
+// DisplayChanged reports that the resolution or screen mode differs from the
+// last visited page's opening values. OK must not resize the window otherwise.
+func (m *GameMenu) DisplayChanged() bool {
+	return m.Settings.DisplayMode != m.original.DisplayMode || m.Settings.ScreenMode != m.original.ScreenMode
+}
+
 func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	x, y := m.Origin(w, h)
 	width, height := m.Size()
