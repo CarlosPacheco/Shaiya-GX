@@ -119,7 +119,7 @@ func (a *App) forgeConfirmation(q proto.ForgeQuote) string {
 				template = template[nl+1:]
 			}
 		}
-		value := text.SysMsg{id: template}.Format(id, map[string]string{"b": strconv.FormatUint(uint64(q.Gold), 10), "v": forgePercent(q.Rate)})
+		value := text.SysMsg{id: template}.Format(id, map[string]string{"b": ui.GoldText(q.Gold), "v": forgePercent(q.Rate)})
 		for strings.Contains(value, "%%") {
 			value = strings.ReplaceAll(value, "%%", "%")
 		}
@@ -132,7 +132,7 @@ func (a *App) forgeConfirmation(q proto.ForgeQuote) string {
 	if q.Kind == proto.ForgeQuoteEnchant {
 		action = a.tr(12248)
 	}
-	return fmt.Sprintf("%s?\nSuccess: %s%%\nGold: %d", action, forgePercent(q.Rate), q.Gold)
+	return fmt.Sprintf("%s?\nSuccess: %s%%\nGold: %s", action, forgePercent(q.Rate), ui.GoldText(q.Gold))
 }
 func (a *App) syncBlacksmithItems() {
 	v := &a.blacksmith

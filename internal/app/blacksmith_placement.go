@@ -115,6 +115,24 @@ func (a *App) selectBlacksmithEnchantItem(key [2]uint8, it proto.InventoryItem) 
 	return true
 }
 
+// forgeAccepts reports whether a piece can use the page at all, by the rules
+// the server applies: a socket to link, recreatable rolls, or an enchant
+// material. Unknown definitions are left for the server to judge.
+func (a *App) forgeAccepts(mode int, it proto.InventoryItem) bool {
+	d := a.forgeDefinition(it)
+	switch {
+	case d == nil:
+		return true
+	case mode == ui.ForgeLapis:
+		return d.Slot > 0
+	case mode == ui.ForgeRemake:
+		return d.Server > 0 && d.RequiredStats[4] > 0
+	case mode == ui.ForgeEnchant:
+		return proto.CosmeticSlot(it.Type) == 0 && d.Server > 0 && d.RequiredStats[5] > 0
+	}
+	return true
+}
+
 func (a *App) placeBlacksmithItem(slot int, key [2]uint8, it proto.InventoryItem) bool {
 	v := &a.blacksmith
 	accepted := false
@@ -126,6 +144,10 @@ func (a *App) placeBlacksmithItem(slot int, key [2]uint8, it proto.InventoryItem
 	case 0:
 		rt := itemtype.Real(it.Type)
 		accepted = (rt >= 1 && rt <= 25 || proto.CosmeticSlot(it.Type) != 0 && mode == ui.ForgeRemake) && it.Count == 1
+		if accepted && !a.forgeAccepts(mode, it) {
+			a.systemMessage(3, 62, nil)
+			return false
+		}
 		if accepted && mode == ui.ForgeLapis && v.selected[1] {
 			if id := a.gemPlacementFailure(it, v.items[1]); id != 0 {
 				a.systemMessage(3, id, nil)

@@ -235,7 +235,7 @@ func (v *Blacksmith) Draw(s render.QuadDrawer, f *Font, w, h int, name, welcome 
 		text = Tr(5178)
 	case ForgeEnchant:
 		frame = v.enchantFrame
-		text = Trf(5420, forgecost.Gold(96), forgecost.Gold(40)) // native fixed amounts
+		text = Trf(5420, GoldText(forgecost.Gold(96)), GoldText(forgecost.Gold(40))) // native fixed amounts
 	}
 	s.Draw(frame, float32(x), float32(y), 512, 446, 0, 0, 1, 446.0/512, white)
 	lines := wrapLines(f, text, 193)
@@ -245,6 +245,9 @@ func (v *Blacksmith) Draw(s render.QuadDrawer, f *Font, w, h int, name, welcome 
 		f.Draw(s, line, x+26, y+92+i*15, RGBColor(0xc8c8c8), 193)
 	}
 	v.welcome.Draw(s, x, y, len(lines), 10, v.textOffset)
+	// Cancel ignores clicks while a request is out, but keeps its look: greying
+	// it made it react to the other button's press.
+	v.back.Disabled = false
 	v.back.Draw(s)
 	switch v.Mode {
 	case ForgeLapis:

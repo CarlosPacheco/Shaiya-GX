@@ -50,8 +50,10 @@ func (a *App) drawBlacksmithDetails(w, h int) {
 	if a.blacksmithUI.Mode == ui.ForgeEnchant && a.blacksmith.selected[1] {
 		it := a.state.Inventory[a.blacksmith.keys[1]]
 		if d := a.forgeDefinition(it); d != nil && it.Type == 95 {
-			line := fmt.Sprintf("Gold: %d", forgecost.Gold(d.ReqIg))
-			a.font.Draw(a.sprites, line, x+26, y+265, [4]float32{1, 1, 0, 1}, 202)
+			// The page's text already states the usual weapon and armor costs.
+			if cost := forgecost.Gold(d.ReqIg); cost != forgecost.Gold(96) && cost != forgecost.Gold(40) {
+				a.font.Draw(a.sprites, "Gold: "+ui.GoldText(cost), x+26, y+265, [4]float32{1, 1, 0, 1}, 202)
+			}
 		}
 	}
 	if a.blacksmithUI.Mode == ui.ForgeEnchant && a.blacksmith.selected[0] && a.blacksmith.quote.known {
