@@ -63,7 +63,6 @@ type Effect struct {
 	batchPoses           []render.EffectPose
 	draws                []effectDraw
 	instanceWorld        []render.M4 // spare buffers of DrawEffectInstances
-	groundWeights        []float32
 	groundPieces         []groundPiece
 	instanceColor        [][4]float32
 	instanceFrames       []float32
@@ -487,6 +486,7 @@ type effectDraw struct {
 
 func (x *Effect) drawInPass(s *render.Scene3D) {
 	x.prepareDraw(s.View, s.ActiveOcclusion(), nil)
+	x.layOnGround(effectGround)
 	x.submitDraw(s)
 }
 
@@ -594,6 +594,9 @@ func effectSphereVisible(frustum *render.Frustum, center render.V3, world render
 func (x *Effect) submitDraw(s *render.Scene3D) {
 	for _, draw := range x.draws {
 		x.submit(s, draw)
+		for _, piece := range x.groundPieces[draw.ground0:draw.ground1] {
+			s.DrawEffectMeshClamped(piece.vertices, piece.indices, draw.texture, render.Identity(), piece.color, draw.source, draw.destination, draw.clamp)
+		}
 	}
 }
 

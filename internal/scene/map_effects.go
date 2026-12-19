@@ -241,7 +241,11 @@ func (w *World) RenderMapEffects(s *render.Scene3D) {
 			f.visible = append(f.visible, placed.instance)
 		}
 	}
+	// Map effects were placed by hand: keep them as authored.
+	ground := effectGround
+	effectGround = nil
 	DrawEffects(s, f.visible)
+	effectGround = ground
 	clear(f.visible)
 	f.visible = f.visible[:0]
 }

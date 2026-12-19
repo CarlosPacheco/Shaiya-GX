@@ -2,7 +2,7 @@ package scene
 
 import "github.com/Spelunkern/Shaiya-GX/internal/render"
 
-// Horizontal effect quads (aura rings) follow the ground under their wearer:
+// Horizontal effect quads (aura rings, skill circles) follow the ground under them:
 // they are clipped to the terrain's own triangles, so each piece lies on the
 // surface below it instead of cutting into a slope or floating off it.
 const (
@@ -10,24 +10,90 @@ const (
 	groundNear = .3   // feet this close to the terrain attach fully
 	groundFar  = .6   // and from here on (bridges, jumps) not at all
 	groundFlat = .03  // deviation that still draws as the plain quad
-	groundStep = .3   // reach above and below the feet for an asset floor
+	groundStep = .3   // reach above and below a quad for an asset floor
+	groundSpan = 24   // wider quads stay plain: too many cells to clip
 )
 
 type groundVertex struct{ u, v, y float32 } // quad coordinates and terrain height
 
-// groundWeight is how much a wearer's effect follows the terrain under it.
-func (w *World) groundWeight(feet render.V3) float32 {
+// effectGround is the world whose ground flat effect quads follow. The world
+// view sets it for its frame; other scenes draw their effects as authored.
+var effectGround *World
+
+// SetEffectGround chooses that world; nil leaves effects flat.
+func SetEffectGround(w *World) { effectGround = w }
+
+// groundWeight is how much a quad centred there follows the terrain under it.
+func (w *World) groundWeight(at render.V3) float32 {
 	if w == nil || w.side < 2 {
 		return 0
 	}
-	ground := w.Height(feet[0], feet[2])
-	// A wearer standing on a floor, bridge or step keeps the ring at its feet:
-	// lowered to the terrain it would hide under that asset.
-	if floor, ok := w.RayFloor(render.V3{feet[0], feet[1] + groundStep, feet[2]}, render.V3{0, -1, 0}, 2*groundStep); ok && floor[1] > ground+groundFlat {
-		return 0
-	}
-	gap := abs32(feet[1] - ground)
+	gap := abs32(at[1] - w.Height(at[0], at[2]))
 	return min(1, max(0, (groundFar-gap)/(groundFar-groundNear)))
+}
+
+// onAsset reports a floor, bridge or step there, above the terrain: lowered to
+// the terrain, a quad would hide under it.
+func (w *World) onAsset(at render.V3) bool {
+	floor, ok := w.RayFloor(render.V3{at[0], at[1] + groundStep, at[2]}, render.V3{0, -1, 0}, 2*groundStep)
+	return ok && floor[1] > w.Height(at[0], at[2])+groundFlat
+}
+
+// layOnGround takes the flat quads over uneven ground out of the prepared
+// batches, as clipped meshes: one per color, shared by all its quads.
+func (x *Effect) layOnGround(w *World) {
+	x.groundPieces = x.groundPieces[:0]
+	if w == nil || w.side < 2 {
+		return
+	}
+	for i := range x.draws {
+		d := &x.draws[i]
+		if !d.flat {
+			continue
+		}
+		d.ground0 = len(x.groundPieces)
+		kept := d.start
+		for k := d.start; k < d.end; k++ {
+			m, color := x.batchWorld[k], x.batchColor[k]
+			center := render.V3{m[12], m[13], m[14]}
+			if weight := w.groundWeight(center); weight > 0 {
+				piece := x.groundPiece(d.ground0, color)
+				height := w.Height(center[0], center[2])
+				if piece.add(w, m, height, weight, d.clamp) {
+					continue
+				}
+				if len(piece.indices) == 0 {
+					x.groundPieces = x.groundPieces[:len(x.groundPieces)-1]
+				}
+			}
+			x.batchWorld[kept], x.batchColor[kept] = m, color
+			kept++
+		}
+		d.end, d.ground1 = kept, len(x.groundPieces)
+	}
+}
+
+type groundPiece struct {
+	groundMesh
+	color [4]float32
+}
+
+// groundPiece is the mesh of that color among those from first on, or a new one.
+func (x *Effect) groundPiece(first int, color [4]float32) *groundPiece {
+	for i := first; i < len(x.groundPieces); i++ {
+		if x.groundPieces[i].color == color {
+			return &x.groundPieces[i]
+		}
+	}
+	if len(x.groundPieces) == cap(x.groundPieces) {
+		x.groundPieces = append(x.groundPieces, groundPiece{})
+	} else {
+		x.groundPieces = x.groundPieces[:len(x.groundPieces)+1]
+	}
+	piece := &x.groundPieces[len(x.groundPieces)-1]
+	piece.reset()
+	piece.color = color
+	return piece
 }
 
 // groundMesh accumulates the clipped pieces of one particle for all wearers,
@@ -40,8 +106,9 @@ type groundMesh struct {
 func (g *groundMesh) reset() { g.vertices, g.indices = g.vertices[:0], g.indices[:0] }
 
 // add projects the horizontal quad placed by m onto the terrain and reports
-// false, adding nothing, when the plain quad already lies on it.
-func (g *groundMesh) add(w *World, m render.M4, feetY, weight float32, mirror bool) bool {
+// false, adding nothing, when the plain quad already lies on it or on an asset.
+// height is that of the terrain under its centre.
+func (g *groundMesh) add(w *World, m render.M4, height, weight float32, mirror bool) bool {
 	ax, az, bx, bz := m[0], m[2], m[4], m[6]
 	det := ax*bz - az*bx
 	if abs32(det) < 1e-6 || abs32(m[1])+abs32(m[5]) > 1e-3 {
@@ -49,6 +116,9 @@ func (g *groundMesh) add(w *World, m render.M4, feetY, weight float32, mirror bo
 	}
 	cx, y, cz := m[12], m[13], m[14]
 	rx, rz := (abs32(ax)+abs32(bx))/2, (abs32(az)+abs32(bz))/2
+	if max(rx, rz) > groundSpan/2 {
+		return false
+	}
 	cell := 1
 	if w.terrainFan {
 		cell = 4
@@ -56,7 +126,7 @@ func (g *groundMesh) add(w *World, m render.M4, feetY, weight float32, mirror bo
 	last := (w.side-1)/cell - 1
 	span := w.step * float32(cell)
 	clampCell := func(v float32) int { return min(max(int(v/span), 0), last) * cell }
-	lift := max(y-feetY, groundLift)
+	lift := max(y-height, groundLift)
 	start, startIndex, uneven := len(g.vertices), len(g.indices), false
 
 	emit := func(p [3][2]int) {
@@ -127,7 +197,7 @@ func (g *groundMesh) add(w *World, m render.M4, feetY, weight float32, mirror bo
 
 	z0, z1 := clampCell(cz-rz), clampCell(cz+rz)
 	x0, x1 := clampCell(cx-rx), clampCell(cx+rx)
-	if w.groundLevel(x0, z0, x1, z1, cell, y-lift, weight) {
+	if w.groundLevel(x0, z0, x1, z1, cell, y-lift, weight) || w.onAsset(render.V3{cx, y, cz}) {
 		return false
 	}
 	for z := z0; z <= z1; z += cell {
