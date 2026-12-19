@@ -93,6 +93,8 @@ type worldView struct {
 	selfAppearance              scene.Appearance
 	selfPet                     petActor
 	selfWings                   wingActor
+	petShadow                   *render.ShadowMap
+	petShadowFailed             bool
 	auraOthers                  []auraWearer
 	auras                       [256]auraGroup // by aura item Model
 	blobs                       blobShadows
@@ -1001,6 +1003,8 @@ func (a *App) drawWorldView(w, h int) {
 		v.reflectedShadow, v.reflectedShadowAttempted = nil, false
 	}
 	if !settings.Shadows {
+		v.petShadow.Delete()
+		v.petShadow, v.petShadowFailed = nil, false
 		v.shadow.Delete()
 		v.shadow, v.shadowAttempted = nil, false
 	}
@@ -1457,6 +1461,8 @@ func (v *worldView) releaseWaterReflection(s *render.Scene3D) {
 	v.waterReflection.Delete()
 	v.waterReflection, v.waterFailed = nil, false
 	v.waterCapture = reflectionCapture{}
+	v.petShadow.Delete()
+	v.petShadow, v.petShadowFailed = nil, false
 	v.reflectedShadow.Delete()
 	v.reflectedShadow, v.reflectedShadowAttempted = nil, false
 	s.ReleaseWaterBackground()

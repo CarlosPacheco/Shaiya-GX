@@ -31,6 +31,12 @@ func (a *App) captureSunShadows() {
 		v.world.DrawOpaque(s)
 		a.drawNPCs()
 		a.drawSelf()
+		if wings := a.selfShadowWings(); wings != nil {
+			wings.Draw(a.skinner, s)
+		}
+		if pet := a.selfShadowPet(); pet != nil {
+			pet.Draw(a.skinner, s)
+		}
 		a.drawMonsters()
 		a.drawTransforms()
 	})

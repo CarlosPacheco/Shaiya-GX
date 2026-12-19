@@ -27,6 +27,13 @@ func (c *Character) fitShadow() characterShadowFit {
 	c.shadowFitReady = true
 	c.shadowFit = characterShadowFit{}
 	fit := newShadowFit(render.V3{c.World[12], c.World[13], c.World[14]})
+	c.addShadowPoints(&fit)
+	c.shadowFit = fit.finish()
+	return c.shadowFit
+}
+
+// addShadowPoints grows a fit by the posed skin.
+func (c *Character) addShadowPoints(fit *shadowBounds) {
 	for _, part := range c.parts {
 		if cap(c.shadowScratch) < len(part.pose) {
 			c.shadowScratch = make([]render.M4, len(part.pose))
@@ -57,8 +64,6 @@ func (c *Character) fitShadow() characterShadowFit {
 			fit.add(point)
 		}
 	}
-	c.shadowFit = fit.finish()
-	return c.shadowFit
 }
 
 type shadowBounds struct {
@@ -135,6 +140,26 @@ func (c *Character) DrawShadow(target *render.ShadowMap, k *render.Skinner, s *r
 	c.projectShadow(target, k, s, w, fit, nil, nil)
 }
 
+// DrawShadowWith casts the character and what it wears as separate actors,
+// its wings, as one silhouette, so the overlap is not darkened twice.
+func (c *Character) DrawShadowWith(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World, worn *Character) {
+	if worn == nil || worn.clip == nil {
+		c.DrawShadow(target, k, s, w)
+		return
+	}
+	if c == nil || c.Hidden || c.clip == nil || w == nil || !w.HasShadowReceivers() {
+		return
+	}
+	c.preparePose()
+	worn.preparePose()
+	bounds := newShadowFit(render.V3{c.World[12], c.World[13], c.World[14]})
+	c.addShadowPoints(&bounds)
+	worn.addShadowPoints(&bounds)
+	if fit := bounds.finish(); fit.valid {
+		c.projectShadow(target, k, s, w, fit, nil, nil, worn)
+	}
+}
+
 // DrawShadowOnQuad projects the silhouette onto a flat 6x6 square at the
 // actor's feet, like the creation scene (0x464650), whose floor has no
 // shadow receivers.
@@ -167,7 +192,7 @@ func shadowQuad(o render.V3) ([]render.Vertex, []uint32) {
 	}, []uint32{0, 1, 2, 0, 2, 3}
 }
 
-func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World, fit characterShadowFit, batch *render.ShadowMap, scratch *shadowSkinScratch) {
+func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s *render.Scene3D, w *World, fit characterShadowFit, batch *render.ShadowMap, scratch *shadowSkinScratch, worn ...*Character) {
 	capture := *s
 	capture.View, capture.Proj, capture.Shadow = fit.view, fit.projection, true
 	capture.ClipPlane = [4]float32{}
@@ -175,6 +200,9 @@ func (c *Character) projectShadow(target *render.ShadowMap, k *render.Skinner, s
 	target.CaptureScene(&capture, func() {
 		capture.Begin()
 		c.drawWithShadowSkin(k, &capture, batch, scratch)
+		for _, extra := range worn {
+			extra.Draw(k, &capture)
+		}
 	})
 	s.Begin()
 	vertices, indices := c.shadowReceiver(w, fit)
