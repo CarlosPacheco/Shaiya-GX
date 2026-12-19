@@ -93,18 +93,9 @@ func (s *Scene3D) DrawEffectMesh(vertices []Vertex, indices []uint32, t *Texture
 	s.DrawEffectMeshBatch(vertices, indices, t, []M4{world}, [][4]float32{color}, source, destination)
 }
 
-// DrawEffectMeshClamped draws one mesh with the chosen texture addressing.
-func (s *Scene3D) DrawEffectMeshClamped(vertices []Vertex, indices []uint32, t *Texture, world M4, color [4]float32, source, destination int32, clamp bool) {
-	s.drawEffectMesh(vertices, indices, t, []M4{world}, [][4]float32{color}, source, destination, clamp)
-}
-
 // DrawEffectMeshBatch shares one sampled 3DE pose among consecutive
 // particles, preserving their order and individual transforms and colors.
 func (s *Scene3D) DrawEffectMeshBatch(vertices []Vertex, indices []uint32, t *Texture, worlds []M4, colors [][4]float32, source, destination int32) {
-	s.drawEffectMesh(vertices, indices, t, worlds, colors, source, destination, false)
-}
-
-func (s *Scene3D) drawEffectMesh(vertices []Vertex, indices []uint32, t *Texture, worlds []M4, colors [][4]float32, source, destination int32, clamp bool) {
 	if len(worlds) == 0 || len(worlds) != len(colors) {
 		return
 	}
@@ -119,7 +110,7 @@ func (s *Scene3D) drawEffectMesh(vertices []Vertex, indices []uint32, t *Texture
 		shape.updateBounds(vertices)
 		worlds, colors = s.visibleEffectInstances(&shape, worlds, colors)
 		previous := t.repeat
-		t.repeat = !clamp
+		t.repeat = true
 		s.queueVulkanTinted(nil, vertices, indices, worlds, colors, vulkanEffectStyle(t, [4]float32{}, src, dst))
 		t.repeat = previous
 		return

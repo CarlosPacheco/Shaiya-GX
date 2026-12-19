@@ -900,12 +900,10 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 }
 
 func (a *App) drawWorldView(w, h int) {
-	defer scene.SetEffectGround(nil)
 	v := a.wv
 	if v == nil || v.world == nil || w <= 0 || h <= 0 {
 		return
 	}
-	scene.SetEffectGround(v.world)
 	v.draws = worldDrawBreakdown{}
 	v.crowdBatch.BeginFrame()
 	defer v.crowdBatch.EndFrame()
