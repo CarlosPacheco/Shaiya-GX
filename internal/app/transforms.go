@@ -69,10 +69,20 @@ func (a *App) formMonster(id uint32) uint16 {
 	return 0
 }
 
-// transformed reports a character shown as something else: a monster, an
-// evolution or another player's look.
+// transformed reports a character shown as a creature. A disguised one is still
+// a player, with the wings of the look it copied.
 func (a *App) transformed(id uint32) bool {
-	return a.formMonster(id) != 0 || a.state.PlayerForms[id].Kind != proto.FormNone
+	kind := a.state.PlayerForms[id].Kind
+	return a.formMonster(id) != 0 || kind != proto.FormNone && kind != proto.FormDisguise
+}
+
+// selfCosmetic is the own item in a cosmetic slot, or the copied one while
+// disguised.
+func (a *App) selfCosmetic(own [2]uint8, copied func(*proto.UserShape) [2]uint8) [2]uint8 {
+	if form := a.state.PlayerForms[a.state.SelfID]; form.Kind == proto.FormDisguise {
+		return copied(&form.Shape)
+	}
+	return own
 }
 
 func (a *App) prepareTransforms() {

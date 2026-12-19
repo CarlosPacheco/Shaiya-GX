@@ -71,8 +71,12 @@ func DecodePlayerForm(p []byte) (v PlayerFormAppearance, err error) {
 			return v, r.Err()
 		}
 	case FormDisguise:
-		if len(p) >= 9 && Op(p[7:]) == CharacterShape {
-			v.Shape, err = DecodeUserShape(p[7:])
+		// The target's shape, then its costume, pet, wings and aura.
+		if end := len(p) - 8; end >= 9 && Op(p[7:]) == CharacterShape {
+			v.Shape, err = DecodeUserShape(p[7:end])
+			for i, item := range []*[2]uint8{&v.Shape.Costume, &v.Shape.Pet, &v.Shape.Wings, &v.Shape.Aura} {
+				*item = [2]uint8{p[end+2*i], p[end+2*i+1]}
+			}
 			if err == nil && v.Shape.ID != v.User {
 				err = fmt.Errorf("invalid disguise character")
 			}

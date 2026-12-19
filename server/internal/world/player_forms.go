@@ -16,7 +16,12 @@ type formLook struct {
 	disguise   *disguiseLook
 }
 
-type disguiseLook struct{ shape []byte }
+// shape is the target's CharacterShape; cosmetics are its costume, pet, wings
+// and aura, which the shape packet does not carry.
+type disguiseLook struct {
+	shape     []byte
+	cosmetics [8]byte
+}
 
 func formOf(def *db.SkillDef) proto.PlayerFormKind {
 	return proto.SkillForm(def.TypeEffect, def.TypeDetail, def.ChangeType)
@@ -48,13 +53,19 @@ func (s *Session) copyFormTarget(def *db.SkillDef, target uint32, completed bool
 		p.mu.Lock()
 		other := p.character
 		shape := buildCharacterShapeGuild(&other, p.faction, p.items, 0, "")
+		var cosmetics [8]byte
+		for i, slot := range [...]uint8{proto.CostumeSlot, proto.PetSlot, proto.WingSlot, proto.AuraSlot} {
+			if it := equippedItem(p.items, slot); it != nil {
+				cosmetics[2*i], cosmetics[2*i+1] = it.Type, it.TypeID
+			}
+		}
 		p.mu.Unlock()
 		if other.MapID != ch.MapID || other.Level > ch.Level || !p.IsAlive() {
 			return formLook{}, false
 		}
 		// Copy the native appearance and name, with the real caster's identity on the wire.
 		binary.LittleEndian.PutUint32(shape[4:], ch.ID)
-		look.disguise = &disguiseLook{shape: shape}
+		look.disguise = &disguiseLook{shape: shape, cosmetics: cosmetics}
 	default:
 		return formLook{}, false
 	}
@@ -126,6 +137,7 @@ func buildFormAppearance(id uint32, look formLook) []byte {
 		}
 	case proto.FormDisguise:
 		w.Bytes(look.disguise.shape[2:])
+		w.Bytes(look.disguise.cosmetics[:])
 	}
 	return w.MustFinish()
 }

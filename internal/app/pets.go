@@ -48,8 +48,8 @@ func (a *App) prepareSelfPet(pos, heading render.V3) {
 	} else if slot, ok := a.selfSlot(); ok {
 		item = slot.Pet
 	}
-	disguised := a.state.PlayerForms[a.state.SelfID].Kind == proto.FormDisguise
-	a.preparePet(&a.wv.selfPet, item, pos, heading, disguised || a.state.Self.Dead || a.wv.ladder.Active, a.state.Self.Concealed, true, a.wv.walking)
+	item = a.selfCosmetic(item, func(s *proto.UserShape) [2]uint8 { return s.Pet })
+	a.preparePet(&a.wv.selfPet, item, pos, heading, a.state.Self.Dead || a.wv.ladder.Active, a.state.Self.Concealed, true, a.wv.walking)
 }
 
 func (a *App) resolvePet(p *petActor) *scene.CreatureActor {

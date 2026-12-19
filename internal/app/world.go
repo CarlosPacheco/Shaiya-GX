@@ -1432,7 +1432,7 @@ func (a *App) refreshSelf(v *worldView) {
 	form := a.state.PlayerForms[a.state.SelfID]
 	if form.Kind == proto.FormDisguise {
 		sh := form.Shape
-		slot.Costume = [2]uint8{}
+		slot.Costume = sh.Costume
 		slot.Race, slot.Gender, slot.Class, slot.Face, slot.Hair, slot.Height = sh.Race, sh.Gender, sh.Class, sh.Face, sh.Hair, sh.Height
 		for i, item := range sh.Equipment {
 			slot.EquipType[i], slot.EquipTypeID[i] = item[0], item[1]

@@ -417,8 +417,9 @@ func (a *App) drawRemotePlayers() {
 			continue
 		}
 		a.queuePet(&cached.pet, frustum)
-		a.queueWings(&cached.wings, e.Shape.Wings, cached.character, cached.appearance, e.Dead || e.ClimbMode != 0 || a.transformed(id), e.Concealed, false, frustum)
-		a.queueAura(e.Shape.Aura, cached.character, a.auraFeet(id, e.Vehicle, cached.character), e.Dead, false, frustum)
+		look := a.remoteAppearanceShape(id, e)
+		a.queueWings(&cached.wings, look.Wings, cached.character, cached.appearance, e.Dead || e.ClimbMode != 0 || a.transformed(id), e.Concealed, false, frustum)
+		a.queueAura(look.Aura, cached.character, a.auraFeet(id, e.Vehicle, cached.character), e.Dead, false, frustum)
 		var mount *scene.Vehicle
 		cached.character.Concealed = e.Concealed
 		actor := cached.character

@@ -15,6 +15,10 @@ type wingActor struct {
 }
 
 func (a *App) selfWingItem() [2]uint8 {
+	return a.selfCosmetic(a.ownWingItem(), func(s *proto.UserShape) [2]uint8 { return s.Wings })
+}
+
+func (a *App) ownWingItem() [2]uint8 {
 	if a.state.InventoryReady {
 		it := a.state.Inventory[[2]uint8{0, proto.WingSlot}]
 		return [2]uint8{it.Type, it.TypeID}

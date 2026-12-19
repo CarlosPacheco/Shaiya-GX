@@ -27,6 +27,10 @@ type auraActor struct {
 }
 
 func (a *App) selfAuraItem() [2]uint8 {
+	return a.selfCosmetic(a.ownAuraItem(), func(s *proto.UserShape) [2]uint8 { return s.Aura })
+}
+
+func (a *App) ownAuraItem() [2]uint8 {
 	if a.state.InventoryReady {
 		it := a.state.Inventory[[2]uint8{0, proto.AuraSlot}]
 		return [2]uint8{it.Type, it.TypeID}
