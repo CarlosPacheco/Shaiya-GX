@@ -572,6 +572,7 @@ func (w *World) Close() {
 	w.visibleBlendedVani = nil
 	w.vaniBlendIDs = nil
 	w.vaniBlendOrder = nil
+	w.vaniWet = nil
 	w.vaniResidentCount = 0
 	if w.mapFX != nil {
 		w.mapFX.close()

@@ -269,16 +269,49 @@ func vaniDepthKey(depth float32, index uint32) uint64 {
 // DrawSubmergedVANI draws the parts of the blended placements below the water
 // surface, before the water covers them: they write no depth, so drawn later
 // they would show over it. It returns the plane that keeps the rest for
-// DrawTranslucentVANI.
+// DrawTranslucentVANI. Only placements reaching under the surface are drawn
+// twice; with none in view the plane is zero.
 func (w *World) DrawSubmergedVANI(s *render.Scene3D) (emerged [4]float32) {
-	previous := s.ClipPlane
-	queued := len(w.visibleBlendedVani)
-	s.ClipPlane = [4]float32{0, -1, 0, waterSurfaceY}
-	w.drawTranslucentVANI(s)
-	s.ClipPlane = previous
+	if s.Shadow {
+		return
+	}
 	// Keep what the opaque pass queued for the second half.
-	w.visibleBlendedVani = w.visibleBlendedVani[:queued]
-	return [4]float32{0, 1, 0, -waterSurfaceY}
+	queued := len(w.visibleBlendedVani)
+	w.queueEagerVANI(s)
+	all := w.visibleBlendedVani
+	wet := w.vaniWet[:0]
+	for _, v := range all {
+		if w.reachesWater(v) {
+			wet = append(wet, v)
+		}
+	}
+	w.vaniWet = wet
+	if len(wet) != 0 {
+		previous := s.ClipPlane
+		s.ClipPlane = [4]float32{0, -1, 0, waterSurfaceY}
+		w.visibleBlendedVani = wet
+		w.submitBlendedVANI(s)
+		s.ClipPlane = previous
+		emerged = [4]float32{0, 1, 0, -waterSurfaceY}
+		w.vaniSplit = true
+	}
+	clear(wet)
+	w.visibleBlendedVani = all[:queued]
+	return emerged
+}
+
+// reachesWater reports whether any part of a queued placement is under the
+// water surface.
+func (w *World) reachesWater(v visibleVANI) bool {
+	m := w.vaniBatch.Transforms[v.placement]
+	if v.model == nil {
+		return v.asset.radius <= 0 || transformPoint(v.asset.center, m)[1]-v.asset.radius*sphereScale(m) < waterSurfaceY
+	}
+	low := m[13]
+	for i := range 3 {
+		low += min(m[i*4+1]*v.model.BoundMin[i], m[i*4+1]*v.model.BoundMax[i])
+	}
+	return low < waterSurfaceY
 }
 
 // DrawTranslucentVANI runs after opaque geometry and actors so that transparent
@@ -286,29 +319,34 @@ func (w *World) DrawSubmergedVANI(s *render.Scene3D) (emerged [4]float32) {
 // back-to-front and submitted through vaniBatch so mixed foliage assets share
 // indirect draw calls without changing compositing order.
 func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
-	w.drawTranslucentVANI(s)
+	split := w.vaniSplit
+	w.vaniSplit = false
+	if !s.Shadow {
+		if w.stream != nil && (split || s.ClipPlane == [4]float32{}) {
+			defer w.warmFieldMeshes(s)
+		}
+		w.queueEagerVANI(s)
+		w.submitBlendedVANI(s)
+	}
 	w.clearBlendedVANI()
 }
 
-func (w *World) drawTranslucentVANI(s *render.Scene3D) {
-	if s.Shadow {
+// queueEagerVANI adds the visible placements of maps without field streaming.
+func (w *World) queueEagerVANI(s *render.Scene3D) {
+	if len(w.blendedVani) == 0 {
 		return
 	}
-	if w.stream != nil && s.ClipPlane == [4]float32{} {
-
-		defer w.warmFieldMeshes(s)
-
-	}
-	if len(w.blendedVani) != 0 {
-		f := render.ViewFrustum(s.View, s.VisibilityProjection())
-		for _, placement := range w.blendedVani {
-			asset, matrix := placement.asset, placement.matrix
-			center := transformPoint(asset.center, matrix)
-			if asset.visible(s, f, matrix, center) {
-				w.queueBlendedVani(s, asset, matrix, center)
-			}
+	f := render.ViewFrustum(s.View, s.VisibilityProjection())
+	for _, placement := range w.blendedVani {
+		asset, matrix := placement.asset, placement.matrix
+		center := transformPoint(asset.center, matrix)
+		if asset.visible(s, f, matrix, center) {
+			w.queueBlendedVani(s, asset, matrix, center)
 		}
 	}
+}
+
+func (w *World) submitBlendedVANI(s *render.Scene3D) {
 	visible := w.visibleBlendedVani
 	if len(visible) == 0 {
 		return

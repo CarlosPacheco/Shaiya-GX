@@ -49,6 +49,8 @@ type World struct {
 	vanis               []*vaniAsset
 	blendedVani         []vaniPlacement
 	visibleBlendedVani  []visibleVANI
+	vaniWet             []visibleVANI
+	vaniSplit           bool // the submerged parts were already drawn this frame
 	vaniBlendOrder      []uint64
 	vaniResidentCount   int
 	vaniBlendIDs        []uint32
