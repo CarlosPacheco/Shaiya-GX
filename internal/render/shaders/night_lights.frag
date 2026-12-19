@@ -16,15 +16,42 @@ layout(push_constant) uniform Light {
 } l;
 layout(location=0) out vec4 frag;
 
+// The half resolution light brought up without spilling across silhouettes:
+// each of the four nearest texels counts by how close its depth is to this
+// pixel's.
+vec3 upsampleLight(ivec2 p) {
+ ivec2 half_ = textureSize(lightTexture, 0), full = textureSize(depthTexture, 0);
+ vec2 at = (vec2(p) + 0.5)*0.5 - 0.5;
+ ivec2 base = ivec2(floor(at));
+ vec2 f = at - vec2(base);
+ float near_ = l.forward.w, far_ = l.eye.w;
+ float d0 = texelFetch(depthTexture, p, 0).r;
+ float z0 = near_*far_/(d0*(far_ - near_) + near_);
+ vec3 sum = vec3(0.0);
+ float total = 0.0;
+ for (int i = 0; i < 4; i++) {
+  ivec2 o = ivec2(i & 1, i >> 1);
+  ivec2 q = clamp(base + o, ivec2(0), half_ - 1);
+  float d = texelFetch(depthTexture, min(q*2, full - 1), 0).r;
+  float near = abs(near_*far_/(d*(far_ - near_) + near_) - z0)/(0.04*z0 + 0.05);
+  float wgt = (o.x == 0 ? 1.0 - f.x : f.x)*(o.y == 0 ? 1.0 - f.y : f.y)/(1.0 + near*near*8.0);
+  sum += texelFetch(lightTexture, q, 0).rgb*wgt;
+  total += wgt;
+ }
+ return total > 1e-4 ? sum/total : texelFetch(lightTexture, clamp(p/2, ivec2(0), half_ - 1), 0).rgb;
+}
+
 void main() {
  if (l.color.w > 0.5) {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec4 at_ = texelFetch(sceneTexture, p, 0);
   vec3 scene = at_.rgb;
-  vec3 light = texture(lightTexture, gl_FragCoord.xy/vec2(2*textureSize(lightTexture, 0))).rgb;
+  vec3 light = upsampleLight(p);
   // Surfaces take the light in their own colour, with a faint haze in the air.
   vec3 add = light*(scene*1.7 + 0.07)*(1.0 - clamp(scene, 0.0, 1.0)*0.5);
-  if (at_.a < 0.99) add *= 0.25; // characters keep their own colours
+  // Characters keep their own colours. The mark is partial along antialiased
+  // edges, so it blends rather than switching.
+  add *= mix(0.25, 1.0, clamp(at_.a, 0.0, 1.0));
   frag = vec4(sqrt(add), 1.0);
   return;
  }
