@@ -300,7 +300,7 @@ func (c *ChatPanel) drawRecipient(s render.QuadDrawer, f *Font, blank *render.Te
 	f.Draw(s, c.Recipient, chatRecipientX, textY, white, chatRecipientWidth)
 	if c.RecipientFocus && c.caretVisible() {
 		cursor := min(len(runes), max(0, c.RecipientCaret.Position))
-		s.Draw(blank, float32(chatRecipientX+min(chatRecipientWidth, f.Width(string(runes[:cursor])))), float32(textY), 1, float32(f.Height), 0, 0, 1, 1, white)
+		f.Draw(s, "_", chatRecipientX+min(chatRecipientWidth, f.Width(string(runes[:cursor]))), textY, white, 12)
 	}
 	c.recipientArrow.OriginY = y
 	c.recipientArrow.Draw(s)

@@ -544,7 +544,7 @@ func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Text
 	}
 	f.Draw(s, shown, 69, textY, white, available)
 	if typing && !c.RecipientFocus && c.caretVisible() {
-		s.Draw(blank, float32(69+f.Width(leftOfCaret)), float32(textY), 1, float32(f.Height), 0, 0, 1, 1, white)
+		f.Draw(s, "_", 69+f.Width(leftOfCaret), textY, white, 12) // the native caret is a blinking underscore
 	}
 	restoreClip()
 }

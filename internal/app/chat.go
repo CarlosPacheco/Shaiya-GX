@@ -81,6 +81,7 @@ func (a *App) updateChat(in *platform.Input) bool {
 		a.chatItems = a.chatItems[:len(a.chatItems)-1]
 	}
 	a.chatInput.EditAt(in, &a.chatCaret)
+	a.followWhisperPrefix()
 	if in.HasKey(platform.KeyUp) || in.HasKey(platform.KeyDown) {
 		if a.chatHistoryIndex == len(a.chatHistory) {
 			a.chatDraft = a.chatInput.Text
@@ -438,6 +439,23 @@ func (a *App) updateChatPointer(in *platform.Input, w, h int) bool {
 		a.saveClientSettings()
 	}
 	return captured
+}
+
+// followWhisperPrefix keeps the whisper row on the name typed after "!": once
+// the name is followed by a space, the row below the composer shows it, as
+// the original does while "! name " is typed.
+func (a *App) followWhisperPrefix() {
+	if a.chatUI == nil {
+		return
+	}
+	rest, ok := strings.CutPrefix(strings.TrimLeftFunc(a.chatInput.Text, unicode.IsSpace), "!")
+	if !ok {
+		return
+	}
+	name, _, spaced := strings.Cut(strings.TrimLeft(rest, " "), " ")
+	if spaced && name != "" {
+		a.chatUI.Recipient = name
+	}
 }
 
 // writeChannelPrefix is 0x46e300: choosing a channel writes its prefix into
