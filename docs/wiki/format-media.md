@@ -43,9 +43,12 @@ loose data folder in place. Back up custom assets before using this mode.
 The tool handles characters, monsters, NPCs, vehicles, equipment and cloak
 cloth. It keeps declared level bytes and compression, adds lower resolutions
 down to 1×1 and verifies that all decoded levels match the former model
-loader. Run it for older or customized data before using a client that
-expects prepared model mipmaps. Interface, effect and world textures retain
-their existing preparation and loading paths.
+loader. Run it for older or customized data. GX Studio's **Check Texture
+Mipmaps…** also covers scenery textures (`Entity`, `Terrain` and `World`).
+
+The client does not generate mip levels. It draws the levels each file has and
+logs a warning for a scenery texture without its full chain. Water normal maps
+are shipped ready as `Entity/Water/WaterNormal1.dds` and `WaterNormal2.dds`.
 
 ## TGA
 

@@ -150,20 +150,27 @@ func loadWater(a *Assets, w *World) *waterSurface {
 	if d == nil {
 		return water
 	}
-	for i, name := range []string{"WaterBumps1.png", "WaterBumps2.png"} {
-		if data, err := a.Arc.ReadFile("Entity/Water/" + name); err == nil {
-			if height, err := img.DecodePNG(data); err == nil && height.RGBA != nil {
-				if normal := img.WaterNormals(height.RGBA); normal != nil {
-					water.normals[i] = a.uploadTexture(img.Texture{RGBA: normal}, false)
-					water.normals[i].SetWrap(true)
-					// Without smaller levels distant ripples alias into a grid.
-					if smooth := a.uploadTexture(img.Texture{RGBA: normal}, true); smooth != nil {
-						smooth.SetWrap(true)
-						smooth.BlendMipLevels()
-						water.smooth[i] = smooth
-					}
-				}
-			}
+	for i, name := range []string{"WaterNormal1.dds", "WaterNormal2.dds"} {
+		// Normal maps derived from WaterBumps1/2, shipped with their mip chain.
+		data, err := a.Arc.ReadFile("Entity/Water/" + name)
+		var normal img.Texture
+		if err == nil {
+			normal, err = img.Decode(data)
+		}
+		if err != nil || normal.DDS == nil {
+			clientlog.Warnf("water normals %s: %v", name, err)
+			continue
+		}
+		checkMipLevels("Entity/Water/"+name, normal)
+		sharp := *normal.DDS
+		sharp.Levels = sharp.Levels[:1]
+		water.normals[i] = a.uploadTexture(img.Texture{DDS: &sharp}, false)
+		water.normals[i].SetWrap(true)
+		// Without smaller levels distant ripples alias into a grid.
+		if smooth := a.uploadTexture(normal, true); smooth != nil {
+			smooth.SetWrap(true)
+			smooth.BlendMipLevels()
+			water.smooth[i] = smooth
 		}
 	}
 	for _, name := range d.Textures {

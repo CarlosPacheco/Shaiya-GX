@@ -135,15 +135,6 @@ func (t *Texture) bindlessHandle(repeat bool) uint64 {
 // Upload creates an immutable texture (DSA). Supported DXT stays compressed.
 func Upload(t img.Texture) *Texture { return uploadTexture(t, false) }
 
-func fullMipCount(w, h int) int32 {
-	n := int32(1)
-	for w > 1 || h > 1 {
-		w, h = max(w/2, 1), max(h/2, 1)
-		n++
-	}
-	return n
-}
-
 func uploadTexture(t img.Texture, world bool) *Texture {
 	var id uint32
 	gl.CreateTextures(gl.TEXTURE_2D, 1, &id)
@@ -156,10 +147,6 @@ func uploadTexture(t img.Texture, world bool) *Texture {
 		d := t.DDS
 		tex.W, tex.H = d.W, d.H
 		levels := int32(len(d.Levels))
-		authored := levels
-		if world {
-			levels = fullMipCount(d.W, d.H)
-		}
 		block := 0
 		compressed := compressedDDS[d.Format]
 		if compressed {
@@ -193,11 +180,6 @@ func uploadTexture(t img.Texture, world bool) *Texture {
 			w, h = max(w/2, 1), max(h/2, 1)
 		}
 		gl.TextureParameteri(id, gl.TEXTURE_MAX_LEVEL, levels-1)
-		if levels > authored {
-			gl.TextureParameteri(id, gl.TEXTURE_BASE_LEVEL, authored-1)
-			gl.GenerateTextureMipmap(id)
-			gl.TextureParameteri(id, gl.TEXTURE_BASE_LEVEL, 0)
-		}
 		if levels > 1 {
 			gl.TextureParameteri(id, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
 		} else {
@@ -206,18 +188,12 @@ func uploadTexture(t img.Texture, world bool) *Texture {
 	} else {
 		r := t.RGBA
 		tex.W, tex.H = r.W, r.H
-		levels := int32(1)
-		if world {
-			levels = fullMipCount(r.W, r.H)
-		}
+		const levels = int32(1)
 		tex.bytes = textureStorageBytes(r.W, r.H, int(levels), 0)
 		gl.TextureStorage2D(id, levels, gl.RGBA8, int32(r.W), int32(r.H))
 		gl.TextureSubImage2D(id, 0, 0, 0, int32(r.W), int32(r.H), gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&r.Pix[0]))
 		gl.TextureParameteri(id, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
 		gl.TextureParameteri(id, gl.TEXTURE_MAX_LEVEL, levels-1)
-		if levels > 1 {
-			gl.GenerateTextureMipmap(id)
-		}
 	}
 	if world {
 		gl.TextureParameteri(id, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST)

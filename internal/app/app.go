@@ -41,7 +41,6 @@ type Config struct {
 	RememberLayout     bool
 	ParityCapture      bool
 	VulkanFrame        *vulkan.Frame
-	WorldMips          img.MipReference
 	Volume             float64
 	LoginAddr          string
 	WorldPort          int
@@ -363,7 +362,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		a.uploadUI = func(source img.Texture) (*render.Texture, error) {
 			return render.UploadVulkanSprite(device, source)
 		}
-		a.assets = scene.NewVulkanAssets(arc, cfg.VulkanFrame.Device(), cfg.WorldMips)
+		a.assets = scene.NewVulkanAssets(arc, cfg.VulkanFrame.Device())
 		a.scene3d = render.NewVulkanScene3D(cfg.VulkanFrame)
 		a.performance.native = cfg.VulkanFrame
 		a.deviceAPI = "Vulkan 1.3"
