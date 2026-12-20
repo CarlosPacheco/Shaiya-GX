@@ -33,6 +33,21 @@ type combatNumber struct {
 func (a *App) showCombatNumber(target uint32, amount uint16, critical, missed bool, kind combatNumberKind) {
 	a.showCombatNumberAmount(target, uint32(amount), critical, missed, kind)
 }
+
+// showBlowNumber is the damage number of a stored blow (0x418ad5): unlike
+// the other numbers it is shown even when the amount is zero.
+func (a *App) showBlowNumber(target uint32, amount uint16, critical, missed bool) {
+	if a.wv == nil {
+		return
+	}
+	point, ok := a.effectPosition(target)
+	if !ok {
+		return
+	}
+	point[1] += a.combatNumberHeight(target)
+	a.pushCombatNumber(point, uint32(amount), critical, missed, combatDamage)
+}
+
 func (a *App) showCombatNumberAmount(target, amount uint32, critical, missed bool, kind combatNumberKind) {
 	if a.wv == nil || amount == 0 && !missed {
 		return
@@ -82,6 +97,10 @@ func (a *App) emitCombatNumberAt(point render.V3, amount uint32, critical, misse
 	if a.wv == nil || amount == 0 && !missed {
 		return
 	}
+	a.pushCombatNumber(point, amount, critical, missed, kind)
+}
+
+func (a *App) pushCombatNumber(point render.V3, amount uint32, critical, missed bool, kind combatNumberKind) {
 	for _, v := range point {
 		if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
 			return

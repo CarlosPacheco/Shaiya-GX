@@ -122,9 +122,11 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 
 // A landed direct melee skill shares weapon contact, reaction and death
 // handling with a basic strike. Area recipient packets carry the damage but
-// do not start another weapon impact at each target.
+// do not start another weapon impact at each target. 0x57c6cb sends every
+// skill of Effect 1, 3 or 5 and Attack 1 or 2 to the stored blow whatever
+// its damage, so a debuff such as Venom Crash lands a blow of 0.
 func (a *App) deliverMeleeSkillHit(r proto.SkillResult, d sdata.Skill, secondary bool) bool {
-	if r.Level == 0 || r.Level == 100 || r.Target == 0 || r.Target == r.Source || r.Result > 1 || r.HP == 0 ||
+	if r.Level == 0 || r.Level == 100 || r.Target == 0 || r.Target == r.Source || r.Result > 1 ||
 		(d.Attack != 1 && d.Attack != 2) || (d.Effect != 1 && d.Effect != 3 && d.Effect != 5) {
 		return false
 	}
