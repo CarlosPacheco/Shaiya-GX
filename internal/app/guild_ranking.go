@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
@@ -14,26 +13,28 @@ func (a *App) confirmedGuildRanking(p []byte) {
 	}
 	switch proto.Op(p) {
 	case proto.GuildRankingNotice:
+		// Native 0x5695e0: the news sound, then the notice (style 24, the
+		// screen notice) with 8000 for an opening hour, 8001 at the opening,
+		// 8002 ten minutes and 8053 one minute before the close.
 		n := a.state.Guild.RankingNotice
-		var message string
-		switch n.Kind {
-		case 100:
-			message = a.msg.Format(12302, map[string]string{"v": fmt.Sprint(n.Map)})
-		case 101:
-			message = a.tr(12249)
-		case 102:
-			message = a.tr(12250)
-		default:
-			if n.Kind < 24 {
-				message = fmt.Sprintf("Guild ranking battle on map %d opens at %02d:00 server time.", n.Map, n.Kind)
-			}
+		id, values := 0, map[string]string(nil)
+		switch {
+		case n.Kind < 24:
+			id, values = 8000, map[string]string{"b": strconv.Itoa(int(n.Kind))}
+		case n.Kind == 100:
+			id = 8001
+		case n.Kind == 101:
+			id = 8002
+		case n.Kind == 102:
+			id = 8053
 		}
-		if message != "" {
-			a.questMessage(message)
+		a.playNewsSound()
+		if id != 0 {
+			a.systemMessage(24, id, values)
 		}
 	case proto.GuildRankingList:
 		a.guild.directoryDirty = true
-		a.questMessageID(12127)
+		a.systemMessage(7, 8054, nil) // native 0x56a0d0: FUN_0041f6b0(7, 8054)
 	}
 }
 

@@ -44,7 +44,9 @@ func (a *App) exchangeCommand(text string) bool {
 	}
 	if err := a.world.Send(proto.ExchangeRequestPacket(e.ID)); err != nil {
 		a.backToLoginID(12062)
+		return true
 	}
+	a.tradeRequestedNotice(a.chatEntityName(e.ID))
 	return true
 }
 func (a *App) updateExchangeInvite(in *platform.Input, w, h int) bool {
@@ -68,7 +70,12 @@ func (a *App) updateExchangeInvite(in *platform.Input, w, h int) bool {
 				name = e.Shape.Name
 			}
 			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
-			a.exchangeInvite.Open(name+" requests a trade. Accept?", true)
+			// Native 0x4910xx: the box says SysMsg 210 with the requester's name.
+			text := a.msg.Format(210, map[string]string{"p": name})
+			if text == "" {
+				text = name
+			}
+			a.exchangeInvite.Open(text, true)
 		}
 	}
 	if x.AnswerSerial != v.answerSerial {

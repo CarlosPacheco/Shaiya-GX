@@ -38,6 +38,14 @@ func (a *App) invitedNotice(name string) {
 	}
 }
 
+// tradeRequestedNotice tells whom the trade request went to (native SysMsg 209,
+// shown like the party's 203 by the same function: FUN_0041fce0(7, 0xd1)).
+func (a *App) tradeRequestedNotice(name string) {
+	if name != "" {
+		a.systemMessage(7, 209, map[string]string{"p": name})
+	}
+}
+
 // partyTargetName is the refused player's name: nearby players are known by
 // id, global invitations by the name just typed.
 func (a *App) partyTargetName(id uint32) string {

@@ -245,6 +245,9 @@ func (a *App) performContextAction(id uint32, action contextAction) {
 		if action.label == "Invite to party" || action.label == "Invite to raid" {
 			a.invitedNotice(a.chatEntityName(id))
 		}
+		if action.label == "Trade" {
+			a.tradeRequestedNotice(a.chatEntityName(id))
+		}
 	}
 }
 
