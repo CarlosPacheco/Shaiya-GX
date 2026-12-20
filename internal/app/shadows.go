@@ -62,7 +62,7 @@ func (a *App) drawSelfShadow() {
 // they are not shown.
 func (a *App) selfShadowWings() *scene.CreatureActor {
 	v := a.wv
-	if v.self == nil || v.self.Hidden || a.state.Self.Concealed || a.state.Self.Dead || v.ladder.Active || !a.clientSettings().Wings {
+	if v.self == nil || v.self.Hidden || a.state.Self.Concealed || a.state.Self.Dead || !a.clientSettings().Wings {
 		return nil
 	}
 	item := a.selfWingItem()

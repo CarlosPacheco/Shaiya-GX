@@ -313,9 +313,13 @@ func (a *App) updatePlayerContext(in *platform.Input, w, h int) bool {
 		pointer := *in
 		pointer.Clicked = true
 		picked := a.pickMob(&pointer, w, h)
-		if e := a.state.Entities[picked]; (picked == a.state.Target || a.state.MapID == 42) && e != nil && e.Kind == game.KindUser {
+		if e := a.state.Entities[picked]; (picked == a.state.Target || a.state.MapID == 42 || a.personalMarketSeller(picked) != nil) && e != nil && e.Kind == game.KindUser {
 			id, checkRange = picked, true
 		}
+	}
+	// A seller offers the same menu, market included, on either button.
+	if mode == contextClassic && id != 0 && a.personalMarketSeller(id) != nil {
+		mode, checkRange = contextMarket, false
 	}
 	return a.openPlayerContext(id, mode, slot, checkRange, in.MouseX, in.MouseY, w, h)
 }

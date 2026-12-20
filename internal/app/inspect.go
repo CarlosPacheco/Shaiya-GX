@@ -128,7 +128,11 @@ func (a *App) drawInspect(w, h int) {
 		cx, cy = x+cx, y+cy
 		a.drawItemIcon(def, cx, cy, size, white, &item)
 		if a.lastMouseX >= cx && a.lastMouseX < cx+size && a.lastMouseY >= cy && a.lastMouseY < cy+size {
-			a.tooltipContent = a.itemTooltip(def, &item, item.Count, "")
+			// Game.exe 0x4a3cd1 skips the six lapis sockets for the inspect
+			// source (9): neither their names nor their bonuses are shown.
+			bare := item
+			bare.Gems = [len(bare.Gems)]uint8{}
+			a.tooltipContent = a.itemTooltip(def, &bare, item.Count, "")
 			a.tooltipComparison = tooltipContent{}
 		}
 	}
