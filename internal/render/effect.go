@@ -42,6 +42,10 @@ func (s *Scene3D) BeginEffects() {
 }
 
 func (s *Scene3D) EndEffects() {
+	if gl.Active() {
+		s.endEffectsGL()
+		return
+	}
 	s.flushVulkanEffects()
 	s.effectPass = effectPassState{}
 	s.End()

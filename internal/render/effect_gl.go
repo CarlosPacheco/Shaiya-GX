@@ -205,3 +205,13 @@ func (s *Scene3D) streamGL(vertices []Vertex, indices []uint32) *Mesh {
 	s.effectStream.Stream(vertices, indices)
 	return s.effectStream
 }
+
+// endEffectsGL draws whatever the pass still queues and restores the texture.
+func (s *Scene3D) endEffectsGL() {
+	s.flushEffectQueue()
+	if s.effectPass.texture != nil && s.effectPass.repeat {
+		s.effectPass.texture.SetWrap(false)
+	}
+	s.effectPass = effectPassState{}
+	s.End()
+}
