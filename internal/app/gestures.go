@@ -53,15 +53,14 @@ func (a *App) gestureCommand(text string) bool {
 	if !ok {
 		return false
 	}
-	// In a duel /defeat also concedes it to the opponent.
+	// In a duel /defeat only concedes it (0x4796fb sends 0x2406 and stops);
+	// the server's 0x2406 answer leaves the defeat pose pending, which
+	// playDuelGesture sends once the player is idle.
 	if strings.EqualFold(strings.TrimSpace(text), "/defeat") && a.state != nil && a.state.Duel.Phase == game.DuelFighting && a.world != nil {
 		if err := a.world.Send(proto.DuelGiveUpPacket()); err != nil {
 			a.backToLoginID(12038)
-			return true
 		}
-		if a.wv != nil && (a.wv.moving || a.wv.swimming() || a.state.Self.Mounted) {
-			return true // conceded; there is no pose to play
-		}
+		return true
 	}
 	a.sendGesture(motion)
 	return true

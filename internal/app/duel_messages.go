@@ -60,6 +60,7 @@ func (a *App) duelAnnounce(op proto.Opcode) {
 		switch d.Outcome {
 		case 1:
 			a.duelSay(7, 5310, player(a.state.SelfID))
+			a.duel.gesture = duelVictory // 0x422759
 		case 2:
 			a.duelSay(7, 5310, player(d.Opponent))
 		case 3:
@@ -78,8 +79,9 @@ func (a *App) duelAnnounce(op proto.Opcode) {
 			}
 		case 2:
 			winner := a.state.SelfID
+			a.duel.gesture = duelVictory // 0x562c28
 			if self {
-				winner = d.Opponent
+				winner, a.duel.gesture = d.Opponent, duelDefeat // 0x562bd9
 			} else {
 				a.duelSay(7, 5315, player(id))
 			}
@@ -97,6 +99,7 @@ func (a *App) tickDuelMessages() {
 		return
 	}
 	d, v := &a.state.Duel, &a.duel
+	a.playDuelGesture()
 	if d.Phase != game.DuelCounting && d.Phase != game.DuelFighting {
 		a.endDuelEffect(&v.effect)
 	}
@@ -165,4 +168,33 @@ func (a *App) endDuelEffect(fx **scene.Effect) {
 	}
 	clear(a.wv.impacts[len(kept):])
 	a.wv.impacts, *fx = kept, nil
+}
+
+// The end of a battle leaves a motion pending in 0x21fe5f0: 6 for the winner,
+// 0xd for the player who gave up. The idle handler 0x441dc9 sends it as
+// 0x0506 with the motion plus 0x6e, so the winner plays /victory and the one
+// who gave up /defeat. It waits for an idle frame, and is dropped without a
+// message when the character cannot pose.
+const (
+	duelVictory uint8 = 6 + 0x6e   // /victory, 116
+	duelDefeat  uint8 = 0xd + 0x6e // /defeat, 123
+)
+
+func (a *App) playDuelGesture() {
+	v := &a.duel
+	if v.gesture == 0 || a.world == nil || a.wv == nil {
+		return
+	}
+	if a.wv.moving || a.wv.self != nil && a.wv.self.PlayingAction(11) {
+		return // not idle yet
+	}
+	motion := v.gesture
+	v.gesture = 0
+	s := &a.state.Self
+	if s.Dead || s.Mounted || s.Sitting || a.wv.sitPending || a.wv.swimming() {
+		return
+	}
+	if a.world.Send(proto.MotionPacket(motion)) != nil {
+		a.backToLoginID(12094)
+	}
 }

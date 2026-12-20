@@ -130,6 +130,7 @@
 8026		"The guild must be ranked to use this service."
 8027		"The guild's service NPC level is too low."
 8028		"The guild warehouse is full."
+10003		"seconds left."
 10005		"do you want to disband the guild?"
 10018		"do you want to terminate guild membership?"
 10019		"error in connecting to login server!!!"
