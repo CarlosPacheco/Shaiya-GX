@@ -774,24 +774,21 @@ func (f *Frame) AddTerrainOverlays(mesh *Mesh, uniforms SceneUniforms, material 
 	draw := &f.meshes[len(f.meshes)-1]
 	draw.terrainOverlay = true
 	draw.mapTextureFirst, draw.mapTextureCount = len(f.mapTextures), len(textures)
-	draw.indirectFirst, draw.indirectCount = len(f.indirect), len(ranges)*(len(textures)/2)
+	draw.indirectFirst, draw.indirectCount = len(f.indirect), len(ranges)
 	for _, texture := range textures {
 		if !f.retainMapTexture(texture) {
 			return 0
 		}
 	}
-	for layer := range len(textures) / 2 {
-		// FirstInstance selects the texture pair and material parameters for
-		// this layer, even when the driver limits the number of commands.
-		for _, r := range ranges {
-			if r.First > mesh.indexCount || r.Count == 0 || r.Count > mesh.indexCount-r.First {
-				f.RecordError(fmt.Errorf("invalid Vulkan terrain overlay range"))
-				return 0
-			}
-			f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
-				IndexCount: r.Count, InstanceCount: 1, FirstIndex: r.First, FirstInstance: uint32(layer),
-			})
+	// One command per range: the shader mixes all the layers.
+	for _, r := range ranges {
+		if r.First > mesh.indexCount || r.Count == 0 || r.Count > mesh.indexCount-r.First {
+			f.RecordError(fmt.Errorf("invalid Vulkan terrain overlay range"))
+			return 0
 		}
+		f.indirect = append(f.indirect, vk.DrawIndexedIndirectCommand{
+			IndexCount: r.Count, InstanceCount: 1, FirstIndex: r.First,
+		})
 	}
 	return 1 + (draw.indirectCount-1)/int(f.device.maxIndirect)
 }
