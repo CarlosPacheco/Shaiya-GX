@@ -130,6 +130,17 @@ func DefaultClientSettings() ClientSettings {
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
 
+// DefaultSettingsFor is what a new installation and Reset start from. The
+// OpenGL compatibility renderer is for old hardware, so it leaves the two
+// costly options for the player to turn on.
+func DefaultSettingsFor(compatibility bool) ClientSettings {
+	s := DefaultClientSettings()
+	if compatibility {
+		s.AntiAliasing, s.Water = false, false
+	}
+	return s
+}
+
 func (c ClientSettings) Valid() bool {
 	for _, rows := range c.ChatRows {
 		if rows < 0 || rows > 20 {
@@ -347,7 +358,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		return MenuSave
 	}
 	if m.reset.Update(in) {
-		defaults := DefaultClientSettings()
+		defaults := DefaultSettingsFor(m.Compatibility)
 		switch m.Page {
 		case MenuEffects:
 			m.Settings.DynamicShadows = defaults.DynamicShadows
@@ -377,7 +388,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 				m.Settings.Bindings.Bind(slot, defaults.Bindings.At(slot))
 			}
 		case MenuGraphics:
-			m.Settings.Shadows, m.Settings.Water, m.Settings.SkillEffects = true, true, true
+			m.Settings.Shadows, m.Settings.Water, m.Settings.SkillEffects = true, defaults.Water, true
 			m.Settings.EnchantEffects, m.Settings.MapEffects = true, true
 			m.Settings.OtherShadows = true
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2

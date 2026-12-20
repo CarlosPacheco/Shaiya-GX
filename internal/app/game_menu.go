@@ -288,6 +288,9 @@ func settingsPath() (string, error) {
 	return filepath.Join(dir, "shaiya-go", "settings.json"), err
 }
 
+// clientDefaults are the settings of the renderer in use.
+func clientDefaults() ui.ClientSettings { return ui.DefaultSettingsFor(gl.Active()) }
+
 func (a *App) loadClientSettings() {
 	if !a.cfg.RememberLayout || a.gameMenu == nil {
 		return
@@ -295,6 +298,7 @@ func (a *App) loadClientSettings() {
 	value, migrated, err := readClientSettings()
 	if errors.Is(err, os.ErrNotExist) {
 		// No CONFIG.INI yet: start from the defaults and write them.
+		a.gameMenu.Settings = clientDefaults()
 		a.saveClientSettings()
 		return
 	}
@@ -341,7 +345,7 @@ func readClientSettings() (value ui.ClientSettings, migrated bool, err error) {
 	if err != nil {
 		return value, false, err
 	}
-	value = ui.DefaultClientSettings()
+	value = clientDefaults()
 	err = json.Unmarshal(data, &value)
 	return value, true, err
 }

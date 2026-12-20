@@ -105,4 +105,6 @@ whose menu entry is greyed out. The client falls back to it by itself when Vulka
 cannot start. To choose it, set `RENDERER=OPENGL` in the `[GX]` section of
 `CONFIG.INI` (`AUTO` and `VULKAN` are the other values) or launch with
 `-renderer opengl`.
+On a new installation it starts with Anti Aliasing and Water Surface off; both
+can be turned on in Graphic Option.
 

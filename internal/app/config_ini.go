@@ -280,7 +280,7 @@ func encodeConfigINI(s ui.ClientSettings) []byte {
 // decodeConfigINI starts from the defaults; missing keys keep them and
 // unknown keys are ignored.
 func decodeConfigINI(raw []byte) (ui.ClientSettings, error) {
-	s := ui.DefaultClientSettings()
+	s := clientDefaults()
 	sections := ini.Parse(raw)
 	for _, f := range configFields {
 		for _, sec := range sections {
