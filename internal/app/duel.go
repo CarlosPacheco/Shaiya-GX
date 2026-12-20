@@ -20,6 +20,7 @@ type duelView struct {
 	deadline                    float64
 	countdownSaid               int
 	warned                      bool
+	opponentName                string        // saved with the request (0x71c3e8)
 	effect, guildEffect         *scene.Effect // the area marker, for the duel's length
 }
 
