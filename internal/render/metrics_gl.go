@@ -12,6 +12,11 @@ func addGPUBytes(n uint64) { gpuBytes += n }
 
 func removeGPUBytes(n uint64) { gpuBytes -= min(gpuBytes, n) }
 
+// GPUBytes is what the GL renderer has allocated for itself; the capacity is
+// only reported by drivers with GL_NVX_gpu_memory_info and is zero elsewhere.
+func GPUBytes() uint64    { return gpuBytes }
+func GPUCapacity() uint64 { return gpuCapacity }
+
 type FrameMeter struct {
 	queries [4][2]uint32
 	pending [4]bool
@@ -74,4 +79,11 @@ func (m *FrameMeter) Delete() {
 	for i := range m.queries {
 		gl.DeleteQueries(2, &m.queries[i][0])
 	}
+}
+
+// TakeTimingSamples returns the completed GPU timings since the previous call.
+func (m *FrameMeter) TakeTimingSamples() (float64, int) {
+	total, samples := m.totalMS, m.samples
+	m.totalMS, m.samples = 0, 0
+	return total, samples
 }

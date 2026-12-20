@@ -59,6 +59,13 @@ func (a *App) drawGL(w, h int) {
 	previousDepth := a.scene3d.ReverseDepth
 	a.scene3d.SetReverseDepth(true)
 	defer a.scene3d.SetReverseDepth(previousDepth)
+	if !a.cfg.ParityCapture {
+		if a.performance.meter == nil {
+			a.performance.meter = render.NewFrameMeter()
+		}
+		a.performance.meter.Begin()
+		defer a.performance.meter.End()
+	}
 	g.frameTarget.Capture(render.V3{}, func() { a.drawFrame(w, h) })
 	g.frameTarget.PresentBrightness(a.clientSettings().Brightness)
 }
@@ -153,6 +160,7 @@ func (a *App) applySceneGlow() {
 }
 
 func (a *App) closeGL() {
+	a.performance.meter.Delete()
 	g := &a.gl
 	if g.frameTarget != nil {
 		g.frameTarget.Delete()
