@@ -231,6 +231,7 @@ func (s *Session) applyIncomingMobDamage(d pendingDamage) bool {
 		result = attackResultMiss
 	} else {
 		duelHitBy(s.player, 0) // CMob::Attack -> PvPChkLeaveByAttack
+		s.dismountOnHit()
 		v, crit := mobDamage(&mc, slot, &stats)
 		damage = uint32(max(v, 0))
 		if stats.Absorption > 0 {
@@ -287,6 +288,7 @@ func (s *Session) applyMobSkill(d pendingDamage, md *db.MobDef, mc *mobCombat, s
 			result = attackResultMiss
 		} else {
 			duelHitBy(s.player, 0)
+			s.dismountOnHit()
 			var crit bool
 			damage, crit = mobSkillDamage(mc, md, sk, stats, mob.CurrentHP)
 			if crit {

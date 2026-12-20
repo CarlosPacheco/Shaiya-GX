@@ -4,9 +4,10 @@ Commands that use maintenance scripts refer to the [archived maintenance checkou
 Click the equipped mount in equipment slot 13, or use a quick slot pointing to
 that equipped item. Mounting takes two seconds and uses the ordinary cast bar
 and the native Town Portal preparation effect attached to both casting hands. `U` has no mount binding.
-Movement, damage and other actions cancel preparation. Ordinary damage does
-not dismount an established rider; death, hard crowd control, map changes and
-removing the equipped mount do. The object's `ReqIg` cooldown, in seconds,
+Movement, damage and other actions cancel preparation. An attack that lands on
+a rider dismounts it, even for no damage (a miss does not), as `CUser::StatusCastingStop` does in the original
+server; a hit passenger gets off together with its driver. Death, hard crowd
+control, map changes and removing the equipped mount also dismount. The object's `ReqIg` cooldown, in seconds,
 starts when preparation completes and survives dismounting and reconnecting
 within the running world service.
 

@@ -234,6 +234,7 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 		return false
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
+	s.dismountOnHit()
 	mirrored := s.reflects(h.Kind, nil)
 	if !mirrored {
 		s.interruptCastOnHit(time.Now())
