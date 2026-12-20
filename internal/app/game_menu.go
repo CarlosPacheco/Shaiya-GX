@@ -1,5 +1,7 @@
 package app
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+
 import (
 	"encoding/json"
 	"errors"
@@ -238,9 +240,22 @@ func (a *App) MouseButtonsSwapped() bool { return a.clientSettings().SwapMouse }
 
 func (a *App) clientSettings() ui.ClientSettings {
 	if a.gameMenu != nil {
+		if gl.Active() {
+			return withoutEffects(a.gameMenu.Settings)
+		}
 		return a.gameMenu.Settings
 	}
 	return ui.DefaultClientSettings()
+}
+
+// withoutEffects is what the OpenGL compatibility renderer runs: the player's
+// settings with every GX Effect off. The stored choices are left untouched.
+func withoutEffects(s ui.ClientSettings) ui.ClientSettings {
+	s.DynamicShadows, s.RealisticWater, s.WaterRefraction = false, false, false
+	s.AmbientOcclusion, s.RichTerrain, s.Wind = false, false, false
+	s.BetterWeather, s.BetterSkies, s.BetterIllumination = false, false, false
+	s.VolumetricFog, s.DungeonEnvironments = false, false
+	return s
 }
 
 func (a *App) applyClientSettings() {

@@ -461,6 +461,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.gameMenu, err = ui.NewGameMenu(a); err != nil {
 		return nil, err
 	}
+	a.gameMenu.Compatibility = gl.Active()
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
 	}
