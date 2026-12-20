@@ -391,7 +391,7 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 			return false
 		}
 	}
-	if a.questTracker.open && a.questTrackerUI != nil && stackTop < 0 { // drawn behind the stack
+	if a.questTracker.open && a.questTrackerUI != nil && (stackTop < 0 || stackTop == personalTracker) { // its own stack entry, or nothing stacked, under the pointer
 		q := a.questTrackerUI
 		x, y := q.Origin(w, h)
 		// 0x4dc540 falls through to the native frame drag (0x526f30).
