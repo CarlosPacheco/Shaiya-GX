@@ -1,8 +1,8 @@
 # Shaiya GX portable client and server
 
-## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/169qNW13Ic1cB1Vd3g8en7C-UzL55zayI/view?usp=sharing)
+## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/1zJ_NVUz5b6XHTvl0Xu6QsVLmiWPM2oiG/view?usp=sharing)
 
-**gx-v0.1.39 for Windows and Linux.** This
+**gx-v0.1.40 for Windows, Linux and macOS.** This
 Google Drive package includes the clients, GX Server, GX Studio, client game
 data, fonts and the development database.
 **Everything is included; no separate data download is needed.**
@@ -13,27 +13,30 @@ Shaiya GX Portable/
   Client/
     Shaiya GX                        Linux
     Shaiya GX.exe                    Windows
+    Shaiya GX.app                    macOS (universal)
     data/                            shared by every client
   Server/
     build/                           Linux and Windows
+    build/macos/                     macOS (universal)
     data/
     Start GX Server.sh / .bat
   GX Studio/
-    linux-x64/
-    windows-x64/
-  Start GX Studio.sh / .bat
+    Linux/
+    macOS/
+    Windows/
+  Start GX Studio.sh / .bat / .command
 ```
 
 Start the server with `Server/Start GX Server.bat` on Windows,
-or `Server/Start GX Server.sh` on Linux,
+`Server/Start GX Server.sh` on Linux, or `Server/Start GX Server.command` on macOS,
 then enter `start server` in the console. Open the client for your system in `Client/`.
 Keep `Client/data/` beside the clients.
 
-**macOS.** The universal client (`Shaiya GX.app`, Apple silicon and Intel) is
-built by the `GX macOS client` workflow and is not yet part of the Drive
-package. Place it in `Client/` next to `data/`; it always runs OpenGL 3.3. GX
-Server for macOS runs from its own per-platform build folder, and GX Studio
-publishes a macOS Universal 2 package.
+**macOS.** The package carries the universal client (`Shaiya GX.app`, Apple
+silicon and Intel), GX Server (programs in `Server/build/macos/`) and GX Studio
+(`GX Studio/macOS/`, Universal 2). Keep `Shaiya GX.app` beside `Client/data/`.
+The client always runs OpenGL 3.3. The builds are ad-hoc signed: if macOS blocks
+the first launch, open them from Finder with a right click, then Open.
 
 **Latest binary update: [GitHub Releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).**
 The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) in `GX Studio/`.
