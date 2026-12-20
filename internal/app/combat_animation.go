@@ -343,20 +343,20 @@ func (a *App) deliverAttackResult(result proto.AttackResult, actor *scene.Charac
 			if shake && a.criticalShakes(result) {
 				a.cameraShake(.2)
 			}
-			if hp > 0 {
-				if result.Result <= 1 {
-					a.playEntitySound(result.Target, hitSound)
-					if first {
-						a.playEntitySound(result.Target, firstHitSound)
-					}
+			// 0x418030 does not look at the amount: every contact of a hit or
+			// critical plays the impact (0x410250) and the hurt reaction
+			// (0x40ff40), and when HP, SP and MP are all zero it still emits
+			// the HP number, so the lighter half of a split 1 shows "0".
+			if result.Result <= 1 {
+				a.playEntitySound(result.Target, hitSound)
+				if first {
+					a.playEntitySound(result.Target, firstHitSound)
 				}
-				a.playCharacterDamageVoice(result.Target, result.Result, hp)
-				if result.Result <= 1 {
-					a.reactToMobHit(v.mobs[result.Target])
-				}
+				a.playCharacterDamageVoice(result.Target, result.Result, max(hp, 1))
+				a.reactToMobHit(v.mobs[result.Target])
 			}
 			if showNumber {
-				a.showCombatNumber(result.Target, hp, result.Result == 1, result.Result == 3, combatDamage)
+				a.showBlowNumber(result.Target, hp, result.Result == 1, result.Result == 3)
 			}
 			a.landDeath(result.Target, attacker)
 		}
