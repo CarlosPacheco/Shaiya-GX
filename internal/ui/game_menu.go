@@ -47,7 +47,8 @@ type GameMenu struct {
 	Running                    platform.RendererPreference
 	RendererNotice             bool // the graphics API was changed; the game must restart
 	FixedFullscreen            bool // fullscreen keeps the desktop resolution
-	Compatibility              bool // OpenGL 3.3: GX Effects stay greyed out
+	Compatibility              bool // OpenGL 3.3: only the GX Effects in Supported are available
+	Supported                  EffectSupport
 	displayScroll              panelScroll
 	displayHover               int
 	displayOpen                bool
@@ -214,9 +215,6 @@ func (m *GameMenu) Origin(w, h int) (int, int) {
 }
 
 func (m *GameMenu) Open(page MenuPage) {
-	if m.Compatibility && page == MenuEffects {
-		page = MenuMain
-	}
 	if page != MenuMain {
 		m.original = m.Settings
 	}
@@ -292,7 +290,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	m.api.button.OriginX, m.api.button.OriginY = x, y
 	for i := range m.buttons {
 		m.buttons[i].OriginX, m.buttons[i].OriginY = x, y
-		m.buttons[i].Disabled = m.Compatibility && i < len(mainPages) && mainPages[i] == MenuEffects
+		m.buttons[i].Disabled = false
 		m.buttons[i].OffX, m.buttons[i].OffY = 64, mainButtonsY+32*i
 		if m.CharSelect && i < charSelectButtons {
 			m.buttons[i].OffX, m.buttons[i].OffY = 64+0x19, 0x11+32*i
@@ -473,7 +471,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		if in.Pressed && over {
 			m.pressedCheck = c.value
 		}
-		if in.Clicked && over && c.value != nil && m.pressedCheck == c.value {
+		if in.Clicked && over && c.value != nil && m.pressedCheck == c.value && !m.unavailable(c.value) {
 			*c.value = !*c.value
 			changed = true
 		}
@@ -607,7 +605,7 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		}
 	}
 	for _, c := range m.checks() {
-		if m.checkSelected(c) {
+		if m.checkSelected(c) && !m.unavailable(c.value) {
 			s.Draw(m.check, float32(x+c.x), float32(y+c.y), 16, 16, 0, 0, 1, 1, white)
 		}
 	}

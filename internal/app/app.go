@@ -461,6 +461,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		return nil, err
 	}
 	a.gameMenu.Compatibility = gl.Active()
+	a.gameMenu.Supported = glEffects
 	a.gameMenu.Running = platform.RendererVulkan
 	if gl.Active() {
 		a.gameMenu.Running = platform.RendererOpenGL

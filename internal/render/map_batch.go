@@ -81,6 +81,14 @@ const grassAlpha = -2
 // the model is a tree whose crown may sway; the shader removes it again.
 const WindFoliageMark = 4
 
+// unmarkedAlpha removes the sway mark for paths whose shader does not read it.
+func unmarkedAlpha(a float32) float32 {
+	if a >= 3 {
+		return a - WindFoliageMark
+	}
+	return a
+}
+
 // AddGrass is AddTranslucent for grass.
 func (b *MapBatch) AddGrass(mesh *Mesh, tex *Texture, lit bool, first, count int) {
 	b.add(mesh, tex, nil, grassAlpha, !lit, first, count)
@@ -166,14 +174,14 @@ func (b *MapBatch) drawSerial(s *Scene3D, draws []mapDraw) {
 		if d.lightmap != nil {
 			s.drawLightmapped(d.mesh, d.tex, d.lightmap, true)
 		} else if d.count == 1 {
-			s.DrawVisibleWorldModel(d.mesh, d.tex, b.Transforms[b.visible[d.first]], d.alpha)
+			s.DrawVisibleWorldModel(d.mesh, d.tex, b.Transforms[b.visible[d.first]], unmarkedAlpha(d.alpha))
 		} else {
 			b.fallback = b.fallback[:0]
 			for _, id := range b.visible[d.first : d.first+d.count] {
 				b.fallback = append(b.fallback, b.Transforms[id])
 			}
 			s.SetInstances(b.fallback)
-			s.DrawWorldInstanced(d.mesh, d.tex, d.alpha)
+			s.DrawWorldInstanced(d.mesh, d.tex, unmarkedAlpha(d.alpha))
 		}
 	}
 }
