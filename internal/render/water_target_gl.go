@@ -117,7 +117,9 @@ func (t *WaterTarget) Present() {
 // without changing the desktop gamma ramp. The existing frame target supplies
 // the source, so no extra scene capture or texture allocation is needed.
 func (t *WaterTarget) PresentBrightness(level int) {
-	if t.toneFailed {
+	// The neutral level leaves colours unchanged: copy without a shader pass.
+	if t.toneFailed || shaders.BrightnessExponent(level) == 1 {
+		gl.Disable(gl.SCISSOR_TEST) // it would clip the copy
 		t.Present()
 		return
 	}
