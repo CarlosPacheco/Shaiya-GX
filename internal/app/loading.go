@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"log"
+	"runtime/debug"
 	"math/rand/v2"
 	"strings"
 	"time"
@@ -177,6 +178,12 @@ func (a *App) updateMapLoading() bool {
 	if !a.gmMapArrival.unsupported && l.drawn && a.wv != nil && a.wv.world != nil && a.wv.world.Ready() {
 		if ready, _ := a.entryPlayerProgress(); ready {
 			log.Printf("Map %d streamed in %d ms (%d frames)", l.mapID, time.Since(l.since).Milliseconds(), l.frames)
+			// Loading leaves decode buffers and the previous map as free Go
+			// heap, which the runtime would keep resident for minutes. Return it
+			// while the loading picture is still the last frame on screen.
+			freeing := time.Now()
+			debug.FreeOSMemory()
+			log.Printf("Map %d: memory returned in %d ms", l.mapID, time.Since(freeing).Milliseconds())
 			a.clearMapLoading()
 			a.entryPlayers = nil
 			a.world.Send(proto.LoadingPacket(false))
