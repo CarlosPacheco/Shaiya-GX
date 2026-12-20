@@ -234,6 +234,7 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	s.cancelMove() // StatusCastingStop: only a landed attack
+	s.cancelVehicleCast()
 	s.dismountOnHit()
 	mirrored := s.reflects(h.Kind, nil)
 	if !mirrored {
@@ -291,7 +292,6 @@ func (s *Session) takeUserDamage(attackerID, damage uint32) bool {
 	ch.CurrentHP = satSub(ch.CurrentHP, cur.CurrentHP-after)
 	killed := after == 0
 	s.persist()
-	s.cancelVehicleCast()
 	if !killed {
 		s.wake()
 	}

@@ -176,7 +176,7 @@ func (s *Session) dismount() {
 // once AttackSuccess passes, whatever the damage; a miss keeps the rider. A
 // rider gets off (CancleActionVehicle, 0x44b2c0, without 0x0216), and a hit
 // passenger gets off together with its driver. A summon still in preparation
-// is left to cancelVehicleCast.
+// is cancelled by cancelVehicleCast at the same hit sites.
 func (s *Session) dismountOnHit() {
 	if s.player == nil {
 		return

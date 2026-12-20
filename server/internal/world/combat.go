@@ -232,6 +232,7 @@ func (s *Session) applyIncomingMobDamage(d pendingDamage) bool {
 	} else {
 		duelHitBy(s.player, 0) // CMob::Attack -> PvPChkLeaveByAttack
 		s.cancelMove() // StatusCastingStop: only a landed attack
+		s.cancelVehicleCast()
 		s.dismountOnHit()
 		v, crit := mobDamage(&mc, slot, &stats)
 		damage = uint32(max(v, 0))
@@ -290,6 +291,7 @@ func (s *Session) applyMobSkill(d pendingDamage, md *db.MobDef, mc *mobCombat, s
 		} else {
 			duelHitBy(s.player, 0)
 			s.cancelMove() // StatusCastingStop: only a landed attack
+			s.cancelVehicleCast()
 			s.dismountOnHit()
 			var crit bool
 			damage, crit = mobSkillDamage(mc, md, sk, stats, mob.CurrentHP)
@@ -451,7 +453,6 @@ func (s *Session) takeMobDamage(d pendingDamage, damage uint32, stats *Character
 	ch.CurrentHP = satSub(ch.CurrentHP, cur.CurrentHP-newEffective)
 	killed := newEffective == 0
 	s.persist()
-	s.cancelVehicleCast()
 	if !killed {
 		s.wake()
 	}

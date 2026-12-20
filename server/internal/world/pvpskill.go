@@ -191,6 +191,7 @@ func (s *Session) applyUserSkillHit(h pendingUserHit, stats CharacterStats) bool
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
 	s.cancelMove() // StatusCastingStop: only a landed attack
+	s.cancelVehicleCast()
 	s.dismountOnHit()
 	mirrored := s.reflects(kind, nil)
 	damage, crit := userSkillDamage(&h.Stats, &stats, sk, h.Caster)
