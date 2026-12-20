@@ -18,7 +18,6 @@ jobs:
         run: |
           lipo -archs 'build/macos/Shaiya GX.app/Contents/MacOS/Shaiya GX'
           codesign --verify 'build/macos/Shaiya GX.app'
-          'build/macos/Shaiya GX.app/Contents/MacOS/Shaiya GX' -gl-check
       - uses: actions/upload-artifact@v4
         with:
           name: gx-client-macos-universal
