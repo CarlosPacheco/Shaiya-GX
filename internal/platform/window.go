@@ -81,9 +81,11 @@ func open(c Config) (*Window, error) {
 		glfw.Terminate()
 		return nil, fmt.Errorf("create native surface: %w", err)
 	}
-	// Wayland and macOS have no client window icons; the desktop entry and the
-	// app bundle supply them.
-	if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland && runtime.GOOS != "darwin" {
+	// Wayland has no client window icons (the desktop entry supplies it); macOS
+	// shows the icon in the Dock instead.
+	if c.IconDir != "" && runtime.GOOS == "darwin" {
+		setDockIcon(c.IconDir)
+	} else if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland {
 		if icons := icon.Images(c.IconDir); len(icons) != 0 {
 			w.SetIcon(icons)
 		}
