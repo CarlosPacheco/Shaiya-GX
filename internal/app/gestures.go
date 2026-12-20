@@ -53,13 +53,17 @@ func (a *App) gestureCommand(text string) bool {
 	if !ok {
 		return false
 	}
-	// In a duel /defeat only concedes it (0x4796fb sends 0x2406 and stops);
-	// the server's 0x2406 answer leaves the defeat pose pending, which
-	// playDuelGesture sends once the player is idle.
+	// In a duel /defeat concedes it (0x4796fb sends 0x2406). The original
+	// server answers 0x2406 2, which leaves the defeat pose pending
+	// (0x562bd9); the GX server scores the surrender as a loss (0x2405 2,
+	// no pose), so the pose is queued here. Both use the one pending slot
+	// that playDuelGesture sends once the player is idle, so it plays once.
 	if strings.EqualFold(strings.TrimSpace(text), "/defeat") && a.state != nil && a.state.Duel.Phase == game.DuelFighting && a.world != nil {
 		if err := a.world.Send(proto.DuelGiveUpPacket()); err != nil {
 			a.backToLoginID(12038)
+			return true
 		}
+		a.duel.gesture = duelDefeat
 		return true
 	}
 	a.sendGesture(motion)
