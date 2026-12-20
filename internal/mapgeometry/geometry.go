@@ -24,7 +24,7 @@ type Geometry struct {
 	Ladders             []Ladder
 	clock               func() float64
 	Water               bool
-	Triangles           []collision.Triangle
+	Triangles           []collision.Triangle // shares Index storage: change both through Add or Reindex
 	Dynamic             []Dynamic
 	MapSize             uint32
 	Heights             []uint16
@@ -70,8 +70,8 @@ func Visit(meshes []world.CollisionMesh, m Matrix, emit func(collision.Triangle)
 }
 func (g *Geometry) Add(t collision.Triangle) {
 	if t.Valid() {
-		g.Triangles = append(g.Triangles, t)
 		g.Index.Add(t)
+		g.Triangles = g.Index.Triangles()
 	}
 }
 func (g *Geometry) Reindex() {
