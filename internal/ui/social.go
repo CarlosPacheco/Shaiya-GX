@@ -284,6 +284,12 @@ func (p *SocialPanel) Draw(s render.QuadDrawer, f *Font, blank *render.Texture, 
 	p.close.OriginX, p.close.OriginY = x, y
 	p.close.Draw(s)
 	p.scroll.Draw(s, x, y, count, 15, offset)
+}
+
+// DrawMemo draws the memo editor and the hovered memo. They float over the
+// panel and its navigation tabs, so they are drawn after both; drawn with the
+// panel, the Guild tab covered the middle of a long memo.
+func (p *SocialPanel) DrawMemo(s render.QuadDrawer, f *Font, blank *render.Texture, x, y, page int, rows []proto.SocialContact, offset int) {
 	memoBox := [4]float32{0x1d / 255.0, 0x1f / 255.0, 0x24 / 255.0, 0xcd / 255.0}
 	if p.EditingMemo != 0 {
 		s.Draw(blank, float32(p.memoX), float32(p.memoY-18), 303, 13, 0, 0, 1, 1, memoBox)

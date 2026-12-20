@@ -222,6 +222,7 @@ func (a *App) drawSocial(w, h int) {
 	}
 	a.socialUI.Draw(a.sprites, a.font, a.white, x, y, a.guildUI.Page, a.socialRows(), a.socialSearchRows(), a.social.offset, a.social.selected, classes)
 	a.guildUI.DrawNavigation(a.sprites, x, y)
+	a.socialUI.DrawMemo(a.sprites, a.font, a.white, x, y, a.guildUI.Page, a.socialRows(), a.social.offset)
 }
 
 func (a *App) socialSearchRows() []proto.PartySearchEntry {
