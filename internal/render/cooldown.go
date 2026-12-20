@@ -11,7 +11,7 @@ func (s *Sprites) DrawCooldown(t *Texture, x, y, size, remaining float32, rgba [
 	progress := (1 - remaining) * 8
 	first := int(progress)
 	for i := first; i < 8; i++ {
-		s.reserve(t, 3)
+		slot := s.reserve(t, 3)
 		a, b := boundary[i], boundary[i+1]
 		if i == first {
 			f := progress - float32(first)
@@ -21,7 +21,7 @@ func (s *Sprites) DrawCooldown(t *Texture, x, y, size, remaining float32, rgba [
 		for _, v := range [3][2]float32{{.5, .5}, a, b} {
 			s.verts = append(s.verts, spriteVertex{
 				Position: [2]float32{x + v[0]*size, y + v[1]*size},
-				UV:       [2]float32{.5, .5}, Color: rgba, Label: [2]float32{s.nameDepth, 0},
+				UV:       [2]float32{.5, .5}, Color: rgba, Label: [2]float32{s.nameDepth, 0}, TextureSlot: slot,
 			})
 		}
 	}

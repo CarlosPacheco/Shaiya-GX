@@ -39,6 +39,7 @@ uniform int imageCount;
 uniform vec4 clipPlane;
 uniform vec3 lightDir;
 uniform float ambient;
+uniform vec4 pushers[8];
 out vec2 vUV, vUV2;
 out float vDepth, vDiffuse;
 flat out vec4 vMaterial;
@@ -48,6 +49,29 @@ int imageSlot(uint id) {
 	}
 	return 0;
 }
+// Grass gives way around whoever walks through it.
+vec3 grassBend(mat4 world, vec3 local) {
+	vec3 at=(world*vec4(local,1)).xyz;
+	vec3 root=world[3].xyz;
+	float height=clamp((at.y-root.y)/1.1,0.0,1.0);
+	if (height<=0.0) return vec3(0.0);
+	vec3 move=vec3(0.0);
+	for (int i=0;i<8;i++) {
+		vec4 p=pushers[i];
+		if (p.w<=0.0 || abs(p.y-root.y)>3.0) continue;
+		vec2 away=at.xz-p.xz;
+		float far_=length(away);
+		float push=(1.0-smoothstep(0.35,1.7,far_))*p.w;
+		if (push<=0.0) continue;
+		move.xz+=away/max(far_,0.05)*push*0.85;
+		move.y-=push*0.45;
+	}
+	float reach=length(move.xz);
+	if (reach>1.0) move.xz/=reach;
+	move.y=max(move.y,-0.6);
+	mat3 basis=mat3(world);
+	return (transpose(basis)*(move*height))/max(dot(basis[0],basis[0]),1e-4);
+}
 void main() {
 	int i=int(record)*4;
 	uvec4 x=poseTexel(i), y=poseTexel(i+1);
@@ -55,13 +79,16 @@ void main() {
 	mat4 world=mat4(vec4(uintBitsToFloat(x.xyz),0),vec4(uintBitsToFloat(y.xyz),0),
 	                vec4(uintBitsToFloat(z.xyz),0),vec4(uintBitsToFloat(t.xyz),1));
 	uvec4 material=uvec4(x.w,y.w,z.w,t.w);
-	vec4 absolute=world*vec4(position,1);
+	float mapAlpha=uintBitsToFloat(material.z);
+	vec3 local=position;
+	if (mapAlpha<-1.5) local+=grassBend(world,local);
+	vec4 absolute=world*vec4(local,1);
 	vec4 eyeSpace;
 	if (cameraEye.w==0.0) {
 		eyeSpace=view*absolute;
 	} else {
 		vec3 delta=mat3(view)*(world[3].xyz-cameraEye.xyz);
-		eyeSpace=vec4(mat3(view)*(mat3(world)*position)+delta,1.0);
+		eyeSpace=vec4(mat3(view)*(mat3(world)*local)+delta,1.0);
 	}
 	gl_Position=projection*eyeSpace;
 	vDepth=eyeSpace.z;
@@ -77,7 +104,7 @@ void main() {
 			vDiffuse=clamp(ambient+max(0.0,dot(n,-normalize(lightDir))),0.0,1.0);
 		}
 	}
-	vMaterial=vec4(imageSlot(material.x), lighting, uintBitsToFloat(material.z), cull ? 1.0 : 0.0);
+	vMaterial=vec4(imageSlot(material.x), lighting, mapAlpha, cull ? 1.0 : 0.0);
 	if (lighting==0.0) vMaterial.y=float(imageSlot(material.y));
 	vUV=uv; vUV2=uv2;
 }
@@ -135,6 +162,7 @@ type packedMapShader struct {
 	clip, light, ambient, fog, fogRange int32
 	imageIDs, imageCount                int32
 	view, projection, eye               int32
+	pushers                             int32
 	recordLimit, atlasHeight            int
 }
 
@@ -162,6 +190,7 @@ func (p *packedMapShader) init(translucent bool) error {
 	p.fog, p.fogRange = location("fogColor"), location("fogRange")
 	p.view, p.projection, p.eye = location("view"), location("projection"), location("cameraEye")
 	p.imageIDs, p.imageCount = location("imageIDs[0]"), location("imageCount")
+	p.pushers = location("pushers[0]")
 	var old int32
 	gl.GetIntegerv(gl.CURRENT_PROGRAM, &old)
 	gl.UseProgram(program)
@@ -552,6 +581,7 @@ func (b *MapBatch) drawPacked(s *Scene3D, translucent bool) bool {
 	}
 	gl.Uniform4f(shader.eye, s.cameraEye[0], s.cameraEye[1], s.cameraEye[2], relative)
 	gl.Uniform4fv(shader.clip, 1, &s.ClipPlane[0])
+	gl.Uniform4fv(shader.pushers, int32(len(s.Pushers)), &s.Pushers[0][0])
 	gl.Uniform3f(shader.light, s.LightDir[0], s.LightDir[1], s.LightDir[2])
 	gl.Uniform1f(shader.ambient, s.Ambient)
 	gl.Uniform3f(shader.fog, s.FogColor[0], s.FogColor[1], s.FogColor[2])
