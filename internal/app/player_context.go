@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
@@ -105,7 +107,40 @@ func (a *App) contextActions(id uint32) []contextAction {
 	if a.inspectUI != nil && a.inspectTarget(id) != nil {
 		out = append(out, contextAction{label: "Inspect"})
 	}
+	slices.SortStableFunc(out, func(x, y contextAction) int { return nativeMenuRank(x.label) - nativeMenuRank(y.label) })
 	return out
+}
+
+// nativeMenuRank is the row order of the original player menu (0x47df1e):
+// party actions (5002..5005), View market (5090), Request transaction (5091),
+// Request battle (5008), Guild duel (5339), Go together (5366), Inspect
+// (5421) and Whisper (5007) last. GX raid rows stay with the party ones.
+func nativeMenuRank(label string) int {
+	switch label {
+	case "Invite to party", "Invite to raid":
+		return 0
+	case "Remove from party", "Remove from raid":
+		return 1
+	case "Make leader", "Make assistant":
+		return 2
+	case "Leave party", "Leave raid":
+		return 3
+	case "View market":
+		return 4
+	case "Trade":
+		return 5
+	case "Duel":
+		return 6
+	case "Guild duel":
+		return 7
+	case "Go together":
+		return 8
+	case "Inspect":
+		return 9
+	case "Whisper":
+		return 10
+	}
+	return 11
 }
 
 func (a *App) contextLabels(actions []contextAction) []string {
@@ -334,6 +369,9 @@ func (a *App) openPlayerContext(id uint32, mode, slot int, checkRange bool, mx, 
 		return false
 	}
 	width, height := ui.PlayerMenuSize(a.font, a.contextLabels(actions))
+	// 0x49339e, 0x493a67: the menu opens 10 px up and left of the pointer,
+	// the text inset, so the pointer starts on the first row.
+	mx, my = mx-ui.PlayerMenuTextInset, my-ui.PlayerMenuTextInset
 	next.x, next.y, next.width, next.height, next.held, next.open = max(0, min(mx, w-width)), max(0, min(my, h-height)), width, height, -1, true
 	a.playerContext = next
 	return true
