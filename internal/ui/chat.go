@@ -88,6 +88,7 @@ type ChatPanel struct {
 	entries                          []ChatEntry
 	panes                            [2]chatPane
 	modeButton                       Button
+	recipientArrow                   Button // the recent whisper names (0x4702f2)
 	Typing, ModeOpen                 bool
 	Rows                             [2]int
 	lineFontHeight                   int
@@ -113,6 +114,12 @@ func NewChatPanel(t Textures) (*ChatPanel, error) {
 	c.modeButton = Button{Tex: c.input, DrawW: 64, DrawH: 22, HitW: 64, HitH: 22}
 	for state, row := range []int{0, 32, 64, 64, 96} {
 		c.modeButton.UV[state] = UV{0, float32(row) / 256, 64.0 / 512, float32(row+22) / 256}
+	}
+	// 0x4702f2: a 16 px button of chat.tga, five states across v 160..176,
+	// placed at (118, 11) from the mode button plus its own (0, 15).
+	c.recipientArrow = Button{Tex: c.input, OffX: 118, OffY: 26, DrawW: 16, DrawH: 16, HitW: 16, HitH: 16}
+	for state, col := range []int{0, 16, 32, 32, 48} {
+		c.recipientArrow.UV[state] = UV{float32(col) / 512, 160.0 / 256, float32(col+16) / 512, 176.0 / 256}
 	}
 	return c, ld.err
 }
@@ -341,7 +348,7 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 		}
 		row := -1
 		channels := c.channelList()
-		if in.MouseX >= 0 && in.MouseX < 120 && in.MouseY >= inputY-len(channels)*chatModePitch && in.MouseY < inputY {
+		if in.MouseX >= 0 && in.MouseX < chatModeWidth && in.MouseY >= inputY-len(channels)*chatModePitch && in.MouseY < inputY {
 			row = (in.MouseY - (inputY - len(channels)*chatModePitch)) / chatModePitch
 		}
 		if in.Pressed {
@@ -484,7 +491,6 @@ func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Text
 	if !c.inputShown() {
 		return
 	}
-	c.drawRecipient(s, f, blank, h)
 	y := chatInputY(h)
 	c.modeButton.OriginY = y
 	c.modeButton.Draw(s)
@@ -583,24 +589,36 @@ func (c *ChatPanel) channelList() []uint8 {
 
 const chatModePitch = 15
 
+// chatModeWidth is the mode button's 64 px less 6 (0x471202).
+const chatModeWidth = 58
+
+// chatPopupFill is the native list fill 0xcd1d1f24 of the mode and the
+// recent whisper names lists.
+var chatPopupFill = [4]float32{0x1d / 255.0, 0x1f / 255.0, 0x24 / 255.0, 0xcd / 255.0}
+
 func (c *ChatPanel) capacity(index int) int { _, _, n := c.paneGeometry(768, index); return n }
 
 // DrawOverlay keeps chat popups above movable HUD panels.
 func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	c.drawOptions(s, f, blank, h)
+	if c.inputShown() {
+		c.drawRecipient(s, f, blank, h) // below the composer, over the HUD bar
+	}
 	c.drawRecentRecipients(s, f, blank, h)
 	if !c.Typing || !c.ModeOpen {
 		return
 	}
+	// 0x4711e3: a borderless fill as wide as the mode button less 6, from
+	// 7 px above the first name; the names start at x 7, 15 px apart.
 	channels := c.channelList()
 	top := chatInputY(h) - len(channels)*chatModePitch
-	DrawTipFrame(s, blank, 0, float32(top), 120, float32(len(channels)*chatModePitch), 1, TipFill, TipBorder)
+	s.Draw(blank, 0, float32(top-7), chatModeWidth, float32(len(channels)*chatModePitch), 0, 0, 1, 1, chatPopupFill)
 	for i, channel := range channels {
 		tint := white
 		if channel == c.Channel {
 			tint = RGBColor(0xffff00)
 		}
-		f.Draw(s, c.ChannelNames[channel], 8, top+i*chatModePitch, tint, 104)
+		f.Draw(s, c.ChannelNames[channel], 7, top+i*chatModePitch, tint, 90)
 	}
 }
 

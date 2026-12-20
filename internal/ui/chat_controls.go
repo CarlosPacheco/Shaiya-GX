@@ -273,31 +273,37 @@ func (c *ChatPanel) drawScroll(s render.QuadDrawer, i, y, h, limit int, alpha fl
 	}
 }
 
-const chatRecipientX = 25
+// The whisper row (0x47128b) sits below the mode button: chat.tga's region
+// (64,0)-(256,32) at (0, 22), the recipient at (28, 28) up to 90 px, and the
+// recent names button at (118, 26).
+const (
+	chatRecipientX     = 28
+	chatRecipientRow   = 22
+	chatRecipientWidth = 90
+)
 
 func (c *ChatPanel) recipientHit(x, y, h int) bool {
-	return c.Typing && c.Channel == 5 && x >= chatRecipientX && x < chatRecipientX+195 && y >= chatInputY(h)-22 && y < chatInputY(h)
+	top := chatInputY(h) + chatRecipientRow
+	return c.Typing && c.Channel == 5 && x >= 0 && x < 136 && y >= top && y < top+28
 }
 func (c *ChatPanel) drawRecipient(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	if !c.Typing || c.Channel != 5 {
 		return
 	}
-	y := chatInputY(h) - 22
-	s.Draw(c.input, chatRecipientX, float32(y), 194, 22, 0, .5, 194.0/512, 150.0/256, white)
-	f.Draw(s, c.ChannelNames[5], chatRecipientX+7, chatEntryTextY(y, f.Height), white, 54)
-	textY := chatEntryTextY(y, f.Height)
+	y := chatInputY(h)
+	s.Draw(c.input, 0, float32(y+chatRecipientRow), 192, 32, 64.0/512, 0, 256.0/512, 32.0/256, white)
+	textY := y + 28
 	runes := []rune(c.Recipient)
 	if c.RecipientFocus {
-		drawChatSelection(s, f, blank, runes, 0, c.RecipientCaret, chatRecipientX+66, textY, 105)
+		drawChatSelection(s, f, blank, runes, 0, c.RecipientCaret, chatRecipientX, textY, chatRecipientWidth)
 	}
-	f.Draw(s, c.Recipient, chatRecipientX+66, textY, white, 105)
-	if len(c.Recent) > 0 {
-		f.Draw(s, "▾", chatRecipientX+179, textY, white, 14)
-	}
+	f.Draw(s, c.Recipient, chatRecipientX, textY, white, chatRecipientWidth)
 	if c.RecipientFocus && c.caretVisible() {
 		cursor := min(len(runes), max(0, c.RecipientCaret.Position))
-		s.Draw(blank, float32(chatRecipientX+66+min(105, f.Width(string(runes[:cursor])))), float32(textY), 1, float32(f.Height), 0, 0, 1, 1, white)
+		s.Draw(blank, float32(chatRecipientX+min(chatRecipientWidth, f.Width(string(runes[:cursor])))), float32(textY), 1, float32(f.Height), 0, 0, 1, 1, white)
 	}
+	c.recipientArrow.OriginY = y
+	c.recipientArrow.Draw(s)
 }
 
 func (c *ChatPanel) backgroundHovered(h int) bool {
@@ -306,14 +312,17 @@ func (c *ChatPanel) backgroundHovered(h int) bool {
 	return c.mouseX >= 0 && c.mouseX < 350 && c.mouseY >= upper && c.mouseY < lower+height+20
 }
 
+// recentGeometry is the recent names list (0x47138d): a 131 px fill from
+// 15 px below the mode button's top upward, one 15 px row per name, the
+// names at x 28 from 7 px below the fill's top.
 func (c *ChatPanel) recentGeometry(h int) (x, y, count int) {
 	count = min(10, len(c.Recent))
-	return chatRecipientX + 64, chatInputY(h) - 22 - count*15, count
+	return chatRecipientX, chatInputY(h) + 22 - count*15, count
 }
 
 func (c *ChatPanel) recentHit(mx, my, h int) int {
-	x, y, count := c.recentGeometry(h)
-	if mx < x || mx >= x+131 || my < y || my >= y+count*15 {
+	_, y, count := c.recentGeometry(h)
+	if mx < 0 || mx >= 131 || my < y || my >= y+count*15 {
 		return -1
 	}
 	return (my - y) / 15
@@ -344,18 +353,15 @@ func (c *ChatPanel) updateRecipient(in *platform.Input, h int) bool {
 			c.recipientsOpen = false
 		}
 	}
+	c.recipientArrow.OriginY = chatInputY(h)
+	if c.recipientArrow.Update(in) {
+		c.recipientsOpen = !c.recipientsOpen && len(c.Recent) > 0
+		return true
+	}
 	if !c.recipientHit(in.MouseX, in.MouseY, h) {
 		return false
 	}
-	if in.MouseX >= chatRecipientX+176 && len(c.Recent) > 0 {
-		if in.Pressed {
-			c.recipientHeld = -2
-		}
-		if in.Clicked && c.recipientHeld == -2 {
-			c.recipientsOpen = !c.recipientsOpen
-			c.recipientHeld = -1
-		}
-	} else {
+	if !c.recipientArrow.hit(in) {
 		c.RecipientRequested = in.Pressed
 	}
 	return true
@@ -368,13 +374,13 @@ func (c *ChatPanel) drawRecentRecipients(s render.QuadDrawer, f *Font, blank *re
 	if count == 0 {
 		return
 	}
-	DrawTipFrame(s, blank, float32(x), float32(y), 131, float32(count*15), 1, TipFill, TipBorder)
+	s.Draw(blank, 0, float32(y-7), 131, float32(count*15), 0, 0, 1, 1, chatPopupFill)
 	active := c.recentHit(c.mouseX, c.mouseY, h)
 	for i, name := range c.Recent[:count] {
 		color := white
 		if i == active {
 			color = RGBColor(0xffff00)
 		}
-		f.Draw(s, name, x+5, y+i*15, color, 122)
+		f.Draw(s, name, x, y+i*15, color, chatRecipientWidth)
 	}
 }
