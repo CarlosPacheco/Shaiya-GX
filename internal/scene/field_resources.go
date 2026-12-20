@@ -1,5 +1,6 @@
 package scene
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"fmt"
 	"path"
@@ -23,6 +24,8 @@ func (w *World) loadTerrainLayerBlocks(a *Assets) {
 				pixels[i*4] = bits
 			}
 			w.terrainLayerBlocks = a.uploadTexture(img.Texture{RGBA: &img.RGBA{W: side, H: side, Pix: pixels}}, false)
+		} else if gl.Active() {
+			w.terrainLayerBlocks = render.UploadTerrainLayerBlocks(side, blocks)
 		} else if a.vulkan != nil {
 			texture, err := render.UploadVulkanTerrainLayerBlocks(a.vulkan.device, side, blocks)
 			if err != nil && a.vulkan.err == nil {

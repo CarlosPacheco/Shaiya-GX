@@ -19,6 +19,20 @@ func (s *Scene3D) SetTerrainRanges(ranges []TerrainRange) {
 }
 
 func (s *Scene3D) drawTerrainRanges(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool, count int) {
+	if gl.Active() {
+		if m != nil && m.Count != 0 && count != 0 {
+			s.terrainLayerState(layer, light, layerBlocks, first)
+			s.drawPreparedTerrain(m, count)
+		}
+		return
+	}
+	if gl.Active() {
+		if m != nil && m.Count != 0 && count != 0 {
+			s.terrainLayerState(layer, light, layerBlocks, first)
+			s.drawPreparedTerrain(m, count)
+		}
+		return
+	}
 	if m == nil || m.Count == 0 || count == 0 {
 		return
 	}

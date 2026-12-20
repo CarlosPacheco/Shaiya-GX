@@ -260,6 +260,18 @@ func (s *Scene3D) DrawModel(m *Mesh, t *Texture, world M4, alphaRef float32, ble
 
 // DrawEquipment uses the clockwise front faces of the native rigid item pass.
 func (s *Scene3D) DrawEquipment(m *Mesh, t *Texture, world M4, alphaRef float32, blend bool) {
+	if gl.Active() {
+		beginModelFaces(true)
+		s.DrawModel(m, t, world, alphaRef, blend)
+		endModelFaces(true)
+		return
+	}
+	if gl.Active() {
+		beginModelFaces(true)
+		s.DrawModel(m, t, world, alphaRef, blend)
+		endModelFaces(true)
+		return
+	}
 
 	s.drawVulkanModel(m, t, world, alphaRef, blend, true, true)
 }
@@ -282,6 +294,16 @@ func (s *Scene3D) drawVisibleModel(m *Mesh, t *Texture, world M4, alphaRef float
 
 // DrawTerrainLayer draws one layer pass: first opaque, later alpha-blended.
 func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light, layerBlocks *Texture, first bool) {
+	if gl.Active() {
+		s.terrainLayerState(layer, light, layerBlocks, first)
+		m.Draw()
+		return
+	}
+	if gl.Active() {
+		s.terrainLayerState(layer, light, layerBlocks, first)
+		m.Draw()
+		return
+	}
 
 	s.queueVulkanTerrain(m, layer, light, layerBlocks, first, nil)
 }
@@ -462,6 +484,16 @@ func (s *Scene3D) depthProjection(p M4) M4 {
 
 // SetReverseDepth scopes depth state without rebinding the drawing program.
 func (s *Scene3D) SetReverseDepth(enabled bool) {
+	if gl.Active() {
+		s.ReverseDepth = enabled
+		s.applyDepthMode()
+		return
+	}
+	if gl.Active() {
+		s.ReverseDepth = enabled
+		s.applyDepthMode()
+		return
+	}
 	s.ReverseDepth = enabled
 
 	s.vulkanRaster.ReverseZ = enabled && !s.Shadow

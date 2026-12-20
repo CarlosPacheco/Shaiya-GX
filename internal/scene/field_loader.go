@@ -1,5 +1,6 @@
 package scene
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"context"
 	"fmt"
@@ -224,6 +225,8 @@ func (s *fieldStream) pollAssets(deadline time.Time) {
 					t := time.Now()
 					if graphics := s.assets.alternate; graphics != nil {
 						tex = graphics.uploadTexture(result.texture, result.mipChain, true)
+					} else if gl.Active() {
+						tex = render.UploadWorld(result.mipChain)
 					} else if graphics := s.assets.vulkan; graphics != nil {
 						var err error
 						tex, err = render.UploadVulkanWorld(graphics.device, result.texture, result.mipChain)

@@ -384,6 +384,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		a.assets.SeedPreviewEffects(1)
 	}
 	if gl.Active() {
+		a.uploadUI = func(source img.Texture) (*render.Texture, error) {
+			return render.Upload(source), nil
+		}
 		if err := a.openGL(); err != nil {
 			return nil, err
 		}

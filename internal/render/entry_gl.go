@@ -1,6 +1,9 @@
 package render
 
-import "github.com/go-gl/glfw/v3.4/glfw"
+import (
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	"github.com/go-gl/glfw/v3.4/glfw"
+)
 
 // GPUName reports the OpenGL renderer and vendor strings.
 func GPUName() (string, string) { return gpuRenderer, gpuVendor }
@@ -9,3 +12,7 @@ func GPUName() (string, string) { return gpuRenderer, gpuVendor }
 func InitWithOptions(options InitOptions) error {
 	return initDevice(options, glfw.GetProcAddress)
 }
+
+// UploadWorld is the GL world texture entry point; world textures get
+// the full mip chain (Game.exe 0x5aff00/0x5ac500).
+func UploadWorld(t img.Texture) *Texture { return uploadTexture(t, true) }

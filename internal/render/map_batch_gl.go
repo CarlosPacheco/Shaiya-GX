@@ -2,6 +2,8 @@ package render
 
 import (
 	"cmp"
+	"log"
+	"math"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"unsafe"
 )
@@ -311,3 +313,211 @@ void main() {
  }
  frag=c;
 }`
+
+func (b *MapBatch) DrawGL(s *Scene3D) {
+	if len(b.draws) == 0 {
+		b.visible = b.visible[:0]
+		return
+	}
+	mapMaterial := s.vulkanRaster.MapMaterial
+	s.vulkanRaster.MapMaterial = false
+	defer func() { s.vulkanRaster.MapMaterial = mapMaterial }()
+	p := s.mapPrograms()
+	if !b.drawPacked(s, false) {
+		if s.Shadow || (p.draw == 0 && p.bound == 0) || len(b.draws) < 4 || !b.prepare(p.draw != 0, p.materialAttribute) {
+			b.drawSerial(s, b.draws)
+		} else {
+			b.drawIndirect(s, p, false)
+			b.drawSerial(s, b.serialDraws)
+		}
+	}
+	clear(b.draws)
+	clear(b.serialDraws)
+	b.draws, b.serialDraws, b.visible = b.draws[:0], b.serialDraws[:0], b.visible[:0]
+}
+
+func (b *MapBatch) DrawTranslucentGL(s *Scene3D) {
+	if len(b.draws) == 0 || s.Shadow {
+		clear(b.draws)
+		b.draws, b.visible = b.draws[:0], b.visible[:0]
+		return
+	}
+	mapMaterial := s.vulkanRaster.MapMaterial
+	s.BeginTranslucentWorldModels()
+	s.vulkanRaster.MapMaterial = false
+	defer func() { s.vulkanRaster.MapMaterial = mapMaterial }()
+	p := s.mapPrograms()
+	if !b.drawPacked(s, true) {
+		if (p.draw == 0 && p.bound == 0) || len(b.draws) < 2 || !b.prepareMode(p.draw != 0, p.materialAttribute, true) {
+			for _, d := range b.draws {
+				b.drawSerialTranslucentOne(s, d)
+			}
+		} else {
+			b.drawIndirect(s, p, true)
+		}
+	}
+	s.EndTranslucentWorldModels()
+	clear(b.draws)
+	clear(b.serialDraws)
+	b.draws, b.serialDraws, b.visible = b.draws[:0], b.serialDraws[:0], b.visible[:0]
+}
+
+func (b *MapBatch) DeleteGL() {
+	b.packed.close()
+	b.vulkanGeometry.Close()
+	if b.vulkanStream != nil {
+		b.vulkanStream.Close()
+	}
+	b.releaseGeometry()
+	for _, buf := range []*effectUpload{&b.placements, &b.references, &b.matrices, &b.commands, &b.materials} {
+		buf.delete()
+	}
+	*b = MapBatch{}
+}
+
+func (b *MapBatch) TrimGL() {
+	b.packed.trim()
+	if b.vulkanStream != nil {
+		b.vulkanStream.Trim()
+	} else {
+		b.vulkanGeometry.Trim()
+	}
+	dead := 0
+	for m := range b.meshes {
+		if m.vbo == 0 {
+			dead++
+		}
+	}
+	if dead > 0 && (dead*4 >= len(b.meshes) || b.vertices.used > b.vertexLimit()*9/10 || b.indices.used > b.indexLimit()*9/10) {
+		b.releaseGeometry()
+	}
+}
+
+func (s *Scene3D) mapPrograms() *mapPipeline {
+	p := &s.mapPipeline
+	if s.UsesDX11() || s.UsesVulkan() {
+		return p
+	}
+	if p.initialized {
+		return p
+	}
+	p.initialized = true
+	if !mapIndirectSupported {
+		return p
+	}
+	var err error
+	p.compute, err = computeProgram("map transforms", mapCS)
+	if err != nil {
+		log.Printf("map batch shaders: %v", err)
+		return p
+	}
+	if skinIndirectSupported {
+		p.draw, err = Program("map bindless indirect", mapVS, mapFS)
+		if err != nil {
+			log.Printf("map bindless shader: %v", err)
+		}
+	}
+	if p.draw == 0 && drawParametersSupported {
+		p.bound, err = Program("map bound indirect", mapVS, mapBoundFS)
+		if err != nil {
+			log.Printf("map bound shader: %v", err)
+		} else {
+			log.Printf("OpenGL map draw path: indirect with bound textures")
+		}
+	}
+	if p.draw == 0 && p.bound == 0 {
+		const header = "#version 450 core\n#define DRAW_MATERIAL_ATTRIBUTE\n"
+		p.bound, err = Program("map OpenGL 4.5 indirect", header+mapVertex, header+drawMaterialFragment+mapFragment)
+		if err != nil {
+			log.Printf("map OpenGL 4.5 shader: %v", err)
+		} else {
+			p.materialAttribute = true
+			log.Printf("OpenGL map draw path: indirect with instanced materials")
+		}
+	}
+	return p
+}
+
+func (b *MapBatch) prepare(bindless, materialAttribute bool) bool {
+	return b.prepareMode(bindless, materialAttribute, false)
+}
+
+func (b *MapBatch) prepareMode(bindless, materialAttribute, translucent bool) bool {
+	b.drawCommands, b.drawMaterials, b.runs, b.serialDraws = b.drawCommands[:0], b.drawMaterials[:0], b.runs[:0], b.serialDraws[:0]
+	for i, draw := range b.draws {
+		loc, ok := b.location(draw.mesh)
+		if !ok {
+			if translucent {
+				b.newSerialRun(i)
+			} else {
+				b.serialDraws = append(b.serialDraws, draw)
+			}
+			continue
+		}
+		t := diffuseTexture(draw.tex)
+		m := draw.mesh
+		var diffuse, light uint64
+		if bindless {
+			diffuse = t.bindlessHandle(t.repeat)
+			if draw.lightmap != nil {
+				light = draw.lightmap.bindlessHandle(draw.lightmap.repeat)
+			}
+			if diffuse == 0 || draw.lightmap != nil && light == 0 {
+				if translucent {
+					b.newSerialRun(i)
+				} else {
+					b.serialDraws = append(b.serialDraws, draw)
+				}
+				continue
+			}
+		}
+		cull := m.CullBack && !translucent
+		if n := len(b.runs); n == 0 || b.runs[n-1].serial >= 0 || b.runs[n-1].index != m.indexType || b.runs[n-1].cull != cull {
+			b.newRun(m.indexType, cull)
+		}
+		if !bindless {
+			run := &b.runs[len(b.runs)-1]
+			diffuse, light, ok = run.textureSlots(t, draw.lightmap)
+			if !ok {
+				b.newRun(m.indexType, cull)
+				diffuse, light, _ = b.runs[len(b.runs)-1].textureSlots(t, draw.lightmap)
+			}
+		}
+		if draw.unlit && draw.lightmap == nil {
+			light = ^uint64(0)
+		}
+		command := indexedDrawCommand{uint32(m.Count), uint32(draw.count), uint32(loc.index / int(m.indexBytes)), uint32(loc.vertex), uint32(draw.first)}
+		alpha := math.Float32bits(draw.alpha)
+		material := [5]uint32{uint32(diffuse), uint32(diffuse >> 32), uint32(light), uint32(light >> 32), alpha}
+		if materialAttribute {
+			material = [5]uint32{uint32(diffuse), uint32(light), alpha, command.baseInstance}
+			command.baseInstance = uint32(len(b.drawMaterials))
+		}
+		b.drawCommands = append(b.drawCommands, command)
+		b.drawMaterials = append(b.drawMaterials, material)
+		b.runs[len(b.runs)-1].count++
+	}
+	if translucent {
+		return len(b.drawCommands) > 0 && len(b.runs) < len(b.draws)
+	}
+	return len(b.drawCommands) > len(b.runs)
+}
+
+func (r *mapDrawRun) textureSlots(diffuse, light *Texture) (uint64, uint64, bool) {
+	textures := r.textures
+	d, ok := textures.slot(diffuse.ID, drawTextureLimit)
+	if !ok {
+		return 0, 0, false
+	}
+	if light == nil {
+		r.textures = textures
+		return uint64(d), 0, true
+	}
+	l, ok := textures.slot(light.ID, drawTextureLimit)
+	if !ok {
+		return 0, 0, false
+	}
+	r.textures = textures
+	// Zero reserves the existing material field for the no-lightmap case.
+	return uint64(d), uint64(l + 1), true
+}
