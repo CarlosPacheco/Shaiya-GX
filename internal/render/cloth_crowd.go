@@ -42,7 +42,15 @@ type ClothCrowd struct {
 	bytes [2]int
 }
 
-func (b *ClothCrowd) Begin(actors int) { b.Uploaded, b.UploadOps = 0, 0 }
+func (b *ClothCrowd) Begin(actors int) {
+	b.Uploaded, b.UploadOps = 0, 0
+	// The GL renderer keeps one position slot per cape across frames.
+	if len(b.slots)+actors > 2048 || b.resetSlots {
+		clear(b.slots)
+		b.positions = b.positions[:0]
+		b.resetSlots = false
+	}
+}
 
 func (b *ClothCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, id, version uint64, vertices []Vertex, world M4) bool {
 	if gl.Active() {

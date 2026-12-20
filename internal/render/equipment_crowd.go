@@ -74,6 +74,9 @@ func (b *EquipmentCrowd) Draw(s *Scene3D) {
 }
 
 func (b *EquipmentCrowd) Delete() {
+	if gl.Active() {
+		b.coreBatch.Delete()
+	}
 	b.geometry.Close()
 	*b = EquipmentCrowd{}
 }

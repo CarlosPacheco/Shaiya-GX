@@ -120,7 +120,7 @@ func NewVulkanSkinner() *Skinner {
 }
 
 // CrowdInstancing reports whether this program can read batched poses.
-func (k *Skinner) CrowdInstancing() bool { return true }
+func (k *Skinner) CrowdInstancing() bool { return !gl.Active() || k.uCrowdBase >= 0 }
 
 // Begin binds the program with the scene's camera, light and fog.
 func (k *Skinner) Begin(s *Scene3D, ambient float32) {

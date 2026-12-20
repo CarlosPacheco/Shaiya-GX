@@ -38,6 +38,7 @@ type CrowdPalettes struct {
 
 func (p *CrowdPalettes) Reset() {
 	p.Matrices = p.Matrices[:0]
+	p.uploaded = 0 // the GL atlas is uploaded again
 }
 
 func (p *CrowdPalettes) Delete() {
