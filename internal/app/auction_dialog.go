@@ -41,6 +41,9 @@ func (a *App) auctionDialog(w, h int) auctionBounds {
 	if x, y, ok := a.auctionInventoryOrigin(w, h); ok {
 		b.x, b.y = x-b.width, y
 	}
+	if a.auction.modal == "details" {
+		b.x, b.y = a.detailOrigin(w, h)
+	}
 	return b
 }
 
@@ -253,19 +256,12 @@ func (a *App) drawAuctionDialog(w, h int) {
 	}
 }
 
-// drawAuctionDetails draws 0x45dbf0: item, tooltip, sockets and the closing
+// drawAuctionDetails draws 0x45dbf0: item, description, sockets and the closing
 // date and prices, by the pane that opened it.
 func (a *App) drawAuctionDetails(b auctionBounds, r proto.AuctionRow, w, h int) {
 	v := &a.auction
 	inst := &proto.InventoryItem{Type: r.Type, TypeID: r.TypeID, Count: r.Count, Quality: r.Quality, Gems: r.Gems, Craft: r.Craft}
-	def := a.itemsItem(r.Type, r.TypeID)
-	if def != nil {
-		a.drawItemIcon(def, b.x+0x70, b.y+0x20, 32, white, inst)
-		// The shared tooltip carries the sockets and fits the 205px text box.
-		a.drawItemDetails(def, inst, r.Count, b.x+0x17, b.y+0x53, w, h, "")
-		a.drawSharedTooltipAt(w, h, &[2]int{b.x + 0x17, b.y + 0x53})
-		a.tooltip = nil
-	}
+	a.drawDetailItem(b.x, b.y, *inst, r.Count, w, h)
 	t := time.Unix(r.Ends, 0)
 	date := fmt.Sprintf("%d/%d %d:%d", int(t.Month()), t.Day(), t.Hour(), t.Minute())
 	_, color := auctionLeft(r.Ends, time.Now())

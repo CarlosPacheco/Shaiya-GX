@@ -902,7 +902,9 @@ func (a *App) drawAuction(w, h int) {
 			a.drawAuctionScroll("p"+strconv.Itoa(i), [2]int{0x167, 0x2cb}[i], 0x7a, 0x1a3, ox, oy, count, auctionPage, offset)
 		}
 	}
-	if v.modal != "" {
+	if v.modal == "details" {
+		// Drawn with the movable details window, above the other panels.
+	} else if v.modal != "" {
 		a.drawAuctionDialog(w, h)
 	} else if v.view == proto.AuctionBrowse {
 		a.drawAuctionDropdown(ox, oy)

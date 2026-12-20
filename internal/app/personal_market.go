@@ -443,6 +443,14 @@ func (a *App) updatePersonalMarketBuyer(in *platform.Input, w, h int) bool {
 	b := &a.state.ShopView
 	if in.Pressed && v.held < 0 {
 		if cell := ui.PersonalMarketCellAt(in.MouseX-x, in.MouseY-y); cell >= 0 && b.Present[cell] {
+			// A double click opens the details instead of picking the item up.
+			d := &a.details
+			if d.clickCell == cell+1 && a.clock-d.clickAt < .4 {
+				d.clickCell = 0
+				a.openMarketDetail(cell)
+				return true
+			}
+			d.clickCell, d.clickAt = cell+1, a.clock
 			v.held = cell
 			return true
 		}

@@ -136,6 +136,9 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 		in = &pointer
 	}
 	vInventory.advanceItemDrag(in)
+	if a.updateDetailWindow(in, w, h) {
+		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}
+	}
 	if a.auction.npc != 0 && a.auction.modal == "setup" && in.Clicked && vInventory.dragging {
 		// Anywhere on the form takes the item (Game.exe 0x45f0c9).
 		if a.auctionDialog(w, h).contains(in.MouseX, in.MouseY) && a.auctionSource(in.MouseX, in.MouseY, w, h) {

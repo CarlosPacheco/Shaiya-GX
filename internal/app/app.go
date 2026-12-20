@@ -187,6 +187,7 @@ type App struct {
 	sprites                             *render.Sprites
 	actionBar                           *ui.ActionBar
 	inventoryUI                         *ui.Inventory
+	details                             itemDetailWindow
 	inspectUI                           *ui.Inspect
 	inspect                             inspectView
 	statusUI                            *ui.Status

@@ -493,6 +493,7 @@ func (a *App) drawCharacters(w, h int) {
 		if a.auction.priceField != 0 && a.auctionPrice != nil {
 			a.auctionPrice.Draw(a.sprites, a.font)
 		}
+		a.drawDetailWindow(w, h)
 		a.drawPersonalMarketModal(w, h)
 		a.drawRecreationDetails(w, h)
 		a.drawScreenNotices(w, h)
