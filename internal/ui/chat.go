@@ -48,7 +48,7 @@ type chatPane struct {
 const (
 	chatWidth       = 350
 	chatPaneGap     = 2
-	chatComposerGap = 2
+	chatComposerGap = 0
 	chatBottom      = 84
 )
 
@@ -88,6 +88,8 @@ type ChatPanel struct {
 	entries                          []ChatEntry
 	panes                            [2]chatPane
 	modeButton                       Button
+	recipientArrow                   Button // the recent whisper names (0x4702f2)
+	modeHover                        int    // the yellow row of the mode list (0x46ec)
 	Typing, ModeOpen                 bool
 	Rows                             [2]int
 	lineFontHeight                   int
@@ -113,6 +115,12 @@ func NewChatPanel(t Textures) (*ChatPanel, error) {
 	c.modeButton = Button{Tex: c.input, DrawW: 64, DrawH: 22, HitW: 64, HitH: 22}
 	for state, row := range []int{0, 32, 64, 64, 96} {
 		c.modeButton.UV[state] = UV{0, float32(row) / 256, 64.0 / 512, float32(row+22) / 256}
+	}
+	// 0x4702f2: a 16 px button of chat.tga, five states across v 160..176,
+	// placed at (118, 11) from the mode button plus its own (0, 15).
+	c.recipientArrow = Button{Tex: c.input, OffX: 118, OffY: 26, DrawW: 16, DrawH: 16, HitW: 16, HitH: 16}
+	for state, col := range []int{0, 16, 32, 32, 48} {
+		c.recipientArrow.UV[state] = UV{float32(col) / 512, 160.0 / 256, float32(col+16) / 512, 176.0 / 256}
 	}
 	return c, ld.err
 }
@@ -303,7 +311,10 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 	c.OptionsChanged = false
 	c.RecipientRequested = false
 	c.mouseX, c.mouseY = in.MouseX, in.MouseY
-	if c.updateOptions(in, h) {
+	// An open mode or recent-names list lies over the filter and help
+	// buttons; a click on the list must not reach them.
+	overList := c.Typing && c.ModeOpen && c.modeRow(in.MouseX, in.MouseY, h) >= 0 || c.recipientsOpen && c.recentHit(in.MouseX, in.MouseY, h) >= 0
+	if !overList && c.updateOptions(in, h) {
 		return true
 	}
 	if c.updateRecipient(in, h) {
@@ -333,25 +344,29 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 	}
 	if c.inputShown() && c.modeButton.Update(in) {
 		c.ModeOpen = !c.ModeOpen
+		c.modeHover = slices.Index(c.channelList(), c.Channel)
 	}
 	if c.ModeOpen {
 		if in.HasKey(platform.KeyEscape) {
 			c.ModeOpen = false
 			return true
 		}
-		row := -1
 		channels := c.channelList()
-		if in.MouseX >= 0 && in.MouseX < 120 && in.MouseY >= inputY-len(channels)*chatModePitch && in.MouseY < inputY {
-			row = (in.MouseY - (inputY - len(channels)*chatModePitch)) / chatModePitch
+		// 0x477e47: the row under the pointer turns yellow and stays so.
+		row := c.modeRow(in.MouseX, in.MouseY, h)
+		if row >= 0 {
+			c.modeHover = row
 		}
 		if in.Pressed {
 			c.modeHeld = row
 		}
 		if in.Clicked && row >= 0 && c.modeHeld == row {
+			// 0x477ea8 then 0x46e300: the composer gets the channel's prefix
+			// and keeps the caret.
 			c.Channel = channels[row]
 			c.ChannelChanged = true
 			c.FocusRequested = true
-			c.RecipientFocus = c.Channel == 5 && c.Recipient == ""
+			c.RecipientFocus = false
 			c.ModeOpen = false
 		}
 		if in.Pressed && row < 0 && !c.modeButton.hit(in) {
@@ -484,7 +499,6 @@ func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Text
 	if !c.inputShown() {
 		return
 	}
-	c.drawRecipient(s, f, blank, h)
 	y := chatInputY(h)
 	c.modeButton.OriginY = y
 	c.modeButton.Draw(s)
@@ -492,7 +506,7 @@ func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Text
 	// Centre the font cell in the 22px row; a fixed +6 left the larger chat
 	// font touching the bottom border.
 	textY := chatEntryTextY(y, f.Height)
-	f.Draw(s, label, 7, textY, white, 44)
+	f.Draw(s, label, 7, textY, white, 90) // 0x4711a5: 90 px
 	// Align the composed strip to the history width and omit the language icon.
 	s.Draw(c.input, 64, float32(y), 2, 22, 0, .5, 2.0/512, 150.0/256, white)
 	s.Draw(c.input, 66, float32(y), chatWidth-68, 22, 2.0/512, .5, 270.0/512, 150.0/256, white)
@@ -531,7 +545,7 @@ func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Text
 	}
 	f.Draw(s, shown, 69, textY, white, available)
 	if typing && !c.RecipientFocus && c.caretVisible() {
-		s.Draw(blank, float32(69+f.Width(leftOfCaret)), float32(textY), 1, float32(f.Height), 0, 0, 1, 1, white)
+		f.Draw(s, "_", 69+f.Width(leftOfCaret), textY, white, 12) // the native caret is a blinking underscore
 	}
 	restoreClip()
 }
@@ -583,29 +597,62 @@ func (c *ChatPanel) channelList() []uint8 {
 
 const chatModePitch = 15
 
+// chatModeWidth: the mode list is as wide as the mode button and ends 2 px
+// above it, as it appears in the original client.
+const chatModeWidth = 64
+
+func chatModeFillTop(h, rows int) int { return chatInputY(h) - 2 - rows*chatModePitch }
+
+// modeRow is the mode list row under the pointer, or -1.
+func (c *ChatPanel) modeRow(mx, my, h int) int {
+	rows := len(c.channelList())
+	top := chatModeFillTop(h, rows)
+	if mx < 0 || mx >= chatModeWidth || my < top || my >= top+rows*chatModePitch {
+		return -1
+	}
+	return (my - top) / chatModePitch
+}
+
+// chatPopupRowY centres a name in its 15 px row of a list fill starting at
+// fillTop. The native font draws higher in its cell than GX's, so the native
+// text offsets would leave the last name below the fill.
+func chatPopupRowY(fillTop, row, fontHeight int) int {
+	return fillTop + row*chatModePitch + (chatModePitch-fontHeight)/2
+}
+
+// chatPopupFill is the native list fill 0xcd1d1f24 of the mode and the
+// recent whisper names lists.
+var chatPopupFill = [4]float32{0x1d / 255.0, 0x1f / 255.0, 0x24 / 255.0, 0xcd / 255.0}
+
 func (c *ChatPanel) capacity(index int) int { _, _, n := c.paneGeometry(768, index); return n }
 
 // DrawOverlay keeps chat popups above movable HUD panels.
 func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Texture, h int) {
 	c.drawOptions(s, f, blank, h)
+	if c.inputShown() {
+		c.drawRecipient(s, f, blank, h) // below the composer, over the HUD bar
+	}
 	c.drawRecentRecipients(s, f, blank, h)
 	if !c.Typing || !c.ModeOpen {
 		return
 	}
+	// 0x4711e3: a borderless fill as wide as the mode button less 6, from
+	// 7 px above the first name; the names start at x 7, 15 px apart.
 	channels := c.channelList()
-	top := chatInputY(h) - len(channels)*chatModePitch
-	DrawTipFrame(s, blank, 0, float32(top), 120, float32(len(channels)*chatModePitch), 1, TipFill, TipBorder)
+	top := chatModeFillTop(h, len(channels))
+	s.Draw(blank, 0, float32(top), chatModeWidth, float32(len(channels)*chatModePitch), 0, 0, 1, 1, chatPopupFill)
 	for i, channel := range channels {
 		tint := white
-		if channel == c.Channel {
+		if i == c.modeHover {
 			tint = RGBColor(0xffff00)
 		}
-		f.Draw(s, c.ChannelNames[channel], 8, top+i*chatModePitch, tint, 104)
+		f.Draw(s, c.ChannelNames[channel], 7, chatPopupRowY(top, i, f.Height), tint, 90)
 	}
 }
 
 // The closed composer has no hit area. On opening it lines up with both
-// edges of the lower history and leaves a two-pixel seam.
+// edges of the lower history and sits directly below it, as in the
+// original; a seam let the world show through as a light line.
 func chatInputY(h int) int { return h - chatBottom + chatComposerGap }
 
 // Newest lines occupy the bottom row even in a partially filled history.

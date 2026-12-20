@@ -25,6 +25,8 @@ func (a *App) updateChat(in *platform.Input) bool {
 		a.raidOnce, a.raidReturn = true, a.chatUI.Channel
 		a.chatUI.Channel = proto.ChannelRaid
 		a.chatUI.RecipientFocus = false
+		a.chatInput.Text = "" // a raid notice carries no channel prefix
+		a.chatCaret.End("")
 		return true
 	}
 	if a.chatUI != nil {
@@ -41,7 +43,7 @@ func (a *App) updateChat(in *platform.Input) bool {
 					a.openChatComposer()
 				}
 				a.chatUI.Channel = shortcut.channel
-				a.chatUI.RecipientFocus = shortcut.channel == 5 && a.chatUI.Recipient == ""
+				a.writeChannelPrefix() // the hotkeys open through 0x46e300 too
 				return true
 			}
 		}
@@ -51,9 +53,6 @@ func (a *App) updateChat(in *platform.Input) bool {
 			return false
 		}
 		a.openChatComposer()
-		if a.chatUI != nil {
-			a.chatUI.RecipientFocus = a.chatUI.Channel == 5 && a.chatUI.Recipient == ""
-		}
 		return true
 	}
 	if in.HasKey(platform.KeyEscape) {
@@ -81,6 +80,7 @@ func (a *App) updateChat(in *platform.Input) bool {
 		a.chatItems = a.chatItems[:len(a.chatItems)-1]
 	}
 	a.chatInput.EditAt(in, &a.chatCaret)
+	a.followWhisperPrefix()
 	if in.HasKey(platform.KeyUp) || in.HasKey(platform.KeyDown) {
 		if a.chatHistoryIndex == len(a.chatHistory) {
 			a.chatDraft = a.chatInput.Text
@@ -124,6 +124,11 @@ func (a *App) updateChat(in *platform.Input) bool {
 			a.chatOpen = false
 			return true
 		}
+		// GX: GM commands also run behind a channel prefix, so they are never
+		// read out to a party or guild.
+		if command, ok := gmBehindPrefix(text); ok {
+			text = command
+		}
 		if _, _, known := gm.Parse(text); known {
 			if rewritten, ok := a.gmTargetText(text); !ok {
 				a.chatOpen = false
@@ -147,11 +152,21 @@ func (a *App) updateChat(in *platform.Input) bool {
 			a.chatOpen = false
 			return true
 		}
+		// A whisper prefix with no message sends nothing, as in the original.
+		if rest, ok := strings.CutPrefix(text, "!"); ok && !channelCommand && len(slots) == 0 && len(strings.Fields(rest)) <= 1 {
+			a.chatOpen = false
+			return true
+		}
 		if packet, handled := whisperCommand(text, len(slots) > 0); handled && !channelCommand {
 			if packet == nil {
 				a.questMessageID(12025)
 			} else if err := a.world.Send(proto.WithChatItemSlots(packet, slots)); err != nil {
 				a.backToLoginID(12021)
+			} else if rest, ok := strings.CutPrefix(text, "!"); ok && a.chatUI != nil && !a.raidOnce {
+				// "! name message" keeps whisper and the name for the next
+				// message, which opens as "! name ".
+				name, _, _ := strings.Cut(strings.TrimSpace(rest), " ")
+				a.chatUI.Channel, a.chatUI.Recipient = 5, name
 			}
 			a.chatOpen = false
 			return true
@@ -211,6 +226,11 @@ func (a *App) openChatComposer() {
 		a.recipientCaret.End(a.chatUI.Recipient)
 	}
 	a.chatHistoryIndex, a.chatDraft = len(a.chatHistory), ""
+	// 0x46e300 opens the composer with the current channel's prefix, so the
+	// channel (and a whisper's name) carries over from one message to the next.
+	if a.chatUI != nil {
+		a.writeChannelPrefix()
+	}
 }
 
 func (a *App) recentWhisperRecipients() []string {
@@ -236,6 +256,20 @@ func (a *App) cycleWhisperRecipient() {
 		a.recipientCaret.End(a.chatUI.Recipient)
 		a.chatUI.RecipientFocus = false
 	}
+}
+
+// gmBehindPrefix is the GM command written after a channel or whisper prefix.
+func gmBehindPrefix(text string) (string, bool) {
+	if text == "" || !strings.ContainsRune("!@#$~", rune(text[0])) {
+		return "", false
+	}
+	rest := strings.TrimSpace(text[1:])
+	if text[0] == '!' && !strings.HasPrefix(rest, "/") { // "! name /command"
+		_, rest, _ = strings.Cut(rest, " ")
+		rest = strings.TrimSpace(rest)
+	}
+	_, _, known := gm.Parse(rest)
+	return rest, known
 }
 
 func chatBody(text string, linked bool) string {
@@ -419,6 +453,9 @@ func (a *App) updateChatPointer(in *platform.Input, w, h int) bool {
 	a.chatUI.Typing = a.chatOpen
 	a.chatUI.ViewportWidth = w
 	captured := a.chatUI.Update(in, h)
+	if a.chatUI.ChannelChanged && a.chatOpen {
+		a.writeChannelPrefix()
+	}
 	if (a.chatUI.FocusRequested || a.chatUI.RecipientRequested) && a.auction.modal == "" {
 		a.auction.focus = -1
 	}
@@ -435,6 +472,52 @@ func (a *App) updateChatPointer(in *platform.Input, w, h int) bool {
 		a.saveClientSettings()
 	}
 	return captured
+}
+
+// followWhisperPrefix keeps the whisper row on the name typed after "!": once
+// the name is followed by a space, the row below the composer shows it, as
+// the original does while "! name " is typed.
+func (a *App) followWhisperPrefix() {
+	if a.chatUI == nil {
+		return
+	}
+	rest, ok := strings.CutPrefix(strings.TrimLeftFunc(a.chatInput.Text, unicode.IsSpace), "!")
+	if !ok {
+		return
+	}
+	name, _, spaced := strings.Cut(strings.TrimLeft(rest, " "), " ")
+	if spaced && name != "" {
+		a.chatUI.Recipient = name
+	}
+}
+
+// writeChannelPrefix is 0x46e300: choosing a channel writes its prefix into
+// the composer ("! name " or "! " for whisper, "@ ", "# ", "$ ", "~ "), which
+// the send path reads back; normal clears it. Raid, a GX channel, keeps the
+// text.
+func (a *App) writeChannelPrefix() {
+	var prefix string
+	switch a.chatUI.Channel {
+	case proto.ChannelNormal:
+	case 5:
+		prefix = "! "
+		if name := strings.TrimSpace(a.chatUI.Recipient); name != "" {
+			prefix = "! " + name + " "
+		}
+	case proto.ChannelParty:
+		prefix = "@ "
+	case proto.ChannelGuild:
+		prefix = "# "
+	case proto.ChannelTrade:
+		prefix = "$ "
+	case proto.ChannelArea:
+		prefix = "~ "
+	default:
+		return
+	}
+	a.chatInput.Text = prefix
+	a.chatCaret.End(prefix)
+	a.chatUI.RecipientFocus = false
 }
 
 func (a *App) chatFont() *ui.Font {

@@ -143,7 +143,7 @@ client to load your rules. Add one `Word=` line per word or phrase under
 starts with no rules, and the checkbox starts off. Matching is case-insensitive and treats each rule as literal text.
 The local bundle builder preserves an existing Filter.INI alongside Tip.INI.
 
-Golden frames, Alpha/filter/help panels and the separate native whisper-recipient row remain retired under the chosen flat presentation. Histories retain a shared 300-message buffer and independent scroll anchors. Settings preserve row sizes. Chat starts in Normal on each login, and channel changes apply to the current session. Whisper accepts the existing recipient syntax, including `!name message` and `/w name message`. Raid is outside the six-channel picker.
+Golden frames, Alpha/filter/help panels remain retired under the chosen flat presentation. The whisper row, mode list and recent names follow the original. Histories retain a shared 300-message buffer and independent scroll anchors. Settings preserve row sizes. Chat starts in Normal on each login, and channel changes apply to the current session. The composer opens with the current channel prefix, as in the original: commands typed after it are sent as chat, except GM commands, which GX still runs. A prefix with no message sends nothing. Whisper accepts the existing recipient syntax, including `!name message` and `/w name message`. Raid is outside the six-channel picker.
 
 | Channel | Native RGB |
 |---|---|
