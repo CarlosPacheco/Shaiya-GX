@@ -302,6 +302,19 @@ func (a *App) raisePersonal(window uint8) {
 	}
 	copy(order[at:], order[at+1:])
 	order[len(order)-1] = window
+	if window == personalNPC && a.inventory.open && a.inventoryDocked() {
+		// An inventory docked to the NPC window stays in front of it.
+		a.raisePersonal(personalInventory)
+	}
+}
+
+// inventoryDocked reports whether the inventory is docked beside an NPC
+// window: the auction listing form or the warehouse (inventoryDockOrigin).
+func (a *App) inventoryDocked() bool {
+	if a.state == nil {
+		return false
+	}
+	return a.auction.npc != 0 && a.auction.modal == "setup" || a.warehouseOpen()
 }
 
 // focusPersonal brings a pressed window or screen piece to the front. While
