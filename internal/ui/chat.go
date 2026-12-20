@@ -48,7 +48,7 @@ type chatPane struct {
 const (
 	chatWidth       = 350
 	chatPaneGap     = 2
-	chatComposerGap = 2
+	chatComposerGap = 0
 	chatBottom      = 84
 )
 
@@ -630,7 +630,8 @@ func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Text
 }
 
 // The closed composer has no hit area. On opening it lines up with both
-// edges of the lower history and leaves a two-pixel seam.
+// edges of the lower history and sits directly below it, as in the
+// original; a seam let the world show through as a light line.
 func chatInputY(h int) int { return h - chatBottom + chatComposerGap }
 
 // Newest lines occupy the bottom row even in a partially filled history.
