@@ -1,8 +1,10 @@
 package platform
 
 import (
-	"github.com/go-gl/glfw/v3.4/glfw"
 	"strings"
+	"time"
+
+	"github.com/go-gl/glfw/v3.4/glfw"
 )
 
 // Key is a subset of keys the UI uses.
@@ -328,6 +330,7 @@ type InputQueue struct {
 	suppressChordChar bool
 	anchorX, anchorY  float64
 	lookX, lookY      float64
+	backspace         keyRepeater
 }
 
 // Frame returns this frame's input and starts collecting the next one.
@@ -357,6 +360,15 @@ func (q *InputQueue) Frame() Input {
 		return Input{MouseX: in.MouseX, MouseY: in.MouseY}
 	}
 	in.physical = true
+	systemRepeat := false
+	if q.win.GetKey(glfw.KeyBackspace) == glfw.Press {
+		for _, k := range in.Keys {
+			systemRepeat = systemRepeat || k == KeyBackspace
+		}
+	}
+	for range q.backspace.step(q.win.GetKey(glfw.KeyBackspace) == glfw.Press, systemRepeat, time.Since(repeatEpoch).Seconds()) {
+		in.Keys = append(in.Keys, KeyBackspace)
+	}
 	var down [32]byte
 	n := 0
 	for key := glfw.KeyA; key <= glfw.KeyZ; key++ {
