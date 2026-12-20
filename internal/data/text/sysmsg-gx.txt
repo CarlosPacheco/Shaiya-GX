@@ -68,6 +68,7 @@
 5167		"Apprentice Task Master"
 5168		"Guild Master"
 5178		"Lapis is a useful gem that can be used to imbue weapons with bonuses.\nJust remember to check your percentage chance of success, failure is common.\nIf the Bless of Goddess is high, you chance for success will also increase."
+5179		"In order to form a guild, you need 7 party members,\n1000 gold,\nlevel above 11,\nmode above NORMAL mode."
 5181		"Item possible to equip"
 5182		"Weapons"
 5183		"Helmets"
