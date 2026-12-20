@@ -5,6 +5,7 @@ package scene
 
 import (
 	"fmt"
+	"math/bits"
 	"math/rand/v2"
 	"path"
 	"sort"
@@ -101,12 +102,11 @@ func NewAssets(a *archive.Archive) *Assets {
 }
 
 type alternateAssetDevice struct {
-	skin         func([]render.SkinVertex, []uint32) (*render.SkinMesh, error)
-	mesh         func([]render.Vertex, []uint32) (*render.Mesh, error)
-	texture      func(img.Texture, img.Texture, bool) (*render.Texture, error)
-	terrainMesh  func([]render.Vertex, []uint32) (*render.Mesh, error)
-	prepareWorld func(img.Texture) (img.Texture, error)
-	err          error
+	skin        func([]render.SkinVertex, []uint32) (*render.SkinMesh, error)
+	mesh        func([]render.Vertex, []uint32) (*render.Mesh, error)
+	texture     func(img.Texture, img.Texture, bool) (*render.Texture, error)
+	terrainMesh func([]render.Vertex, []uint32) (*render.Mesh, error)
+	err         error
 }
 
 func (d *alternateAssetDevice) uploadTexture(source, pixels img.Texture, world bool) *render.Texture {
@@ -119,13 +119,12 @@ func (d *alternateAssetDevice) uploadTexture(source, pixels img.Texture, world b
 
 type assetDevice struct {
 	device *vulkan.Device
-	mips   img.MipReference
 	err    error
 }
 
-func NewVulkanAssets(arc *archive.Archive, device *vulkan.Device, mips img.MipReference) *Assets {
+func NewVulkanAssets(arc *archive.Archive, device *vulkan.Device) *Assets {
 	assets := NewAssets(arc)
-	assets.vulkan = &assetDevice{device: device, mips: mips}
+	assets.vulkan = &assetDevice{device: device}
 	return assets
 }
 
@@ -190,29 +189,17 @@ func (s *Assets) uploadMesh(vertices []render.Vertex, indices []uint32, terrain 
 	return &render.Mesh{}
 }
 
-func (g *assetDevice) prepareWorldTexture(source img.Texture) (img.Texture, error) {
-	chain, err := g.mips.Complete(source)
-	if err != nil && g.mips != "" {
-		clientlog.Warnf("world mip reference: %v", err)
-		return img.CompleteMipChain(source)
+// checkMipLevels reports scenery textures shipped without their full mip chain.
+// The client draws the levels the file has; GX Studio completes them.
+func checkMipLevels(file string, t img.Texture) {
+	if d := t.DDS; d == nil || len(d.Levels) < bits.Len(uint(max(d.W, d.H))) {
+		clientlog.Warnf("texture %s lacks mip levels", file)
 	}
-	return chain, err
 }
 
 func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {
 	if d := s.alternate; d != nil {
-		pixels := source
-		if world {
-			var err error
-			pixels, err = d.prepareWorld(source)
-			if err != nil {
-				if d.err == nil {
-					d.err = err
-				}
-				return nil
-			}
-		}
-		return d.uploadTexture(source, pixels, world)
+		return d.uploadTexture(source, source, world)
 	}
 	if s.vulkan == nil {
 		return nil // no graphics device
@@ -220,11 +207,7 @@ func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {
 	var texture *render.Texture
 	var err error
 	if world {
-		var chain img.Texture
-		chain, err = s.vulkan.prepareWorldTexture(source)
-		if err == nil {
-			texture, err = render.UploadVulkanWorld(s.vulkan.device, source, chain)
-		}
+		texture, err = render.UploadVulkanWorld(s.vulkan.device, source, source)
 	} else {
 		texture, err = render.UploadVulkanSprite(s.vulkan.device, source)
 	}
@@ -262,6 +245,9 @@ func (s *Assets) texture(file string, world bool) *render.Texture {
 	}
 	var tex *render.Texture
 	if decoded := s.readTexture(file); decoded.err == nil {
+		if world {
+			checkMipLevels(file, decoded.texture)
+		}
 		tex = s.uploadTexture(decoded.texture, world)
 	}
 	if tex == nil {

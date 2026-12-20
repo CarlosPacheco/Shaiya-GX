@@ -76,7 +76,7 @@ type fieldLoader struct {
 	pinned        map[fieldAssetKey]bool
 }
 
-func newFieldLoader(arc *archive.Archive, geometry *World, prepareTexture func(img.Texture) (img.Texture, error)) *fieldLoader {
+func newFieldLoader(arc *archive.Archive, geometry *World) *fieldLoader {
 	ctx, cancel := context.WithCancel(context.Background())
 	l := &fieldLoader{cancel: cancel, jobs: make(chan fieldAssetJob, 4), results: make(chan fieldAssetResult, 4)}
 	l.reset()
@@ -105,8 +105,8 @@ func newFieldLoader(arc *archive.Archive, geometry *World, prepareTexture func(i
 					switch job.key.kind {
 					case fieldTexture:
 						r.texture, err = img.DecodeResource(job.key.file, b)
-						if err == nil && prepareTexture != nil {
-							r.mipChain, err = prepareTexture(r.texture)
+						if err == nil {
+							checkMipLevels(job.key.file, r.texture)
 						}
 					case fieldSMOD:
 						r.smod, err = world.ParseSMOD(b)
@@ -141,21 +141,7 @@ func (l *fieldLoader) reset() {
 // tools retain synchronous loading unless they explicitly opt in.
 func (w *World) EnableAsyncStreaming() {
 	if w.stream != nil && w.stream.loader == nil {
-		var prepareTexture func(img.Texture) (img.Texture, error)
-		if graphics := w.stream.assets.alternate; graphics != nil {
-			prepareTexture = graphics.prepareWorld
-		} else if graphics := w.stream.assets.vulkan; graphics != nil {
-			prepareTexture = graphics.prepareWorldTexture
-		} else {
-			prepareTexture = func(source img.Texture) (img.Texture, error) {
-				chain, err := img.CompleteMipChain(source)
-				if err != nil {
-					return source, nil // Keep the driver's ordinary upload fallback.
-				}
-				return chain, nil
-			}
-		}
-		w.stream.loader = newFieldLoader(w.stream.assets.Arc, w, prepareTexture)
+		w.stream.loader = newFieldLoader(w.stream.assets.Arc, w)
 	}
 }
 func (s *fieldStream) assetCached(k fieldAssetKey) bool {
@@ -223,10 +209,10 @@ func (s *fieldStream) pollAssets(deadline time.Time) {
 				if result.err == nil {
 					t := time.Now()
 					if graphics := s.assets.alternate; graphics != nil {
-						tex = graphics.uploadTexture(result.texture, result.mipChain, true)
+						tex = graphics.uploadTexture(result.texture, result.texture, true)
 					} else if graphics := s.assets.vulkan; graphics != nil {
 						var err error
-						tex, err = render.UploadVulkanWorld(graphics.device, result.texture, result.mipChain)
+						tex, err = render.UploadVulkanWorld(graphics.device, result.texture, result.texture)
 						if err != nil && graphics.err == nil {
 							graphics.err = err
 						}

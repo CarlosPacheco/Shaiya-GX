@@ -19,7 +19,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/audio"
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
-	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 )
@@ -39,7 +38,6 @@ func clientMain() (code int) {
 		}
 	}()
 	dataDir := flag.String("data", os.Getenv("SHAIYA_DATA"), "loose data directory (defaults to data beside the executable)")
-	worldMips := flag.String("world-mips", "", "directory of precomputed world texture mip levels")
 	login := flag.String("login", "127.0.0.1:31000", "login server address")
 	worldPort := flag.Int("world-port", 31010, "world server port")
 	width := flag.Int("w", 1024, "window width")
@@ -106,17 +104,9 @@ func clientMain() (code int) {
 		}
 		return 0
 	}
-	if *worldMips != "" {
-		info, err := os.Stat(*worldMips)
-		if err != nil || !info.IsDir() {
-			diagnostics.fail(fmt.Errorf("world mip reference is not a directory: %q", *worldMips), interactive, nil)
-			return 1
-		}
-		clientlog.Debugf("World mip reference: %s", *worldMips)
-	}
 	cfg := app.Config{
 		LoginAddr: *login, WorldPort: *worldPort, Version: proto.ClientVersion,
-		Volume: *volume, ParityCapture: *shotParity, WorldMips: img.MipReference(*worldMips),
+		Volume: *volume, ParityCapture: *shotParity,
 	}
 	var err error
 	if *shot != "" && *autoplay == "" {
