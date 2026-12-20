@@ -25,6 +25,8 @@ func (a *App) updateChat(in *platform.Input) bool {
 		a.raidOnce, a.raidReturn = true, a.chatUI.Channel
 		a.chatUI.Channel = proto.ChannelRaid
 		a.chatUI.RecipientFocus = false
+		a.chatInput.Text = "" // a raid notice carries no channel prefix
+		a.chatCaret.End("")
 		return true
 	}
 	if a.chatUI != nil {
@@ -41,7 +43,7 @@ func (a *App) updateChat(in *platform.Input) bool {
 					a.openChatComposer()
 				}
 				a.chatUI.Channel = shortcut.channel
-				a.chatUI.RecipientFocus = shortcut.channel == 5 && a.chatUI.Recipient == ""
+				a.writeChannelPrefix() // the hotkeys open through 0x46e300 too
 				return true
 			}
 		}
@@ -51,9 +53,6 @@ func (a *App) updateChat(in *platform.Input) bool {
 			return false
 		}
 		a.openChatComposer()
-		if a.chatUI != nil {
-			a.chatUI.RecipientFocus = a.chatUI.Channel == 5 && a.chatUI.Recipient == ""
-		}
 		return true
 	}
 	if in.HasKey(platform.KeyEscape) {
@@ -153,6 +152,11 @@ func (a *App) updateChat(in *platform.Input) bool {
 				a.questMessageID(12025)
 			} else if err := a.world.Send(proto.WithChatItemSlots(packet, slots)); err != nil {
 				a.backToLoginID(12021)
+			} else if rest, ok := strings.CutPrefix(text, "!"); ok && a.chatUI != nil && !a.raidOnce {
+				// "! name message" keeps whisper and the name for the next
+				// message, which opens as "! name ".
+				name, _, _ := strings.Cut(strings.TrimSpace(rest), " ")
+				a.chatUI.Channel, a.chatUI.Recipient = 5, name
 			}
 			a.chatOpen = false
 			return true
@@ -212,6 +216,11 @@ func (a *App) openChatComposer() {
 		a.recipientCaret.End(a.chatUI.Recipient)
 	}
 	a.chatHistoryIndex, a.chatDraft = len(a.chatHistory), ""
+	// 0x46e300 opens the composer with the current channel's prefix, so the
+	// channel (and a whisper's name) carries over from one message to the next.
+	if a.chatUI != nil {
+		a.writeChannelPrefix()
+	}
 }
 
 func (a *App) recentWhisperRecipients() []string {
