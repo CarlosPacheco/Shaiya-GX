@@ -61,7 +61,7 @@ func NewScene3D() (*Scene3D, error) {
 		gl.ProgramUniform1i(p, u("effectKeyAtlas"), 14)
 		gl.ProgramUniform1i(p, u("effectPoseAtlas"), 15)
 	}
-	return &Scene3D{prog: p, day: dayLocations(p), uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
+	return &Scene3D{prog: p, day: dayLocations(p), uRealistic: u("waterRealistic"), uWaterLight: u("waterLight"), uRain: u("rainWater"), uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
 		uAmb: u("ambient"), uLit: u("lit"), uMode: u("mode"), uRef: u("alphaRef"), uFogColor: u("fogColor"), uFogRange: u("fogRange"), uTile: u("tileSize"), uTint: u("tint"), uUVOff: u("uvOffset"), uClipPlane: u("clipPlane"), uWaterReflection: u("hasWaterReflection"), uWaterViewport: u("waterViewport"), uWaterNormals: u("hasWaterNormals"), uWaterTime: u("waterTime"), uWaterBelow: u("waterBelow"),
 		LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}, nil
 }
@@ -132,6 +132,28 @@ func (s *Scene3D) DrawWaterGL(m *Mesh, t *Texture, tileSize float32, tint [4]flo
 	gl.Uniform1f(s.uRef, 0)
 	gl.Uniform1f(s.uTile, tileSize)
 	gl.Uniform4f(s.uTint, tint[0], tint[1], tint[2], tint[3])
+	realistic := s.RealisticWater && s.WaterDepth != nil && s.WaterNormals[0] != nil && s.WaterNormals[1] != nil && !s.WaterBelow
+	gl.Uniform1i(s.uRealistic, b2i(realistic))
+	if realistic {
+		// The same lighting terms the Vulkan draw hands the water.
+		light := s.WaterLighting
+		if light[2] == 0 {
+			light = M4{1, 1, 1, 0, 1, .97, .87, 0, 0, .643, .766, 0}
+		} else {
+			level := min(max((light[0]-.06)/.37, 0), 1)
+			light[0] = level * level * (3 - 2*level)
+		}
+		gl.UniformMatrix4fv(s.uWaterLight, 1, false, &light[0])
+		gl.Uniform4fv(s.uRain, 1, &s.Rain[0])
+		gl.Uniform2f(s.uUVOff, s.WaterSpan, 0)
+		gl.Uniform1f(s.uWaterTime, s.WaterTime)
+		gl.BindTextureUnit(1, s.WaterDepth.ID)
+		gl.BindTextureUnit(5, s.WaterNormals[0].ID)
+		gl.BindTextureUnit(6, s.WaterNormals[1].ID)
+		var viewport [4]int32
+		gl.GetIntegerv(gl.VIEWPORT, &viewport[0])
+		gl.Uniform4f(s.uWaterViewport, float32(viewport[0]), float32(viewport[1]), float32(viewport[2]), float32(viewport[3]))
+	}
 	if s.WaterReflection != nil && s.WaterReflection.color != 0 {
 		var viewport [4]int32
 		gl.GetIntegerv(gl.VIEWPORT, &viewport[0])
@@ -156,6 +178,7 @@ func (s *Scene3D) DrawWaterGL(m *Mesh, t *Texture, tileSize float32, tint [4]flo
 		}
 	} else {
 		gl.Uniform1i(s.uWaterReflection, 0)
+		gl.Uniform1i(s.uWaterNormals, 0)
 	}
 	gl.BindTextureUnit(0, t.ID)
 	s.blend(true)
