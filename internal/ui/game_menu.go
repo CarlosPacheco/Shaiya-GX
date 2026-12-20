@@ -191,7 +191,7 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
-		return 308, 758 + graphicsExtra // the native width; the Display panel holds a third row
+		return 308, 782 // the native width; the Display panel holds a third row
 	case MenuEffects:
 		return 256, 604
 	case MenuSound:
@@ -272,7 +272,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	positions := [3][2]int{}
 	switch m.Page {
 	case MenuGraphics:
-		positions = [3][2]int{{149, 700 + graphicsExtra}, {219, 700 + graphicsExtra}, {21, 700 + graphicsExtra}}
+		positions = [3][2]int{{149, 724}, {219, 724}, {21, 724}}
 	case MenuEffects:
 		positions = [3][2]int{{105, 548}, {175, 548}, {15, 548}}
 	case MenuSound:

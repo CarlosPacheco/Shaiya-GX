@@ -11,18 +11,17 @@ import (
 // above the frame cap to their right. Keep in sync with
 // .local/tools/project/patch_option_graphic.py.
 const (
-	graphicsShift                  = 24 // everything below the Display panel
+	graphicsShift                  = 48 // everything below the Display panel
 	resolutionY                    = 79
 	displayBoxX, displayPopupX     = 80, 78 // the four Display options sit 10 px right of the native layout
 	displayButtonX, displayButtonY = 145, resolutionY - 6
 	displayPopupY                  = resolutionY + 16
 	vsyncX, vsyncY                 = 178, 77
 	fpsCapY                        = 100
-	screenRowY, displayErrorY      = 100, 121
-	// Graphics API: its own centred row below the last Etc. Option row.
-	apiRowY             = 404 + graphicsShift + 22*11
-	apiBoxX, apiButtonX = 148, 213
-	graphicsExtra       = 26 // height the API row adds to the window
+	screenRowY, displayErrorY      = 100, 146
+	// Graphics API: a centred row of the Display panel, below Screen.
+	apiRowY             = 123
+	apiBoxX, apiButtonX = 152, 217
 )
 
 // FPSCapLimit is the frame rate of the FPS Cap option.
