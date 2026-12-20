@@ -1,0 +1,26 @@
+name: GX macOS client
+# Builds the universal macOS client on a GitHub macOS runner, so no Mac is
+# needed locally. Run it by hand (Actions > GX macOS client > Run workflow) or
+# with `gh workflow run macos-client.yml`; the app is the build artifact.
+on:
+  workflow_dispatch:
+jobs:
+  macos-client:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Build the universal client
+        run: ./tools/build-macos.sh
+      - name: Verify
+        run: |
+          lipo -archs 'build/macos/Shaiya GX.app/Contents/MacOS/Shaiya GX'
+          codesign --verify 'build/macos/Shaiya GX.app'
+          'build/macos/Shaiya GX.app/Contents/MacOS/Shaiya GX' -gl-check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gx-client-macos-universal
+          path: build/macos/gx-client-macos-universal.zip
+          if-no-files-found: error
