@@ -13,14 +13,14 @@ type terrainHalo struct {
 	projector M4
 
 	// OpenGL 3.3 state.
-	program uint32
-	uViewProj int32
+	program    uint32
+	uViewProj  int32
 	uProjector int32
-	uView int32
+	uView      int32
 	uClipPlane int32
-	uArea int32
-	uFogRange int32
-	tried bool
+	uArea      int32
+	uFogRange  int32
+	tried      bool
 }
 
 // SetTerrainHalo projects the original light texture from the fixed EP5.4

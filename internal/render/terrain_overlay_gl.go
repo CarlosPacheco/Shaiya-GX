@@ -2,9 +2,9 @@ package render
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
 	"log"
 	"unsafe"
-	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
 )
 
 const terrainLayerBlocksUnit = 15
@@ -36,24 +36,7 @@ func (s *Scene3D) drawTerrainOverlaysGL(m *Mesh, layers []TerrainSplat, light, l
 	if len(layers) < 2 || len(layers) > terrainOverlayLimit || s.Shadow {
 		return false
 	}
-	if s.dx11Terrain != nil {
-		if s.dx11TerrainOverlays == nil || s.dx11Error != nil {
-			return false
-		}
-		var spans []TerrainRange
-		if ranges != 0 {
-			spans = s.dx11Ranges[:ranges]
-		}
-		world := Identity()
-		view := s.modelView(world)
-		done, err := s.dx11TerrainOverlays(m, layers, light, layerBlocks, view.Mul(s.projection),
-			s.dx11State(world, view, 1, false, true), spans)
-		s.dx11Error = err
-		return done || err != nil
-	}
-	if s.UsesVulkan() {
-		return s.drawVulkanTerrainOverlays(m, layers, light, layerBlocks, ranges)
-	}
+
 	if !drawParametersSupported {
 		return false
 	}

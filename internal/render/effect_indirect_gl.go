@@ -6,13 +6,13 @@ import (
 	"unsafe"
 )
 
-const defaultEffectMaxMeshes   = 2048
+const defaultEffectMaxMeshes = 2048
 
 const defaultEffectMaxVertices = 32 << 20
 
-const defaultEffectMaxIndices  = 16 << 20
+const defaultEffectMaxIndices = 16 << 20
 
-const defaultEffectMaxKeys     = 64 << 20
+const defaultEffectMaxKeys = 64 << 20
 
 type effectIndirectLocation struct {
 	vertex, index int

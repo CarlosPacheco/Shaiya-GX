@@ -11,17 +11,15 @@ type WaterTarget struct {
 	width, height int32
 
 	// OpenGL 3.3 state.
-	dx11Capture func([4]float32, bool, func()) error
-	dx11Close func()
-	dx11Ready bool
-	toneFailed bool
-	fbo uint32
-	color uint32
-	depth uint32
-	toneProgram uint32
-	toneVAO uint32
+
+	toneFailed   bool
+	fbo          uint32
+	color        uint32
+	depth        uint32
+	toneProgram  uint32
+	toneVAO      uint32
 	toneExponent int32
-	bytes uint64
+	bytes        uint64
 }
 
 func (s *Scene3D) NewWaterTarget(width, height int) (*WaterTarget, error) {

@@ -7,11 +7,11 @@ import (
 
 const hoverDepthRadius = 4
 
-const hoverDepthSide   = 2*hoverDepthRadius + 1
+const hoverDepthSide = 2*hoverDepthRadius + 1
 
 const hoverDepthPixels = hoverDepthSide * hoverDepthSide
 
-const hoverDepthBytes  = hoverDepthPixels * 4
+const hoverDepthBytes = hoverDepthPixels * 4
 
 const attackHoverGrace = 120 * time.Millisecond
 
@@ -37,10 +37,6 @@ type hoverDepthReadback struct {
 }
 
 func (s *Sprites) nameHoverVisibleAt(x, y, width, height int, depth float32, attackHover bool) bool {
-	if s != nil && s.dx11Hover != nil {
-		value, valid := s.dx11Hover(x, y, width, height)
-		return s.depthValid && valid && value+.000001 >= depth
-	}
 	if s != nil && s.vulkanFrame != nil {
 		s.vulkanHoverX, s.vulkanHoverY, s.vulkanHoverRequested = x, y, true
 		if !s.depthValid {
@@ -142,9 +138,7 @@ func (s *Sprites) ResetHoverDepthGL() {
 	if s == nil {
 		return
 	}
-	if s.dx11ResetHover != nil {
-		s.dx11ResetHover()
-	}
+
 	for _, slot := range s.hoverDepth.slots {
 		if slot.fence != 0 {
 			gl.DeleteSync(slot.fence)

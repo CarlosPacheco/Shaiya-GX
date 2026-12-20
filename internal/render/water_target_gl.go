@@ -3,8 +3,8 @@ package render
 import (
 	"fmt"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-	"log"
 	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
+	"log"
 )
 
 func NewWaterTarget(width, height int) (*WaterTarget, error) {
@@ -83,11 +83,7 @@ func (t *WaterTarget) DeleteGL() {
 	if t == nil {
 		return
 	}
-	if t.dx11Close != nil {
-		t.dx11Close()
-		*t = WaterTarget{}
-		return
-	}
+
 	if t.native != nil {
 		t.native.Close()
 		if t.spare != nil {

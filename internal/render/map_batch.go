@@ -26,27 +26,27 @@ type MapBatch struct {
 	vulkanPoseReady  []bool
 
 	// OpenGL 3.3 state.
-	dx11Geometry interface{ Close() }
-	packed packedMap
-	packedEquipment bool
-	vao uint32
+
+	packed              packedMap
+	packedEquipment     bool
+	vao                 uint32
 	boundVertexCapacity int
-	boundIndexCapacity int
-	maxVertices int
-	maxIndices int
-	vertices packedMeshBuffer
-	indices packedMeshBuffer
-	meshes map[*Mesh]skinLocation
-	placements effectUpload
-	matrices effectUpload
-	references effectUpload
-	commands effectUpload
-	materials effectUpload
-	uploaded bool
-	serialDraws []mapDraw
-	drawCommands []indexedDrawCommand
-	drawMaterials [][5]uint32
-	runs []mapDrawRun
+	boundIndexCapacity  int
+	maxVertices         int
+	maxIndices          int
+	vertices            packedMeshBuffer
+	indices             packedMeshBuffer
+	meshes              map[*Mesh]skinLocation
+	placements          effectUpload
+	matrices            effectUpload
+	references          effectUpload
+	commands            effectUpload
+	materials           effectUpload
+	uploaded            bool
+	serialDraws         []mapDraw
+	drawCommands        []indexedDrawCommand
+	drawMaterials       [][5]uint32
+	runs                []mapDrawRun
 }
 
 type mapDraw struct {

@@ -34,10 +34,7 @@ type clothSlot struct {
 type clothSpan struct{ start, end int }
 
 func (b *ClothCrowd) QueueGL(s *Scene3D, mesh *Mesh, texture *Texture, id, version uint64, vertices []Vertex, world M4) bool {
-	
-	if s.UsesVulkan() {
-		return b.queueVulkan(s, mesh, texture, vertices, world)
-	}
+
 	if !sceneStorageSupported && !(gl.Core33 && s.uClothBase >= 0) {
 		return false
 	}
@@ -170,11 +167,7 @@ func (b *ClothCrowd) DrawGL(s *Scene3D) {
 	if count == 0 {
 		return
 	}
-	
-	if s.UsesVulkan() {
-		b.drawVulkan(s)
-		return
-	}
+
 	b.packed = b.packed[:0]
 	for _, group := range b.groups[:count] {
 		b.packed = append(b.packed, group.placements...)

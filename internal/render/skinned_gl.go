@@ -2,10 +2,10 @@ package render
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
 	"log"
 	"strings"
 	"unsafe"
-	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
 )
 
 func NewSkinMesh(v []SkinVertex, idx []uint32) *SkinMesh {
@@ -123,7 +123,7 @@ func skinProgram(p, palette uint32) *Skinner {
 }
 
 func (k *Skinner) BeginGL(s *Scene3D, ambient float32) {
-	if k.dx11Draw != nil || k.native {
+	if k.native {
 		k.camera = s
 		k.view, k.projection = s.View, s.depthProjection(s.Proj)
 		k.nativeAmbient, k.opacity, k.nativeFade, k.nativePalette = ambient, 1, 0, 0
@@ -161,7 +161,7 @@ func (k *Skinner) SetWorldGL(world M4) {
 	mv := k.camera.modelView(world)
 	mvp := mv.Mul(k.projection)
 	k.uniformWorld, k.uniformView, k.uniformVP = world, mv, mvp
-	if k.dx11Draw != nil || k.native {
+	if k.native {
 		return
 	}
 	gl.UniformMatrix4fv(k.uWorld, 1, false, &k.uniformWorld[0])
@@ -171,12 +171,7 @@ func (k *Skinner) SetWorldGL(world M4) {
 
 func (k *Skinner) SetPaletteGL(bones []M4) {
 	n := min(len(bones), MaxBones)
-	if k.dx11Palette != nil {
-		if k.camera.dx11Error == nil {
-			k.camera.dx11Error = k.dx11Palette(bones[:n])
-		}
-		return
-	}
+
 	if k.native {
 		k.nativePalette = k.camera.vulkanFrame.AddSkinPalette(skinPaletteMatrices(bones[:n]))
 		return
@@ -191,10 +186,7 @@ func (k *Skinner) DeleteGL() {
 	if k == nil {
 		return
 	}
-	if k.dx11Close != nil {
-		k.dx11Close()
-		k.dx11Close = nil
-	}
+
 	if k.palette == 0 {
 		return
 	}
@@ -219,15 +211,7 @@ func (k *Skinner) drawGL(m *SkinMesh, t *Texture, alphaRef float32, twoSided boo
 	if m.Count == 0 {
 		return
 	}
-	if k.dx11Draw != nil {
-		if k.camera.dx11Error == nil {
-			state := k.camera.dx11State(k.uniformWorld, k.uniformView, k.nativeAmbient, true, true)
-			state.corpseFade, state.replaceAlpha = k.nativeFade, true
-			state.shadow = k.camera.Shadow
-			k.camera.dx11Error = k.dx11Draw(m, t, k.uniformVP, state, alphaRef, k.opacity, twoSided)
-		}
-		return
-	}
+
 	if k.native {
 		k.drawVulkan(m, t, alphaRef, twoSided)
 		return
@@ -259,7 +243,7 @@ func (k *Skinner) drawGL(m *SkinMesh, t *Texture, alphaRef float32, twoSided boo
 }
 
 func (k *Skinner) SetAmbientGL(ambient float32) {
-	if k.dx11Draw != nil || k.native {
+	if k.native {
 		k.nativeAmbient = ambient
 		return
 	}
@@ -268,7 +252,7 @@ func (k *Skinner) SetAmbientGL(ambient float32) {
 
 func (k *Skinner) SetOpacityGL(alpha float32) {
 	k.opacity = alpha
-	if k.dx11Draw != nil || k.native {
+	if k.native {
 		return
 	}
 	gl.Uniform1f(k.uOpacity, alpha)
@@ -279,7 +263,7 @@ func (k *Skinner) SetOpacityGL(alpha float32) {
 
 func (k *Skinner) SetCorpseFadeGL(fade float32) {
 	fade = min(1, max(0, fade))
-	if k.dx11Draw != nil || k.native {
+	if k.native {
 		k.nativeFade = fade
 		return
 	}

@@ -2,10 +2,10 @@ package render
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
+	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"slices"
 	"unsafe"
-	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 )
 
 type textureSamplingView struct {

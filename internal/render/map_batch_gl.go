@@ -2,15 +2,15 @@ package render
 
 import (
 	"cmp"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"log"
 	"math"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"unsafe"
 )
 
 const defaultMapMaxVertices = 128 << 20
 
-const defaultMapMaxIndices  = 64 << 20
+const defaultMapMaxIndices = 64 << 20
 
 type mapDrawRun struct {
 	first    int
@@ -395,9 +395,7 @@ func (b *MapBatch) TrimGL() {
 
 func (s *Scene3D) mapPrograms() *mapPipeline {
 	p := &s.mapPipeline
-	if s.UsesDX11() || s.UsesVulkan() {
-		return p
-	}
+
 	if p.initialized {
 		return p
 	}

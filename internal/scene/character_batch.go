@@ -1,4 +1,5 @@
 package scene
+
 import (
 	"math"
 	"slices"

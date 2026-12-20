@@ -9,14 +9,7 @@ import (
 type terrainCommand struct{ Count, Instances, First, BaseVertex, BaseInstance uint32 }
 
 func (s *Scene3D) SetTerrainRangesGL(ranges []TerrainRange) {
-	if s.dx11Terrain != nil {
-		s.dx11Ranges = append(s.dx11Ranges[:0], ranges...)
-		return
-	}
-	if s.UsesVulkan() {
-		s.vulkanTerrainRanges = append(s.vulkanTerrainRanges[:0], ranges...)
-		return
-	}
+
 	if len(ranges) == 0 {
 		return
 	}
@@ -66,10 +59,7 @@ func (s *Scene3D) DrawTerrainRangeGL(m *Mesh, layer TerrainSplat, light, layerBl
 	if m == nil || r.Count == 0 {
 		return
 	}
-	if s.UsesVulkan() {
-		s.queueVulkanTerrain(m, layer, light, layerBlocks, first, []TerrainRange{r})
-		return
-	}
+
 	s.terrainLayerState(layer, light, layerBlocks, first)
 	gl.BindVertexArray(m.vao)
 	gl.DrawElementsWithOffset(gl.TRIANGLES, int32(r.Count), m.indexType, uintptr(r.First)*m.indexBytes)

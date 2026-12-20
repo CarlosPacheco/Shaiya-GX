@@ -26,16 +26,16 @@ type Mesh struct {
 	vulkan           *vulkan.Mesh
 
 	// OpenGL 3.3 state.
-	alternate interface{ Close() }
-	instanceBuffer uint32
-	instanceStart int
-	bytes uint64
-	vao uint32
-	vbo uint32
-	ebo uint32
-	indexType uint32
-	indexBytes uintptr
-	vertexCapacity int
+	alternate        interface{ Close() }
+	instanceBuffer   uint32
+	instanceStart    int
+	bytes            uint64
+	vao              uint32
+	vbo              uint32
+	ebo              uint32
+	indexType        uint32
+	indexBytes       uintptr
+	vertexCapacity   int
 	streamIndexCount int
 }
 

@@ -5,11 +5,7 @@ import (
 )
 
 func (s *Scene3D) CaptureWaterBackgroundRegionGL(region ScreenRegion) {
-	
-	if s.UsesVulkan() {
-		s.captureVulkanWaterBackground(region)
-		return
-	}
+
 	var viewport [4]int32
 	gl.GetIntegerv(gl.VIEWPORT, &viewport[0])
 	w, h := int(viewport[2]), int(viewport[3])

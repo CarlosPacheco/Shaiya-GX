@@ -13,7 +13,7 @@ type equipmentRange struct {
 }
 
 func (b *EquipmentCrowd) QueueGL(s *Scene3D, mesh *Mesh, texture *Texture, worlds []M4, alphaRef float32) bool {
-	if s.UsesOpenGL33() || s.UsesDX11() && s.dx11PackedGeometry && !s.Shadow {
+	if s.UsesOpenGL33() {
 		if mesh == nil || mesh.Count == 0 || len(worlds) == 0 {
 			return false
 		}

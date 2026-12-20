@@ -9,13 +9,13 @@ type DebugLineVertex struct {
 	Position V3
 	Color    [4]float32
 }
-type DebugLines struct{
+type DebugLines struct {
 	// OpenGL 3.3 state.
-	bytes uint64
+	bytes   uint64
 	program uint32
-	vao uint32
-	buffer uint32
-	matrix int32
+	vao     uint32
+	buffer  uint32
+	matrix  int32
 }
 
 func (s *Scene3D) NewDebugLines() (*DebugLines, error) {
@@ -66,4 +66,4 @@ func (d *DebugLines) Delete() {
 		d.DeleteGL()
 		return
 	}
-	}
+}

@@ -1,4 +1,5 @@
 package scene
+
 import (
 	"fmt"
 	"iter"
@@ -18,7 +19,7 @@ type vaniPart struct {
 	texture     *render.Texture
 
 	// OpenGL 3.3 state.
-	frames [][]world.Vertex
+	frames   [][]world.Vertex
 	vertices []render.Vertex
 }
 

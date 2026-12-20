@@ -9,12 +9,7 @@ func (s *Scene3D) DeleteGL() {
 	if s == nil {
 		return
 	}
-	
-	if s.UsesVulkan() {
-		s.ReleasePackedEffects()
-		s.ReleaseWaterBackground()
-		return
-	}
+
 	if s.prog == 0 {
 		return
 	}
@@ -104,10 +99,7 @@ func (s *Scene3D) uploadInstanceData(worlds []M4, colors [][4]float32, poses []E
 }
 
 func (s *Scene3D) DrawInstancedGL(m *Mesh, t *Texture, alphaRef float32) {
-	if s.UsesVulkan() {
-		s.drawVulkanInstances(m, t, alphaRef, false)
-		return
-	}
+
 	if s.instanceCount == 0 || m == nil || m.Count == 0 {
 		return
 	}

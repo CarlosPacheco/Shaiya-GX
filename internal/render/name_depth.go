@@ -1,6 +1,7 @@
 package render
 
 import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+
 // CaptureNameDepth copies the current frame's depth once before annotations,
 // like Phoenix's classic overlay. No per-label CPU readback or raycasts.
 func (s *Sprites) CaptureNameDepth(w, h int) {

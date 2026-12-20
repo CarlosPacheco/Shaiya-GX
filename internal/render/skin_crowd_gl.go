@@ -84,14 +84,7 @@ func (k *Skinner) DrawCrowdGL(s *Scene3D, groups []SkinGroup, instances []SkinIn
 	if len(instances) == 0 {
 		return 0
 	}
-	if k.dx11Crowd != nil {
-		if s.dx11Error != nil {
-			return 0
-		}
-		written, err := k.dx11Crowd(s, groups, instances, palettes, ambient)
-		s.dx11Error = err
-		return written
-	}
+
 	if k.native {
 		return s.drawVulkanSkinCrowd(groups, instances, palettes, ambient)
 	}
@@ -144,7 +137,7 @@ func (k *Skinner) DrawCrowdGL(s *Scene3D, groups []SkinGroup, instances []SkinIn
 }
 
 func (s *Scene3D) CrowdLimitsGL() (paletteMatrices, instances int) {
-	
+
 	if !s.UsesVulkan() && gl.Core33 {
 		return coreCrowdTexels / 4, coreCrowdTexels / 13
 	}

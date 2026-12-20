@@ -1,6 +1,7 @@
 package render
 
 import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+
 // Blend factors named by EFT materials; vulkanBlendFactor maps them.
 const (
 	blendZero             uint32 = 0
@@ -20,9 +21,9 @@ type effectPassState struct {
 	active bool
 
 	// OpenGL 3.3 state.
-	repeat bool
-	src uint32
-	dst uint32
+	repeat  bool
+	src     uint32
+	dst     uint32
 	texture *Texture
 }
 

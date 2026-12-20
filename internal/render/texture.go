@@ -17,10 +17,10 @@ type Texture struct {
 	vulkanBlendMips bool
 
 	// OpenGL 3.3 state.
-	dx11World bool
-	alternate interface{ Close() }
-	bytes uint64
-	ID uint32
+
+	alternate     interface{ Close() }
+	bytes         uint64
+	ID            uint32
 	samplingViews [2]textureSamplingView
 }
 

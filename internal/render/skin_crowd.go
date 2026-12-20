@@ -30,8 +30,8 @@ type CrowdPalettes struct {
 	Matrices []M4
 
 	// OpenGL 3.3 state.
-	atlas vertexTexels
-	buffer uint32
+	atlas    vertexTexels
+	buffer   uint32
 	capacity int
 	uploaded int
 }
@@ -46,7 +46,8 @@ func (p *CrowdPalettes) Delete() {
 		p.DeleteGL()
 		return
 	}
-	*p = CrowdPalettes{} }
+	*p = CrowdPalettes{}
+}
 
 func (s *Scene3D) CrowdSkinInstance(world M4) SkinInstance {
 	view := s.modelView(world)

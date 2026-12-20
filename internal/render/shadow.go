@@ -19,14 +19,12 @@ type ShadowMap struct {
 	silhouette    *Texture
 
 	// OpenGL 3.3 state.
-	dx11Capture func(func()) error
-	dx11Close func()
-	dx11Vertices []Vertex
-	bytes uint64
-	fbo uint32
-	depth uint32
-	color uint32
-	prog uint32
+
+	bytes    uint64
+	fbo      uint32
+	depth    uint32
+	color    uint32
+	prog     uint32
 	receiver *Mesh
 }
 

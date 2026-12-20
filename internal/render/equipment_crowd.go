@@ -16,7 +16,7 @@ type EquipmentCrowd struct {
 	// OpenGL 3.3 state.
 	coreWorlds []M4
 	coreRanges []equipmentRange
-	coreBatch MapBatch
+	coreBatch  MapBatch
 }
 
 func (b *EquipmentCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, worlds []M4, alphaRef float32) bool {

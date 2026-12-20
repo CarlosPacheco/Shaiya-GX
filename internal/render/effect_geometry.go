@@ -19,9 +19,9 @@ type EffectGeometry struct {
 	animated bool
 
 	// OpenGL 3.3 state.
-	keys uint32
+	keys     uint32
 	coreKeys vertexTexels
-	bytes uint64
+	bytes    uint64
 }
 
 const effectGeometryByteLimit = 32 << 20

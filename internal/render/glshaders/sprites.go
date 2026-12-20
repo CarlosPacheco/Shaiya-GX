@@ -10,5 +10,3 @@ var SpriteVertex string
 
 //go:embed sprite.frag
 var SpriteFragment string
-
-

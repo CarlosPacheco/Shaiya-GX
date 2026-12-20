@@ -41,11 +41,11 @@ type SkinMesh struct {
 
 	// OpenGL 3.3 state.
 	alternate interface{ Close() }
-	vao uint32
-	vbo uint32
-	ebo uint32
+	vao       uint32
+	vbo       uint32
+	ebo       uint32
 	indexType uint32
-	bytes uint64
+	bytes     uint64
 }
 
 func NewVulkanSkinMesh(d *vulkan.Device, vertices []SkinVertex, indices []uint32) (*SkinMesh, error) {
@@ -86,33 +86,30 @@ type Skinner struct {
 	opacity                              float32
 
 	// OpenGL 3.3 state.
-	dx11Close func()
-	dx11Crowd func(*Scene3D, []SkinGroup, []SkinInstance, *CrowdPalettes, float32) (int, error)
-	dx11Palette func([]M4) error
-	dx11Draw func(*SkinMesh, *Texture, M4, dx11SceneState, float32, float32, bool) error
-	native bool
-	palette uint32
-	prog uint32
-	uBoneCount int32
-	uWorld int32
-	uViewProj int32
-	uView int32
-	uLight int32
-	uAmb int32
-	uMode int32
-	uRef int32
-	uFogColor int32
-	uFogRange int32
-	uClipPlane int32
-	uOpacity int32
-	uCorpseFade int32
-	uCrowdBase int32
-	crowdAtlas vertexTexels
-	crowdBuffers [2]uint32
-	crowdBytes [2]uint64
-	indirect *Skinner
+
+	native             bool
+	palette            uint32
+	prog               uint32
+	uBoneCount         int32
+	uWorld             int32
+	uViewProj          int32
+	uView              int32
+	uLight             int32
+	uAmb               int32
+	uMode              int32
+	uRef               int32
+	uFogColor          int32
+	uFogRange          int32
+	uClipPlane         int32
+	uOpacity           int32
+	uCorpseFade        int32
+	uCrowdBase         int32
+	crowdAtlas         vertexTexels
+	crowdBuffers       [2]uint32
+	crowdBytes         [2]uint64
+	indirect           *Skinner
 	boundCrowdTextures bool
-	uCrowdDrawOffset int32
+	uCrowdDrawOffset   int32
 }
 
 func NewVulkanSkinner() *Skinner {
@@ -167,7 +164,7 @@ func (k *Skinner) Delete() {
 		k.DeleteGL()
 		return
 	}
-	}
+}
 
 func (k *Skinner) Draw(m *SkinMesh, t *Texture, alphaRef float32) {
 	k.draw(m, t, alphaRef, false)

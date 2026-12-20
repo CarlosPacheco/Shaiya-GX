@@ -10,27 +10,7 @@ func (s *Sprites) CaptureNameDepthGL(w, h int) {
 		return
 	}
 	s.Flush()
-	if s.dx11DepthAt != nil {
-		s.depthValid = true
-		s.depthFrame++
-		s.vulkanOptions.NameDepth = true
-		if s.dx11Error == nil {
-			s.dx11Error = s.dx11QueueHover(w, h)
-		}
-		return
-	}
-	if s.vulkanFrame != nil {
-		s.depthReversed, s.depthValid = s.vulkanFrame.RequestNameDepth(w, h)
-		s.vulkanOptions.NameDepth, s.vulkanOptions.ReverseDepth = s.depthValid, s.depthReversed
-		if s.depthValid {
-			s.depthFrame++
-			if s.vulkanHoverRequested {
-				s.vulkanFrame.RequestHoverDepth(s.vulkanHoverX, s.vulkanHoverY)
-			}
-		}
-		s.vulkanHoverRequested = false
-		return
-	}
+
 	var depthFunc int32
 	gl.GetIntegerv(gl.DEPTH_FUNC, &depthFunc)
 	s.depthReversed = depthFunc == gl.GEQUAL
@@ -61,20 +41,6 @@ func (s *Sprites) CaptureNameDepthGL(w, h int) {
 }
 
 func (s *Sprites) NameVisibleAtGL(x, y, width, height int, depth float32) bool {
-	if s != nil && s.dx11DepthAt != nil {
-		if !s.depthValid {
-			return false
-		}
-		if !s.depthReadValid || s.depthReadX != x || s.depthReadY != y {
-			value, ok := s.dx11DepthAt(x, y, width, height)
-			if !ok {
-				return false
-			}
-			s.depthReadValue = value
-			s.depthReadX, s.depthReadY, s.depthReadValid = x, y, true
-		}
-		return s.depthReadValue+0.000001 >= depth
-	}
 	if s != nil && s.vulkanFrame != nil {
 		return s.vulkanNameVisibleAt(x, y, width, height, depth)
 	}

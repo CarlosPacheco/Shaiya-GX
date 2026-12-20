@@ -1,4 +1,5 @@
 package scene
+
 import (
 	"fmt"
 	"path"

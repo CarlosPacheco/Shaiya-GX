@@ -3,11 +3,10 @@ package render
 import (
 	"fmt"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
 	"slices"
 	"strings"
 	"unsafe"
-	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
 )
 
 const spriteVertexBytes = int(unsafe.Sizeof(spriteVertex{}))
@@ -57,10 +56,7 @@ func (s *Sprites) DeleteGL() {
 	if s == nil {
 		return
 	}
-	if s.dx11Draw != nil || s.vulkanFrame != nil {
-		*s = Sprites{}
-		return
-	}
+
 	if s.prog == 0 {
 		return
 	}
@@ -75,11 +71,7 @@ func (s *Sprites) DeleteGL() {
 
 func (s *Sprites) BeginGL(w, h int) {
 	s.clipped = false
-	if s.dx11Draw != nil || s.vulkanFrame != nil {
-		s.vulkanOptions = vulkan.SpriteOptions{Size: [2]float32{float32(w), float32(h)}, PixelScale: float32(uiPixelScale)}
-		s.vulkanMask = nil
-		return
-	}
+
 	gl.UseProgram(s.prog)
 	gl.Uniform2f(s.uScreen, float32(w), float32(h))
 	gl.Uniform1f(s.uPixelScale, float32(uiPixelScale))
@@ -90,10 +82,8 @@ func (s *Sprites) BeginGL(w, h int) {
 }
 
 func (s *Sprites) reserveGL(t *Texture, vertices int) uint32 {
-	dx11Batch := s.dx11Draw != nil && s.vulkanOptions.MaskMode == 0
-	if (dx11Batch || gl.Core33 && s.vulkanFrame == nil && s.prog != 0) && t != nil {
-		if len(s.verts)+vertices > s.cap*6 || s.tex == nil && len(s.verts) != 0 ||
-			(dx11Batch && s.tex != nil && s.tex.repeat != t.repeat) {
+	if gl.Core33 && s.prog != 0 && t != nil {
+		if len(s.verts)+vertices > s.cap*6 || s.tex == nil && len(s.verts) != 0 {
 			s.Flush()
 		}
 		slot := slices.Index(s.coreTextures[:s.coreTextureCount], t)
@@ -116,10 +106,7 @@ func (s *Sprites) reserveGL(t *Texture, vertices int) uint32 {
 }
 
 func (s *Sprites) setMaskGL(mode int32, mask *Texture) {
-	if s.dx11Draw != nil || s.vulkanFrame != nil {
-		s.vulkanOptions.MaskMode, s.vulkanMask = mode, mask
-		return
-	}
+
 	gl.Uniform1i(s.uMasked, mode)
 	if mask != nil {
 		gl.BindTextureUnit(1, mask.ID)
@@ -138,53 +125,30 @@ func (s *Sprites) FlushGL() {
 		s.verts = s.verts[:0]
 		return
 	}
-	if s.dx11Draw != nil {
-		if s.dx11Error == nil {
-			options := s.vulkanOptions
-			options.Repeat = s.tex.repeat
-			s.dx11Error = s.dx11Draw(s.verts, s.tex, s.vulkanMask, s.coreTextures[:s.coreTextureCount], options)
-			if s.dx11Error == nil {
-				drawCalls++
-			}
+
+	gl.NamedBufferSubData(s.vbo, 0, len(s.verts)*spriteVertexBytes, unsafe.Pointer(&s.verts[0]))
+	if gl.Core33 {
+		var previous int32
+		gl.GetIntegerv(gl.ACTIVE_TEXTURE, &previous)
+		for slot, texture := range s.coreTextures[:s.coreTextureCount] {
+			gl.ActiveTexture(gl.TEXTURE0 + coreSpriteUnit(slot))
+			gl.BindTexture(gl.TEXTURE_2D, texture.ID)
 		}
+		gl.ActiveTexture(uint32(previous))
 		clear(s.coreTextures[:s.coreTextureCount])
 		s.coreTextureCount = 0
-	} else if s.vulkanFrame != nil {
-		options := s.vulkanOptions
-		options.Repeat = s.tex.repeat
-		if s.vulkanFrame.Add(s.verts, s.tex.vulkan, s.vulkanMask.vulkanSprite(), options) {
-			drawCalls++
-		}
 	} else {
-		gl.NamedBufferSubData(s.vbo, 0, len(s.verts)*spriteVertexBytes, unsafe.Pointer(&s.verts[0]))
-		if gl.Core33 {
-			var previous int32
-			gl.GetIntegerv(gl.ACTIVE_TEXTURE, &previous)
-			for slot, texture := range s.coreTextures[:s.coreTextureCount] {
-				gl.ActiveTexture(gl.TEXTURE0 + coreSpriteUnit(slot))
-				gl.BindTexture(gl.TEXTURE_2D, texture.ID)
-			}
-			gl.ActiveTexture(uint32(previous))
-			clear(s.coreTextures[:s.coreTextureCount])
-			s.coreTextureCount = 0
-		} else {
-			gl.BindTextureUnit(0, s.tex.ID)
-		}
-		gl.DrawArrays(gl.TRIANGLES, 0, int32(len(s.verts)))
-		drawCalls++
+		gl.BindTextureUnit(0, s.tex.ID)
 	}
+	gl.DrawArrays(gl.TRIANGLES, 0, int32(len(s.verts)))
+	drawCalls++
+
 	s.verts = s.verts[:0]
 }
 
 func (s *Sprites) AdditiveBlendGL(sourceAlpha bool) {
 	s.Flush()
-	if s.dx11Draw != nil || s.vulkanFrame != nil {
-		s.vulkanOptions.Blend = vulkan.SpriteAdd
-		if sourceAlpha {
-			s.vulkanOptions.Blend = vulkan.SpriteAddAlpha
-		}
-		return
-	}
+
 	source := uint32(gl.ONE)
 	if sourceAlpha {
 		source = gl.SRC_ALPHA
@@ -194,18 +158,12 @@ func (s *Sprites) AdditiveBlendGL(sourceAlpha bool) {
 
 func (s *Sprites) AlphaBlendGL() {
 	s.Flush()
-	if s.dx11Draw != nil || s.vulkanFrame != nil {
-		s.vulkanOptions.Blend = vulkan.SpriteAlpha
-		return
-	}
+
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
 }
 
 func (s *Sprites) setGrayscaleGL(enabled bool) {
-	if s.dx11Draw != nil || s.vulkanFrame != nil {
-		s.vulkanOptions.Grayscale = enabled
-		return
-	}
+
 	var mode int32
 	if enabled {
 		mode = 1
@@ -215,16 +173,7 @@ func (s *Sprites) setGrayscaleGL(enabled bool) {
 
 func (s *Sprites) DrawAdditiveGL(texture *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32, useAlpha bool) {
 	s.Flush()
-	if s.dx11Draw != nil || s.vulkanFrame != nil {
-		s.vulkanOptions.Blend = vulkan.SpriteAdd
-		if useAlpha {
-			s.vulkanOptions.Blend = vulkan.SpriteAddAlpha
-		}
-		s.Draw(texture, x, y, w, h, u0, v0, u1, v1, tint)
-		s.Flush()
-		s.vulkanOptions.Blend = vulkan.SpriteAlpha
-		return
-	}
+
 	source := uint32(gl.ONE)
 	if useAlpha {
 		source = gl.SRC_ALPHA

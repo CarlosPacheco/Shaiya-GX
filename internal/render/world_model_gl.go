@@ -2,7 +2,6 @@ package render
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
 func beginModelFaces(cullBack bool) bool {
@@ -26,9 +25,7 @@ func endModelFaces(culled bool) {
 
 func (s *Scene3D) BeginTranslucentWorldModelsGL() {
 	s.Begin()
-	if s.UsesDX11() || s.UsesVulkan() {
-		return
-	}
+
 	gl.Uniform1i(s.uMode, 0)
 	gl.Uniform1f(s.uRef, -1)
 	s.blend(true)
@@ -39,13 +36,7 @@ func (s *Scene3D) DrawTranslucentWorldModelGL(m *Mesh, t *Texture, worlds []M4, 
 	if m == nil || m.Count == 0 || len(worlds) == 0 {
 		return
 	}
-	
-	if s.UsesVulkan() {
-		style := vulkanSceneStyle{alphaRef: -1, lit: lit, blend: vulkan.MeshAlpha, noDepthWrite: true}
-		style.textures[0] = t
-		s.queueVulkanInstances(m, worlds, style)
-		return
-	}
+
 	lighting := int32(0)
 	if lit {
 		lighting = 1
@@ -63,9 +54,7 @@ func (s *Scene3D) DrawTranslucentWorldModelGL(m *Mesh, t *Texture, worlds []M4, 
 }
 
 func (s *Scene3D) EndTranslucentWorldModelsGL() {
-	if s.UsesDX11() || s.UsesVulkan() {
-		return
-	}
+
 	gl.DepthMask(true)
 	s.blend(false)
 }

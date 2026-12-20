@@ -4,8 +4,8 @@
 package app
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"fmt"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"log"
 	"math"
 	"os"
@@ -58,7 +58,7 @@ const (
 )
 
 type App struct {
-	gl glState // OpenGL 3.3 compatibility renderer
+	gl                                  glState // OpenGL 3.3 compatibility renderer
 	teleportDeparture                   teleportDeparture
 	teleportArrivalEcho                 proto.MapPosition
 	gmMapArrival                        gmClickArrival

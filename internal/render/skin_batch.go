@@ -4,20 +4,21 @@ import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 
 // SkinCrowd keeps the packed geometry of one crowd between frames.
-type SkinCrowd struct{ geometry vulkan.StreamedMapGeometry 
+type SkinCrowd struct {
+	geometry vulkan.StreamedMapGeometry
 	// OpenGL 3.3 state.
-	native vulkan.StreamedMapGeometry
-	vao uint32
-	indirect uint32
+	native              vulkan.StreamedMapGeometry
+	vao                 uint32
+	indirect            uint32
 	boundVertexCapacity int
-	boundIndexCapacity int
-	commandBytes uint64
-	vertices packedMeshBuffer
-	indices packedMeshBuffer
-	meshes map[*SkinMesh]skinLocation
-	commands []indexedDrawCommand
-	materials []skinDrawMaterial
-	runs []skinDrawRun
+	boundIndexCapacity  int
+	commandBytes        uint64
+	vertices            packedMeshBuffer
+	indices             packedMeshBuffer
+	meshes              map[*SkinMesh]skinLocation
+	commands            []indexedDrawCommand
+	materials           []skinDrawMaterial
+	runs                []skinDrawRun
 }
 
 func (b *SkinCrowd) Delete() {

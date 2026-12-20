@@ -30,23 +30,18 @@ type Sprites struct {
 	vulkanMask                 *Texture
 
 	// OpenGL 3.3 state.
-	dx11Hover func(int, int, int, int) (float32, bool)
-	dx11QueueHover func(int, int) error
-	dx11ResetHover func()
-	dx11DepthAt func(int, int, int, int) (float32, bool)
-	dx11Draw func([]spriteVertex, *Texture, *Texture, []*Texture, vulkan.SpriteOptions) error
-	dx11Error error
-	prog uint32
-	vao uint32
-	vbo uint32
-	uScreen int32
-	uMasked int32
-	uPixelScale int32
-	uCircle int32
-	uGrayscale int32
-	depth *Texture
-	hoverDepth hoverDepthReadback
-	coreTextures [8]*Texture
+
+	prog             uint32
+	vao              uint32
+	vbo              uint32
+	uScreen          int32
+	uMasked          int32
+	uPixelScale      int32
+	uCircle          int32
+	uGrayscale       int32
+	depth            *Texture
+	hoverDepth       hoverDepthReadback
+	coreTextures     [8]*Texture
 	coreTextureCount int
 }
 

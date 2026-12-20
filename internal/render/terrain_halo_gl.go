@@ -2,13 +2,12 @@ package render
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"log"
 	"math"
 )
 
 func (s *Scene3D) SetTerrainHaloGL(texture *Texture, feet V3) {
-	
+
 	h := &s.terrainHalo
 	h.texture = texture
 	if texture == nil {
@@ -78,15 +77,7 @@ func (s *Scene3D) drawTerrainHaloGL(m *Mesh, ranges int) {
 	if m.boundsValid && (m.maximum[0] < x-reach || m.minimum[0] > x+reach || m.maximum[2] < z-reach || m.minimum[2] > z+reach) {
 		return
 	}
-	if s.UsesVulkan() {
-		style := vulkanSceneStyle{
-			mode: 12, projector: h.projector, tint: [4]float32{x, z, reach, reach},
-			blend: vulkan.MeshAdditive, depthEqual: true, noDepthWrite: true,
-		}
-		style.textures[0] = h.texture
-		s.queueVulkanRanges(m, Identity(), style, s.vulkanTerrainRanges[:ranges])
-		return
-	}
+
 	gl.UseProgram(h.program)
 	view := s.modelView(Identity())
 	vp := view.Mul(s.projection)

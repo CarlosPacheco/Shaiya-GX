@@ -29,17 +29,17 @@ type ClothCrowd struct {
 	UploadOps       int
 
 	// OpenGL 3.3 state.
-	slots map[uint64]clothSlot
-	positions [][4]float32
-	atlases [2]vertexTexels
-	dirty []clothSpan
-	packed []clothPlacement
-	scatter [][4]uint32
-	scatterProgram uint32
+	slots              map[uint64]clothSlot
+	positions          [][4]float32
+	atlases            [2]vertexTexels
+	dirty              []clothSpan
+	packed             []clothPlacement
+	scatter            [][4]uint32
+	scatterProgram     uint32
 	scatterUnavailable bool
-	resetSlots bool
-	buffers [2]uint32
-	bytes [2]int
+	resetSlots         bool
+	buffers            [2]uint32
+	bytes              [2]int
 }
 
 func (b *ClothCrowd) Begin(actors int) {

@@ -6,14 +6,7 @@ import (
 
 func (s *Scene3D) BeginEffectsGL() {
 	s.Begin()
-	
-	if s.UsesVulkan() {
-		s.effectPass.active = s.vulkanFrame.Device().SupportsEffectBatches()
-		if s.effectPass.active {
-			s.vulkanEffects.geometry.Trim()
-		}
-		return
-	}
+
 	s.effectPass = effectPassState{active: true, src: ^uint32(0), dst: ^uint32(0)}
 	gl.Uniform1i(s.uMode, 3)
 	gl.Uniform1i(s.uLit, 0)
@@ -68,17 +61,7 @@ func (s *Scene3D) drawEffectBatchGL(m *Mesh, t *Texture, worlds []M4, colors [][
 			return
 		}
 	}
-	
-	if s.UsesVulkan() {
-		if s.queueVulkanPackedEffect(m, t, worlds, colors, src, dst, !clamp, nil) {
-			return
-		}
-		previous := t.repeat
-		t.repeat = !clamp
-		s.queueVulkanTinted(m, nil, nil, worlds, colors, vulkanEffectStyle(t, colors[0], src, dst))
-		t.repeat = previous
-		return
-	}
+
 	if !s.supportsInstanceColors(len(worlds)) {
 		for i, world := range worlds {
 			s.drawEffect(m, t, world, colors[i], source, destination, clamp, true)
@@ -109,13 +92,7 @@ func (s *Scene3D) DrawGroundItemsGL(m *Mesh, t *Texture, worlds []M4, colors [][
 	if len(worlds) == 0 {
 		return
 	}
-	
-	if s.UsesVulkan() {
-		style := vulkanSceneStyle{mode: 8, alphaRef: .5}
-		style.textures[0] = t
-		s.queueVulkanTinted(m, nil, nil, worlds, colors, style)
-		return
-	}
+
 	gl.Uniform1i(s.uMode, 8)
 	gl.Uniform1i(s.uLit, 0)
 	gl.Uniform1f(s.uRef, .5)
@@ -161,11 +138,7 @@ func (s *Scene3D) drawEffectGL(m *Mesh, t *Texture, world M4, color [4]float32, 
 	if !ok || t == nil || m == nil || m.Count == 0 || (!checked && s.meshOccluded(m, world)) {
 		return
 	}
-	
-	if s.UsesVulkan() {
-		s.drawVulkanEffect(m, t, world, color, src, dst, clamp)
-		return
-	}
+
 	repeat := !clamp
 	if s.effectPass.active {
 		if s.queueEffect(m, t, []M4{world}, [][4]float32{color}, nil, nil, src, dst, repeat) {

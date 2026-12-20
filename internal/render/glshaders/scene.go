@@ -5,25 +5,6 @@ import (
 	"strings"
 )
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 //go:embed scene.vert
 var sceneVertex string
 
@@ -38,44 +19,6 @@ var sceneUniforms string
 
 //go:embed terrain_layer_blocks.glsl
 var TerrainLayerBlocks string
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // OpenGL consumes a single source string. GLSLC handles these includes directly.
 var sceneIncludes = strings.NewReplacer(

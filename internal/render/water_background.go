@@ -1,6 +1,7 @@
 package render
 
 import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+
 // CaptureWaterBackground copies the already drawn scene to avoid a second
 // world traversal. The result is screen-space refraction, so foreground
 // geometry near water edges may differ from a clipped native capture.

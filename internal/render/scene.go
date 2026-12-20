@@ -67,79 +67,58 @@ type Scene3D struct {
 	vulkanEffects                      vulkanEffectBatch
 
 	// OpenGL 3.3 state.
-	dx11CopyColor func(ScreenRegion, *Texture) (*Texture, error)
-	dx11NewWater func(int, int) (*WaterTarget, error)
-	dx11NewShadow func() (*ShadowMap, error)
-	dx11Capture func(int, int, func()) (*Texture, error)
-	dx11InstanceData []dx11Instance
-	dx11Viewport func(int, int, int, int, func()) error
-	dx11Clear func([4]float32) error
-	dx11Mesh func([]Vertex, []uint32) (*Mesh, error)
-	dx11Sky bool
-	dx11Instances []M4
-	dx11TerrainOverlays func(*Mesh, []TerrainSplat, *Texture, *Texture, M4, dx11SceneState, []TerrainRange) (bool, error)
-	dx11Terrain func(*Mesh, TerrainSplat, *Texture, *Texture, M4, dx11SceneState, bool, []TerrainRange) error
-	dx11Ranges []TerrainRange
-	dx11PackedGeometry bool
-	dx11MapBatch func(*Scene3D, *MapBatch, bool) error
-	dx11ClothBatch func(*Scene3D, [][4]float32, []clothGroup) error
-	dx11Model func(*Mesh, *Texture, M4, dx11ModelStyle) error
-	dx11EffectQueue func(*Scene3D, *Mesh, *Texture, []M4, [][4]float32, int32, int32, bool) bool
-	dx11EffectFlush func(*Scene3D)
-	dx11SceneClose func()
-	dx11Error error
-	dx11Glow func(int) error
-	coreEffectUploadBytes int
-	uniformWorld M4
-	uniformView M4
-	uniformVP M4
-	worldUniformsValid bool
-	effectPoseAtlas vertexTexels
-	effectColorAtlas vertexTexels
-	instanceBuffer uint32
-	instanceBytes uint64
-	instanceCount int
-	instanceData []float32
-	uInstanced int32
-	uClothBase int32
-	uInstanceColorOffset int32
-	uEffectPoseOffset int32
-	uTerrainLight int32
-	uTerrainLayerBit int32
-	effectStream *Mesh
-	effectQueue effectQueue
-	effectPipeline effectPipeline
-	mapPipeline mapPipeline
-	packedMapProgram packedMapShader
+
+	coreEffectUploadBytes       int
+	uniformWorld                M4
+	uniformView                 M4
+	uniformVP                   M4
+	worldUniformsValid          bool
+	effectPoseAtlas             vertexTexels
+	effectColorAtlas            vertexTexels
+	instanceBuffer              uint32
+	instanceBytes               uint64
+	instanceCount               int
+	instanceData                []float32
+	uInstanced                  int32
+	uClothBase                  int32
+	uInstanceColorOffset        int32
+	uEffectPoseOffset           int32
+	uTerrainLight               int32
+	uTerrainLayerBit            int32
+	effectStream                *Mesh
+	effectQueue                 effectQueue
+	effectPipeline              effectPipeline
+	mapPipeline                 mapPipeline
+	packedMapProgram            packedMapShader
 	packedTranslucentMapProgram packedMapShader
-	prog uint32
-	uWorld int32
-	uViewProj int32
-	uView int32
-	uLight int32
-	uAmb int32
-	uLit int32
-	uMode int32
-	uRef int32
-	uFogColor int32
-	uFogRange int32
-	uTile int32
-	uTint int32
-	uUVOff int32
-	uClipPlane int32
-	uWaterReflection int32
-	uWaterViewport int32
-	uWaterNormals int32
-	uWaterTime int32
-	uWaterBelow int32
-	terrainIndirect uint32
-	terrainIndirectBytes uint64
-	terrainCommands []terrainCommand
-	terrainCounts []int32
-	terrainOffsets []uintptr
-	terrainOverlay terrainOverlay
-	waterBackgroundFBO uint32
-	waterBackgroundFor uint32
+	prog                        uint32
+	uWorld                      int32
+	uViewProj                   int32
+	uView                       int32
+	uLight                      int32
+	uAmb                        int32
+	uLit                        int32
+	uMode                       int32
+	uRef                        int32
+	uFogColor                   int32
+	uFogRange                   int32
+	uTile                       int32
+	uTint                       int32
+	uUVOff                      int32
+	uClipPlane                  int32
+	uWaterReflection            int32
+	uWaterViewport              int32
+	uWaterNormals               int32
+	uWaterTime                  int32
+	uWaterBelow                 int32
+	terrainIndirect             uint32
+	terrainIndirectBytes        uint64
+	terrainCommands             []terrainCommand
+	terrainCounts               []int32
+	terrainOffsets              []uintptr
+	terrainOverlay              terrainOverlay
+	waterBackgroundFBO          uint32
+	waterBackgroundFor          uint32
 }
 
 // Begin establishes D3D depth range and two-sided drawing. World meshes

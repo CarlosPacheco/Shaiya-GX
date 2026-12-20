@@ -111,10 +111,7 @@ func (m *ShadowMap) Capture(draw func()) {
 }
 
 func (m *ShadowMap) projectMasked(s *Scene3D, projector M4, v []Vertex, idx []uint32, opacity float32, material *Texture, cutoff float32) {
-	if m.dx11Capture != nil {
-		m.projectDX11(s, projector, v, idx, opacity, material, cutoff)
-		return
-	}
+
 	if m.native != nil {
 		m.projectVulkan(s, projector, v, idx, opacity, material, cutoff)
 		return
@@ -164,11 +161,7 @@ func (m *ShadowMap) DeleteGL() {
 	for _, tile := range m.tiles {
 		tile.Delete()
 	}
-	if m.dx11Capture != nil {
-		m.dx11Close()
-		*m = ShadowMap{}
-		return
-	}
+
 	if m.native != nil {
 		m.actorSkin.Delete()
 		m.native.Close()
@@ -185,33 +178,4 @@ func (m *ShadowMap) DeleteGL() {
 	gl.DeleteProgram(m.prog)
 	removeGPUBytes(m.bytes)
 	m.bytes = 0
-}
-
-func (m *ShadowMap) projectDX11(s *Scene3D, projector M4, vertices []Vertex, indices []uint32, opacity float32, material *Texture, cutoff float32) {
-	if s.dx11Error != nil || m.silhouette == nil || len(vertices) == 0 || len(indices) == 0 {
-		return
-	}
-	m.dx11Vertices = append(m.dx11Vertices[:0], vertices...)
-	for i := range m.dx11Vertices {
-		vertex := &m.dx11Vertices[i]
-		x, y, z := vertex.Pos[0], vertex.Pos[1], vertex.Pos[2]
-		qx := x*projector[0] + y*projector[4] + z*projector[8] + projector[12]
-		qy := x*projector[1] + y*projector[5] + z*projector[9] + projector[13]
-		qw := x*projector[3] + y*projector[7] + z*projector[11] + projector[15]
-		vertex.UV2 = vertex.UV
-		vertex.UV = [2]float32{qx/qw*.5 + .5, .5 - qy/qw*.5}
-	}
-	mesh, err := s.dx11Mesh(m.dx11Vertices, indices)
-	if err != nil {
-		s.dx11Error = err
-		return
-	}
-	defer mesh.Delete()
-	ref := float32(-1)
-	if material != nil {
-		ref = cutoff
-	}
-	s.submitDX11Model(mesh, m.silhouette, Identity(), dx11ModelStyle{
-		tint: [4]float32{0, 0, 0, opacity}, alphaRef: ref, blend: true, shadowMode: 2, lightmap: material,
-	})
 }

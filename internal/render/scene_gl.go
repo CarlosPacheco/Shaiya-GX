@@ -2,9 +2,8 @@ package render
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
-	"strings"
 	shaders "github.com/Spelunkern/Shaiya-GX/internal/render/glshaders"
+	"strings"
 )
 
 type dx11SceneState struct {
@@ -68,20 +67,13 @@ func NewScene3D() (*Scene3D, error) {
 }
 
 // UsesOpenGL33 reports whether this scene uses the compatibility renderer.
-func (s *Scene3D) UsesDX11() bool { return s != nil && s.dx11Model != nil }
 
-func (s *Scene3D) UsesOpenGL33() bool { return s.dx11Model == nil && !s.UsesVulkan() && gl.Core33 }
+func (s *Scene3D) UsesOpenGL33() bool { return !s.UsesVulkan() && gl.Core33 }
 
 func (s *Scene3D) BeginGL() {
 	s.worldUniformsValid = false
 	s.projection = s.depthProjection(s.Proj)
-	if s.dx11Model != nil {
-		return
-	}
-	if s.vulkanFrame != nil {
-		s.vulkanRaster = vulkan.MeshRaster{DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth && !s.Shadow}
-		return
-	}
+
 	if nativeClipDepth {
 		gl.ClipControl(gl.LOWER_LEFT, gl.ZERO_TO_ONE)
 	}
@@ -103,7 +95,7 @@ func (s *Scene3D) BeginGL() {
 }
 
 func (s *Scene3D) EndGL() {
-	if s.dx11Model != nil || s.vulkanFrame != nil {
+	if s.vulkanFrame != nil {
 		return
 	}
 	gl.Disable(gl.CLIP_DISTANCE0)
@@ -114,11 +106,7 @@ func (s *Scene3D) EndGL() {
 
 func (s *Scene3D) DrawSolidGL(m *Mesh, tint [4]float32) {
 	id := Identity()
-	
-	if s.vulkanFrame != nil {
-		s.queueVulkan(m, id, vulkanSceneStyle{mode: 5, alphaRef: -1, tint: tint})
-		return
-	}
+
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 5)
 	gl.Uniform1i(s.uLit, 0)
@@ -130,26 +118,7 @@ func (s *Scene3D) DrawSolidGL(m *Mesh, tint [4]float32) {
 
 func (s *Scene3D) DrawWaterGL(m *Mesh, t *Texture, tileSize float32, tint [4]float32) {
 	id := Identity()
-	
-	if s.UsesVulkan() {
-		style := vulkanSceneStyle{mode: 6, tile: tileSize, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
-		style.textures[0] = t
-		if target := s.WaterReflection; target != nil && target.nativeTexture != nil {
-			style.textures[3], style.waterFlags[0] = target.nativeTexture, 1
-			w, h := s.vulkanFrame.Size()
-			style.waterViewport = [4]float32{0, 0, float32(w), float32(h)}
-			if s.WaterBelow {
-				style.waterFlags[2] = 1
-			}
-			if (s.WaterBelow || s.waterBackground != nil) && s.WaterNormals[0] != nil && s.WaterNormals[1] != nil {
-				style.textures[4] = s.waterBackground
-				style.textures[5], style.textures[6] = s.WaterNormals[0], s.WaterNormals[1]
-				style.waterTime, style.waterFlags[1] = s.WaterTime, 1
-			}
-		}
-		s.queueVulkan(m, id, style)
-		return
-	}
+
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 6)
 	gl.Uniform1i(s.uLit, 0)
@@ -190,14 +159,7 @@ func (s *Scene3D) DrawWaterGL(m *Mesh, t *Texture, tileSize float32, tint [4]flo
 }
 
 func (s *Scene3D) drawVisibleModelGL(m *Mesh, t *Texture, world M4, alphaRef float32, blend, lit bool) {
-	if s.dx11Model != nil {
-		s.submitDX11Model(m, t, world, dx11ModelStyle{tint: [4]float32{1, 1, 1, 1}, alphaRef: alphaRef, blend: blend, lit: lit})
-		return
-	}
-	if s.vulkanFrame != nil {
-		s.drawVulkanModel(m, t, world, alphaRef, blend, lit, false)
-		return
-	}
+
 	s.setWorld(world)
 	gl.Uniform1i(s.uMode, 0)
 	if s.Shadow {
@@ -245,12 +207,7 @@ func (s *Scene3D) terrainLayerState(layer TerrainSplat, light, layerBlocks *Text
 
 func (s *Scene3D) DrawLightmapGL(m *Mesh, lm *Texture) {
 	id := Identity()
-	if s.UsesVulkan() {
-		style := vulkanSceneStyle{mode: 2, blend: vulkan.MeshMultiply}
-		style.textures[0] = lm
-		s.queueVulkan(m, id, style)
-		return
-	}
+
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 2)
 	gl.Enable(gl.BLEND)
@@ -287,11 +244,7 @@ func (t *Texture) SetWrapGL(repeat bool) {
 
 func (s *Scene3D) BeginSkyGL() {
 	s.projection = s.depthProjection(s.SkyProj)
-	
-	if s.vulkanFrame != nil {
-		s.vulkanRaster.DepthTest, s.vulkanRaster.DepthWrite = false, false
-		return
-	}
+
 	gl.Disable(gl.CLIP_DISTANCE0)
 	gl.Disable(gl.DEPTH_TEST)
 	gl.DepthMask(false)
@@ -299,11 +252,7 @@ func (s *Scene3D) BeginSkyGL() {
 
 func (s *Scene3D) EndSkyGL() {
 	s.projection = s.depthProjection(s.Proj)
-	
-	if s.vulkanFrame != nil {
-		s.vulkanRaster.DepthTest, s.vulkanRaster.DepthWrite = true, true
-		return
-	}
+
 	if s.ClipPlane != [4]float32{} {
 		gl.Enable(gl.CLIP_DISTANCE0)
 	}
@@ -313,13 +262,7 @@ func (s *Scene3D) EndSkyGL() {
 }
 
 func (s *Scene3D) DrawUnlitTintGL(m *Mesh, t *Texture, world M4, tint [4]float32, uvOff [2]float32) {
-	
-	if s.vulkanFrame != nil {
-		style := vulkanSceneStyle{mode: 3, blend: vulkan.MeshAlpha, tint: tint, uv: uvOff}
-		style.textures[0] = t
-		s.queueVulkan(m, world, style)
-		return
-	}
+
 	s.setWorld(world)
 	gl.Uniform1i(s.uMode, 3)
 	gl.Uniform4f(s.uTint, tint[0], tint[1], tint[2], tint[3])
@@ -334,13 +277,7 @@ func (s *Scene3D) drawLightmappedGL(m *Mesh, t, lm *Texture, visible bool) {
 		return
 	}
 	id := Identity()
-	
-	if s.vulkanFrame != nil {
-		style := vulkanSceneStyle{mode: 4, alphaRef: NativeWorldAlphaRef(true)}
-		style.textures[0], style.textures[1] = t, lm
-		s.queueVulkan(m, id, style)
-		return
-	}
+
 	s.setWorld(id)
 	gl.Uniform1i(s.uMode, 4)
 	gl.Uniform1f(s.uRef, NativeWorldAlphaRef(true))
@@ -354,19 +291,7 @@ func (s *Scene3D) DrawTintedGL(m *Mesh, t *Texture, world M4, tint [4]float32, b
 	if t == nil {
 		return
 	}
-	
-	if s.vulkanFrame != nil {
-		style := vulkanSceneStyle{mode: 3, tint: tint, noDepthWrite: blend}
-		style.textures[0] = t
-		if blend {
-			style.blend = vulkan.MeshAlpha
-			if additive {
-				style.blend = vulkan.MeshAdditive
-			}
-		}
-		s.queueVulkan(m, world, style)
-		return
-	}
+
 	s.setWorld(world)
 	gl.Uniform1i(s.uMode, 3)
 	gl.Uniform4f(s.uTint, tint[0], tint[1], tint[2], tint[3])
@@ -419,16 +344,7 @@ func (s *Scene3D) drawModelFadedGL(m *Mesh, t *Texture, world M4, alphaRef, opac
 	if s.Shadow || s.meshOccluded(m, world) {
 		return
 	}
-	
-	if s.UsesVulkan() {
-		style := vulkanSceneStyle{
-			mode: 9, lit: lit, alphaRef: alphaRef, tint: [4]float32{1, 1, 1, opacity},
-			blend: vulkan.MeshAlpha, cullBack: lit,
-		}
-		style.textures[0] = t
-		s.queueVulkan(m, world, style)
-		return
-	}
+
 	s.setWorld(world)
 	gl.Uniform1i(s.uMode, 9)
 	lighting := int32(0)
@@ -458,45 +374,9 @@ func (s *Scene3D) DrawClothOverlayGL(m *Mesh, t *Texture, world M4, tint [4]floa
 	if s.Shadow || s.meshOccluded(m, world) {
 		return
 	}
-	
-	if s.UsesVulkan() {
-		style := vulkanSceneStyle{mode: 3, blend: vulkan.MeshAlpha, tint: tint, noDepthWrite: true}
-		style.textures[0] = t
-		s.queueVulkan(m, world, style)
-		return
-	}
+
 	gl.Disable(gl.CULL_FACE)
 	gl.DepthMask(false)
 	s.DrawUnlitTint(m, t, world, tint, [2]float32{})
 	gl.DepthMask(true)
-}
-
-func (s *Scene3D) submitDX11Model(mesh *Mesh, texture *Texture, world M4, style dx11ModelStyle) {
-	if s.dx11Error == nil {
-		style.noDepth = s.dx11Sky
-		if s.Shadow {
-			style.shadowMode, style.blend = 1, false
-		}
-		view := s.modelView(world)
-		style.scene = s.dx11State(world, view, s.Ambient, style.lit, !style.effect && (style.lit || style.alphaRef >= 0 || style.shadowMode == 2 || style.tileSize > 0 || texture == nil))
-		style.scene.replaceAlpha = style.replaceAlpha
-		s.dx11Error = s.dx11Model(mesh, texture, view.Mul(s.projection), style)
-	}
-}
-
-func (s *Scene3D) dx11State(world, view M4, ambient float32, lit, fog bool) dx11SceneState {
-	direction := s.LightDir.Norm().Scale(-1)
-	state := dx11SceneState{
-		world: world, viewDepth: [4]float32{view[2], view[6], view[10], view[14]},
-		lightAmbient: [4]float32{direction[0], direction[1], direction[2], ambient},
-		lit:          lit, reverseDepth: s.ReverseDepth && !s.Shadow,
-	}
-	if !s.dx11Sky {
-		state.clipPlane = s.ClipPlane
-		if fog {
-			state.fogStartColor = [4]float32{s.FogColor[0], s.FogColor[1], s.FogColor[2], s.FogStart}
-			state.fogEnd = s.FogEnd
-		}
-	}
-	return state
 }

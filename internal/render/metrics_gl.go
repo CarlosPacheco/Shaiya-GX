@@ -8,7 +8,7 @@ var gpuBytes uint64
 
 var gpuCapacity uint64
 
-func addGPUBytes(n uint64)    { gpuBytes += n }
+func addGPUBytes(n uint64) { gpuBytes += n }
 
 func removeGPUBytes(n uint64) { gpuBytes -= min(gpuBytes, n) }
 
