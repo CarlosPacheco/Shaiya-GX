@@ -89,6 +89,7 @@ type ChatPanel struct {
 	panes                            [2]chatPane
 	modeButton                       Button
 	recipientArrow                   Button // the recent whisper names (0x4702f2)
+	modeHover                        int    // the yellow row of the mode list (0x46ec)
 	Typing, ModeOpen                 bool
 	Rows                             [2]int
 	lineFontHeight                   int
@@ -340,6 +341,7 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 	}
 	if c.inputShown() && c.modeButton.Update(in) {
 		c.ModeOpen = !c.ModeOpen
+		c.modeHover = slices.Index(c.channelList(), c.Channel)
 	}
 	if c.ModeOpen {
 		if in.HasKey(platform.KeyEscape) {
@@ -348,17 +350,22 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 		}
 		row := -1
 		channels := c.channelList()
-		if in.MouseX >= 0 && in.MouseX < chatModeWidth && in.MouseY >= inputY-len(channels)*chatModePitch && in.MouseY < inputY {
+		// 0x477e47: the rows above the mode button, as wide as the button;
+		// the row under the pointer turns yellow and stays so.
+		if in.MouseX >= 0 && in.MouseX < 64 && in.MouseY >= inputY-len(channels)*chatModePitch && in.MouseY < inputY {
 			row = (in.MouseY - (inputY - len(channels)*chatModePitch)) / chatModePitch
+			c.modeHover = row
 		}
 		if in.Pressed {
 			c.modeHeld = row
 		}
 		if in.Clicked && row >= 0 && c.modeHeld == row {
+			// 0x477ea8 then 0x46e300: the composer gets the channel's prefix
+			// and keeps the caret.
 			c.Channel = channels[row]
 			c.ChannelChanged = true
 			c.FocusRequested = true
-			c.RecipientFocus = c.Channel == 5 && c.Recipient == ""
+			c.RecipientFocus = false
 			c.ModeOpen = false
 		}
 		if in.Pressed && row < 0 && !c.modeButton.hit(in) {
@@ -498,7 +505,7 @@ func (c *ChatPanel) Draw(s render.ClippedQuadDrawer, f *Font, blank *render.Text
 	// Centre the font cell in the 22px row; a fixed +6 left the larger chat
 	// font touching the bottom border.
 	textY := chatEntryTextY(y, f.Height)
-	f.Draw(s, label, 7, textY, white, 44)
+	f.Draw(s, label, 7, textY, white, 90) // 0x4711a5: 90 px
 	// Align the composed strip to the history width and omit the language icon.
 	s.Draw(c.input, 64, float32(y), 2, 22, 0, .5, 2.0/512, 150.0/256, white)
 	s.Draw(c.input, 66, float32(y), chatWidth-68, 22, 2.0/512, .5, 270.0/512, 150.0/256, white)
@@ -615,7 +622,7 @@ func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Text
 	s.Draw(blank, 0, float32(top-7), chatModeWidth, float32(len(channels)*chatModePitch), 0, 0, 1, 1, chatPopupFill)
 	for i, channel := range channels {
 		tint := white
-		if channel == c.Channel {
+		if i == c.modeHover {
 			tint = RGBColor(0xffff00)
 		}
 		f.Draw(s, c.ChannelNames[channel], 7, top+i*chatModePitch, tint, 90)

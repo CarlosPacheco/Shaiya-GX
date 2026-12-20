@@ -344,8 +344,11 @@ func (c *ChatPanel) updateRecipient(in *platform.Input, h int) bool {
 				c.recipientHeld = i
 			}
 			if in.Clicked && c.recipientHeld == i {
+				// The chosen name is written into the composer as "! name ",
+				// like a whisper started elsewhere (0x46ffb0, 0x46e300).
 				c.Recipient, c.RecipientFocus = c.Recent[i], false
 				c.recipientsOpen = false
+				c.ChannelChanged, c.FocusRequested = true, true
 			}
 			return true
 		}

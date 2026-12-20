@@ -419,6 +419,9 @@ func (a *App) updateChatPointer(in *platform.Input, w, h int) bool {
 	a.chatUI.Typing = a.chatOpen
 	a.chatUI.ViewportWidth = w
 	captured := a.chatUI.Update(in, h)
+	if a.chatUI.ChannelChanged && a.chatOpen {
+		a.writeChannelPrefix()
+	}
 	if (a.chatUI.FocusRequested || a.chatUI.RecipientRequested) && a.auction.modal == "" {
 		a.auction.focus = -1
 	}
@@ -435,6 +438,35 @@ func (a *App) updateChatPointer(in *platform.Input, w, h int) bool {
 		a.saveClientSettings()
 	}
 	return captured
+}
+
+// writeChannelPrefix is 0x46e300: choosing a channel writes its prefix into
+// the composer ("! name " or "! " for whisper, "@ ", "# ", "$ ", "~ "), which
+// the send path reads back; normal clears it. Raid, a GX channel, keeps the
+// text.
+func (a *App) writeChannelPrefix() {
+	var prefix string
+	switch a.chatUI.Channel {
+	case proto.ChannelNormal:
+	case 5:
+		prefix = "! "
+		if name := strings.TrimSpace(a.chatUI.Recipient); name != "" {
+			prefix = "! " + name + " "
+		}
+	case proto.ChannelParty:
+		prefix = "@ "
+	case proto.ChannelGuild:
+		prefix = "# "
+	case proto.ChannelTrade:
+		prefix = "$ "
+	case proto.ChannelArea:
+		prefix = "~ "
+	default:
+		return
+	}
+	a.chatInput.Text = prefix
+	a.chatCaret.End(prefix)
+	a.chatUI.RecipientFocus = false
 }
 
 func (a *App) chatFont() *ui.Font {
