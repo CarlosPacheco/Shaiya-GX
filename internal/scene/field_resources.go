@@ -371,7 +371,8 @@ func (s *fieldStream) draw(r *render.Scene3D) int {
 	return s.drawWithClipCulling(r, true)
 }
 
-func (s *fieldStream) drawWithClipCulling(r *render.Scene3D, clipCulling bool) int {
+// drawTerrain submits the visible ground alone and returns its draw calls.
+func (s *fieldStream) drawTerrain(r *render.Scene3D, clipCulling bool) int {
 	beforeTerrain := render.DrawCalls()
 	frustum := render.ViewFrustum(r.View, r.VisibilityProjection())
 	for _, batch := range s.terrainBatches {
@@ -399,7 +400,12 @@ func (s *fieldStream) drawWithClipCulling(r *render.Scene3D, clipCulling bool) i
 		drawTerrainBatch(r, batch)
 	}
 
-	terrainDraws := render.DrawCalls() - beforeTerrain
+	return render.DrawCalls() - beforeTerrain
+}
+
+func (s *fieldStream) drawWithClipCulling(r *render.Scene3D, clipCulling bool) int {
+	terrainDraws := s.drawTerrain(r, clipCulling)
+	frustum := render.ViewFrustum(r.View, r.VisibilityProjection())
 	s.lodInstances, s.submittedTriangles, s.detailCulled = 0, 0, 0
 	for _, batch := range s.modelBatches {
 		for i := range 3 {

@@ -21,7 +21,8 @@ import (
 // third-person camera (0x444b10 reset, 0x4397d0 orbit/zoom, 0x43bfa0
 // movement; Phoenix tools/reference/ep5_camera_controls.md).
 type worldView struct {
-	swimHeld bool // swim pose kept through the shore band (scene.SwimHoldBand)
+	groundReflection bool // last reflection left out all but sky and ground
+	swimHeld         bool // swim pose kept through the shore band (scene.SwimHoldBand)
 
 	distortionStrength, distortionPhase float32
 	distortionSeed                      uint32
@@ -1075,7 +1076,15 @@ func (a *App) drawWorldView(w, h int) {
 	}
 	beforeReflection := render.DrawCalls()
 	v.draws.ReflectedTerrain = 0
-	if v.waterReflection != nil && waterVisible && !underwater {
+	// The reflection redraws the world, however little water shows. Skip it
+	// when terrain hides all the water in view, and reflect only sky and
+	// ground when the water is a sliver.
+	waterShare := float32(1)
+	if waterVisible && !underwater {
+		waterShare = v.world.WaterShare(s, 1.5*smallWater)
+	}
+	v.groundReflection = waterShare < smallWater || v.groundReflection && waterShare < 1.5*smallWater
+	if v.waterReflection != nil && waterVisible && !underwater && waterShare > 0 {
 		view := s.View
 		// Widen by two target texels for bilinear filtering and scissor rounding.
 		reflectionRegion = reflectionRegion.Expand(2/float32(v.waterWidth), 2/float32(v.waterHeight))
@@ -1084,6 +1093,7 @@ func (a *App) drawWorldView(w, h int) {
 			view: view, projection: s.Proj, sky: s.SkyProj,
 			region: reflectionRegion, fog: s.FogColor, fogStart: s.FogStart, fogEnd: s.FogEnd,
 			weather: v.weather.blend, settings: settings, personalLight: v.personalLight, reverseDepth: s.ReverseDepth,
+			groundOnly: v.groundReflection,
 		}
 		mirror := render.Identity()
 		mirror[5] = -1
@@ -1101,6 +1111,11 @@ func (a *App) drawWorldView(w, h int) {
 				s.View, s.ClipPlane = reflectedView, [4]float32{0, 1, 0, 0}
 				s.CullProjection = projection
 				s.Begin()
+				if input.groundOnly {
+					a.drawSky(reflectedEye)
+					v.draws.ReflectedTerrain = v.world.DrawGround(s)
+					return
+				}
 				a.drawWorldContents(reflectedEye, false)
 				v.world.DrawTranslucentVANI(s)
 				v.world.RenderMapEffects(s)
@@ -1248,14 +1263,25 @@ func (a *App) drawWorldView(w, h int) {
 	v.draws.WorldScene = render.DrawCalls() - drawStart
 }
 
+// smallWater is the screen share below which water only reflects sky and ground.
+const smallWater = .01
+
+func (a *App) drawSky(eye render.V3) {
+	v, s := a.wv, a.scene3d
+	if v.world.Sky == nil {
+		return
+	}
+	if v.painted {
+		v.world.Sky.DrawPainted(s, eye, v.palette)
+	} else {
+		v.world.Sky.DrawWeather(s, eye, v.weather.blend)
+	}
+}
+
 func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	v, s := a.wv, a.scene3d
-	if !underwater && v.world.Sky != nil {
-		if v.painted {
-			v.world.Sky.DrawPainted(s, eye, v.palette)
-		} else {
-			v.world.Sky.DrawWeather(s, eye, v.weather.blend)
-		}
+	if !underwater {
+		a.drawSky(eye)
 	}
 	beforeMap := render.DrawCalls()
 	terrain := v.world.DrawOpaque(s)
