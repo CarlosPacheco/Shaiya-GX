@@ -227,13 +227,13 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 		s.afterUserDamage(h.AttackerID, killed)
 		return killed
 	}
-	s.cancelMove() // StatusCastingStop on the target
 	if s.blocksAttack(h.Kind) || !userHits(&h.Stats, &stats, h.Kind) {
 		sendNear(ch.MapID, ch.PosX, ch.PosZ, CombatRadius,
 			buildCharacterUserAttack(h.AttackerID, ch.ID, attackResultMiss, 0), "0x0502 user attack (miss)")
 		return false
 	}
 	duelHitBy(s.player, h.AttackerID) // PvPChkLeaveByAttack
+	s.cancelMove() // StatusCastingStop: only a landed attack
 	s.dismountOnHit()
 	mirrored := s.reflects(h.Kind, nil)
 	if !mirrored {
