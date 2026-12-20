@@ -59,7 +59,9 @@ func ExchangeCell(side, index int) (int, int, bool) {
 	if side < 0 || side > 1 || index < 0 || index >= 8 {
 		return 0, 0, false
 	}
-	return 22 + (index%4)*40, 91 + (index/4)*40 + side*237, true
+	// Centred in the frame's own cells (change.png): columns 38.4 px apart,
+	// rows 38 px apart, each half of the window 237 px below the other.
+	return [4]int{25, 63, 102, 140}[index%4], 92 + (index/4)*38 + side*237, true
 }
 func TradeCell(side, index int) (int, int, bool) {
 	return ExchangeCell(1-side, index)

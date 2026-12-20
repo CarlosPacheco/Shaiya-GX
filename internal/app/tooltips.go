@@ -23,8 +23,7 @@ type tooltipContent struct {
 	tooltipHeader      string // "[Selected Item]" plaque over equippable items
 	tooltipHeaderColor [4]float32
 	tooltipHeaderItem  *sdata.Item
-	tooltipSet         uint16   // item set shown beside the tooltip (0 none)
-	tooltipLinked      [6]uint8 // lapis listed right of the tooltip (trade partner's item)
+	tooltipSet         uint16 // item set shown beside the tooltip (0 none)
 }
 
 // Shared presentation from Phoenix skill_tooltip.gd / item_tooltip.gd:
@@ -193,7 +192,6 @@ func (a *App) drawSharedTooltipAt(w, h int, position *[2]int) {
 		a.drawTooltipContent(tip, layout, f, heading, left, top, scale)
 		a.drawTooltipContent(comparison, other, f, heading, otherLeft, top, scale)
 		a.drawItemSet(tip.tooltipSet, f, min(left, otherLeft), max(left, otherLeft)+int(width*scale), top, w, h, scale)
-		a.drawLinkedLapis(tip.tooltipLinked, min(left, otherLeft), max(left, otherLeft)+int(width*scale), top, w, h, scale)
 		return
 	}
 	left, top := ui.TooltipOriginFor(a.lastMouseX, a.lastMouseY, width, layout.height, w, h, tip.tooltipItem, scale)
@@ -205,7 +203,6 @@ func (a *App) drawSharedTooltipAt(w, h int, position *[2]int) {
 	a.drawTooltipContent(tip, layout, f, heading, left, top, scale)
 	if tip.tooltipItem {
 		a.drawItemSet(tip.tooltipSet, f, left, left+int(width*scale), top, w, h, scale)
-		a.drawLinkedLapis(tip.tooltipLinked, left, left+int(width*scale), top, w, h, scale)
 	}
 }
 
@@ -294,6 +291,16 @@ func (a *App) drawTooltipContent(tip tooltipContent, layout tooltipLayout, f, he
 		if file, uv, ok := ui.ItemIcon(d.Type, d.Icon); ok {
 			if tex := a.assets.Texture("interface/" + file); tex != nil {
 				a.sprites.Draw(tex, float32(left)+float32(layout.materialX)*scale, float32(top)+float32(layout.materialY)*scale, 14*scale, 14*scale, uv.U0, uv.V0, uv.U1, uv.V1, white)
+			}
+		}
+	}
+	for i, at := range layout.linkedIcons {
+		if i >= len(tip.tooltipExtra.linked) {
+			break
+		}
+		if file, uv, ok := ui.ItemIcon(tip.tooltipExtra.linked[i].Type, tip.tooltipExtra.linked[i].Icon); ok {
+			if tex := a.assets.Texture("interface/" + file); tex != nil {
+				a.sprites.Draw(tex, float32(left)+float32(at[0])*scale, float32(top)+float32(at[1])*scale, linkedIcon*scale, linkedIcon*scale, uv.U0, uv.V0, uv.U1, uv.V1, white)
 			}
 		}
 	}

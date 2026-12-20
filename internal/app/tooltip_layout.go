@@ -18,6 +18,9 @@ type tooltipExtras struct {
 	effects      []tooltipItemEffect
 	immunities   []tooltipItemEffect
 	effectChance bool
+	// Lapis linked to the item, listed under its sockets with a small icon and name.
+	linked      []*sdata.Item
+	linkedNames []string
 	// Headings come from SysMsg (the app fills them in).
 	effectsLabel, immuneLabel string
 }
@@ -50,6 +53,7 @@ type tooltipLayout struct {
 	height, socketY      int
 	materialX, materialY int
 	effectIcons          [][2]int
+	linkedIcons          [][2]int
 }
 
 func wrapTooltip(f *ui.Font, text string, color [4]float32) [][]tooltipGlyph {
@@ -85,6 +89,12 @@ func wrapTooltip(f *ui.Font, text string, color [4]float32) [][]tooltipGlyph {
 	}
 	return lines
 }
+
+// A linked lapis in the list: a small icon and its name on a short row.
+const (
+	linkedIcon = 12
+	linkedRow  = 14
+)
 
 func layoutTooltipPriced(f, heading *ui.Font, rows []itemDetailLine, item bool, description string, sockets, priceRow int, extras ...tooltipExtras) tooltipLayout {
 	layout := tooltipLayout{}
@@ -157,6 +167,14 @@ func layoutTooltipPriced(f, heading *ui.Font, rows []itemDetailLine, item bool, 
 	}
 	if item && len(extras) > 0 {
 		e := extras[0]
+		for i, name := range e.linkedNames {
+			layout.linkedIcons = append(layout.linkedIcons, [2]int{10, y + 1})
+			layout.runs = append(layout.runs, tooltipRun{name, [4]float32{.8, .8, .8, 1}, 10 + linkedIcon + 4, y - 1, false, false})
+			y += linkedRow
+			if i == len(e.linkedNames)-1 {
+				y += 3
+			}
+		}
 		addEffects := func(label string, skills []tooltipItemEffect, showChance bool) {
 			if len(skills) == 0 {
 				return
