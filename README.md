@@ -6,7 +6,7 @@ building MMORPGs.
 
 GX is written in Go for its readable syntax and straightforward development
 workflow. The client renders with Vulkan 1.3 on Linux and Windows, with an OpenGL 3.3
-compatibility mode for graphics cards without it. The server uses SQLite as its embedded
+compatibility mode for graphics cards without it; on macOS it always uses OpenGL 3.3. The server uses SQLite as its embedded
 database.
 
 See the [build guide](docs/wiki/building-and-testing.md) to get started. GX Studio is the

@@ -134,7 +134,7 @@ The server reference is generated from the current Go source.
   state, root module and integrated server storage abstraction.
 - [Protocol](protocol.md): explicit packet encoding, authoritative decisions,
   inventory acknowledgment and disposable integration testing.
-- [Building and testing](building-and-testing.md): Linux/Windows prerequisites,
+- [Building and testing](building-and-testing.md): Linux/Windows/macOS prerequisites,
   native builds, test commands and portable server packaging.
 - [Client portable distribution](client-portable.md): package structure,
   external assets and fonts, launch behavior and validation.

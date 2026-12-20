@@ -29,6 +29,12 @@ or `Server/Start GX Server.sh` on Linux,
 then enter `start server` in the console. Open the client for your system in `Client/`.
 Keep `Client/data/` beside the clients.
 
+**macOS.** The universal client (`Shaiya GX.app`, Apple silicon and Intel) is
+built by the `GX macOS client` workflow and is not yet part of the Drive
+package. Place it in `Client/` next to `data/`; it always runs OpenGL 3.3. GX
+Server for macOS runs from its own per-platform build folder, and GX Studio
+publishes a macOS Universal 2 package.
+
 **Latest binary update: [GitHub Releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).**
 The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) in `GX Studio/`.
 

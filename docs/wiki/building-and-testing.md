@@ -17,6 +17,22 @@ utilities in `build/` and the three GX Server programs in `server/build/`.
 Use `./tools/build.sh --client` to build only the game. The Linux build uses
 the GLFW `vulkan` build tag. Set `GX_CLIENT_OUTPUT` to choose a destination.
 
+## macOS (universal)
+
+No Mac is needed: the `GX macOS client` workflow (`gh workflow run macos-client.yml`)
+runs `tools/build-macos.sh` on a GitHub macOS runner and attaches the zip as an
+artifact. On a Mac with the Xcode Command Line Tools and Go 1.27.4 you can also
+run `./tools/build-macos.sh`. Either way the result is one universal
+`Shaiya GX.app` (Apple silicon and Intel, macOS 11 or later), ad-hoc signed.
+
+macOS has no Vulkan driver, so the client always runs OpenGL 3.3: the Graphic
+Option window offers no API choice there, and the Vulkan-only tools
+(`-vk-check`, the Studio map preview) are not available. The Dock icon is read
+at startup from `data/icon/`, the same PNGs the other platforms use, so the
+artwork stays out of the repository. Put the `data` folder beside the app, not
+inside it; screenshots and `CONFIG.INI` also live beside the app. The
+performance overlay shows the macOS version, the Apple icon, CPU, GPU and RAM.
+
 ## Windows (native)
 
 Install Go 1.27.4 amd64 and MSYS2 UCRT64. Install `mingw-w64-ucrt-x86_64-gcc`
