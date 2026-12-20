@@ -529,7 +529,8 @@ func (s *fieldStream) drawModelBatches(r *render.Scene3D) {
 				if len(ids) != 0 {
 					if count != 1 || !r.WorldMeshHidden(mesh, packed.Transforms[ids[0]]) {
 						partAlpha := alpha
-						if tree && p.Tex != nil && !p.Tex.Opaque {
+						// Only the Vulkan shader reads (and removes) the sway mark.
+						if tree && p.Tex != nil && !p.Tex.Opaque && !gl.Active() {
 							partAlpha += render.WindFoliageMark // only the leaf cards sway, never the trunk
 						}
 						packed.Add(mesh, p.Tex, nil, partAlpha, first, count)
