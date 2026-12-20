@@ -61,7 +61,7 @@ func NewScene3D() (*Scene3D, error) {
 		gl.ProgramUniform1i(p, u("effectKeyAtlas"), 14)
 		gl.ProgramUniform1i(p, u("effectPoseAtlas"), 15)
 	}
-	return &Scene3D{prog: p, uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
+	return &Scene3D{prog: p, day: dayLocations(p), uClothBase: u("clothBase"), uInstanced: u("instanced"), uInstanceColorOffset: u("instanceColorOffset"), uEffectPoseOffset: u("effectPoseOffset"), uTerrainLight: u("hasTerrainLight"), uTerrainLayerBit: u("terrainLayerBit"), uWorld: u("world"), uViewProj: u("worldViewProj"), uView: u("worldView"), uLight: u("lightDir"),
 		uAmb: u("ambient"), uLit: u("lit"), uMode: u("mode"), uRef: u("alphaRef"), uFogColor: u("fogColor"), uFogRange: u("fogRange"), uTile: u("tileSize"), uTint: u("tint"), uUVOff: u("uvOffset"), uClipPlane: u("clipPlane"), uWaterReflection: u("hasWaterReflection"), uWaterViewport: u("waterViewport"), uWaterNormals: u("hasWaterNormals"), uWaterTime: u("waterTime"), uWaterBelow: u("waterBelow"),
 		LightDir: V3{-1, -1, -1}, Ambient: 128.0 / 255}, nil
 }
@@ -92,6 +92,7 @@ func (s *Scene3D) BeginGL() {
 	gl.Uniform1f(s.uAmb, s.Ambient)
 	gl.Uniform3f(s.uFogColor, s.FogColor[0], s.FogColor[1], s.FogColor[2])
 	gl.Uniform2f(s.uFogRange, s.FogStart, s.FogEnd)
+	s.day.set(s)
 }
 
 func (s *Scene3D) EndGL() {
@@ -259,6 +260,16 @@ func (s *Scene3D) EndSkyGL() {
 	gl.Enable(gl.DEPTH_TEST)
 	gl.DepthMask(true)
 	gl.Disable(gl.BLEND)
+}
+
+// drawPaintedSkyGL draws the dome from the palette (Better Skies).
+func (s *Scene3D) drawPaintedSkyGL(m *Mesh, world, palette M4) {
+	s.setWorld(world)
+	gl.Uniform1i(s.uMode, 14)
+	gl.Uniform1i(s.uLit, 0)
+	gl.UniformMatrix4fv(s.day.palette, 1, false, &palette[0])
+	s.blend(false)
+	m.Draw()
 }
 
 func (s *Scene3D) DrawUnlitTintGL(m *Mesh, t *Texture, world M4, tint [4]float32, uvOff [2]float32) {

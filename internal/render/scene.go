@@ -113,6 +113,7 @@ type Scene3D struct {
 	uWaterNormals               int32
 	uWaterTime                  int32
 	uWaterBelow                 int32
+	day                         dayUniforms
 	terrainIndirect             uint32
 	terrainIndirectBytes        uint64
 	terrainCommands             []terrainCommand
@@ -344,6 +345,7 @@ func (s *Scene3D) EndSky() {
 // DrawPaintedSky draws the sky dome from a palette instead of its texture.
 func (s *Scene3D) DrawPaintedSky(m *Mesh, t *Texture, world, palette M4) {
 	if gl.Active() {
+		s.drawPaintedSkyGL(m, world, palette)
 		return
 	}
 	style := vulkanSceneStyle{mode: 14, projector: palette}

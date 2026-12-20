@@ -29,6 +29,7 @@ type terrainSplatProgram struct {
 	worldViewProj, worldView, clip int32
 	fogColor, fogRange, lit        int32
 	sizes, bits                    int32
+	day                            dayUniforms
 }
 
 const terrainSplatVS = `#version 330 core
@@ -61,6 +62,8 @@ func terrainSplatFS(count int) string {
 uniform vec3 fogColor;
 uniform vec2 fogRange;
 uniform int lit;
+uniform vec4 dayLight; // Better Skies
+uniform vec4 dayLift;
 in vec2 vUV, vUV2;
 in float vDepth;
 out vec4 frag;
@@ -79,6 +82,7 @@ void main() {
 `, i, i-1)
 	}
 	b.WriteString(` if (lit != 0) c *= texture(lightmap, vUV).rgb;
+ if (dayLight.w > 0.0) c = c*dayLight.rgb + dayLift.rgb*(1.0 - clamp(c, 0.0, 1.0));
  if (fogRange.y > fogRange.x)
   c = mix(fogColor, c, clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0));
  frag = vec4(c, 1);
@@ -116,6 +120,7 @@ func (s *Scene3D) splatProgram(count int) *terrainSplatProgram {
 	p.worldViewProj, p.worldView, p.clip = location("worldViewProj"), location("worldView"), location("clipPlane")
 	p.fogColor, p.fogRange, p.lit = location("fogColor"), location("fogRange"), location("lit")
 	p.sizes, p.bits = location("sizes"), location("bits")
+	p.day = dayLocations(id)
 	gl.UseProgram(id)
 	for i := range count {
 		gl.Uniform1i(location(fmt.Sprintf("tiles[%d]", i)), int32(i))
@@ -148,6 +153,7 @@ func (s *Scene3D) drawTerrainSplatsGL(m *Mesh, layers []TerrainSplat, light, lay
 	gl.Uniform4fv(p.clip, 1, &s.ClipPlane[0])
 	gl.Uniform3fv(p.fogColor, 1, &s.FogColor[0])
 	gl.Uniform2f(p.fogRange, s.FogStart, s.FogEnd)
+	p.day.set(s)
 	var sizes [splatLayers]float32
 	var bits [splatLayers]uint32
 	if layerBlocks != nil {

@@ -62,6 +62,7 @@ uniform vec4 clipPlane;
 uniform vec3 lightDir;   // raw direction the light travels
 uniform float ambient;
 uniform int lit;
+uniform int mode;
 #endif
 VARYING(0) out vec2 vUV;
 VARYING(1) out vec2 vUV2;
@@ -190,6 +191,9 @@ void main() {
 	if (instanceColorOffset != 0) vEffectColor = colors[instanceColorOffset + gl_InstanceID];
 	#endif
 	gl_Position = mvp * local;
+#ifndef GX_VULKAN
+	if (mode == 14) vEffectColor = vec4(local.xyz, 1.0); // Better Skies: the dome direction
+#endif
 #ifdef GX_VULKAN
 	vProjection = gx.projector * local;
 	if (mode == 13) vEffectColor = vec4(nrm, uv.x);
