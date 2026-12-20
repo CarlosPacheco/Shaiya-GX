@@ -39,6 +39,7 @@ type Session struct {
 	targetElementSent [2]uint32 // mob id and defensive element last sent
 	targetHealthSent  [3]uint32 // user, HP and maximum last told for the selected user
 	chaosSquare       [2]uint8  // bag and slot of the open Chaotic Square
+	chaosSquareUID    int64     // the item that was opened there
 	moveRune          *movementRuneCast
 	teleportRune      *teleportRuneCast
 	traps             []placedTrap

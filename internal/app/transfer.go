@@ -147,6 +147,7 @@ func (a *App) transferChance() int {
 }
 
 // syncTransferItems empties a slot whose item moved, changed or was spent.
+// The pieces do change while the server answers a transfer.
 func (a *App) syncTransferItems() {
 	v := &a.transfer
 	for i := range v.keys {
@@ -154,7 +155,7 @@ func (a *App) syncTransferItems() {
 			continue
 		}
 		it, ok := a.state.Inventory[v.keys[i]]
-		if !ok {
+		if !ok || !v.pending && !sameItem(it, v.items[i]) {
 			v.set[i] = false
 			continue
 		}
@@ -268,6 +269,11 @@ func (a *App) confirmedTransfer(p []byte) {
 	}
 	// The window stays open, as the blacksmith's does, with its sound and flash.
 	success := result.Result == proto.TransferSucceeded
+	for i := range v.keys {
+		if it, ok := a.state.Inventory[v.keys[i]]; ok && v.set[i] {
+			v.items[i] = it
+		}
+	}
 	v.shineUntil = a.forgeCue(success)
 	if !success {
 		a.questMessageID(msgTransferFailed)

@@ -47,6 +47,8 @@ const (
 type chaosView struct {
 	open, pending, typing bool
 	square, hammer        [2]uint8
+	squareItem            proto.InventoryItem
+	hammerItem            proto.InventoryItem
 	variant               uint16 // the square's ReqVg: which window art
 	products              []chaos.Item
 	selected              int // recipe index, -1 none
@@ -68,10 +70,16 @@ func (a *App) chaosSquare(key [2]uint8) bool {
 	return ok && key[0] != 0 && it.Count > 0 && def != nil && def.Special == chaos.SquareEffect
 }
 
+// openSquare reports that the window's slot still holds the square it opened.
+func (a *App) openSquare() bool {
+	v := &a.chaos
+	return a.chaosSquare(v.square) && sameItem(a.state.Inventory[v.square], v.squareItem)
+}
+
 // openChaos asks for the square's products; the reply opens the window.
 func (a *App) openChaos(key [2]uint8) {
 	it := a.state.Inventory[key]
-	a.chaos = chaosView{square: key, selected: -1, position: a.chaos.position}
+	a.chaos = chaosView{square: key, squareItem: it, selected: -1, position: a.chaos.position}
 	if def := a.itemsItem(it.Type, it.TypeID); def != nil {
 		a.chaos.variant = def.ReqVG
 	}
@@ -145,14 +153,14 @@ func (a *App) selectChaosHammer(key [2]uint8, it proto.InventoryItem) bool {
 		return false
 	}
 	if !a.chaos.pending && !a.chaos.glowing {
-		a.chaos.hammer = key
+		a.chaos.hammer, a.chaos.hammerItem = key, it
 	}
 	return true
 }
 
 func (a *App) chaosHammer() (proto.InventoryItem, *sdata.Item) {
 	it, ok := a.state.Inventory[a.chaos.hammer]
-	if !ok || a.chaos.hammer[0] == 0 || it.Count == 0 {
+	if !ok || a.chaos.hammer[0] == 0 || it.Count == 0 || !sameItem(it, a.chaos.hammerItem) {
 		return it, nil
 	}
 	if def := a.itemsItem(it.Type, it.TypeID); def != nil && def.Special == chaos.HammerEffect {
@@ -186,7 +194,7 @@ func (a *App) chaosHeld(typ, id uint8) int {
 
 func (a *App) chaosReady() bool {
 	v := &a.chaos
-	if !v.loaded || v.pending || v.glowing || v.result != 0 || !a.chaosSquare(v.square) {
+	if !v.loaded || v.pending || v.glowing || v.result != 0 || !a.openSquare() {
 		return false
 	}
 	for item, need := range v.recipe.Need() {
@@ -246,7 +254,7 @@ func (a *App) updateChaos(in *platform.Input, w, h int) bool {
 		v.pending = false
 		a.questMessageID(12600)
 	}
-	gone := !a.chaosSquare(v.square) && !v.pending && v.result == 0
+	gone := !a.openSquare() && !v.pending && v.result == 0
 	if a.state.Self.Dead || a.state.Exchange.Active || gone || in.HasKey(platform.KeyEscape) {
 		v.open = false
 		return in.HasKey(platform.KeyEscape)

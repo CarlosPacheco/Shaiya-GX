@@ -27,6 +27,7 @@ type emblemState struct {
 	npc          uint32
 	hasItem      bool
 	key          [2]uint8
+	item         proto.InventoryItem
 	selection    [ui.EmblemShapes]int
 	colors       [ui.EmblemShapes]uint8
 	active       int
@@ -74,7 +75,7 @@ func (a *App) emblemCounts() (counts [ui.EmblemShapes]int) {
 // the stored bytes give the shapes (index+1) and colours.
 func (a *App) emblemPlace(key [2]uint8, it proto.InventoryItem) {
 	v := &a.emblem
-	v.hasItem, v.key = true, key
+	v.hasItem, v.key, v.item = true, key, it
 	p := emblem.FromBytes(it.Gems)
 	for i, b := range [ui.EmblemShapes]uint8{p.Front, p.Back, p.Emblem} {
 		v.selection[i] = int(b) - 1
@@ -104,7 +105,8 @@ func (a *App) emblemSync() {
 		return
 	}
 	it, ok := a.state.Inventory[v.key]
-	if !ok || (it.Type != 24 && it.Type != 39) {
+	// Applying or removing an emblem rewrites the cape while it is pending.
+	if !ok || (it.Type != 24 && it.Type != 39) || !v.pending && !sameItem(it, v.item) {
 		a.emblemClear()
 	}
 }

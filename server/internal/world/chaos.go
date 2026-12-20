@@ -61,6 +61,7 @@ func (s *Session) handleChaosList(p []byte) {
 		return
 	}
 	s.chaosSquare = [2]uint8{p[2], p[3]}
+	s.chaosSquareUID = s.items[findItem(s.items, p[2], p[3])].UID
 	var types, ids [chaos.Results]byte
 	for i, r := range recipes {
 		types[i], ids[i] = r.Product.Type, r.Product.TypeID
@@ -123,6 +124,10 @@ func (s *Session) planChaosSynthesis(p []byte) bool {
 	}
 	recipes := s.chaoticSquare(bag, slot)
 	if index < 0 || index >= len(recipes) || money > s.char.Money {
+		return false
+	}
+	// Only the square that was opened: another one moved onto its slot is kept.
+	if s.items[findItem(s.items, bag, slot)].UID != s.chaosSquareUID {
 		return false
 	}
 	recipe := recipes[index]
