@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -64,6 +65,7 @@ func (s *fieldAssetState) discardUpload(release func(*render.Mesh)) {
 // belong exclusively to the render thread. Four jobs bound in-flight work.
 type fieldLoader struct {
 	decodedModels int
+	workerCount   int
 	slowestUpload time.Duration
 	slowestFile   string
 	cancel        context.CancelFunc
@@ -78,9 +80,12 @@ type fieldLoader struct {
 
 func newFieldLoader(arc *archive.Archive, geometry *World) *fieldLoader {
 	ctx, cancel := context.WithCancel(context.Background())
-	l := &fieldLoader{cancel: cancel, jobs: make(chan fieldAssetJob, 4), results: make(chan fieldAssetResult, 4)}
+	// One worker fewer than the processors, two to four: the main thread
+	// still needs one for the frame and the uploads.
+	workers := max(2, min(runtime.NumCPU()-1, 4))
+	l := &fieldLoader{cancel: cancel, workerCount: workers, jobs: make(chan fieldAssetJob, 2*workers), results: make(chan fieldAssetResult, 2*workers)}
 	l.reset()
-	for range 2 {
+	for range workers {
 		l.workers.Add(1)
 		go func() {
 			defer l.workers.Done()
@@ -173,10 +178,10 @@ func (l *fieldLoader) request(k fieldAssetKey, terrain terrainBatchKey) *fieldAs
 	if state := l.states[k]; state != nil {
 		return state
 	}
-	if (k.kind == fieldSMOD || k.kind == fieldVANI) && l.decodedModels >= 2 {
+	if (k.kind == fieldSMOD || k.kind == fieldVANI) && l.decodedModels >= l.workerCount {
 		return nil
 	}
-	if l.outstanding >= 4 {
+	if l.outstanding >= cap(l.jobs) {
 		return nil
 	}
 	state := &fieldAssetState{generation: l.generation}
