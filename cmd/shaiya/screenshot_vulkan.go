@@ -1,10 +1,9 @@
+//go:build !darwin
+
 package main
 
 import (
 	"fmt"
-	"image"
-	"image/png"
-	"os"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/app"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
@@ -73,18 +72,3 @@ func runVulkanScreenshot(dataDir string, cfg app.Config, width, height int, outp
 }
 
 var vulkanClear = [4]float32{0, 0, 0, 1}
-
-func saveCapturePNG(output string, image image.Image) error {
-	f, err := os.Create(output)
-	if err != nil {
-		return err
-	}
-	if err := png.Encode(f, image); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	return nil
-}

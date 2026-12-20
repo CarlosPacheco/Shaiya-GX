@@ -1,4 +1,4 @@
-//go:build !windows && (!(linux || freebsd || netbsd || openbsd) || (wayland && !x11))
+//go:build !windows && (!(linux || freebsd || netbsd || openbsd) || (wayland && !x11)) && !darwin
 
 package main
 
