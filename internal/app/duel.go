@@ -22,6 +22,7 @@ type duelView struct {
 	warned                      bool
 	inviteText                  string        // the request line, 5325 (0x71c400)
 	gesture                     uint8         // victory or defeat motion owed after the battle (0x21fe5f0)
+	opponentName                string        // saved with the request (0x71c3e8)
 	effect, guildEffect         *scene.Effect // the area marker, for the duel's length
 }
 

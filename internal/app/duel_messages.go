@@ -29,6 +29,15 @@ func (a *App) duelPlayerName(id uint32) string {
 	return a.msg.Format(12296, map[string]string{"v": fmt.Sprint(id)})
 }
 
+// duelSavedName is the opponent's name as saved with the request, for the
+// notices about a player who may already have left.
+func (a *App) duelSavedName(id uint32) string {
+	if a.duel.opponentName != "" {
+		return a.duel.opponentName
+	}
+	return a.duelPlayerName(id)
+}
+
 // duelAnnounce follows the native handlers of 0x2401-0x2406.
 func (a *App) duelAnnounce(op proto.Opcode) {
 	d := &a.state.Duel
@@ -39,6 +48,9 @@ func (a *App) duelAnnounce(op proto.Opcode) {
 		if d.Phase == game.DuelIncoming {
 			from, to = to, from
 		}
+		// 0x5629e6 / 0x562ab2 keep the opponent's name at 0x71c3e8 for the
+		// cancel notices, which still name a player who has disconnected.
+		a.duel.opponentName = a.duelPlayerName(d.Opponent)
 		a.duelSay(7, 5325, map[string]string{"p": a.duelPlayerName(from), "t": a.duelPlayerName(to)})
 	case proto.DuelAnswer: // 0x565044
 		id := d.Result.Player
@@ -69,13 +81,13 @@ func (a *App) duelAnnounce(op proto.Opcode) {
 	case proto.DuelEnd: // 0x562b55
 		id, self := d.Result.Player, d.Result.Player == a.state.SelfID
 		switch d.Result.Result {
-		case 0:
-			a.duelSay(7, 5313, player(id))
+		case 0: // 0x562b6c: the saved name, the player is gone
+			a.duelSay(7, 5313, map[string]string{"p": a.duelSavedName(id)})
 		case 1:
 			if self {
 				a.duelSay(7, 5314, nil)
-			} else {
-				a.duelSay(7, 5336, player(id))
+			} else { // 0x562b9f: the saved name
+				a.duelSay(7, 5336, map[string]string{"p": a.duelSavedName(id)})
 			}
 		case 2:
 			winner := a.state.SelfID
