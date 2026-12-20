@@ -16,6 +16,7 @@ type GuildDirectory struct {
 	frame                               *render.Texture
 	close, join, create, leave, disband Button
 	sorts                               [4]Button // Rank, Name, Point, Master (0x49be22..0x49bfb4)
+	message                             Button    // the selected guild's message (0x49c1d9)
 	held                                int
 	// NPCName and Subtitle are the two centred titles (+0x86, +0x16 / +0x2f).
 	NPCName, Subtitle string
@@ -28,15 +29,15 @@ func NewGuildDirectory(t Textures) (*GuildDirectory, error) {
 	ld := &loader{t: t}
 	p := &GuildDirectory{frame: ld.get("guild_manager_list.png"), held: -1}
 	p.close = nativeClose(ld.get("talk1_close_button.png"), 557, 7)
-	// 0x49c4d1..0x49c6d1: Create (26, 289) and Join (140, 289) above
-	// Disband (26, 327) and Quit (140, 327), 90x27 hit areas.
+	// 0x49c4d1..0x49c6d1: the buttons sit at x 26 / 140, y 289 / 327, with
+	// 90x27 hit areas.
 	p.join = Button{Tex: ld.get("guild_master_button.png"), OffX: 140, OffY: 289, DrawW: 128, DrawH: 32, HitW: 90, HitH: 27}
 	for state, col := range []int{0, 1, 2, 2, 3} {
 		p.join.UV[state] = UV{float32(col) / 4, .25, float32(col+1) / 4, .5}
 	}
 	p.create = Button{Tex: p.join.Tex, OffX: 26, OffY: 289, DrawW: 128, DrawH: 32, HitW: 90, HitH: 27}
-	p.leave = Button{Tex: p.join.Tex, OffX: 140, OffY: 327, DrawW: 128, DrawH: 32, HitW: 90, HitH: 27}
-	p.disband = Button{Tex: p.join.Tex, OffX: 26, OffY: 327, DrawW: 128, DrawH: 32, HitW: 90, HitH: 27}
+	p.leave = Button{Tex: p.join.Tex, OffX: 26, OffY: 327, DrawW: 128, DrawH: 32, HitW: 90, HitH: 27}
+	p.disband = Button{Tex: p.join.Tex, OffX: 140, OffY: 327, DrawW: 128, DrawH: 32, HitW: 90, HitH: 27}
 	for state, col := range []int{0, 1, 2, 2, 3} {
 		p.create.UV[state] = UV{float32(col) / 4, 0, float32(col+1) / 4, .25}
 		p.leave.UV[state] = UV{float32(col) / 4, .5, float32(col+1) / 4, .75}
@@ -55,12 +56,28 @@ func NewGuildDirectory(t Textures) (*GuildDirectory, error) {
 			}
 			p.sorts[i] = b
 		}
+		// 0x49c1d9: guild_message_button.tga, four states side by side,
+		// at (468, 458) with a 90x27 hit area.
+		p.message = Button{Tex: optional.OptionalInterface("guild_message_button.png"), OffX: 468, OffY: 458, DrawW: 128, DrawH: 32, HitW: 90, HitH: 27}
+		for state, col := range []int{0, 1, 2, 2, 3} {
+			p.message.UV[state] = UV{float32(col) / 4, 0, float32(col+1) / 4, 1}
+		}
 	}
 	return p, ld.err
 }
 
 func (p *GuildDirectory) Origin(w, h int) (int, int) {
 	return p.Position.Origin(w, h, GuildDirectoryWidth, GuildDirectoryHeight, min(32, max(0, w-GuildDirectoryWidth)), min(82, max(0, h-GuildDirectoryHeight)))
+}
+
+// MessageClicked reports a click on Message; it needs a selected guild.
+func (p *GuildDirectory) MessageClicked(in *platform.Input, w, h int, selected bool) bool {
+	if p.message.Tex == nil {
+		return false
+	}
+	p.message.OriginX, p.message.OriginY = p.Origin(w, h)
+	p.message.Disabled = !selected
+	return p.message.Update(in)
 }
 
 // SortClicked is the sort mode of a header clicked this frame (1 Rank,
@@ -136,6 +153,11 @@ func (p *GuildDirectory) Draw(s render.QuadDrawer, f *Font, blank *render.Textur
 			b.OriginX, b.OriginY = x, y
 			b.Draw(s)
 		}
+	}
+	if p.message.Tex != nil {
+		p.message.OriginX, p.message.OriginY = x, y
+		p.message.Disabled = selected == 0
+		p.message.Draw(s)
 	}
 	for i := 0; i < GuildDirectoryRows && offset+i < len(entries); i++ {
 		g := entries[offset+i]

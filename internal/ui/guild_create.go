@@ -14,7 +14,10 @@ type GuildCreateDialog struct {
 	Name, Remark TextField
 	Visible      bool
 	NoticeMode   bool
-	focus        int
+	// ViewMode shows a guild's message read-only with OK alone, the Guild
+	// Message box of the guild list's Message button.
+	ViewMode bool
+	focus    int
 	// Anchor places the founding dialog at (+0xa0,+0x8c) of the guild window, as
 	// 0x49a560 does; unset it is centred.
 	Anchor func(w, h int) (int, int)
@@ -29,7 +32,7 @@ func NewGuildCreateDialog(t Textures) (*GuildCreateDialog, error) {
 }
 func (d *GuildCreateDialog) Open() {
 	d.Visible = true
-	d.NoticeMode = false
+	d.NoticeMode, d.ViewMode = false, false
 	d.focus = 0
 	d.Name.Text = ""
 	d.Remark.Text = ""
@@ -44,7 +47,18 @@ func (d *GuildCreateDialog) OpenNotice(name, remark string) {
 	d.NoticeMode, d.focus = true, 1
 	d.Name.Text, d.Remark.Text = name, remark
 }
+
+// OpenView shows a guild's message read-only.
+func (d *GuildCreateDialog) OpenView(remark string) {
+	d.OpenNotice("", remark)
+	d.ViewMode = true
+}
+
 func (d *GuildCreateDialog) origin(w, h int) (int, int) {
+	if d.ViewMode {
+		d.ok.OffX, d.ok.OffY = 95, 115
+		return w/2 - 128, h/2 - 78
+	}
 	if d.NoticeMode {
 		d.ok.OffX, d.ok.OffY = 45, 115
 		d.cancel.OffX, d.cancel.OffY = 145, 115
@@ -64,6 +78,15 @@ func (d *GuildCreateDialog) Update(in *platform.Input, w, h int) int {
 	x, y := d.origin(w, h)
 	d.ok.OriginX, d.ok.OriginY = x, y
 	d.cancel.OriginX, d.cancel.OriginY = x, y
+	if d.ViewMode {
+		// Reading only: OK, Enter or Escape closes it and nothing is sent.
+		d.ok.Disabled = false
+		if d.ok.Update(in) || in.HasKey(platform.KeyEnter) || in.HasKey(platform.KeyEscape) {
+			d.Visible = false
+			return MessageCancel
+		}
+		return MessageNone
+	}
 	if in.Pressed && in.MouseX >= x+24 && in.MouseX < x+236 {
 		if !d.NoticeMode && in.MouseY >= y+60 && in.MouseY < y+92 {
 			d.focus = 0
@@ -102,9 +125,11 @@ func (d *GuildCreateDialog) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	}
 	s.DrawImage(frame, float32(x), float32(y))
 	name, remark := d.Name.Text, d.Remark.Text
-	if d.focus == 0 {
+	switch {
+	case d.ViewMode: // read-only: no caret
+	case d.focus == 0:
 		name += "_"
-	} else {
+	default:
 		remark += "_"
 	}
 	if !d.NoticeMode {
@@ -130,5 +155,7 @@ func (d *GuildCreateDialog) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	d.cancel.OriginX, d.cancel.OriginY = x, y
 	d.ok.Disabled = !d.NoticeMode && len(strings.TrimSpace(d.Name.Text)) < 2
 	d.ok.Draw(s)
-	d.cancel.Draw(s)
+	if !d.ViewMode {
+		d.cancel.Draw(s)
+	}
 }

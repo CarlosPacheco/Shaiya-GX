@@ -82,6 +82,12 @@ func (a *App) updateGuildDirectory(in *platform.Input, w, h int, e *game.Entity)
 	canCreate := a.state.Guild.ID == 0 && !a.guild.createPending && !a.guild.voting
 	canLeave := a.state.Guild.ID != 0 && a.state.Guild.Rank > 1 && !a.guild.lifecyclePending && !a.guild.voting
 	canDisband := a.state.Guild.ID != 0 && a.state.Guild.Rank == 1 && !a.guild.lifecyclePending && !a.guild.voting
+	if selected, ok := a.state.Guild.Directory[a.guild.directorySelected]; a.guildDirectoryUI.MessageClicked(in, w, h, ok) {
+		if a.guildCreateUI != nil {
+			a.guildCreateUI.OpenView(selected.Remark)
+		}
+		return true
+	}
 	if mode := a.guildDirectoryUI.SortClicked(in, w, h); mode != 0 {
 		a.guild.directorySort, a.guild.directoryDirty = mode, true
 		a.refreshGuildDirectory()
