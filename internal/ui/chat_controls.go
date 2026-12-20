@@ -322,10 +322,10 @@ func (c *ChatPanel) recentGeometry(h int) (x, y, count int) {
 
 func (c *ChatPanel) recentHit(mx, my, h int) int {
 	_, y, count := c.recentGeometry(h)
-	if mx < 0 || mx >= 131 || my < y || my >= y+count*15 {
+	if fill := y - 7; mx < 0 || mx >= 131 || my < fill || my >= fill+count*15 {
 		return -1
 	}
-	return (my - y) / 15
+	return (my - (y - 7)) / 15
 }
 
 func (c *ChatPanel) updateRecipient(in *platform.Input, h int) bool {

@@ -352,8 +352,9 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 		channels := c.channelList()
 		// 0x477e47: the rows above the mode button, as wide as the button;
 		// the row under the pointer turns yellow and stays so.
-		if in.MouseX >= 0 && in.MouseX < 64 && in.MouseY >= inputY-len(channels)*chatModePitch && in.MouseY < inputY {
-			row = (in.MouseY - (inputY - len(channels)*chatModePitch)) / chatModePitch
+		// The rows follow the names drawn in the fill (chatPopupRowY).
+		if fill := inputY - 7 - len(channels)*chatModePitch; in.MouseX >= 0 && in.MouseX < 64 && in.MouseY >= fill && in.MouseY < inputY-7 {
+			row = (in.MouseY - fill) / chatModePitch
 			c.modeHover = row
 		}
 		if in.Pressed {
