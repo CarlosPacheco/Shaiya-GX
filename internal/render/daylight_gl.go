@@ -20,3 +20,10 @@ func (d dayUniforms) set(s *Scene3D) {
 		gl.Uniform4fv(d.lift, 1, &s.DayLift[0])
 	}
 }
+
+func b2i(v bool) int32 {
+	if v {
+		return 1
+	}
+	return 0
+}
