@@ -225,6 +225,10 @@ func (a *App) updateGameMenu(in *platform.Input, w, h int) {
 		a.menuConfirm.Open(text, true)
 	case ui.MenuChanged:
 		a.applyClientSettings()
+		if a.gameMenu.RendererNotice {
+			a.gameMenu.RendererNotice = false
+			a.systemMessage(7, 12625, nil)
+		}
 	case ui.MenuSave:
 		a.applyClientSettings()
 		// A refused change leaves its error up and is retried on the next OK.

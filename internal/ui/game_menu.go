@@ -41,8 +41,11 @@ const MenuNone, MenuClose, MenuCharacters, MenuExit, MenuChanged, MenuSave = 0, 
 // Game.exe 0x4fbbb0 constructs the widgets and 0x4fa800 places subpage
 // controls. These coordinates take precedence over Phoenix's compact menu.
 type GameMenu struct {
-	displayButton              Button
-	screen                     listSelector
+	displayButton Button
+	screen, api   listSelector
+	// Running is the API in use; the Graphics API box shows it while the INI says Auto.
+	Running                    platform.RendererPreference
+	RendererNotice             bool // the graphics API was changed; the game must restart
 	FixedFullscreen            bool // fullscreen keeps the desktop resolution
 	Compatibility              bool // OpenGL 3.3: GX Effects stay greyed out
 	displayScroll              panelScroll
@@ -179,6 +182,8 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 		m.displayButton.UV[i] = UV{float32(state) / 4, 0, float32(state+1) / 4, 1}
 	}
 	m.screen = newListSelector(m.displayButton, screenRowY)
+	m.api = newListSelector(m.displayButton, apiRowY)
+	m.api.button.OffX, m.api.popupX = apiButtonX, apiBoxX-2
 	m.slider, m.check = ld.get("option_graphic_slider.png"), ld.get("chat_check.png")
 	return m, ld.err
 }
@@ -186,7 +191,7 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
-		return 308, 758 // the native width; the Display panel holds a third row
+		return 308, 758 + graphicsExtra // the native width; the Display panel holds a third row
 	case MenuEffects:
 		return 256, 604
 	case MenuSound:
@@ -221,6 +226,7 @@ func (m *GameMenu) Open(page MenuPage) {
 	m.displayHeld = -1
 	m.displayButton.held = false
 	m.screen.reset()
+	m.api.reset()
 	m.displayHover = -1
 	m.displayScroll.dragging = false
 	for i := range m.displayScroll.arrows {
@@ -266,7 +272,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	positions := [3][2]int{}
 	switch m.Page {
 	case MenuGraphics:
-		positions = [3][2]int{{149, 700}, {219, 700}, {21, 700}}
+		positions = [3][2]int{{149, 700 + graphicsExtra}, {219, 700 + graphicsExtra}, {21, 700 + graphicsExtra}}
 	case MenuEffects:
 		positions = [3][2]int{{105, 548}, {175, 548}, {15, 548}}
 	case MenuSound:
@@ -283,6 +289,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	m.displayButton.OriginX, m.displayButton.OriginY = x, y
 	m.displayButton.Disabled = len(m.DisplayModes) < 2 || m.desktopResolution()
 	m.screen.button.OriginX, m.screen.button.OriginY = x, y
+	m.api.button.OriginX, m.api.button.OriginY = x, y
 	for i := range m.buttons {
 		m.buttons[i].OriginX, m.buttons[i].OriginY = x, y
 		m.buttons[i].Disabled = m.Compatibility && i < len(mainPages) && mainPages[i] == MenuEffects
@@ -579,6 +586,12 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		m.displayButton.Draw(s)
 		f.Draw(s, screenModeLabel(m.Settings.ScreenMode), x+displayBoxX+4, y+screenRowY, white, 61)
 		m.screen.button.Draw(s)
+		apiLabel := m.Settings.Renderer.Label()
+		if m.Settings.Renderer == platform.RendererAuto && m.Running != platform.RendererAuto {
+			apiLabel = m.Running.Label()
+		}
+		f.Draw(s, apiLabel, x+apiBoxX+4, y+apiRowY, white, 61)
+		m.api.button.Draw(s)
 		if m.DisplayError != "" {
 			f.Draw(s, m.DisplayError, x+16, y+displayErrorY, RGBColor(0xffa080), 130)
 		}

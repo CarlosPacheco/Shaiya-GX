@@ -386,8 +386,10 @@ and maximized state. Both settings apply on OK, Cancel discards them, and
 explicit `-w`/`-h` arguments force a window. The choice is saved as
 `SCREEN_MODE` in the `VIDEO` section of CONFIG.INI. VSync and
 FPS Cap (120) are stacked checkboxes in the same panel; the cap is saved as `FPS_LIMIT`
-(0 or 120) under `[GX]`. The graphics API is chosen only in CONFIG.INI
-(`RENDERER`, Windows) or automatically.
+(0 or 120) under `[GX]`. The Graphics API selector at the bottom of the panel
+(Vulkan or OpenGL) edits `RENDERER` under `[GX]` in CONFIG.INI; it applies on
+OK, and a chat notice says the game must be restarted for it to take effect.
+Without a saved choice the client picks the API automatically.
 
 The options menu has no Help page.
 Validation covers the mode transitions on GLFW's headless platform and settings

@@ -13,16 +13,32 @@ import (
 const (
 	graphicsShift                  = 24 // everything below the Display panel
 	resolutionY                    = 79
-	displayBoxX, displayPopupX     = 70, 68
-	displayButtonX, displayButtonY = 135, resolutionY - 6
+	displayBoxX, displayPopupX     = 80, 78 // the four Display options sit 10 px right of the native layout
+	displayButtonX, displayButtonY = 145, resolutionY - 6
 	displayPopupY                  = resolutionY + 16
-	vsyncX, vsyncY                 = 168, 77
+	vsyncX, vsyncY                 = 178, 77
 	fpsCapY                        = 100
 	screenRowY, displayErrorY      = 100, 121
+	// Graphics API: its own centred row below the last Etc. Option row.
+	apiRowY             = 404 + graphicsShift + 22*11
+	apiBoxX, apiButtonX = 148, 213
+	graphicsExtra       = 26 // height the API row adds to the window
 )
 
 // FPSCapLimit is the frame rate of the FPS Cap option.
 const FPSCapLimit = 120
+
+// rendererChoices are the graphics APIs the option can write to the INI.
+func rendererChoices() []platform.RendererPreference { return platform.RendererChoices()[1:] }
+
+func rendererLabels() []string {
+	choices := rendererChoices()
+	labels := make([]string, len(choices))
+	for i, c := range choices {
+		labels[i] = c.Label()
+	}
+	return labels
+}
 
 var screenModes = []platform.ScreenMode{platform.ScreenWindowed, platform.ScreenBorderless, platform.ScreenFullscreen}
 
@@ -84,17 +100,20 @@ func (r menuRect) around(o menuRect) menuRect {
 const (
 	dropResolution = iota
 	dropScreen
+	dropAPI
 	dropCount
 )
 
 // dropRects are a list's trigger (value box and arrow) and its popup.
 func (m *GameMenu) dropRects(i, x, y int) (menuRect, menuRect) {
 	box, top, popupX, popupY, rows := displayBoxX, displayButtonY, displayPopupX, displayPopupY, m.displayRows()
+	end := displayButtonX
 	switch i {
 	case dropScreen:
 		top, popupY, rows = m.screen.button.OffY, m.screen.popupY, len(screenModes)
+	case dropAPI:
+		box, end, top, popupX, popupY, rows = apiBoxX, apiButtonX, m.api.button.OffY, m.api.popupX, m.api.popupY, len(rendererChoices())
 	}
-	end := displayButtonX
 	return menuRect{x + box, y + top, x + end + 20, y + top + 20},
 		menuRect{x + popupX, y + popupY, x + popupX + 110, y + popupY + rows*PlayerMenuRowHeight + 32}
 }
@@ -105,12 +124,14 @@ func (m *GameMenu) openDropdown() int {
 		return dropResolution
 	case m.screen.open:
 		return dropScreen
+	case m.api.open:
+		return dropAPI
 	}
 	return -1
 }
 
 func (m *GameMenu) closeDropdowns() {
-	m.displayOpen, m.screen.open = false, false
+	m.displayOpen, m.screen.open, m.api.open = false, false, false
 	m.displayHeld = -1
 	m.displayScroll.dragging = false
 }
@@ -123,13 +144,15 @@ func (m *GameMenu) showDropdown(i int) {
 		m.displayOffset = max(0, min(max(0, len(m.DisplayModes)-m.displayRows()), m.displaySelected()-m.displayRows()+1))
 	case dropScreen:
 		m.screen.open, m.screen.hover = true, slices.Index(screenModes, m.Settings.ScreenMode)
+	case dropAPI:
+		m.api.open, m.api.hover = true, slices.Index(rendererChoices(), m.Settings.Renderer)
 	}
 }
 
 // updateDropdowns opens on press, selects on release and closes as soon as the
 // pointer leaves. It reports whether the lists own this frame's input.
 func (m *GameMenu) updateDropdowns(in *platform.Input, x, y int) (bool, int) {
-	for _, b := range []*Button{&m.displayButton, &m.screen.button} {
+	for _, b := range []*Button{&m.displayButton, &m.screen.button, &m.api.button} {
 		b.Update(in) // hover and pressed art
 	}
 	open := m.openDropdown()
@@ -173,6 +196,11 @@ func (m *GameMenu) updateDropdowns(in *platform.Input, x, y int) (bool, int) {
 			s.ScreenMode, m.DisplayError = screenModes[row], ""
 			return true, MenuChanged
 		}
+	case dropAPI:
+		if row := m.api.update(in, x, y, len(rendererChoices())); row >= 0 && s.Renderer != rendererChoices()[row] {
+			s.Renderer, m.RendererNotice = rendererChoices()[row], true
+			return true, MenuChanged
+		}
 	}
 	return true, MenuNone // the open list owns pointer and navigation
 }
@@ -191,4 +219,5 @@ func (m *GameMenu) drawGraphicsLists(s render.QuadDrawer, f *Font, solid *render
 		screens[i] = screenModeLabel(v)
 	}
 	draw(&m.screen, screens)
+	draw(&m.api, rendererLabels())
 }
