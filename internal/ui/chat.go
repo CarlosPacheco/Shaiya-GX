@@ -599,6 +599,13 @@ const chatModePitch = 15
 // chatModeWidth is the mode button's 64 px less 6 (0x471202).
 const chatModeWidth = 58
 
+// chatPopupRowY centres a name in its 15 px row of a list fill starting at
+// fillTop. The native font draws higher in its cell than GX's, so the native
+// text offsets would leave the last name below the fill.
+func chatPopupRowY(fillTop, row, fontHeight int) int {
+	return fillTop + row*chatModePitch + (chatModePitch-fontHeight)/2
+}
+
 // chatPopupFill is the native list fill 0xcd1d1f24 of the mode and the
 // recent whisper names lists.
 var chatPopupFill = [4]float32{0x1d / 255.0, 0x1f / 255.0, 0x24 / 255.0, 0xcd / 255.0}
@@ -625,7 +632,7 @@ func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Text
 		if i == c.modeHover {
 			tint = RGBColor(0xffff00)
 		}
-		f.Draw(s, c.ChannelNames[channel], 7, top+i*chatModePitch, tint, 90)
+		f.Draw(s, c.ChannelNames[channel], 7, chatPopupRowY(top-7, i, f.Height), tint, 90)
 	}
 }
 

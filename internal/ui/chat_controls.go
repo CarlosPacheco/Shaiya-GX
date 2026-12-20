@@ -384,6 +384,6 @@ func (c *ChatPanel) drawRecentRecipients(s render.QuadDrawer, f *Font, blank *re
 		if i == active {
 			color = RGBColor(0xffff00)
 		}
-		f.Draw(s, name, x, y+i*15, color, chatRecipientWidth)
+		f.Draw(s, name, x, chatPopupRowY(y-7, i, f.Height), color, chatRecipientWidth)
 	}
 }
