@@ -28,7 +28,7 @@ func NewSprites(maxQuads int) (*Sprites, error) {
 	s.uCircle = gl.GetUniformLocation(p, gl.Str("circle\x00"))
 	s.uGrayscale = gl.GetUniformLocation(p, gl.Str("grayscale\x00"))
 	gl.CreateBuffers(1, &s.vbo)
-	gl.NamedBufferStorage(s.vbo, maxQuads*6*spriteVertexBytes, nil, gl.DYNAMIC_STORAGE_BIT)
+	gl.NamedBufferData(s.vbo, maxQuads*6*spriteVertexBytes, nil, gl.STREAM_DRAW)
 	addGPUBytes(uint64(maxQuads * 6 * spriteVertexBytes))
 	gl.CreateVertexArrays(1, &s.vao)
 	gl.VertexArrayVertexBuffer(s.vao, 0, s.vbo, 0, int32(spriteVertexBytes))
@@ -126,7 +126,8 @@ func (s *Sprites) FlushGL() {
 		return
 	}
 
-	gl.NamedBufferSubData(s.vbo, 0, len(s.verts)*spriteVertexBytes, unsafe.Pointer(&s.verts[0]))
+	// Fresh storage per batch: the GPU may still be reading the previous one.
+	gl.NamedBufferData(s.vbo, len(s.verts)*spriteVertexBytes, unsafe.Pointer(&s.verts[0]), gl.STREAM_DRAW)
 	if gl.Core33 {
 		var previous int32
 		gl.GetIntegerv(gl.ACTIVE_TEXTURE, &previous)

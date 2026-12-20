@@ -82,7 +82,7 @@ func NewSkinner() (*Skinner, error) {
 	}
 	var palette uint32
 	gl.CreateBuffers(1, &palette)
-	gl.NamedBufferStorage(palette, MaxBones*64, nil, gl.DYNAMIC_STORAGE_BIT)
+	gl.NamedBufferData(palette, MaxBones*64, nil, gl.STREAM_DRAW)
 	addGPUBytes(MaxBones * 64)
 	k := skinProgram(p, palette)
 	if gl.Core33 && skinCrowdSupported {
@@ -178,6 +178,8 @@ func (k *Skinner) SetPaletteGL(bones []M4) {
 	}
 	gl.Uniform1i(k.uBoneCount, int32(n))
 	if n > 0 {
+		// Fresh storage per actor, full block size for the uniform binding.
+		gl.NamedBufferData(k.palette, MaxBones*64, nil, gl.STREAM_DRAW)
 		gl.NamedBufferSubData(k.palette, 0, n*64, unsafe.Pointer(&bones[0][0]))
 	}
 }
