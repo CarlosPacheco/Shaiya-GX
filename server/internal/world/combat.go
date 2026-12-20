@@ -438,6 +438,7 @@ func (s *Session) takeMobDamage(d pendingDamage, damage uint32, stats *Character
 		return false
 	}
 	s.cancelMove() // CMob::Attack -> StatusCastingStop -> CancleMove
+	s.dismountOnHit()
 	s.breakStealth()
 	s.cancelTravelCast()
 	damage = s.absorbHealthAssist(damage)

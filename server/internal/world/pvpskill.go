@@ -182,7 +182,8 @@ func (s *Session) applyUserSkillHit(h pendingUserHit, stats CharacterStats) bool
 		sendNear(ch.MapID, ch.PosX, ch.PosZ, CombatRadius, frame, label)
 	}
 	lapisDebuff := h.ItemCast && sk.TypeEffect == typeEffectDebuff
-	s.cancelMove()
+	s.cancelMove() // StatusCastingStop on the target
+	s.dismountOnHit()
 	kind := min(int(sk.Kind), 2)
 	if s.blocksDebuff(sk) || s.blocksAttack(kind) || s.immuneToLapisSkill(sk) || s.blocksStatusSkill(sk) || !userSkillHits(&h.Stats, &stats, sk) {
 		if !lapisDebuff {

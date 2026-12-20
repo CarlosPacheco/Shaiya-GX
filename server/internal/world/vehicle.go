@@ -171,6 +171,27 @@ func (s *Session) dismount() {
 	s.mounted = false
 	s.mountItemUID = 0
 }
+
+// dismountOnHit is the vehicle part of CUser::StatusCastingStop, which runs
+// on every blow that reaches the player: a rider gets off (CancleActionVehicle,
+// 0x44b2c0, without 0x0216), and a hit passenger gets off together with its
+// driver. A summon still in preparation is left to cancelVehicleCast.
+func (s *Session) dismountOnHit() {
+	if s.player == nil {
+		return
+	}
+	v := s.player.vehicleState()
+	switch v.State {
+	case proto.VehicleDriver:
+		s.dismount()
+	case proto.VehiclePassenger:
+		s.dismount()
+		if driver := FindPlayerByID(v.Driver); driver != nil {
+			clearVehicle(driver)
+		}
+	}
+}
+
 func (s *Session) cancelVehicleCast() {
 	if s.player != nil && s.player.vehicleState().State == proto.VehicleCasting {
 		s.dismount()

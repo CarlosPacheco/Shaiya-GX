@@ -228,6 +228,7 @@ func (s *Session) applyUserHit(h pendingUserHit) bool {
 		return killed
 	}
 	s.cancelMove() // StatusCastingStop on the target
+	s.dismountOnHit()
 	if s.blocksAttack(h.Kind) || !userHits(&h.Stats, &stats, h.Kind) {
 		sendNear(ch.MapID, ch.PosX, ch.PosZ, CombatRadius,
 			buildCharacterUserAttack(h.AttackerID, ch.ID, attackResultMiss, 0), "0x0502 user attack (miss)")
