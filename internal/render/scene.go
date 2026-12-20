@@ -7,6 +7,8 @@ import (
 
 // Scene3D holds the per-frame camera and draw state.
 type Scene3D struct {
+	// Post holds the screen-space GX Effects of the OpenGL renderer.
+	Post              PostEffects
 	LimitCrowdUploads bool
 
 	HideMapEffects       bool
@@ -140,6 +142,8 @@ const GrassPushers = 8
 func (s *Scene3D) SetWeather(w vulkan.Weather) {
 	if s.vulkanFrame != nil {
 		s.vulkanFrame.SetWeather(w)
+	} else if gl.Active() {
+		s.Post.weather, s.Post.hasWeath = w, w.Kind > 0 || w.Fog > 0
 	}
 }
 
@@ -147,6 +151,8 @@ func (s *Scene3D) SetWeather(w vulkan.Weather) {
 func (s *Scene3D) SetNightLights(l vulkan.NightLights) {
 	if s.vulkanFrame != nil {
 		s.vulkanFrame.SetNightLights(l)
+	} else if gl.Active() {
+		s.Post.lights = l
 	}
 }
 
@@ -154,6 +160,8 @@ func (s *Scene3D) SetNightLights(l vulkan.NightLights) {
 func (s *Scene3D) SetSunRays(r vulkan.SunRays) {
 	if s.vulkanFrame != nil {
 		s.vulkanFrame.SetSunRays(r)
+	} else if gl.Active() {
+		s.Post.rays = r
 	}
 }
 

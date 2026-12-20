@@ -19,10 +19,15 @@ func NewWaterTarget(width, height int) (*WaterTarget, error) {
 	gl.TextureParameteri(t.color, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
 	gl.TextureParameteri(t.color, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
 	gl.TextureParameteri(t.color, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-	gl.CreateRenderbuffers(1, &t.depth)
-	gl.NamedRenderbufferStorage(t.depth, gl.DEPTH_COMPONENT32F, t.width, t.height)
+	// Depth is a texture so the screen-space effects can read it.
+	gl.CreateTextures(gl.TEXTURE_2D, 1, &t.depth)
+	gl.TextureStorage2D(t.depth, 1, gl.DEPTH_COMPONENT32F, t.width, t.height)
+	gl.TextureParameteri(t.depth, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+	gl.TextureParameteri(t.depth, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+	gl.TextureParameteri(t.depth, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+	gl.TextureParameteri(t.depth, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
 	gl.NamedFramebufferTexture(t.fbo, gl.COLOR_ATTACHMENT0, t.color, 0)
-	gl.NamedFramebufferRenderbuffer(t.fbo, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, t.depth)
+	gl.NamedFramebufferTexture(t.fbo, gl.DEPTH_ATTACHMENT, t.depth, 0)
 	if status := gl.CheckNamedFramebufferStatus(t.fbo, gl.FRAMEBUFFER); status != gl.FRAMEBUFFER_COMPLETE {
 		t.Delete()
 		return nil, fmt.Errorf("color/depth framebuffer %dx%d incomplete: status %#x", width, height, status)
@@ -98,7 +103,7 @@ func (t *WaterTarget) DeleteGL() {
 	gl.DeleteVertexArrays(1, &t.toneVAO)
 	gl.DeleteFramebuffers(1, &t.fbo)
 	gl.DeleteTextures(1, &t.color)
-	gl.DeleteRenderbuffers(1, &t.depth)
+	gl.DeleteTextures(1, &t.depth)
 	removeGPUBytes(t.bytes)
 	*t = WaterTarget{}
 }

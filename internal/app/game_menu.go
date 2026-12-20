@@ -286,7 +286,7 @@ func settingsPath() (string, error) {
 func clientDefaults() ui.ClientSettings { return ui.DefaultSettingsFor(gl.Active()) }
 
 func (a *App) loadClientSettings() {
-	if !a.cfg.RememberLayout || a.gameMenu == nil {
+	if !(a.cfg.RememberLayout || os.Getenv("GX_CONFIG_DIR") != "") || a.gameMenu == nil {
 		return
 	}
 	value, migrated, err := readClientSettings()

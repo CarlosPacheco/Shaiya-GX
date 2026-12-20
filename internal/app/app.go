@@ -929,6 +929,7 @@ func (a *App) drawFrame(w, h int) error {
 		return nil
 	}
 	if gl.Active() {
+		a.applyGLEffects()
 		a.applySceneGlow()
 	}
 	if a.editorPreview {
