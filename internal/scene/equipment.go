@@ -1,6 +1,4 @@
 package scene
-
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"fmt"
 	"path"
@@ -240,10 +238,6 @@ func (c *Character) LimitWeaponVisuals(offer func(WeaponVisual)) {
 }
 
 func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {
-	if gl.Active() {
-		c.drawAttachmentsGL(s, finals)
-		return
-	}
 	if len(c.attachments) == 0 {
 		return
 	}

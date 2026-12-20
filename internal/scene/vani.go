@@ -1,6 +1,4 @@
 package scene
-
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"fmt"
 	"iter"
@@ -327,10 +325,6 @@ func (w *World) reachesWater(v visibleVANI) bool {
 // back-to-front and submitted through vaniBatch so mixed foliage assets share
 // indirect draw calls without changing compositing order.
 func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
-	if gl.Active() {
-		w.DrawTranslucentVANIGL(s)
-		return
-	}
 	split := w.vaniSplit
 	w.vaniSplit = false
 	if !s.Shadow {

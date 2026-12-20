@@ -1,6 +1,4 @@
 package scene
-
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"math"
 	"slices"
@@ -85,10 +83,6 @@ func (b *CharacterBatch) DrawNPCs(k *render.Skinner, s *render.Scene3D, actors [
 }
 
 func (b *CharacterBatch) draw(k *render.Skinner, s *render.Scene3D, actors []*Character, minimum int) {
-	if gl.Active() {
-		b.drawGL(k, s, actors, minimum)
-		return
-	}
 	b.Stats = CrowdDrawStats{}
 	if len(actors) < minimum || s.Silhouette() || !k.CrowdInstancing() {
 		before := render.DrawCalls()
