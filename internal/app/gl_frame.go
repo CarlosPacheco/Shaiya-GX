@@ -1,7 +1,7 @@
 package app
 
 // The OpenGL 3.3 compatibility renderer: everything the application does
-// differently from Vulkan lives here. It draws the game without GX Effects.
+// differently from Vulkan lives here, including the GX Effects it supports.
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"

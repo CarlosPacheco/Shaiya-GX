@@ -100,8 +100,9 @@ folder. Allow about 2 GB for the client and standard game data. The complete
 portable package also includes the server and tools and requires additional space.
 Memory and frame rate vary with resolution, graphics settings and crowd size.
 
-**Compatibility mode (OpenGL 3.3).** It draws the whole game except GX Effects,
-whose menu entry is greyed out. The client falls back to it by itself when Vulkan
+**Compatibility mode (OpenGL 3.3).** It draws the whole game and most GX Effects
+(everything except Dynamic Shadows, Realistic Water and Water Refraction, which
+stay greyed out in the Effects page). The client falls back to it by itself when Vulkan
 cannot start. To choose it, set `RENDERER=OPENGL` in the `[GX]` section of
 `CONFIG.INI` (`AUTO` and `VULKAN` are the other values) or launch with
 `-renderer opengl`.
