@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 // Blend factors named by EFT materials; vulkanBlendFactor maps them.
 const (
 	blendZero             uint32 = 0
@@ -17,11 +18,21 @@ const (
 
 type effectPassState struct {
 	active bool
+
+	// OpenGL 3.3 state.
+	repeat bool
+	src uint32
+	dst uint32
+	texture *Texture
 }
 
 // BeginEffects establishes state common to consecutive transparent EFT draws.
 // Material changes keep their original order; no depth is written.
 func (s *Scene3D) BeginEffects() {
+	if gl.Active() {
+		s.BeginEffectsGL()
+		return
+	}
 	s.Begin()
 
 	s.effectPass.active = s.vulkanFrame.Device().SupportsEffectBatches()
@@ -52,6 +63,10 @@ func (s *Scene3D) DrawVisibleEffectBatch(m *Mesh, t *Texture, worlds []M4, color
 }
 
 func (s *Scene3D) drawEffectBatch(m *Mesh, t *Texture, worlds []M4, colors [][4]float32, source, destination int32, clamp, checked bool) {
+	if gl.Active() {
+		s.drawEffectBatchGL(m, t, worlds, colors, source, destination, clamp, checked)
+		return
+	}
 	src, dst, ok := EFTBlend(source, destination)
 	if !ok || t == nil || m == nil || m.Count == 0 || len(worlds) == 0 || len(worlds) != len(colors) {
 		return
@@ -75,6 +90,10 @@ func (s *Scene3D) drawEffectBatch(m *Mesh, t *Texture, worlds []M4, colors [][4]
 // DrawGroundItems uses the native unlit texture-factor colour while retaining
 // scene fog and depth. Independent factors share a single instanced draw.
 func (s *Scene3D) DrawGroundItems(m *Mesh, t *Texture, worlds []M4, colors [][4]float32) {
+	if gl.Active() {
+		s.DrawGroundItemsGL(m, t, worlds, colors)
+		return
+	}
 	if m == nil || m.Count == 0 || t == nil || len(worlds) == 0 || len(worlds) != len(colors) {
 		return
 	}
@@ -135,6 +154,9 @@ func (s *Scene3D) drawEffectMesh(vertices []Vertex, indices []uint32, t *Texture
 
 // EFTBlend follows the authored catalog at Game.exe 0x6ccc34, not D3D enums.
 func EFTBlend(source, destination int32) (uint32, uint32, bool) {
+	if gl.Active() {
+		return EFTBlendGL(source, destination)
+	}
 	f := [...]uint32{blendZero, blendOne, blendSrcColor, blendOneMinusSrcColor, blendSrcAlpha, blendOneMinusSrcAlpha, blendDstAlpha, blendOneMinusDstAlpha, blendDstColor, blendOneMinusDstColor, blendSrcAlphaSaturate, blendSrcAlpha, blendOneMinusSrcAlpha}
 	if source < 0 || source >= int32(len(f)) || destination < 0 || destination >= int32(len(f)) {
 		return 0, 0, false
@@ -151,6 +173,9 @@ func EFTBlend(source, destination int32) (uint32, uint32, bool) {
 // EffectZeroAlphaIsInvisible reports whether a zero-alpha fragment contributes
 // nothing and preserves the destination under the authored blend mode.
 func EffectZeroAlphaIsInvisible(source, destination int32) bool {
+	if gl.Active() {
+		return EffectZeroAlphaIsInvisibleGL(source, destination)
+	}
 	src, dst, ok := EFTBlend(source, destination)
 	return ok && src == blendSrcAlpha && (dst == blendOne || dst == blendOneMinusSrcAlpha)
 }
@@ -162,6 +187,10 @@ func (s *Scene3D) DrawEffect(m *Mesh, t *Texture, world M4, color [4]float32, so
 }
 
 func (s *Scene3D) drawEffect(m *Mesh, t *Texture, world M4, color [4]float32, source, destination int32, clamp, checked bool) {
+	if gl.Active() {
+		s.drawEffectGL(m, t, world, color, source, destination, clamp, checked)
+		return
+	}
 	src, dst, ok := EFTBlend(source, destination)
 	if !ok || t == nil || m == nil || m.Count == 0 || (!checked && s.meshOccluded(m, world)) {
 		return

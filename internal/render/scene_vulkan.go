@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"errors"
 	"unsafe"
@@ -399,6 +400,9 @@ func (s *Scene3D) drawVulkanEffect(m *Mesh, t *Texture, world M4, color [4]float
 }
 
 func vulkanBlendFactor(factor uint32) vk.BlendFactor {
+	if gl.Active() {
+		return vulkanBlendFactorGL(factor)
+	}
 	switch factor {
 	case blendOne:
 		return vk.BLEND_FACTOR_ONE

@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"unsafe"
 
@@ -16,6 +17,17 @@ type ShadowMap struct {
 	actorSkin     SkinCrowd
 	native, spare *vulkan.Frame
 	silhouette    *Texture
+
+	// OpenGL 3.3 state.
+	dx11Capture func(func()) error
+	dx11Close func()
+	dx11Vertices []Vertex
+	bytes uint64
+	fbo uint32
+	depth uint32
+	color uint32
+	prog uint32
+	receiver *Mesh
 }
 
 func (s *Scene3D) NewShadowMap() (*ShadowMap, error) {
@@ -109,6 +121,10 @@ func (m *ShadowMap) projectVulkan(s *Scene3D, projector M4, vertices []Vertex, i
 }
 
 func (m *ShadowMap) Delete() {
+	if gl.Active() {
+		m.DeleteGL()
+		return
+	}
 	if m == nil {
 		return
 	}

@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
@@ -64,11 +65,90 @@ type Scene3D struct {
 	vulkanInstanceTransforms           []vulkan.MeshInstance
 	vulkanTerrainRanges                []TerrainRange
 	vulkanEffects                      vulkanEffectBatch
+
+	// OpenGL 3.3 state.
+	dx11CopyColor func(ScreenRegion, *Texture) (*Texture, error)
+	dx11NewWater func(int, int) (*WaterTarget, error)
+	dx11NewShadow func() (*ShadowMap, error)
+	dx11Capture func(int, int, func()) (*Texture, error)
+	dx11InstanceData []dx11Instance
+	dx11Viewport func(int, int, int, int, func()) error
+	dx11Clear func([4]float32) error
+	dx11Mesh func([]Vertex, []uint32) (*Mesh, error)
+	dx11Sky bool
+	dx11Instances []M4
+	dx11TerrainOverlays func(*Mesh, []TerrainSplat, *Texture, *Texture, M4, dx11SceneState, []TerrainRange) (bool, error)
+	dx11Terrain func(*Mesh, TerrainSplat, *Texture, *Texture, M4, dx11SceneState, bool, []TerrainRange) error
+	dx11Ranges []TerrainRange
+	dx11PackedGeometry bool
+	dx11MapBatch func(*Scene3D, *MapBatch, bool) error
+	dx11ClothBatch func(*Scene3D, [][4]float32, []clothGroup) error
+	dx11Model func(*Mesh, *Texture, M4, dx11ModelStyle) error
+	dx11EffectQueue func(*Scene3D, *Mesh, *Texture, []M4, [][4]float32, int32, int32, bool) bool
+	dx11EffectFlush func(*Scene3D)
+	dx11SceneClose func()
+	dx11Error error
+	dx11Glow func(int) error
+	coreEffectUploadBytes int
+	uniformWorld M4
+	uniformView M4
+	uniformVP M4
+	worldUniformsValid bool
+	effectPoseAtlas vertexTexels
+	effectColorAtlas vertexTexels
+	instanceBuffer uint32
+	instanceBytes uint64
+	instanceCount int
+	instanceData []float32
+	uInstanced int32
+	uClothBase int32
+	uInstanceColorOffset int32
+	uEffectPoseOffset int32
+	uTerrainLight int32
+	uTerrainLayerBit int32
+	effectStream *Mesh
+	effectQueue effectQueue
+	effectPipeline effectPipeline
+	mapPipeline mapPipeline
+	packedMapProgram packedMapShader
+	packedTranslucentMapProgram packedMapShader
+	prog uint32
+	uWorld int32
+	uViewProj int32
+	uView int32
+	uLight int32
+	uAmb int32
+	uLit int32
+	uMode int32
+	uRef int32
+	uFogColor int32
+	uFogRange int32
+	uTile int32
+	uTint int32
+	uUVOff int32
+	uClipPlane int32
+	uWaterReflection int32
+	uWaterViewport int32
+	uWaterNormals int32
+	uWaterTime int32
+	uWaterBelow int32
+	terrainIndirect uint32
+	terrainIndirectBytes uint64
+	terrainCommands []terrainCommand
+	terrainCounts []int32
+	terrainOffsets []uintptr
+	terrainOverlay terrainOverlay
+	waterBackgroundFBO uint32
+	waterBackgroundFor uint32
 }
 
 // Begin establishes D3D depth range and two-sided drawing. World meshes
 // scope back-face culling only for proven coincident front/back surfaces.
 func (s *Scene3D) Begin() {
+	if gl.Active() {
+		s.BeginGL()
+		return
+	}
 	s.projection = s.depthProjection(s.Proj)
 
 	s.vulkanRaster = vulkan.MeshRaster{DepthTest: true, DepthWrite: true, ReverseZ: s.ReverseDepth && !s.Shadow}
@@ -115,11 +195,19 @@ func (s *Scene3D) EndActor() {
 
 // End restores the 2D state.
 func (s *Scene3D) End() {
+	if gl.Active() {
+		s.EndGL()
+		return
+	}
 
 }
 
 // DrawSolid draws a static coloured surface with the world's depth and fog.
 func (s *Scene3D) DrawSolid(m *Mesh, tint [4]float32) {
+	if gl.Active() {
+		s.DrawSolidGL(m, tint)
+		return
+	}
 	id := Identity()
 
 	s.queueVulkan(m, id, vulkanSceneStyle{mode: 5, alphaRef: -1, tint: tint})
@@ -128,6 +216,10 @@ func (s *Scene3D) DrawSolid(m *Mesh, tint [4]float32) {
 // DrawWater is the native WTR flipbook surface: tiled albedo * ARGB,
 // alpha blending, fog and read-only scene depth.
 func (s *Scene3D) DrawWater(m *Mesh, t *Texture, tileSize float32, tint [4]float32) {
+	if gl.Active() {
+		s.DrawWaterGL(m, t, tileSize, tint)
+		return
+	}
 	id := Identity()
 
 	style := vulkanSceneStyle{mode: 6, tile: tileSize, tint: tint, blend: vulkan.MeshAlpha, noDepthWrite: true}
@@ -180,6 +272,10 @@ func (s *Scene3D) drawModel(m *Mesh, t *Texture, world M4, alphaRef float32, ble
 }
 
 func (s *Scene3D) drawVisibleModel(m *Mesh, t *Texture, world M4, alphaRef float32, blend, lit bool) {
+	if gl.Active() {
+		s.drawVisibleModelGL(m, t, world, alphaRef, blend, lit)
+		return
+	}
 
 	s.drawVulkanModel(m, t, world, alphaRef, blend, lit, false)
 }
@@ -192,6 +288,10 @@ func (s *Scene3D) DrawTerrainLayer(m *Mesh, layer TerrainSplat, light, layerBloc
 
 // DrawLightmap multiplies the frame by the terrain lightmap.
 func (s *Scene3D) DrawLightmap(m *Mesh, lm *Texture) {
+	if gl.Active() {
+		s.DrawLightmapGL(m, lm)
+		return
+	}
 	id := Identity()
 
 	style := vulkanSceneStyle{mode: 2, blend: vulkan.MeshMultiply}
@@ -201,6 +301,10 @@ func (s *Scene3D) DrawLightmap(m *Mesh, lm *Texture) {
 
 // SetWrap sets a texture's addressing (terrain tiles repeat).
 func (t *Texture) SetWrap(repeat bool) {
+	if gl.Active() {
+		t.SetWrapGL(repeat)
+		return
+	}
 	if t != nil {
 		t.repeat = repeat
 	}
@@ -209,12 +313,20 @@ func (t *Texture) SetWrap(repeat bool) {
 // BeginSky switches to the sky projection (near 10, far 100000) without
 // depth; EndSky restores the scene projection and depth.
 func (s *Scene3D) BeginSky() {
+	if gl.Active() {
+		s.BeginSkyGL()
+		return
+	}
 	s.projection = s.depthProjection(s.SkyProj)
 
 	s.vulkanRaster.DepthTest, s.vulkanRaster.DepthWrite = false, false
 }
 
 func (s *Scene3D) EndSky() {
+	if gl.Active() {
+		s.EndSkyGL()
+		return
+	}
 	s.projection = s.depthProjection(s.Proj)
 
 	s.vulkanRaster.DepthTest, s.vulkanRaster.DepthWrite = true, true
@@ -233,6 +345,10 @@ func (s *Scene3D) DrawUnlit(m *Mesh, t *Texture, world M4, alpha float32, uvOff 
 }
 
 func (s *Scene3D) DrawUnlitTint(m *Mesh, t *Texture, world M4, tint [4]float32, uvOff [2]float32) {
+	if gl.Active() {
+		s.DrawUnlitTintGL(m, t, world, tint, uvOff)
+		return
+	}
 
 	style := vulkanSceneStyle{mode: 3, blend: vulkan.MeshAlpha, tint: tint, uv: uvOff}
 	style.textures[0] = t
@@ -245,6 +361,10 @@ func (s *Scene3D) DrawLightmapped(m *Mesh, t, lm *Texture) {
 }
 
 func (s *Scene3D) drawLightmapped(m *Mesh, t, lm *Texture, visible bool) {
+	if gl.Active() {
+		s.drawLightmappedGL(m, t, lm, visible)
+		return
+	}
 	if !visible && s.meshOccluded(m, Identity()) {
 		return
 	}
@@ -258,6 +378,10 @@ func (s *Scene3D) drawLightmapped(m *Mesh, t, lm *Texture, visible bool) {
 // DrawTinted draws texture*tint unlit. blend: alpha blending; additive:
 // SRCALPHA/ONE. Blended draws do not write depth.
 func (s *Scene3D) DrawTinted(m *Mesh, t *Texture, world M4, tint [4]float32, blend, additive bool) {
+	if gl.Active() {
+		s.DrawTintedGL(m, t, world, tint, blend, additive)
+		return
+	}
 	if t == nil {
 		return
 	}
@@ -350,6 +474,10 @@ func (s *Scene3D) DrawModelFaded(m *Mesh, t *Texture, world M4, alphaRef, opacit
 	s.drawModelFaded(m, t, world, alphaRef, opacity, true)
 }
 func (s *Scene3D) drawModelFaded(m *Mesh, t *Texture, world M4, alphaRef, opacity float32, lit bool) {
+	if gl.Active() {
+		s.drawModelFadedGL(m, t, world, alphaRef, opacity, lit)
+		return
+	}
 	if s.Shadow || s.meshOccluded(m, world) {
 		return
 	}
@@ -365,6 +493,10 @@ func (s *Scene3D) drawModelFaded(m *Mesh, t *Texture, world M4, alphaRef, opacit
 // DrawClothOverlay draws a decal that follows a cloak: the texture times an
 // RGBA tint, alpha blended over the cloth, without writing depth.
 func (s *Scene3D) DrawClothOverlay(m *Mesh, t *Texture, world M4, tint [4]float32) {
+	if gl.Active() {
+		s.DrawClothOverlayGL(m, t, world, tint)
+		return
+	}
 	if s.Shadow || s.meshOccluded(m, world) {
 		return
 	}

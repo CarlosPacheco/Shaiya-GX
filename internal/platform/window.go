@@ -35,11 +35,18 @@ type Config struct {
 	Hidden        bool // offscreen checks (screenshots)
 	RememberSize  bool // persist ordinary desktop windows only
 	RestoreSize   bool // explicit command-line dimensions override saved size
+	OpenGL33      bool // compatibility renderer: create a GL context
+	VSync         bool
 }
 
 // OpenVulkanWindow opens a window without a client graphics API for a Vulkan
 // surface.
 func OpenVulkanWindow(c Config) (*Window, error) {
+	c.OpenGL33 = false
+	return open(c)
+}
+
+func open(c Config) (*Window, error) {
 	prepareGPU() // driver selection must precede GLFW initialization
 	var saved windowState
 	if c.RememberSize && c.RestoreSize && !c.Hidden {
@@ -55,7 +62,11 @@ func OpenVulkanWindow(c Config) (*Window, error) {
 		return nil, fmt.Errorf("initialize GLFW: %w", err)
 	}
 	glfw.DefaultWindowHints()
-	glfw.WindowHint(glfw.ClientAPI, glfw.NoAPI)
+	if c.OpenGL33 {
+		contextHints()
+	} else {
+		glfw.WindowHint(glfw.ClientAPI, glfw.NoAPI)
+	}
 	glfw.WindowHint(glfw.Resizable, glfw.True)
 	if c.Hidden {
 		glfw.WindowHint(glfw.Visible, glfw.False)

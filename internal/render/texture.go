@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 
@@ -14,6 +15,13 @@ type Texture struct {
 	vulkan          *vulkan.SpriteTexture
 	vulkanWorld     bool
 	vulkanBlendMips bool
+
+	// OpenGL 3.3 state.
+	dx11World bool
+	alternate interface{ Close() }
+	bytes uint64
+	ID uint32
+	samplingViews [2]textureSamplingView
 }
 
 // Valid reports whether the texture is still available for new draws.
@@ -60,6 +68,10 @@ func (t *Texture) vulkanSprite() *vulkan.SpriteTexture {
 }
 
 func (t *Texture) Delete() {
+	if gl.Active() {
+		t.DeleteGL()
+		return
+	}
 	if t != nil && t.vulkan != nil {
 		t.vulkan.Close()
 	}

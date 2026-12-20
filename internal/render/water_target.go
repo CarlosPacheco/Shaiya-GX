@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 
 // WaterTarget owns a reusable color/depth target for the reflected scene.
@@ -8,6 +9,19 @@ type WaterTarget struct {
 	spare, last   *vulkan.Frame
 	nativeTexture *Texture
 	width, height int32
+
+	// OpenGL 3.3 state.
+	dx11Capture func([4]float32, bool, func()) error
+	dx11Close func()
+	dx11Ready bool
+	toneFailed bool
+	fbo uint32
+	color uint32
+	depth uint32
+	toneProgram uint32
+	toneVAO uint32
+	toneExponent int32
+	bytes uint64
 }
 
 func (s *Scene3D) NewWaterTarget(width, height int) (*WaterTarget, error) {
@@ -66,6 +80,10 @@ func (t *WaterTarget) Ready() bool {
 }
 
 func (t *WaterTarget) Delete() {
+	if gl.Active() {
+		t.DeleteGL()
+		return
+	}
 	if t == nil {
 		return
 	}

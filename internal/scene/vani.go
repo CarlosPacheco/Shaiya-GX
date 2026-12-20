@@ -1,5 +1,6 @@
 package scene
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"fmt"
 	"iter"
@@ -17,6 +18,10 @@ type vaniPart struct {
 	mesh        *render.Mesh
 	frameMeshes []*render.Mesh
 	texture     *render.Texture
+
+	// OpenGL 3.3 state.
+	frames [][]world.Vertex
+	vertices []render.Vertex
 }
 
 func loadVani(a *Assets, file string) (*vaniAsset, error) {
@@ -155,6 +160,9 @@ func (v *vaniAsset) releaseMeshes(release func(*render.Mesh)) {
 type vaniPlacement struct {
 	asset  *vaniAsset
 	matrix render.M4
+
+	// OpenGL 3.3 state.
+	depth float32
 }
 
 type VANIPlacement struct {
@@ -319,6 +327,10 @@ func (w *World) reachesWater(v visibleVANI) bool {
 // back-to-front and submitted through vaniBatch so mixed foliage assets share
 // indirect draw calls without changing compositing order.
 func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
+	if gl.Active() {
+		w.DrawTranslucentVANIGL(s)
+		return
+	}
 	split := w.vaniSplit
 	w.vaniSplit = false
 	if !s.Shadow {

@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
@@ -49,6 +50,9 @@ func (s *Scene3D) DrawTerrainSplats(m *Mesh, layers []TerrainSplat, light, layer
 }
 
 func (s *Scene3D) drawTerrainOverlays(m *Mesh, layers []TerrainSplat, light, layerBlocks *Texture, ranges int) bool {
+	if gl.Active() {
+		return s.drawTerrainOverlaysGL(m, layers, light, layerBlocks, ranges)
+	}
 	if len(layers) < 2 || len(layers) > terrainOverlayLimit || s.Shadow {
 		return false
 	}

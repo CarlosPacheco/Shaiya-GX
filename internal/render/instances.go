@@ -1,9 +1,14 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import ()
 
 // Delete releases the scene's streaming buffer and shader of the scene.
 func (s *Scene3D) Delete() {
+	if gl.Active() {
+		s.DeleteGL()
+		return
+	}
 	if s == nil {
 		return
 	}
@@ -20,6 +25,10 @@ func (s *Scene3D) SetInstances(worlds []M4) {
 }
 
 func (s *Scene3D) DrawInstanced(m *Mesh, t *Texture, alphaRef float32) {
+	if gl.Active() {
+		s.DrawInstancedGL(m, t, alphaRef)
+		return
+	}
 
 	s.drawVulkanInstances(m, t, alphaRef, false)
 }

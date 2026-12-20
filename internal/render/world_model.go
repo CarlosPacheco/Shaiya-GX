@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
@@ -24,11 +25,19 @@ func (s *Scene3D) DrawWorldInstanced(m *Mesh, t *Texture, alphaRef float32) {
 // BeginTranslucentWorldModels uses the WLD blended pass state, with depth
 // testing against the opaque scene and no alpha test or depth writes.
 func (s *Scene3D) BeginTranslucentWorldModels() {
+	if gl.Active() {
+		s.BeginTranslucentWorldModelsGL()
+		return
+	}
 	s.Begin()
 
 }
 
 func (s *Scene3D) DrawTranslucentWorldModel(m *Mesh, t *Texture, worlds []M4, lit bool) {
+	if gl.Active() {
+		s.DrawTranslucentWorldModelGL(m, t, worlds, lit)
+		return
+	}
 	if m == nil || m.Count == 0 || len(worlds) == 0 {
 		return
 	}
@@ -39,4 +48,8 @@ func (s *Scene3D) DrawTranslucentWorldModel(m *Mesh, t *Texture, worlds []M4, li
 }
 
 func (s *Scene3D) EndTranslucentWorldModels() {
+	if gl.Active() {
+		s.EndTranslucentWorldModelsGL()
+		return
+	}
 }

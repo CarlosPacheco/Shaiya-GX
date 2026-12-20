@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"math"
 	"unsafe"
@@ -23,6 +24,19 @@ type Mesh struct {
 	Count            int32
 	immutable        bool
 	vulkan           *vulkan.Mesh
+
+	// OpenGL 3.3 state.
+	alternate interface{ Close() }
+	instanceBuffer uint32
+	instanceStart int
+	bytes uint64
+	vao uint32
+	vbo uint32
+	ebo uint32
+	indexType uint32
+	indexBytes uintptr
+	vertexCapacity int
+	streamIndexCount int
 }
 
 // NewVulkanMesh uploads canonical indexed geometry through the Vulkan device.
@@ -53,6 +67,10 @@ func newVulkanMesh(upload func([]byte, []uint32) (*vulkan.Mesh, error), vertices
 // Delete releases owned GPU storage; meshes referenced by shared assets must
 // only be deleted after their last resident world cell is gone.
 func (m *Mesh) Delete() {
+	if gl.Active() {
+		m.DeleteGL()
+		return
+	}
 	if m == nil {
 		return
 	}
