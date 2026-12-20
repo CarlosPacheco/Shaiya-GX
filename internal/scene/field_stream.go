@@ -286,6 +286,21 @@ func (s *fieldStream) coversCameraShift(eye render.V3) bool {
 		eye[2] >= z-pad && eye[2] <= z+size+pad
 }
 
+// LoadStep streams for up to budget, waiting on the workers between passes.
+// It is for the loading screen, where nothing else competes for the frame.
+func (w *World) LoadStep(eye render.V3, radius float32, budget time.Duration) {
+	deadline := time.Now().Add(budget)
+	for {
+		w.UpdateVisibleCamera(eye, radius)
+		if w.Ready() || !time.Now().Before(deadline) {
+			return
+		}
+		if w.stream.loader == nil || len(w.stream.loader.results) == 0 {
+			time.Sleep(200 * time.Microsecond)
+		}
+	}
+}
+
 func (w *World) updateVisible(eye render.V3, radius, leeway float32) {
 	s := w.stream
 	if s == nil {

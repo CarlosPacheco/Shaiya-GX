@@ -5,6 +5,7 @@ import (
 	"log"
 	"math/rand/v2"
 	"strings"
+	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -22,6 +23,8 @@ type mapLoading struct {
 	artMap                            uint16
 	artSet                            bool
 	tip                               string
+	since                             time.Time
+	frames                            int
 }
 
 func (a *App) clearMapLoading() {
@@ -102,6 +105,10 @@ func (a *App) entryPlayerProgress() (ready bool, progress float32) {
 
 // Present the overlay before synchronous map setup, then keep it up until
 // the initial visible cells/resources are ready. Network packets still pump.
+// loadingStreamBudget is the streaming time per loading-screen frame; with
+// the draw of the picture it fits two refreshes at 60 Hz.
+const loadingStreamBudget = 28 * time.Millisecond
+
 func (a *App) updateMapLoading() bool {
 	if a.world == nil || a.state == nil {
 		return false
@@ -163,10 +170,13 @@ func (a *App) updateMapLoading() bool {
 			return false
 		}
 		l.started = true
+		l.since, l.frames = time.Now(), 0
 		l.progress = .1
 	}
+	l.frames++
 	if !a.gmMapArrival.unsupported && l.drawn && a.wv != nil && a.wv.world != nil && a.wv.world.Ready() {
 		if ready, _ := a.entryPlayerProgress(); ready {
+			log.Printf("Map %d streamed in %d ms (%d frames)", l.mapID, time.Since(l.since).Milliseconds(), l.frames)
 			a.clearMapLoading()
 			a.entryPlayers = nil
 			a.world.Send(proto.LoadingPacket(false))

@@ -932,7 +932,11 @@ func (a *App) drawWorldView(w, h int) {
 	if a.world != nil {
 		v.world.EnableAsyncStreaming()
 	}
-	v.world.UpdateVisibleCamera(eye, radius)
+	if a.loading.active {
+		v.world.LoadStep(eye, radius, loadingStreamBudget)
+	} else {
+		v.world.UpdateVisibleCamera(eye, radius)
+	}
 	s.Proj = render.PerspectiveFovLH(nativeWorldFOV, aspect, 0.1, far)
 	s.SkyProj = render.PerspectiveFovLH(nativeWorldFOV, aspect, 10, 100000)
 	v.world.PrepareTerrainOcclusion(s, eye)
@@ -993,6 +997,13 @@ func (a *App) drawWorldView(w, h int) {
 		a.prepareTransforms()
 		a.prepareNPCs()
 		a.updateWorldEffects()
+	}
+	// The loading picture covers the view: draw it only once the map is in,
+	// so the first visible frame has had its resources used.
+	if a.loading.active && !v.world.Ready() {
+		s.SetTerrainHalo(nil, render.V3{})
+		s.End()
+		return
 	}
 	s.WaterReflection = nil
 	// The original draws actors again in its water pass whenever the option is
