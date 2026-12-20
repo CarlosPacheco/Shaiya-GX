@@ -61,10 +61,6 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 	defer func() { a.placeNewPersonalPanels(opened, w, h) }()
 	controls := *in
 	v := a.wv
-	if a.socialInviteUI != nil && a.socialInviteUI.Visible {
-		a.updateSocialInvitation(in, w, h)
-		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}
-	}
 	if a.menuOpen {
 		var captured bool
 		controls, captured = a.gameMenuControls(in, w, h)
