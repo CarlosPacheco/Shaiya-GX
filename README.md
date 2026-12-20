@@ -5,7 +5,8 @@ development tools inspired by Shaiya 5.4. It provides a foundation for
 building MMORPGs.
 
 GX is written in Go for its readable syntax and straightforward development
-workflow. The client renders with Vulkan 1.3 on Linux and Windows. The server uses SQLite as its embedded
+workflow. The client renders with Vulkan 1.3 on Linux and Windows, with an OpenGL 3.3
+compatibility mode for graphics cards without it. The server uses SQLite as its embedded
 database.
 
 See the [build guide](docs/wiki/building-and-testing.md) to get started. GX Studio is the
@@ -99,7 +100,9 @@ folder. Allow about 2 GB for the client and standard game data. The complete
 portable package also includes the server and tools and requires additional space.
 Memory and frame rate vary with resolution, graphics settings and crowd size.
 
-Since gx-v0.1.33 Vulkan is the only renderer. Releases up to gx-v0.1.32 also offered OpenGL 3.3 and Direct3D 11 renderers.
-Their code remains in the history: revision `5852969` is the last one with all
-three, for anyone who wants to continue them.
+**Compatibility mode (OpenGL 3.3).** It draws the whole game except GX Effects,
+whose menu entry is greyed out. The client falls back to it by itself when Vulkan
+cannot start. To choose it, set `RENDERER=OPENGL` in the `[GX]` section of
+`CONFIG.INI` (`AUTO` and `VULKAN` are the other values) or launch with
+`-renderer opengl`.
 
