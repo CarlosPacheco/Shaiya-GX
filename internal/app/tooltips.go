@@ -23,7 +23,8 @@ type tooltipContent struct {
 	tooltipHeader      string // "[Selected Item]" plaque over equippable items
 	tooltipHeaderColor [4]float32
 	tooltipHeaderItem  *sdata.Item
-	tooltipSet         uint16 // item set shown beside the tooltip (0 none)
+	tooltipSet         uint16   // item set shown beside the tooltip (0 none)
+	tooltipLinked      [6]uint8 // lapis listed right of the tooltip (trade partner's item)
 }
 
 // Shared presentation from Phoenix skill_tooltip.gd / item_tooltip.gd:
@@ -192,6 +193,7 @@ func (a *App) drawSharedTooltipAt(w, h int, position *[2]int) {
 		a.drawTooltipContent(tip, layout, f, heading, left, top, scale)
 		a.drawTooltipContent(comparison, other, f, heading, otherLeft, top, scale)
 		a.drawItemSet(tip.tooltipSet, f, min(left, otherLeft), max(left, otherLeft)+int(width*scale), top, w, h, scale)
+		a.drawLinkedLapis(tip.tooltipLinked, min(left, otherLeft), max(left, otherLeft)+int(width*scale), top, w, h, scale)
 		return
 	}
 	left, top := ui.TooltipOriginFor(a.lastMouseX, a.lastMouseY, width, layout.height, w, h, tip.tooltipItem, scale)
@@ -203,6 +205,7 @@ func (a *App) drawSharedTooltipAt(w, h int, position *[2]int) {
 	a.drawTooltipContent(tip, layout, f, heading, left, top, scale)
 	if tip.tooltipItem {
 		a.drawItemSet(tip.tooltipSet, f, left, left+int(width*scale), top, w, h, scale)
+		a.drawLinkedLapis(tip.tooltipLinked, left, left+int(width*scale), top, w, h, scale)
 	}
 }
 
