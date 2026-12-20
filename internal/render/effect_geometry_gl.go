@@ -84,3 +84,31 @@ func (s *Scene3D) drawEffectKeyInstances(g *EffectGeometry, t *Texture, worlds [
 	gl.Uniform1i(s.uEffectPoseOffset, 0)
 	gl.Uniform1i(s.uInstanceColorOffset, 0)
 }
+
+func (s *Scene3D) DrawEffectGeometryGL(g *EffectGeometry, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, source, destination int32) {
+	if g.keys == 0 && g.coreKeys.id == 0 && !g.animated {
+		if len(worlds) == 1 {
+			s.DrawEffect(g.mesh, t, worlds[0], colors[0], source, destination)
+		} else {
+			s.DrawEffectBatch(g.mesh, t, worlds, colors, source, destination)
+		}
+		return
+	}
+	src, dst, ok := EFTBlend(source, destination)
+	if !ok || t == nil || len(worlds) == 0 || len(poses) != len(worlds) || len(colors) != len(worlds) {
+		return
+	}
+	if s.queueEffect(g.mesh, t, worlds, colors, poses, g, src, dst, true) {
+		return
+	}
+	s.flushEffectQueue()
+	if g.coreKeys.id != 0 {
+		for start := 0; start < len(worlds); {
+			end := min(start+coreCrowdTexels, len(worlds))
+			s.drawEffectKeyInstances(g, t, worlds[start:end], colors[start:end], poses[start:end], src, dst)
+			start = end
+		}
+		return
+	}
+	s.drawEffectKeyInstances(g, t, worlds, colors, poses, src, dst)
+}

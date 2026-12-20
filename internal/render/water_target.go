@@ -25,6 +25,9 @@ type WaterTarget struct {
 }
 
 func (s *Scene3D) NewWaterTarget(width, height int) (*WaterTarget, error) {
+	if gl.Active() {
+		return NewWaterTarget(width, height)
+	}
 
 	frame, err := s.vulkanFrame.Device().NewFrame(uint32(width), uint32(height), false)
 	if err != nil {
@@ -36,6 +39,10 @@ func (s *Scene3D) NewWaterTarget(width, height int) (*WaterTarget, error) {
 // CaptureWaterTarget redirects the scene and skinning draws through the
 // requested camera target while preserving the parent frame.
 func (s *Scene3D) CaptureWaterTarget(target *WaterTarget, clear V3, region ScreenRegion, draw func()) {
+	if gl.Active() {
+		target.CaptureRegion(clear, region, draw)
+		return
+	}
 
 	current := s.vulkanFrame
 	frame := target.native

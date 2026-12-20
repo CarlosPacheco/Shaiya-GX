@@ -6,7 +6,7 @@ import (
 
 // ClearBackground replaces only the colour buffer and preserves the caller's
 // clear colour; the world depth and later UI passes keep their existing state.
-func ClearBackground(color V3) {
+func clearGL(color V3) {
 	clear := [4]float32{color[0], color[1], color[2], 1}
 	gl.ClearBufferfv(gl.COLOR, 0, &clear[0])
 }

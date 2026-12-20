@@ -54,6 +54,12 @@ func (b *EquipmentCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, worlds 
 }
 
 func (b *EquipmentCrowd) Draw(s *Scene3D) {
+	if gl.Active() {
+		if len(b.coreRanges) > 0 {
+			b.drawCore(s)
+		}
+		return
+	}
 	if len(b.draws) == 0 {
 		return
 	}

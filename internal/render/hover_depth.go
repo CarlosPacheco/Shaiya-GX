@@ -7,6 +7,9 @@ import ()
 // Copy a small region so the next frame can test the exact pointer pixel even
 // after a short move. Clicks use NameVisibleAt for the current frame's depth.
 func (s *Sprites) NameHoverVisibleAt(x, y, width, height int, depth float32) bool {
+	if gl.Active() {
+		return s.nameHoverVisibleAt(x, y, width, height, depth, false)
+	}
 	if s == nil {
 		return false
 	}

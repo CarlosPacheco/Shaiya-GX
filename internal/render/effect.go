@@ -127,6 +127,10 @@ func (s *Scene3D) drawEffectMesh(vertices []Vertex, indices []uint32, t *Texture
 	if len(worlds) == 0 || len(worlds) != len(colors) {
 		return
 	}
+	if gl.Active() {
+		s.drawEffectMeshGL(vertices, indices, t, worlds, colors, source, destination, clamp)
+		return
+	}
 
 	src, dst, ok := EFTBlend(source, destination)
 	if !ok || t == nil || len(vertices) == 0 || len(indices) == 0 {

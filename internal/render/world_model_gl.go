@@ -69,3 +69,9 @@ func (s *Scene3D) EndTranslucentWorldModelsGL() {
 	gl.DepthMask(true)
 	s.blend(false)
 }
+
+// Only proven coincident front/back sheets are culled. Ordinary unpaired
+// sheets stay two-sided, including cutout vegetation and thin decorations.
+func beginWorldFaces(m *Mesh) bool {
+	return beginModelFaces(m != nil && m.CullBack)
+}

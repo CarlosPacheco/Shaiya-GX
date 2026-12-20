@@ -1,5 +1,7 @@
 package scene
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+
 import (
 	"fmt"
 	"math"
@@ -607,7 +609,11 @@ func (x *Effect) submitDraw(s *render.Scene3D) {
 func (x *Effect) submit(s *render.Scene3D, draw effectDraw) {
 	worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
 	if g := draw.geometry; g != nil {
-		cached := x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
+		build := x.geometryCache.VulkanGeometry
+		if gl.Active() {
+			build = x.geometryCache.GLGeometry
+		}
+		cached := build(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
 
 		if cached != nil {
 			poses := x.batchPoses[draw.poses : draw.poses+len(worlds)]

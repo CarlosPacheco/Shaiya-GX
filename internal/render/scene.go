@@ -356,6 +356,9 @@ func (s *Scene3D) EndSky() {
 
 // DrawPaintedSky draws the sky dome from a palette instead of its texture.
 func (s *Scene3D) DrawPaintedSky(m *Mesh, t *Texture, world, palette M4) {
+	if gl.Active() {
+		return
+	}
 	style := vulkanSceneStyle{mode: 14, projector: palette}
 	style.textures[0] = t
 	s.queueVulkan(m, world, style)

@@ -89,6 +89,10 @@ func (c *EffectGeometryCache) Delete() {
 }
 
 func (s *Scene3D) DrawEffectGeometry(g *EffectGeometry, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, source, destination int32) {
+	if gl.Active() {
+		s.DrawEffectGeometryGL(g, t, worlds, colors, poses, source, destination)
+		return
+	}
 	if !g.animated {
 		if len(worlds) == 1 {
 			s.DrawEffect(g.mesh, t, worlds[0], colors[0], source, destination)

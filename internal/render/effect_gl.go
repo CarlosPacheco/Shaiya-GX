@@ -181,3 +181,17 @@ func (s *Scene3D) drawEffectGL(m *Mesh, t *Texture, world M4, color [4]float32, 
 		t.SetWrap(false)
 	}
 }
+
+// drawEffectMeshGL streams one CPU-posed mesh and draws it for every instance.
+func (s *Scene3D) drawEffectMeshGL(vertices []Vertex, indices []uint32, t *Texture, worlds []M4, colors [][4]float32, source, destination int32, clamp bool) {
+	s.flushEffectQueue()
+	if s.effectStream == nil {
+		s.effectStream = NewStreamMesh()
+	}
+	s.effectStream.Stream(vertices, indices)
+	if len(worlds) == 1 {
+		s.drawEffect(s.effectStream, t, worlds[0], colors[0], source, destination, clamp, false)
+	} else {
+		s.drawEffectBatch(s.effectStream, t, worlds, colors, source, destination, clamp, false)
+	}
+}

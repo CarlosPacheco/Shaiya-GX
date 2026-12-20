@@ -31,6 +31,9 @@ type ShadowMap struct {
 }
 
 func (s *Scene3D) NewShadowMap() (*ShadowMap, error) {
+	if gl.Active() {
+		return NewShadowMap()
+	}
 
 	frame, err := s.vulkanFrame.Device().NewShadowFrame(256)
 	if err != nil {
@@ -45,7 +48,9 @@ func (m *ShadowMap) Tile(scene *Scene3D, index int) *ShadowMap {
 		tile, err := scene.NewShadowMap()
 		if err != nil {
 
-			scene.vulkanFrame.RecordError(err)
+			if scene.vulkanFrame != nil {
+				scene.vulkanFrame.RecordError(err)
+			}
 
 			return nil
 		}
@@ -62,6 +67,10 @@ func (m *ShadowMap) DrawActorSkin(k *Skinner, s *Scene3D, groups []SkinGroup, in
 }
 
 func (m *ShadowMap) CaptureScene(scene *Scene3D, draw func()) {
+	if gl.Active() {
+		m.Capture(draw)
+		return
+	}
 
 	previous := scene.vulkanFrame
 	native := m.native

@@ -1,5 +1,7 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+
 import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 
 // Dynamic Shadows: a depth map seen from the sun, sampled by the whole scene.
@@ -26,6 +28,9 @@ func (t *SunShadow) Delete() {
 // CaptureSun renders the casters drawn by draw from the sun, then hands the
 // depth to this frame. light is the direction the sun shines.
 func (s *Scene3D) CaptureSun(t *SunShadow, light, center V3, strength float32, draw func()) {
+	if gl.Active() {
+		return
+	}
 	const halfSize = float32(SunShadowRadius)
 	parent := s.vulkanFrame
 	slot := min(s.vulkanSlot, 1)
