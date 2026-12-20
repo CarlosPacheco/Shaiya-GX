@@ -7,7 +7,7 @@ import (
 )
 
 // promptPassThrough is the input left for the rest of the game while a
-// request prompt is open (quest abandon, party, trade and duel requests). As
+// request prompt is open (quest abandon, party, buddy, trade and duel requests). As
 // in the original, those message boxes are not modal: they take only their
 // own Enter and Escape and the pointer over their frame. Movement keys,
 // hotkeys, chat, windows, the camera and world clicks keep working.

@@ -350,7 +350,12 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 			}
 			return
 		}
-		if a.socialInviteUI != nil && a.socialInviteUI.Visible || a.guild.open && a.guildUI != nil && a.guildUI.Page != 0 && a.socialUI != nil && a.socialUI.Focus && !in.Pressed {
+		if a.socialInviteUI != nil && a.socialInviteUI.Visible {
+			over := a.socialInviteUI.Contains(in.MouseX, in.MouseY, w, h)
+			a.updateSocialInvitation(a.promptInput(in), w, h)
+			in = a.promptPassThrough(in, a.socialInviteUI, over)
+		}
+		if a.guild.open && a.guildUI != nil && a.guildUI.Page != 0 && a.socialUI != nil && a.socialUI.Focus && !in.Pressed {
 			controls := a.worldControls(in, w, h)
 			controls.Down = ""
 			controls.SuppressAutoRun = true
