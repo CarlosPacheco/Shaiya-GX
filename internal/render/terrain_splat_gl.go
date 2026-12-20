@@ -11,8 +11,8 @@ import (
 
 // OpenGL composites the terrain layers in the fragment shader: each pixel is
 // rasterised, fogged and written once instead of once per layer, and a layer
-// that does not show there is not read. Vulkan and the fallback blend one pass
-// per layer.
+// that does not show there is not read, as Vulkan does for its overlays. The
+// fallback blends one pass per layer.
 
 // splatLayers is how many layers one pass holds: with their masks, the
 // lightmap and the layer bits they fit the 16 texture units OpenGL 3.3
