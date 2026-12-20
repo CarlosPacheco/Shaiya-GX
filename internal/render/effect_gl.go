@@ -195,3 +195,13 @@ func (s *Scene3D) drawEffectMeshGL(vertices []Vertex, indices []uint32, t *Textu
 		s.drawEffectBatch(s.effectStream, t, worlds, colors, source, destination, clamp, false)
 	}
 }
+
+// streamGL uploads CPU geometry to the shared stream mesh for an immediate draw.
+func (s *Scene3D) streamGL(vertices []Vertex, indices []uint32) *Mesh {
+	s.flushEffectQueue()
+	if s.effectStream == nil {
+		s.effectStream = NewStreamMesh()
+	}
+	s.effectStream.Stream(vertices, indices)
+	return s.effectStream
+}

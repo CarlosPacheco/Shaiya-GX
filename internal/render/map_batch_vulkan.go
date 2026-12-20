@@ -1,5 +1,7 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+
 import (
 	"slices"
 
@@ -8,6 +10,9 @@ import (
 
 // WarmFieldMesh packs geometry without enqueuing a draw or changing visibility.
 func (b *MapBatch) WarmFieldMesh(s *Scene3D, mesh *Mesh) bool {
+	if gl.Active() {
+		return false // GL streams field meshes as they are drawn
+	}
 	frame := s.vulkanFrame
 	if frame != s.vulkanMapPackingFrame {
 		return false

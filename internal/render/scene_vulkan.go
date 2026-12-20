@@ -431,6 +431,12 @@ func vulkanBlendFactor(factor uint32) vk.BlendFactor {
 
 // DrawStreamedTinted records a textured decal without writing scene depth.
 func (s *Scene3D) DrawStreamedTinted(vertices []Vertex, indices []uint32, texture *Texture, tint [4]float32) {
+	if gl.Active() {
+		if texture != nil {
+			s.DrawTinted(s.streamGL(vertices, indices), texture, Identity(), tint, true, false)
+		}
+		return
+	}
 	if texture == nil {
 		return
 	}
@@ -442,6 +448,10 @@ func (s *Scene3D) DrawStreamedTinted(vertices []Vertex, indices []uint32, textur
 
 // DrawStreamedCloth snapshots an already visible cloak into the vertex stream.
 func (s *Scene3D) DrawStreamedCloth(vertices []Vertex, indices []uint32, texture *Texture, world M4, alphaRef, opacity float32) {
+	if gl.Active() {
+		s.DrawCloth(s.streamGL(vertices, indices), texture, world, alphaRef, opacity)
+		return
+	}
 	if opacity < 1 && s.Shadow {
 		return
 	}
@@ -457,6 +467,10 @@ func (s *Scene3D) DrawStreamedCloth(vertices []Vertex, indices []uint32, texture
 }
 
 func (s *Scene3D) DrawStreamedClothOverlay(vertices []Vertex, indices []uint32, texture *Texture, world M4, tint [4]float32) {
+	if gl.Active() {
+		s.DrawClothOverlay(s.streamGL(vertices, indices), texture, world, tint)
+		return
+	}
 	if s.Shadow {
 		return
 	}

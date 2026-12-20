@@ -109,6 +109,10 @@ func (m *ShadowMap) ProjectMasked(s *Scene3D, projector M4, v []Vertex, idx []ui
 }
 
 func (m *ShadowMap) projectVulkan(s *Scene3D, projector M4, vertices []Vertex, indices []uint32, opacity float32, material *Texture, cutoff float32) {
+	if gl.Active() {
+		m.projectMasked(s, projector, vertices, indices, opacity, material, cutoff)
+		return
+	}
 	if m.silhouette == nil || len(vertices) == 0 || len(indices) == 0 {
 		return
 	}
