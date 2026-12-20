@@ -437,10 +437,13 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 			}
 		}
 		if key == 'W' {
+			// 0x43f0aa: a second press within 300 ms runs automatically
+			// (0x71d034); any other press of forward stops it.
 			if v.forwardReleased && v.controlTime-v.forwardRelease < .301 {
 				v.autoRun = true
 				v.forwardReleased = false
 			} else {
+				v.autoRun = false
 				v.forwardRelease, v.forwardReleased = v.controlTime, true
 			}
 		}
