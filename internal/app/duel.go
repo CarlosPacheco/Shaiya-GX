@@ -20,6 +20,8 @@ type duelView struct {
 	deadline                    float64
 	countdownSaid               int
 	warned                      bool
+	inviteText                  string        // the request line, 5325 (0x71c400)
+	gesture                     uint8         // victory or defeat motion owed after the battle (0x21fe5f0)
 	effect, guildEffect         *scene.Effect // the area marker, for the duel's length
 }
 
@@ -138,9 +140,12 @@ func (a *App) updateDuelInvite(in *platform.Input, w, h int) bool {
 			if e := a.state.Entities[d.Opponent]; e != nil && e.Shape != nil && e.Shape.Name != "" {
 				name = e.Shape.Name
 			}
-			a.playUISound("ui_party001.ogg")                                          // native 0x572e92 and friends: an incoming request
-			a.duelMessage.Open(a.msg.Format(223, map[string]string{"p": name}), true) // "<p> requested battle"
+			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
+			// 0x5629ff keeps "<p> requested battle to <t>." (5325) at 0x71c400;
+			// the dialog adds the seconds left below it each frame.
+			v.inviteText = a.msg.Format(5325, map[string]string{"p": name, "t": a.duelPlayerName(a.state.SelfID)})
 			v.inviteUntil = a.clock + 10
+			a.duelMessage.Open(a.duelInviteText(), true)
 		}
 	}
 	if d.ResultSerial != v.resultSerial {
@@ -156,6 +161,7 @@ func (a *App) updateDuelInvite(in *platform.Input, w, h int) bool {
 		a.duelMessage.Visible = false
 		return false
 	}
+	a.duelMessage.Text = a.duelInviteText()
 	result := a.duelMessage.Update(in, w, h)
 	if result != ui.MessageNone {
 		accept := result == ui.MessageOK
@@ -374,4 +380,12 @@ func (a *App) drawDuel(w, h int) {
 			}
 		}
 	}
+}
+
+// duelInviteText is the request dialog of 0x528f58: "%s\n%d%s" with the
+// request line, the whole seconds left (truncated, _ftol) and SysMsg 10003.
+// The table loader trims the row, so the space before it is put back here.
+func (a *App) duelInviteText() string {
+	left := int(max(0, a.duel.inviteUntil-a.clock))
+	return fmt.Sprintf("%s\n%d %s", a.duel.inviteText, left, a.msg.Lookup(10003))
 }
