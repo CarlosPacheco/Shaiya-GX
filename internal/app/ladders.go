@@ -19,7 +19,7 @@ func (a *App) sendLadderMode(mode uint8) {
 func (a *App) updateLadderMovement(in *platform.Input, forward, back bool, strafe int, blocked bool, speed float32, dt float64) (bool, bool) {
 	v := a.wv
 	unavailable := a.state.CompulsionSource != 0 || a.state.Self.Dead || a.state.Self.Mounted || blocked || speed == 0
-	if v.ladder.Active && (unavailable || in.HasKey(platform.KeySpace) || strafe != 0 || v.travel) {
+	if v.ladder.Active && (unavailable || in.HasKey(platform.KeySpace) || strafe != 0) {
 		v.ladder.Active = false
 		v.ladderRetryAt = a.clock + .4
 		a.sendLadderMode(mapgeometry.LadderDetach)
@@ -68,6 +68,14 @@ func (a *App) updateLadderMovement(in *platform.Input, forward, back bool, straf
 	}
 	if !v.ladder.Active {
 		return false, false
+	}
+	if v.travel {
+		// As in the original, a cursor order (ground click, approach) cannot
+		// take the character off the rungs.
+		forward, back = false, false
+		v.travel, v.travelEffect, v.destination = false, nil, render.V3{}
+		v.approachTarget, v.approachSkill = 0, nil
+		v.approachInteract, v.approachLoot = false, false
 	}
 	mode := uint8(mapgeometry.LadderHold)
 	if !in.SuppressAutoRun && a.clock >= v.attackMoveUntil {
