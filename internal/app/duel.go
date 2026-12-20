@@ -384,7 +384,8 @@ func (a *App) drawDuel(w, h int) {
 
 // duelInviteText is the request dialog of 0x528f58: "%s\n%d%s" with the
 // request line, the whole seconds left (truncated, _ftol) and SysMsg 10003.
+// The table loader trims the row, so the space before it is put back here.
 func (a *App) duelInviteText() string {
 	left := int(max(0, a.duel.inviteUntil-a.clock))
-	return fmt.Sprintf("%s\n%d%s", a.duel.inviteText, left, a.msg.Lookup(10003))
+	return fmt.Sprintf("%s\n%d %s", a.duel.inviteText, left, a.msg.Lookup(10003))
 }
