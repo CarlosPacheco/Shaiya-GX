@@ -11,12 +11,16 @@ const (
 	SunShadowRadius = 70
 )
 
-type SunShadow struct{ frames [2]*vulkan.Frame }
+type SunShadow struct {
+	frames [2]*vulkan.Frame
+	gl     sunShadowGL
+}
 
 func (t *SunShadow) Delete() {
 	if t == nil {
 		return
 	}
+	t.deleteGL()
 	for i, f := range t.frames {
 		if f != nil {
 			f.Close()
@@ -28,13 +32,10 @@ func (t *SunShadow) Delete() {
 // CaptureSun renders the casters drawn by draw from the sun, then hands the
 // depth to this frame. light is the direction the sun shines.
 func (s *Scene3D) CaptureSun(t *SunShadow, light, center V3, strength float32, draw func()) {
-	if gl.Active() {
-		return
-	}
 	const halfSize = float32(SunShadowRadius)
 	parent := s.vulkanFrame
 	slot := min(s.vulkanSlot, 1)
-	if t.frames[slot] == nil {
+	if !gl.Active() && t.frames[slot] == nil {
 		f, err := parent.Device().NewShadowFrame(sunShadowSize)
 		if err != nil {
 			parent.RecordError(err)
@@ -56,6 +57,11 @@ func (s *Scene3D) CaptureSun(t *SunShadow, light, center V3, strength float32, d
 	z := at(2)
 	proj := OrthoOffCenterLH(x-halfSize, x+halfSize, y-halfSize, y+halfSize, z-depth, z+depth)
 	s.SunMatrix = view.Mul(proj)
+	if gl.Active() {
+		s.Post.sunMatrix, s.Post.toSun, s.Post.sunBias, s.Post.sunStrength = s.SunMatrix, toSun, s.sunBias, strength
+		s.captureSunGL(t, view, proj, strength, draw)
+		return
+	}
 
 	saved := *s
 	s.vulkanFrame = t.frames[slot]

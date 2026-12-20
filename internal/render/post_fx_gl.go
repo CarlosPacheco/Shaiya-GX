@@ -184,7 +184,15 @@ type PostEffects struct {
 	lights    vulkan.NightLights
 	rays      vulkan.SunRays
 	occlusion bool
-	near, tan float32
+
+	// Dynamic Shadows
+	sunDepth     uint32
+	sunMatrix    M4
+	toSun        V3
+	sunBias      float32
+	sunStrength  float32
+	shadowCamera vulkan.Weather
+	near, tan    float32
 }
 
 func (e *PostEffects) SetOcclusion(near, fovY float32) {
@@ -243,10 +251,12 @@ func lightRect(c vulkan.NightLights, light vulkan.NightLight, width, height int3
 // the requests. It leaves the target bound and the GL state it found.
 func (e *PostEffects) Apply(t *WaterTarget) {
 	weather, lights, rays, occlusion := e.hasWeath, len(e.lights.Lights) > 0, e.rays.Strength > 0, e.occlusion
+	shadows := e.sunStrength > 0 && e.sunDepth != 0 && e.shadowCamera.Far > 0
 	defer func() {
+		e.sunStrength, e.shadowCamera = 0, vulkan.Weather{}
 		e.hasWeath, e.weather, e.lights, e.rays, e.occlusion = false, vulkan.Weather{}, vulkan.NightLights{}, vulkan.SunRays{}, false
 	}()
-	if t == nil || e.g.failed || !(weather || lights || rays || occlusion) {
+	if t == nil || e.g.failed || !(weather || lights || rays || occlusion || shadows) {
 		return
 	}
 	g := &e.g
@@ -276,6 +286,9 @@ func (e *PostEffects) Apply(t *WaterTarget) {
 	gl.BindVertexArray(g.vao)
 	w, h := t.width, t.height
 
+	if shadows {
+		e.shadowPass(t, w, h)
+	}
 	if lights {
 		e.nightLights(t, w, h)
 	}

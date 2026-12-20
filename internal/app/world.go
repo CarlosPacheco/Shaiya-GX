@@ -1224,6 +1224,9 @@ func (a *App) drawWorldView(w, h int) {
 		}
 		s.SetWeather(w)
 	}
+	if settings.DynamicShadows && !underwater {
+		s.SetShadowCamera(cameraWeather(s.View, eye, weatherFar, far))
+	}
 	if dungeon {
 		a.addTorchLight()
 	}

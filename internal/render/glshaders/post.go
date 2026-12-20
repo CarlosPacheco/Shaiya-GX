@@ -36,3 +36,6 @@ var SunRaysFragment string
 
 //go:embed night_lights.frag
 var NightLightsFragment string
+
+//go:embed sun_shadow.frag
+var SunShadowFragment string
