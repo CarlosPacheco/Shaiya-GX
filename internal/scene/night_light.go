@@ -78,6 +78,26 @@ func lampColor(raw [3]float32) (color [3]float32) {
 	return color
 }
 
+// meanAlpha is the average alpha of a colour curve; without keys the
+// particles are fully opaque.
+func meanAlpha(keys []effect.ColorFrame) float32 {
+	if len(keys) == 0 {
+		return 1
+	}
+	var sum float32
+	for _, k := range keys {
+		sum += k.RGBA[3]
+	}
+	return min(max(sum/float32(len(keys)), 0), 1)
+}
+
+// spreadDimming keeps a light's energy roughly constant as it widens: the same
+// glow over a big area, such as a drifting cloud, throws less on each part of it.
+func spreadDimming(radius float32) float32 {
+	const compact = 5
+	return min(1, compact/max(radius, compact))
+}
+
 // emittersLight averages the additive emitters of an effect.
 func (a *Assets) emittersLight(l *effect.Library, emitters []effectEmitter) (light effectLight) {
 	var sum [3]float32
@@ -104,8 +124,11 @@ func (a *Assets) emittersLight(l *effect.Library, emitters []effectEmitter) (lig
 				tint[c] *= mean[c]
 			}
 		}
+		// A faint emitter lights little: weigh it by how opaque its particles are
+		// over their life.
+		visible := meanAlpha(d.Colors)
 		for c := range 3 {
-			sum[c] += tint[c]
+			sum[c] += tint[c] * visible
 		}
 		offset = offset.Add(render.V3(d.Position))
 		n++

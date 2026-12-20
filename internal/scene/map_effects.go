@@ -216,7 +216,12 @@ func (w *World) prepareMapEffects(s *render.Scene3D, include func(*mapEffect) bo
 		f.updates = append(f.updates, EffectUpdate{placed.instance, w.frameDT})
 		f.active = append(f.active, i)
 		if light := placed.instance.light; s.NightGlow > 0 && light.lit() {
-			addLight(s, transformPoint(light.offset, placed.world), light.color, min(max(placed.radius*1.3, 5), 12))
+			reach := min(max(placed.radius*1.3, 5), 12)
+			color := light.color
+			for c := range color {
+				color[c] *= spreadDimming(reach)
+			}
+			addLight(s, transformPoint(light.offset, placed.world), color, reach)
 		}
 	}
 	UpdateEffects(f.updates)
