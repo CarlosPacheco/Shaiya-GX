@@ -365,6 +365,9 @@ func (a *App) openPlayerContext(id uint32, mode, slot int, checkRange bool, mx, 
 		return false
 	}
 	width, height := ui.PlayerMenuSize(a.font, a.contextLabels(actions))
+	// 0x49339e, 0x493a67: the menu opens 10 px up and left of the pointer,
+	// the text inset, so the pointer starts on the first row.
+	mx, my = mx-ui.PlayerMenuTextInset, my-ui.PlayerMenuTextInset
 	next.x, next.y, next.width, next.height, next.held, next.open = max(0, min(mx, w-width)), max(0, min(my, h-height)), width, height, -1, true
 	a.playerContext = next
 	return true
