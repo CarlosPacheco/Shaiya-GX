@@ -63,6 +63,12 @@ func (i *Index) VerticalBounds() (low, high float64, ok bool) {
 	return i.minY, i.maxY, true
 }
 
+// Triangles is the indexed geometry, in insertion order. It is the index's own
+// storage, so callers must not change it; an append to it copies.
+func (i *Index) Triangles() []Triangle {
+	return i.triangles[:len(i.triangles):len(i.triangles)]
+}
+
 func (i *Index) Add(t Triangle) {
 	if !t.Valid() {
 		return
@@ -87,7 +93,7 @@ func (i *Index) AddAll(ts []Triangle) {
 		}
 		return
 	}
-	i.triangles = ts
+	i.triangles = ts[:len(ts):len(ts)] // a later Add copies, never writes into ts
 	i.boxes = make([]Box, 0, len(ts))
 	for id, t := range ts {
 		i.insert(int32(id), t.Bounds())
