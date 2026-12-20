@@ -19,6 +19,9 @@ type DebugLines struct{
 }
 
 func (s *Scene3D) NewDebugLines() (*DebugLines, error) {
+	if gl.Active() {
+		return NewDebugLines()
+	}
 	return &DebugLines{}, nil
 }
 

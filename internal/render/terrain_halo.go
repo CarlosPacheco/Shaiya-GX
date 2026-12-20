@@ -42,7 +42,7 @@ func (s *Scene3D) SetTerrainHalo(texture *Texture, feet V3) {
 }
 
 func (s *Scene3D) HasTerrainHalo() bool {
-	return s.terrainHalo.texture != nil && s.UsesVulkan()
+	return s.terrainHalo.texture != nil && (s.UsesVulkan() || gl.Active() && s.terrainHalo.program != 0)
 }
 
 // Redraw resident terrain cells with the same depth as the base terrain pass.

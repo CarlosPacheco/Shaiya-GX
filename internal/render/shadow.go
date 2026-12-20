@@ -61,6 +61,9 @@ func (m *ShadowMap) Tile(scene *Scene3D, index int) *ShadowMap {
 
 // DrawActorSkin submits one detailed caster's prepared skin to its tile.
 func (m *ShadowMap) DrawActorSkin(k *Skinner, s *Scene3D, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes) bool {
+	if gl.Active() {
+		return false // the shadow tile draws this caster one part at a time
+	}
 
 	packed, _ := k.DrawCrowdIndirect(s, &m.actorSkin, groups, instances, palettes, 1)
 	return packed
