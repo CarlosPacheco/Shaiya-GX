@@ -10,7 +10,6 @@ layout(location=7) flat in float vEquipmentAlpha;
 #endif
 #ifdef GX_TERRAIN_OVERLAY
 layout(set=1,binding=0) uniform sampler2D overlayTextures[16];
-layout(location=7) flat in int vTerrainOverlay;
 #endif
 #ifdef GX_SKIN_BATCH
 layout(set=2,binding=0) uniform sampler2D skinBatchTextures[16];
@@ -168,20 +167,41 @@ void main() {
 		c = tint;
 	} else if (mode == 1) {
 		#ifdef GX_TERRAIN_OVERLAY
-		int layer = vTerrainOverlay;
-		float size = gx.projector[layer / 4][layer % 4];
-		uint bit = uint(gx.projector[2 + layer / 4][layer % 4]);
-		float mask = texture(overlayTextures[2 * layer], vUV).a;
-		if (gx.sunParams.w > 0.0) c = richTerrain(overlayTextures[2 * layer + 1], vUV2 / size, mask, alphaRef, vDepth);
-		else c = vec4(texture(overlayTextures[2 * layer + 1], vUV2 / size).rgb, mask);
+		// Every overlay in one pass, mixed here as blending them one by one
+		// would: a layer is read only where its mask shows it. The gradients
+		// are taken outside the branches so the mip level does not change.
+		vec3 sum = vec3(0.0);
+		float through = 1.0;
+		vec2 dx = dFdx(vUV2), dy = dFdy(vUV2);
+		for (int layer = 0; layer < 7; layer++) {
+			float size = gx.projector[layer / 4][layer % 4];
+			if (size <= 0.0) break;
+			float mask = texture(overlayTextures[2 * layer], vUV).a;
+			uint bit = uint(gx.projector[2 + layer / 4][layer % 4]);
+			if (mask > alphaRef && terrainLayerEnabled(vUV2, bit)) {
+				vec2 uv = vUV2 / size;
+				vec4 top;
+				if (gx.sunParams.w > 0.0) {
+					// 0.616 is the sharper read's -0.7 level bias, 2^-0.7.
+					vec3 texel = textureGrad(overlayTextures[2 * layer + 1], uv, dx / size * 0.616, dy / size * 0.616).rgb;
+					top = richShade(overlayTextures[2 * layer + 1], uv, texel, mask, vDepth);
+				} else top = vec4(textureGrad(overlayTextures[2 * layer + 1], uv, dx / size, dy / size).rgb, mask);
+				if (top.a > alphaRef) {
+					sum = mix(sum, top.rgb, top.a);
+					through *= 1.0 - top.a;
+				}
+			}
+		}
+		if (through >= 1.0) discard;
+		c = vec4(sum / (1.0 - through), 1.0 - through);
+		if (hasTerrainLight != 0) c.rgb *= texture(terrainLight, vUV).rgb;
 		#else
-		uint bit = terrainLayerBit;
 		float mask = texture(tex0, vUV).a;
 		if (gx.sunParams.w > 0.0) c = richTerrain(tex1, vUV2 / tileSize, mask, alphaRef, vDepth);
 		else c = vec4(texture(tex1, vUV2 / tileSize).rgb, mask);
-		#endif
 		if (hasTerrainLight != 0) c.rgb *= texture(terrainLight, vUV).rgb;
-		if (!terrainLayerEnabled(vUV2, bit)) discard;
+		if (!terrainLayerEnabled(vUV2, terrainLayerBit)) discard;
+		#endif
 	} else if (mode == 4) {
 		c = texture(tex0, vUV);
 		c.rgb *= texture(tex1, vUV2).rgb;

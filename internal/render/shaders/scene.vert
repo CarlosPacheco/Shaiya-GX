@@ -52,9 +52,6 @@ layout(location=7) flat out float vEquipmentAlpha;
 #if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH) || defined(GX_EQUIPMENT_BATCH)
 layout(location=8) flat out uint vEffectTexture;
 #endif
-#ifdef GX_TERRAIN_OVERLAY
-layout(location=7) flat out int vTerrainOverlay;
-#endif
 layout(location=9) out vec4 vSun;
 void main() {
 #ifdef GX_EQUIPMENT_BATCH
@@ -62,9 +59,6 @@ void main() {
  vEquipmentAlpha = (instanceTexture & 16u) != 0u ? 0.5 : -1.0;
 #elif defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH)
  vEffectTexture = instanceTexture;
-#endif
-#ifdef GX_TERRAIN_OVERLAY
- vTerrainOverlay = gl_InstanceIndex;
 #endif
 	#ifdef GX_CLOTH_INSTANCED
 	vec4 local = vec4(cloakPositions[cloakPositionOffset + uint(gl_VertexIndex)].xyz, 1.0);

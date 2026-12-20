@@ -2,12 +2,9 @@
 
 float richLuma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
-// One terrain layer; alpha is its blend mask, cut the reference below which the
-// layer is thrown away. One read, two more only near the camera.
-vec4 richTerrain(sampler2D tex, vec2 uv, float alpha, float cut, float far) {
- // Most layers cover little ground: the caller discards these unread.
- if (alpha <= cut) return vec4(0.0, 0.0, 0.0, alpha);
- vec3 c = texture(tex, uv, -0.7).rgb;
+// One terrain layer; alpha is its blend mask and c the texel already read for
+// it. Two more reads, only near the camera.
+vec4 richShade(sampler2D tex, vec2 uv, vec3 c, float alpha, float far) {
  // Past this the ground keeps only its texture, a little sharper than the
  // filter's own choice: the sampler bias costs nothing.
  if (far > 110.0) return vec4(c, alpha);
@@ -39,4 +36,11 @@ vec4 richTerrain(sampler2D tex, vec2 uv, float alpha, float cut, float far) {
   alpha = smoothstep(0.12, 0.88, clamp(alpha + height*alpha*(1.0 - alpha)*2.0, 0.0, 1.0));
  }
  return vec4(c, alpha);
+}
+
+// The reads sit behind the mask test, since most layers cover little ground.
+// cut is the reference below which the layer is thrown away.
+vec4 richTerrain(sampler2D tex, vec2 uv, float alpha, float cut, float far) {
+ if (alpha <= cut) return vec4(0.0, 0.0, 0.0, alpha);
+ return richShade(tex, uv, texture(tex, uv, -0.7).rgb, alpha, far);
 }
