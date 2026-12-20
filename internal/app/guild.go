@@ -34,6 +34,7 @@ type guildView struct {
 	roster                                        []proto.GuildMember
 	directory                                     []proto.GuildInfo
 	directoryDirty                                bool
+	directorySort                                 int // header sort mode (0x199bd44), 0 = none
 	directoryNPC, directorySelected               uint32
 	directoryOffset                               int
 	etinRequestedFor                              uint32
@@ -57,6 +58,7 @@ func (a *App) refreshGuildDirectory() {
 		}
 		return left.ID < right.ID
 	})
+	a.guild.directory = sortGuildDirectory(a.guild.directory, a.guild.directorySort)
 	if _, ok := a.state.Guild.Directory[a.guild.directorySelected]; !ok {
 		a.guild.directorySelected = 0
 	}
@@ -80,6 +82,11 @@ func (a *App) updateGuildDirectory(in *platform.Input, w, h int, e *game.Entity)
 	canCreate := a.state.Guild.ID == 0 && !a.guild.createPending && !a.guild.voting
 	canLeave := a.state.Guild.ID != 0 && a.state.Guild.Rank > 1 && !a.guild.lifecyclePending && !a.guild.voting
 	canDisband := a.state.Guild.ID != 0 && a.state.Guild.Rank == 1 && !a.guild.lifecyclePending && !a.guild.voting
+	if mode := a.guildDirectoryUI.SortClicked(in, w, h); mode != 0 {
+		a.guild.directorySort, a.guild.directoryDirty = mode, true
+		a.refreshGuildDirectory()
+		return true
+	}
 	row, offset, join, create, leave, disband, close := a.guildDirectoryUI.Update(in, w, h, len(a.guild.directory), a.guild.directoryOffset, canJoin, canCreate, canLeave, canDisband)
 	a.guild.directoryOffset = offset
 	if row >= 0 {
@@ -126,6 +133,7 @@ func (a *App) drawGuildDirectory(w, h int) {
 	_, exists := a.state.Guild.Directory[a.guild.directorySelected]
 	available := !a.guild.lifecyclePending && !a.guild.voting
 	a.guildDirectoryUI.Subtitle = a.tr(5180)
+	a.guildDirectoryUI.Text = a.msg.Lookup(5179)
 	if e := a.state.Entities[a.shop.npcID]; e != nil {
 		a.guildDirectoryUI.NPCName = a.npcDefs[sdata.NPCKey{Type: e.NpcType, ID: e.TypeID}].Name
 	}
@@ -595,4 +603,46 @@ func (a *App) guildCommand(text string) bool {
 		return true
 	}
 	return false
+}
+
+// sortGuildDirectory rebuilds the list the way a header click does (0x4d70a0,
+// 0x4d5710): each guild is inserted in turn before the first one it sorts
+// ahead of. Rank ascends; Point descends; Name and Master compare only their
+// first character, an inserted guild going ahead of equal ones.
+func sortGuildDirectory(in []proto.GuildInfo, mode int) []proto.GuildInfo {
+	if mode < 1 || mode > 4 {
+		return in
+	}
+	first := func(s string) int8 {
+		if s == "" {
+			return 0
+		}
+		return int8(s[0])
+	}
+	ahead := func(n, e proto.GuildInfo) bool {
+		switch mode {
+		case 1:
+			return n.Rank < e.Rank
+		case 2:
+			return first(n.Name) <= first(e.Name)
+		case 3:
+			return n.Points >= e.Points
+		default:
+			return first(n.Master) <= first(e.Master)
+		}
+	}
+	out := make([]proto.GuildInfo, 0, len(in))
+	for _, n := range in {
+		at := len(out)
+		for i, e := range out {
+			if ahead(n, e) {
+				at = i
+				break
+			}
+		}
+		out = append(out, proto.GuildInfo{})
+		copy(out[at+1:], out[at:])
+		out[at] = n
+	}
+	return out
 }
