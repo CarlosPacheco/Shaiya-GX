@@ -311,7 +311,10 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 	c.OptionsChanged = false
 	c.RecipientRequested = false
 	c.mouseX, c.mouseY = in.MouseX, in.MouseY
-	if c.updateOptions(in, h) {
+	// An open mode or recent-names list lies over the filter and help
+	// buttons; a click on the list must not reach them.
+	overList := c.Typing && c.ModeOpen && c.modeRow(in.MouseX, in.MouseY, h) >= 0 || c.recipientsOpen && c.recentHit(in.MouseX, in.MouseY, h) >= 0
+	if !overList && c.updateOptions(in, h) {
 		return true
 	}
 	if c.updateRecipient(in, h) {
@@ -348,13 +351,10 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 			c.ModeOpen = false
 			return true
 		}
-		row := -1
 		channels := c.channelList()
-		// 0x477e47: the rows above the mode button, as wide as the button;
-		// the row under the pointer turns yellow and stays so.
-		// The rows follow the names drawn in the fill (chatPopupRowY).
-		if fill := inputY - 7 - len(channels)*chatModePitch; in.MouseX >= 0 && in.MouseX < 64 && in.MouseY >= fill && in.MouseY < inputY-7 {
-			row = (in.MouseY - fill) / chatModePitch
+		// 0x477e47: the row under the pointer turns yellow and stays so.
+		row := c.modeRow(in.MouseX, in.MouseY, h)
+		if row >= 0 {
 			c.modeHover = row
 		}
 		if in.Pressed {
@@ -597,8 +597,21 @@ func (c *ChatPanel) channelList() []uint8 {
 
 const chatModePitch = 15
 
-// chatModeWidth is the mode button's 64 px less 6 (0x471202).
-const chatModeWidth = 58
+// chatModeWidth: the mode list is as wide as the mode button and ends 2 px
+// above it, as it appears in the original client.
+const chatModeWidth = 64
+
+func chatModeFillTop(h, rows int) int { return chatInputY(h) - 2 - rows*chatModePitch }
+
+// modeRow is the mode list row under the pointer, or -1.
+func (c *ChatPanel) modeRow(mx, my, h int) int {
+	rows := len(c.channelList())
+	top := chatModeFillTop(h, rows)
+	if mx < 0 || mx >= chatModeWidth || my < top || my >= top+rows*chatModePitch {
+		return -1
+	}
+	return (my - top) / chatModePitch
+}
 
 // chatPopupRowY centres a name in its 15 px row of a list fill starting at
 // fillTop. The native font draws higher in its cell than GX's, so the native
@@ -626,14 +639,14 @@ func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Text
 	// 0x4711e3: a borderless fill as wide as the mode button less 6, from
 	// 7 px above the first name; the names start at x 7, 15 px apart.
 	channels := c.channelList()
-	top := chatInputY(h) - len(channels)*chatModePitch
-	s.Draw(blank, 0, float32(top-7), chatModeWidth, float32(len(channels)*chatModePitch), 0, 0, 1, 1, chatPopupFill)
+	top := chatModeFillTop(h, len(channels))
+	s.Draw(blank, 0, float32(top), chatModeWidth, float32(len(channels)*chatModePitch), 0, 0, 1, 1, chatPopupFill)
 	for i, channel := range channels {
 		tint := white
 		if i == c.modeHover {
 			tint = RGBColor(0xffff00)
 		}
-		f.Draw(s, c.ChannelNames[channel], 7, chatPopupRowY(top-7, i, f.Height), tint, 90)
+		f.Draw(s, c.ChannelNames[channel], 7, chatPopupRowY(top, i, f.Height), tint, 90)
 	}
 }
 
