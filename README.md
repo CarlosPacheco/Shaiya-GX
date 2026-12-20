@@ -2,11 +2,13 @@
 
 Shaiya GX is a high-performance, open-source suite of client, server, and
 development tools inspired by Shaiya 5.4. It provides a foundation for
-building MMORPGs.
+building MMORPGs. The client and server run natively on Windows, Linux and
+macOS (one universal build for Apple silicon and Intel).
 
 GX is written in Go for its readable syntax and straightforward development
 workflow. The client renders with Vulkan 1.3 on Linux and Windows, with an OpenGL 3.3
-compatibility mode for graphics cards without it; on macOS it always uses OpenGL 3.3. The server uses SQLite as its embedded
+compatibility mode for graphics cards without it; on macOS, which has no Vulkan driver,
+it always uses OpenGL 3.3. The server uses SQLite as its embedded
 database.
 
 See the [build guide](docs/wiki/building-and-testing.md) to get started. GX Studio is the
@@ -22,7 +24,7 @@ companion editor for game data and maps.
 ## Download and play
 
 The [gx-v0.1.39 complete portable build](https://drive.google.com/file/d/169qNW13Ic1cB1Vd3g8en7C-UzL55zayI/view?usp=sharing)
-bundles the Windows and Linux clients, GX Server, game data, a development
+bundles the Windows, Linux and macOS clients, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source
 or setting up a separate database. The latest GitHub packages include the current client binaries and the
@@ -74,8 +76,9 @@ built with this code.
 
 | Platform | Processor and system | Graphics requirement |
 | --- | --- | --- |
-| Windows | x86-64 processor, Windows 10 or later | Hardware Vulkan 1.3 with dynamic rendering and synchronization2 |
-| Linux | x86-64 processor, desktop Linux with X11 or Wayland and ALSA. The published portable build targets Ubuntu 24.04 (glibc 2.39) | Hardware Vulkan 1.3 with dynamic rendering and synchronization2 |
+| Windows | x86-64 processor, Windows 10 or later | Hardware Vulkan 1.3 with dynamic rendering and synchronization2, or OpenGL 3.3 (compatibility mode) |
+| Linux | x86-64 processor, desktop Linux with X11 or Wayland and ALSA. The published portable build targets Ubuntu 24.04 (glibc 2.39) | Hardware Vulkan 1.3 with dynamic rendering and synchronization2, or OpenGL 3.3 (compatibility mode) |
+| macOS | Apple silicon or Intel Mac, macOS 11 or later (one universal app) | OpenGL 3.3 core profile, always used; every Mac that runs macOS 11 provides it |
 
 ### Minimum GPU families
 
@@ -89,11 +92,14 @@ requirement does not guarantee a playable frame rate.
 | Linux · Vulkan | Radeon HD 7000 series with GCN ([Mesa RADV](https://docs.mesa3d.org/drivers/radv.html) on the `amdgpu` kernel driver) | GeForce GTX 750 Ti (Maxwell), with the NVIDIA driver or [Mesa NVK](https://www.collabora.com/news-and-blog/news-and-events/nvk-enabled-for-maxwell,-pascal,-and-volta-gpus.html) 25.1 or later | HD Graphics 520/530 (6th generation Core) with Mesa ANV |
 
 Windows drivers for AMD GCN 1 to 3 cards stop short of Vulkan 1.3, so those
-cards are not supported on Windows.
+cards run the OpenGL 3.3 compatibility mode on Windows. OpenGL 3.3 core needs
+a GPU of roughly the same generation as the Vulkan list or older (for example
+GeForce 400 series, Radeon HD 5000 series, Intel HD Graphics 4000).
 
 GX has been tested on a GeForce RTX 3050 6 GB with Vulkan on Linux and with the
 Windows build under Wine. The older families above come from driver support and
-have not been tested with GX.
+have not been tested with GX. The macOS build is produced and verified to build
+by a GitHub macOS runner; it has not been tested on a Mac yet.
 
 The client needs a writable install directory and space for the loose `data/`
 folder. Allow about 2 GB for the client and standard game data. The complete
