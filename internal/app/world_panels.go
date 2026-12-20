@@ -136,6 +136,8 @@ const (
 	personalRaidGrid // the raid grid
 	personalUnion    // the 30-member union window (+0x368)
 	personalExchange // the trade window (+0x328)
+	personalNPC      // the NPC window drawShop shows (market, warehouse, quests...)
+	personalTracker  // the Quest Goal window (0x4dc340)
 	layerHUD
 	layerTarget
 	layerMinimap
@@ -203,6 +205,12 @@ func (a *App) stackedFrames(w, h int) [stackedWindows]personalFrame {
 	}
 	if panel := a.offerPanel(); panel != nil {
 		frames[personalExchange] = personalFrame{&panel.Position, panel.Origin, ui.ExchangeWidth, ui.ExchangeHeight}
+	}
+	if f, ok := a.npcFrame(w, h); ok {
+		frames[personalNPC] = f
+	}
+	if q := a.questTrackerUI; q != nil && a.questTracker.open {
+		frames[personalTracker] = personalFrame{&q.Position, q.Origin, ui.QuestTrackerWidth, ui.QuestTrackerHeight}
 	}
 	if a.partyUI != nil {
 		if p := &a.state.Party; p.Raid {
@@ -273,7 +281,7 @@ func (a *App) personalStack() *[stackedWindows]uint8 {
 		// Screen pieces start behind every window, as in Game.exe's list.
 		// The party windows sit behind the minimap there, options behind
 		// the other windows.
-		a.personalOrder = [stackedWindows]uint8{layerQuickPotions, layerRevolver, personalRaidGrid, personalParty, personalUnion, layerMinimap, layerTarget, layerHUD, layerBar2, layerBar1, layerBar0, personalOptions, personalExchange, personalInventory, personalSkills, personalSubActions, personalStatus, personalQuest, personalGuild}
+		a.personalOrder = [stackedWindows]uint8{layerQuickPotions, layerRevolver, personalRaidGrid, personalParty, personalUnion, layerMinimap, layerTarget, layerHUD, layerBar2, layerBar1, layerBar0, personalOptions, personalExchange, personalNPC, personalTracker, personalInventory, personalSkills, personalSubActions, personalStatus, personalQuest, personalGuild}
 		a.personalOrderSet = true
 	}
 	return &a.personalOrder
@@ -294,6 +302,19 @@ func (a *App) raisePersonal(window uint8) {
 	}
 	copy(order[at:], order[at+1:])
 	order[len(order)-1] = window
+	if window == personalNPC && a.inventory.open && a.inventoryDocked() {
+		// An inventory docked to the NPC window stays in front of it.
+		a.raisePersonal(personalInventory)
+	}
+}
+
+// inventoryDocked reports whether the inventory is docked beside an NPC
+// window: the auction listing form or the warehouse (inventoryDockOrigin).
+func (a *App) inventoryDocked() bool {
+	if a.state == nil {
+		return false
+	}
+	return a.auction.npc != 0 && a.auction.modal == "setup" || a.warehouseOpen()
 }
 
 // focusPersonal brings a pressed window or screen piece to the front. While
@@ -427,6 +448,10 @@ func (a *App) drawStacked(w, h int) {
 			}
 		case personalParty, personalRaidGrid, personalUnion:
 			a.drawPartyPart(window, w, h)
+		case personalNPC:
+			a.drawShop(w, h)
+		case personalTracker:
+			a.drawQuestTracker(w, h)
 		case personalExchange:
 			if a.state.Exchange.Active {
 				a.drawExchange(w, h)

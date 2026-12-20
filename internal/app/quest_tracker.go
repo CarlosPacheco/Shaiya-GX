@@ -34,6 +34,7 @@ func (a *App) showQuestTracker(id uint16, w, h int) {
 		return
 	}
 	v.open = true
+	a.raisePersonal(personalTracker) // an opened window comes to the front (0x48c040)
 	if v.expanded == nil {
 		v.expanded = map[uint16]bool{}
 	}

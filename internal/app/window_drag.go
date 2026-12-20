@@ -352,6 +352,18 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 			return false
 		}
 	}
+	if a.auctionBoard(a.shop.npcID) && a.auction.modal == "setup" && a.inventory.open && a.inventoryUI != nil {
+		// The listing form and the inventory docked on its right move as one
+		// (0x45c9d0): its title strip drags their shared position.
+		b := a.auctionDialog(w, h)
+		if pointInside(in, b.x, b.y, b.width, 0x20) {
+			ix, iy := a.inventoryUI.Origin(w, h)
+			a.windowDrag = windowDrag{position: &a.inventory.servicePosition, offsetX: in.MouseX - ix, offsetY: in.MouseY - iy, width: ui.InventoryWidth, height: ui.InventoryHeight}
+			a.wv.uiLeft = -2
+			a.focusPersonal(personalNPC)
+			return true
+		}
+	}
 	if a.auctionBoard(a.shop.npcID) {
 		x, y, width := a.auctionPanel(w, h)
 		// The strip above the tabs is the only free part of the native frame.
@@ -391,7 +403,7 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 			return false
 		}
 	}
-	if a.questTracker.open && a.questTrackerUI != nil && stackTop < 0 { // drawn behind the stack
+	if a.questTracker.open && a.questTrackerUI != nil && (stackTop < 0 || stackTop == personalTracker) { // its own stack entry, or nothing stacked, under the pointer
 		q := a.questTrackerUI
 		x, y := q.Origin(w, h)
 		// 0x4dc540 falls through to the native frame drag (0x526f30).
