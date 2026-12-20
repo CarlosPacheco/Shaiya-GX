@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/Spelunkern/Shaiya-GX/internal/clientfolder"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -40,16 +41,7 @@ func configINIPath() (string, error) {
 }
 
 // ExecutableClientFolder locates portable data and configuration.
-func ExecutableClientFolder() (string, error) {
-	exe, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
-	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = resolved
-	}
-	return filepath.Dir(exe), nil
-}
+func ExecutableClientFolder() (string, error) { return clientfolder.Executable() }
 
 // StartupRenderer reads only the renderer choice so unrelated settings cannot
 // prevent the configured graphics backend from booting.

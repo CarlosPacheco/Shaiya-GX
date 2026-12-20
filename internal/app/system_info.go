@@ -42,6 +42,8 @@ func osIcon(goos string) int {
 		return iconWindows
 	case "linux", "freebsd", "openbsd", "netbsd":
 		return iconLinux
+	case "darwin":
+		return iconApple
 	}
 	return iconNone
 }

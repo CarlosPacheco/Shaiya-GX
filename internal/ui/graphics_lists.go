@@ -197,7 +197,7 @@ func (m *GameMenu) updateDropdowns(in *platform.Input, x, y int) (bool, int) {
 		}
 	case dropAPI:
 		if row := m.api.update(in, x, y, len(rendererChoices())); row >= 0 && s.Renderer != rendererChoices()[row] {
-			s.Renderer, m.RendererNotice = rendererChoices()[row], true
+			s.Renderer, m.RendererNotice = rendererChoices()[row], len(rendererChoices()) > 1 // one API: nothing to restart for
 			return true, MenuChanged
 		}
 	}

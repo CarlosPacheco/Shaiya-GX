@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/clientfolder"
 	"image"
 	"image/png"
 	"log"
@@ -65,11 +66,11 @@ func (s *gameScreenshots) close() {
 }
 
 func saveGameScreenshot(frame image.Image, capturedAt time.Time) (string, error) {
-	exe, err := os.Executable()
+	folder, err := clientfolder.Executable()
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(filepath.Dir(exe), "screenshot")
+	dir := filepath.Join(folder, "screenshot")
 	if err = os.MkdirAll(dir, 0755); err != nil {
 		return "", err
 	}

@@ -1,4 +1,4 @@
-//go:build linux || windows
+//go:build linux || windows || darwin
 
 // Command shaiya is the windowed client.
 package main
@@ -121,6 +121,7 @@ func clientMain() (code int) {
 			return 1
 		}
 	}
+	preference = platform.PlatformRenderer(preference)
 	err = tryClientRenderer(preference, func(api platform.RendererPreference) error {
 		if *shot != "" && *autoplay == "" && api == platform.RendererVulkan {
 			return runVulkanScreenshot(*dataDir, cfg, *width, *height, *shot, *shotScreen, *vkValidation)

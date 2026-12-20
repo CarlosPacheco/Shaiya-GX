@@ -100,6 +100,11 @@ folder. Allow about 2 GB for the client and standard game data. The complete
 portable package also includes the server and tools and requires additional space.
 Memory and frame rate vary with resolution, graphics settings and crowd size.
 
+**macOS.** One universal executable (Apple silicon and Intel) built with
+`tools/build-macos.sh`. It always runs OpenGL 3.3, the only API on that
+platform; the performance overlay shows the macOS version, the Apple icon, the
+CPU, the GPU and the RAM.
+
 **Compatibility mode (OpenGL 3.3).** It draws the whole game and every GX Effect, each
 still opt-in. Some are approximations of the Vulkan versions: Dynamic Shadows are
 applied as a screen pass, and Ambient Occlusion does not spare characters. The client falls back to it by itself when Vulkan

@@ -46,8 +46,3 @@ func (r RendererPreference) Label() string {
 		return "Auto"
 	}
 }
-
-// RendererChoices returns the API choices available on this platform in startup preference order.
-func RendererChoices() []RendererPreference {
-	return []RendererPreference{RendererAuto, RendererVulkan, RendererOpenGL}
-}

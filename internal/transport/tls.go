@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
+	"github.com/Spelunkern/Shaiya-GX/internal/clientfolder"
 	"net"
 	"os"
 	"path/filepath"
@@ -98,11 +99,11 @@ func clientOptions() (clientSettings, error) {
 	var settings clientSettings
 	path, explicit := os.LookupEnv("GX_NETWORK_CONFIG")
 	if !explicit {
-		exe, err := os.Executable()
+		dir, err := clientfolder.Executable()
 		if err != nil {
 			return settings, err
 		}
-		path = filepath.Join(filepath.Dir(exe), "data", "network.json")
+		path = filepath.Join(dir, "data", "network.json")
 	}
 	data, err := os.ReadFile(path)
 	if err == nil {
