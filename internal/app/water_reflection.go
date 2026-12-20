@@ -16,6 +16,7 @@ type reflectionInput struct {
 	fogStart, fogEnd, weather   float32
 	settings                    ui.ClientSettings
 	personalLight, reverseDepth bool
+	groundOnly                  bool
 }
 
 type reflectionCapture struct {

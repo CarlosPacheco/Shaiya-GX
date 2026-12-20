@@ -253,6 +253,18 @@ func (w *World) Draw(s *render.Scene3D) {
 }
 
 // DrawOpaque renders opaque geometry and returns the terrain draw count.
+// DrawGround submits only the terrain, for a reflection too small to show more.
+func (w *World) DrawGround(s *render.Scene3D) int {
+	before := render.DrawCalls()
+	if w.stream != nil {
+		w.stream.drawTerrain(s, true)
+	}
+	for _, sec := range w.Sections {
+		drawSection(s, sec)
+	}
+	return render.DrawCalls() - before
+}
+
 func (w *World) DrawOpaque(s *render.Scene3D) int {
 	w.clearBlendedVANI()
 	if len(w.mapBatch.Transforms) == 0 {

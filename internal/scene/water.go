@@ -98,6 +98,7 @@ type waterSurface struct {
 	wetRows    []waterRow
 	coverage   [2]waterCoverageCache
 	indexed    bool
+	areas      []waterArea
 }
 
 type waterRow struct{ first, end int }
@@ -199,7 +200,7 @@ func loadWater(a *Assets, w *World) *waterSurface {
 // A triangle can meet the plane only if at least one of its vertices is at or
 // below it. Index whole cells (including shared edge vertices) conservatively.
 func (water *waterSurface) indexTerrain(w *World) {
-	water.wetCells, water.wetRows, water.indexed = nil, nil, false
+	water.wetCells, water.wetRows, water.indexed, water.areas = nil, nil, false, nil
 	water.coverage = [2]waterCoverageCache{}
 	if w.stream == nil || w.side < 2 || len(w.heights) < w.side*w.side {
 		return
@@ -225,6 +226,7 @@ func (water *waterSurface) indexTerrain(w *World) {
 		}
 	}
 	water.indexed = true
+	water.areas = indexWaterAreas(w.heights, w.side, w.step)
 }
 
 // DrawWater follows the original WTR flipbook. Transparent surfaces draw after
