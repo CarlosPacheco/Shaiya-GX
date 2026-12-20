@@ -335,7 +335,7 @@ func (a *App) deliverAttackResult(result proto.AttackResult, actor *scene.Charac
 	if actor != nil {
 		attacker = result.Source
 	}
-	apply := func(hp uint16, first bool) func() {
+	apply := func(hp, sp, mp uint16, first bool) func() {
 		return func() {
 			if result.Target != a.state.SelfID && a.state.Entities[result.Target] != target {
 				return
@@ -345,8 +345,9 @@ func (a *App) deliverAttackResult(result proto.AttackResult, actor *scene.Charac
 			}
 			// 0x418030 does not look at the amount: every contact of a hit or
 			// critical plays the impact (0x410250) and the hurt reaction
-			// (0x40ff40), and when HP, SP and MP are all zero it still emits
-			// the HP number, so the lighter half of a split 1 shows "0".
+			// (0x40ff40). The HP number appears when HP is not zero, or when
+			// HP, SP and MP all are (0x418ad5), so the lighter half of a
+			// split 1 shows "0".
 			if result.Result <= 1 {
 				a.playEntitySound(result.Target, hitSound)
 				if first {
@@ -355,7 +356,7 @@ func (a *App) deliverAttackResult(result proto.AttackResult, actor *scene.Charac
 				a.playCharacterDamageVoice(result.Target, result.Result, max(hp, 1))
 				a.reactToMobHit(v.mobs[result.Target])
 			}
-			if showNumber {
+			if showNumber && (hp > 0 || sp == 0 && mp == 0) {
 				a.showBlowNumber(result.Target, hp, result.Result == 1, result.Result == 3)
 			}
 			a.landDeath(result.Target, attacker)
@@ -365,20 +366,21 @@ func (a *App) deliverAttackResult(result proto.AttackResult, actor *scene.Charac
 		first, second := actor.ContactTimes()
 		switch {
 		case first > 0 && second > first && second > actor.Time:
-			half := result.HP / 2
+			// 0x41b7e1: HP, SP and MP each split, the first contact taking the larger half.
+			half, spHalf, mpHalf := result.HP/2, result.SP/2, result.MP/2
 			firstPending := first > actor.Time
-			firstContact := apply(result.HP-half, true)
+			firstContact := apply(result.HP-half, result.SP-spHalf, result.MP-mpHalf, true)
 			if firstPending {
 				v.pendingNumbers = append(v.pendingNumbers, pendingNumber{actionClock{actor, actor.ActionID(), first}, result.Target, result.HP - half, firstContact})
 			} else {
 				firstContact()
 			}
-			v.pendingNumbers = append(v.pendingNumbers, pendingNumber{actionClock{actor, actor.ActionID(), second}, result.Target, half, apply(half, false)})
+			v.pendingNumbers = append(v.pendingNumbers, pendingNumber{actionClock{actor, actor.ActionID(), second}, result.Target, half, apply(half, spHalf, mpHalf, false)})
 			return
 		case first > actor.Time:
-			v.pendingNumbers = append(v.pendingNumbers, pendingNumber{actionClock{actor, actor.ActionID(), first}, result.Target, result.HP, apply(result.HP, true)})
+			v.pendingNumbers = append(v.pendingNumbers, pendingNumber{actionClock{actor, actor.ActionID(), first}, result.Target, result.HP, apply(result.HP, result.SP, result.MP, true)})
 			return
 		}
 	}
-	apply(result.HP, true)()
+	apply(result.HP, result.SP, result.MP, true)()
 }
