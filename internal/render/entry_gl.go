@@ -2,6 +2,7 @@ package render
 
 import (
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/go-gl/glfw/v3.4/glfw"
 )
 
@@ -10,6 +11,7 @@ func GPUName() (string, string) { return gpuRenderer, gpuVendor }
 
 // InitWithOptions loads entry points and selects paths for the current context.
 func InitWithOptions(options InitOptions) error {
+	gl.ResetState()
 	return initDevice(options, glfw.GetProcAddress)
 }
 

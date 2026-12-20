@@ -208,13 +208,13 @@ func CreateVertexArrays(n int32, arrays *uint32) {
 
 func DeleteVertexArrays(n int32, arrays *uint32) {
 	if !Core33 {
-		nativeDeleteVertexArrays(n, arrays)
+		forgetVertexArrays(n, arrays)
 		return
 	}
 	for _, array := range unsafe.Slice(arrays, n) {
 		delete(vertexLayouts, array)
 	}
-	nativeDeleteVertexArrays(n, arrays)
+	forgetVertexArrays(n, arrays)
 }
 
 func EnableVertexArrayAttrib(vaobj uint32, index uint32) {

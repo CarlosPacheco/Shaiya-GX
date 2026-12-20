@@ -1076,7 +1076,7 @@ func boolToInt(b bool) int {
 }
 
 // select active texture unit
-func ActiveTexture(texture uint32) {
+func rawActiveTexture(texture uint32) {
 	C.glowActiveTexture(gpActiveTexture, (C.GLenum)(texture))
 }
 
@@ -1096,17 +1096,17 @@ func BindBufferBase(target uint32, index uint32, buffer uint32) {
 }
 
 // bind a framebuffer to a framebuffer target
-func BindFramebuffer(target uint32, framebuffer uint32) {
+func rawBindFramebuffer(target uint32, framebuffer uint32) {
 	C.glowBindFramebuffer(gpBindFramebuffer, (C.GLenum)(target), (C.GLuint)(framebuffer))
 }
 
 // bind a renderbuffer to a renderbuffer target
-func BindRenderbuffer(target uint32, renderbuffer uint32) {
+func rawBindRenderbuffer(target uint32, renderbuffer uint32) {
 	C.glowBindRenderbuffer(gpBindRenderbuffer, (C.GLenum)(target), (C.GLuint)(renderbuffer))
 }
 
 // bind a named texture to a texturing target
-func BindTexture(target uint32, texture uint32) {
+func rawBindTexture(target uint32, texture uint32) {
 	C.glowBindTexture(gpBindTexture, (C.GLenum)(target), (C.GLuint)(texture))
 }
 
@@ -1121,7 +1121,7 @@ func nativeBindTextures(first uint32, count int32, textures *uint32) {
 }
 
 // bind a vertex array object
-func BindVertexArray(array uint32) {
+func rawBindVertexArray(array uint32) {
 	C.glowBindVertexArray(gpBindVertexArray, (C.GLuint)(array))
 }
 
@@ -1303,12 +1303,12 @@ func DeleteBuffers(n int32, buffers *uint32) {
 }
 
 // delete framebuffer objects
-func DeleteFramebuffers(n int32, framebuffers *uint32) {
+func rawDeleteFramebuffers(n int32, framebuffers *uint32) {
 	C.glowDeleteFramebuffers(gpDeleteFramebuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(framebuffers)))
 }
 
 // Deletes a program object
-func DeleteProgram(program uint32) {
+func rawDeleteProgram(program uint32) {
 	C.glowDeleteProgram(gpDeleteProgram, (C.GLuint)(program))
 }
 
@@ -1318,7 +1318,7 @@ func DeleteQueries(n int32, ids *uint32) {
 }
 
 // delete renderbuffer objects
-func DeleteRenderbuffers(n int32, renderbuffers *uint32) {
+func rawDeleteRenderbuffers(n int32, renderbuffers *uint32) {
 	C.glowDeleteRenderbuffers(gpDeleteRenderbuffers, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(renderbuffers)))
 }
 
@@ -1333,12 +1333,12 @@ func DeleteSync(sync uintptr) {
 }
 
 // delete named textures
-func DeleteTextures(n int32, textures *uint32) {
+func rawDeleteTextures(n int32, textures *uint32) {
 	C.glowDeleteTextures(gpDeleteTextures, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(textures)))
 }
 
 // delete vertex array objects
-func nativeDeleteVertexArrays(n int32, arrays *uint32) {
+func rawDeleteVertexArrays(n int32, arrays *uint32) {
 	C.glowDeleteVertexArrays(gpDeleteVertexArrays, (C.GLsizei)(n), (*C.GLuint)(unsafe.Pointer(arrays)))
 }
 
@@ -1351,7 +1351,7 @@ func DepthFunc(xfunc uint32) {
 func DepthMask(flag bool) {
 	C.glowDepthMask(gpDepthMask, (C.GLboolean)(boolToInt(flag)))
 }
-func Disable(cap uint32) {
+func rawDisable(cap uint32) {
 	C.glowDisable(gpDisable, (C.GLenum)(cap))
 }
 
@@ -1389,7 +1389,7 @@ func DrawElementsInstancedBaseInstance(mode uint32, count int32, xtype uint32, i
 }
 
 // enable or disable server-side GL capabilities
-func Enable(cap uint32) {
+func rawEnable(cap uint32) {
 	C.glowEnable(gpEnable, (C.GLenum)(cap))
 }
 
@@ -1498,7 +1498,7 @@ func GetError() uint32 {
 func GetFloatv(pname uint32, data *float32) {
 	C.glowGetFloatv(gpGetFloatv, (C.GLenum)(pname), (*C.GLfloat)(unsafe.Pointer(data)))
 }
-func GetIntegerv(pname uint32, data *int32) {
+func rawGetIntegerv(pname uint32, data *int32) {
 	C.glowGetIntegerv(gpGetIntegerv, (C.GLenum)(pname), (*C.GLint)(unsafe.Pointer(data)))
 }
 
@@ -1586,7 +1586,7 @@ func GetUniformLocation(program uint32, name *uint8) int32 {
 	ret := C.glowGetUniformLocation(gpGetUniformLocation, (C.GLuint)(program), (*C.GLchar)(unsafe.Pointer(name)))
 	return (int32)(ret)
 }
-func IsEnabled(cap uint32) bool {
+func rawIsEnabled(cap uint32) bool {
 	ret := C.glowIsEnabled(gpIsEnabled, (C.GLenum)(cap))
 	return ret == TRUE
 }
@@ -1727,7 +1727,7 @@ func RenderbufferStorageMultisample(target uint32, samples int32, internalformat
 }
 
 // define the scissor box
-func Scissor(x int32, y int32, width int32, height int32) {
+func rawScissor(x int32, y int32, width int32, height int32) {
 	C.glowScissor(gpScissor, (C.GLint)(x), (C.GLint)(y), (C.GLsizei)(width), (C.GLsizei)(height))
 }
 
@@ -1828,7 +1828,7 @@ func UniformMatrix4fv(location int32, count int32, transpose bool, value *float3
 }
 
 // Installs a program object as part of current rendering state
-func UseProgram(program uint32) {
+func rawUseProgram(program uint32) {
 	C.glowUseProgram(gpUseProgram, (C.GLuint)(program))
 }
 func nativeVertexArrayAttribBinding(vaobj uint32, attribindex uint32, bindingindex uint32) {
@@ -1878,7 +1878,7 @@ func VertexAttribPointerWithOffset(index uint32, size int32, xtype uint32, norma
 }
 
 // set the viewport
-func Viewport(x int32, y int32, width int32, height int32) {
+func rawViewport(x int32, y int32, width int32, height int32) {
 	C.glowViewport(gpViewport, (C.GLint)(x), (C.GLint)(y), (C.GLsizei)(width), (C.GLsizei)(height))
 }
 
