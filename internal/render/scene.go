@@ -116,7 +116,7 @@ type Scene3D struct {
 	terrainCommands             []terrainCommand
 	terrainCounts               []int32
 	terrainOffsets              []uintptr
-	terrainOverlay              terrainOverlay
+	terrainSplats               [splatLayers + 1]*terrainSplatProgram // OpenGL, by layer count
 	waterBackgroundFBO          uint32
 	waterBackgroundFor          uint32
 }

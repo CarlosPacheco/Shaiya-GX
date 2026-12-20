@@ -24,12 +24,12 @@ func (s *Scene3D) DeleteGL() {
 		s.effectStream.Delete()
 	}
 	s.effectPipeline.delete()
-	for _, program := range [...]uint32{s.mapPipeline.draw, s.mapPipeline.bound, s.mapPipeline.compute, s.terrainOverlay.prog, s.terrainHalo.program, s.packedMapProgram.program, s.packedTranslucentMapProgram.program} {
+	for _, program := range [...]uint32{s.mapPipeline.draw, s.mapPipeline.bound, s.mapPipeline.compute, s.terrainHalo.program, s.packedMapProgram.program, s.packedTranslucentMapProgram.program} {
 		if program != 0 {
 			gl.DeleteProgram(program)
 		}
 	}
-	s.terrainOverlay.indirect.delete()
+	s.deleteTerrainSplats()
 	s.ReleaseWaterBackground()
 	if s.terrainIndirect != 0 {
 		gl.DeleteBuffers(1, &s.terrainIndirect)
