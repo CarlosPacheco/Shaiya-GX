@@ -421,7 +421,7 @@ var personalSlots = map[int][]int{
 	13: {personalExchange},                               // updateDuel
 	14: {personalExchange},                               // updateExchange
 	15: {personalNPC},                                    // updateShop
-	16: {},                                               // updateQuestTracker
+	16: {personalTracker},                                // updateQuestTracker
 	18: {layerHUD, layerTarget},                          // updateHUDPointer
 	21: {layerMinimap},                                   // updateMinimap
 	22: {personalParty, personalRaidGrid, personalUnion}, // updatePartyPointer

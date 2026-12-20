@@ -442,7 +442,6 @@ func (a *App) drawCharacters(w, h int) {
 		a.drawBuffs(w, h)
 		a.drawBuffTooltip(w, h)
 		a.drawChat(w, h)
-		a.drawQuestTracker(w, h)
 		a.drawChaos(w, h)
 		a.drawTransfer(w, h)
 		a.drawGuildRanking(w, h)

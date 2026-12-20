@@ -137,6 +137,7 @@ const (
 	personalUnion    // the 30-member union window (+0x368)
 	personalExchange // the trade window (+0x328)
 	personalNPC      // the NPC window drawShop shows (market, warehouse, quests...)
+	personalTracker  // the Quest Goal window (0x4dc340)
 	layerHUD
 	layerTarget
 	layerMinimap
@@ -208,6 +209,9 @@ func (a *App) stackedFrames(w, h int) [stackedWindows]personalFrame {
 	if f, ok := a.npcFrame(w, h); ok {
 		frames[personalNPC] = f
 	}
+	if q := a.questTrackerUI; q != nil && a.questTracker.open {
+		frames[personalTracker] = personalFrame{&q.Position, q.Origin, ui.QuestTrackerWidth, ui.QuestTrackerHeight}
+	}
 	if a.partyUI != nil {
 		if p := &a.state.Party; p.Raid {
 			height := 6 * ui.PartyRowHeight
@@ -277,7 +281,7 @@ func (a *App) personalStack() *[stackedWindows]uint8 {
 		// Screen pieces start behind every window, as in Game.exe's list.
 		// The party windows sit behind the minimap there, options behind
 		// the other windows.
-		a.personalOrder = [stackedWindows]uint8{layerQuickPotions, layerRevolver, personalRaidGrid, personalParty, personalUnion, layerMinimap, layerTarget, layerHUD, layerBar2, layerBar1, layerBar0, personalOptions, personalExchange, personalNPC, personalInventory, personalSkills, personalSubActions, personalStatus, personalQuest, personalGuild}
+		a.personalOrder = [stackedWindows]uint8{layerQuickPotions, layerRevolver, personalRaidGrid, personalParty, personalUnion, layerMinimap, layerTarget, layerHUD, layerBar2, layerBar1, layerBar0, personalOptions, personalExchange, personalNPC, personalTracker, personalInventory, personalSkills, personalSubActions, personalStatus, personalQuest, personalGuild}
 		a.personalOrderSet = true
 	}
 	return &a.personalOrder
@@ -433,6 +437,8 @@ func (a *App) drawStacked(w, h int) {
 			a.drawPartyPart(window, w, h)
 		case personalNPC:
 			a.drawShop(w, h)
+		case personalTracker:
+			a.drawQuestTracker(w, h)
 		case personalExchange:
 			if a.state.Exchange.Active {
 				a.drawExchange(w, h)
