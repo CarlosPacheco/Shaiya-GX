@@ -268,6 +268,9 @@ func (a *App) drawExchange(w, h int) {
 				a.drawItemIcon(d, px+cx, py+cy, 32, white, &instance)
 				if hoverAllowed && a.lastMouseX >= px+cx && a.lastMouseX < px+cx+32 && a.lastMouseY >= py+cy && a.lastMouseY < py+cy+32 {
 					a.drawItemDetails(d, &instance, it.Count, px+cx, py+cy, w, h, "")
+					if side == 1 {
+						a.drawExchangeLapis(instance, px, py, w, h)
+					}
 				}
 			}
 			if a.itemCount(it.Type, it.TypeID, it.Count) > 0 {
