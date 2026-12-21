@@ -259,7 +259,9 @@ func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, directio
 				reason = "ladder position out of range"
 				targetX, targetY, targetZ = old[0], old[1], old[2]
 			}
-		case underwater(old[1]) || underwater(y):
+		// A fall into water ends exactly at underwaterY, so floating up
+		// from there to the swim level counts as swimming too.
+		case underwater(old[1]) || underwater(y) || old[1] <= waterSurfaceSwim && y <= waterSurfaceSwim:
 			limit := float32(min(elapsed, .5)*2.8) + .1
 			targetY = min(max(y, old[1]-limit), old[1]+limit, waterSurfaceSwim)
 		case y > old[1]:
