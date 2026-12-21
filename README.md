@@ -43,7 +43,7 @@ provides binary updates for an existing installation. Follow the
 [portable setup and upgrade guide](docs/wiki/client-portable.md) to apply
 updates while preserving your game data and server database.
 
-[First-run guide](docs/wiki/quickstart.md) · [Minimum hardware](#minimum-hardware)
+[First-run guide](docs/wiki/quickstart.md)
 
 ## Community
 
@@ -70,35 +70,4 @@ Keep the copyright and license notices when redistributing GX. Do not use
 the author's or contributors' names to brand, endorse, or promote projects
 built with this code.
 
-
-## Minimum hardware
-
-| Platform | Processor and system | Graphics requirement |
-| --- | --- | --- |
-| Windows | x86-64 processor, Windows 10 or later | Hardware Vulkan 1.3 with dynamic rendering and synchronization2 |
-| Linux | x86-64 processor, desktop Linux with X11 or Wayland and ALSA. The published portable build targets Ubuntu 24.04 (glibc 2.39) | Hardware Vulkan 1.3 with dynamic rendering and synchronization2 |
-
-### Minimum GPU families
-
-These are the oldest families whose drivers offer the required API. Newer GPUs
-qualify when their driver exposes the features above. Meeting the API
-requirement does not guarantee a playable frame rate.
-
-| Renderer | AMD | NVIDIA | Intel |
-| --- | --- | --- | --- |
-| Windows · Vulkan | Radeon RX 400 series (Polaris, GCN 4) | GeForce GTX 750 Ti (Maxwell) | HD Graphics 520/530 ([6th generation Core](https://www.intel.com/content/www/us/en/support/articles/000005524/graphics-drivers.html)) |
-| Linux · Vulkan | Radeon HD 7000 series with GCN ([Mesa RADV](https://docs.mesa3d.org/drivers/radv.html) on the `amdgpu` kernel driver) | GeForce GTX 750 Ti (Maxwell), with the NVIDIA driver or [Mesa NVK](https://www.collabora.com/news-and-blog/news-and-events/nvk-enabled-for-maxwell,-pascal,-and-volta-gpus.html) 25.1 or later | HD Graphics 520/530 (6th generation Core) with Mesa ANV |
-
-Windows drivers for AMD GCN 1 to 3 cards stop short of Vulkan 1.3, so those
-cards cannot run the client on Windows.
-
-GX has been tested on a GeForce RTX 3050 6 GB with Vulkan on Linux and with the
-Windows build under Wine. The older families above come from driver support and
-have not been tested with GX. macOS is not supported: gx-v0.1.40 was the last
-release with a macOS client.
-
-The client needs a writable install directory and space for the loose `data/`
-folder. Allow about 2 GB for the client and standard game data. The complete
-portable package also includes the server and tools and requires additional space.
-Memory and frame rate vary with resolution, graphics settings and crowd size.
 
