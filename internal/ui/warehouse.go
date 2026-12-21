@@ -10,8 +10,9 @@ const WarehouseWidth, WarehouseHeight, WarehousePageSize = 333, 380, 40
 // Bank frame and tabs: ctor 0x45fad0, input 0x45fc50, draw 0x45ffc0.
 type Warehouse struct {
 	Position WindowPosition
-	// RemotePosition is where the Warehouse Call window sits; Remote selects
-	// it. It opens beside the inventory instead of moving the inventory.
+	// RemotePosition is where the personal warehouse sits (keeper or
+	// Warehouse Call); Remote selects it. It opens beside the inventory
+	// instead of moving the inventory.
 	RemotePosition WindowPosition
 	Remote         bool
 	frame, bag     *render.Texture
@@ -40,7 +41,8 @@ func (v *Warehouse) Origin(w, h int) (int, int) {
 	if v.Remote {
 		return v.RemotePosition.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
 	}
-	return v.Position.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
+	x, y = v.Position.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
+	return commerceOrigin(x, y, w, WarehouseWidth) // room for the bag docked on the left
 }
 
 // Pos is the position the window is dragged and saved with.
