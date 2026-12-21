@@ -5,7 +5,6 @@ package app
 
 import (
 	"fmt"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"log"
 	"math"
 	"os"
@@ -382,7 +381,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if cfg.ParityCapture {
 		a.assets.SeedPreviewEffects(1)
 	}
-	if gl.Active() {
+	if render.OpenGL() {
 		a.uploadUI = func(source img.Texture) (*render.Texture, error) {
 			return render.Upload(source), nil
 		}
@@ -460,10 +459,10 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.gameMenu, err = ui.NewGameMenu(a); err != nil {
 		return nil, err
 	}
-	a.gameMenu.Compatibility = gl.Active()
+	a.gameMenu.Compatibility = render.OpenGL()
 	a.gameMenu.Supported = glEffects
 	a.gameMenu.Running = platform.RendererVulkan
-	if gl.Active() {
+	if render.OpenGL() {
 		a.gameMenu.Running = platform.RendererOpenGL
 	}
 	if cfg.DisplayModes != nil {
@@ -471,7 +470,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	}
 	if cfg.VulkanFrame != nil {
 		a.aaSamples = cfg.VulkanFrame.SupportedMSAASamples()
-	} else if gl.Active() {
+	} else if render.OpenGL() {
 		a.aaSamples = render.SupportedMSAASamples()
 	}
 	if a.relogMessage, err = ui.NewMessage(a); err != nil {
@@ -835,7 +834,7 @@ func (a *App) Draw(w, h int) {
 	if w <= 0 || h <= 0 {
 		return
 	}
-	if gl.Active() {
+	if render.OpenGL() {
 		a.drawGL(w, h)
 		return
 	}
@@ -895,7 +894,7 @@ func (a *App) drawFrame(w, h int) error {
 	}
 	var sw, sh int
 	var resolve func()
-	if gl.Active() {
+	if render.OpenGL() {
 		var done func()
 		sw, sh, resolve, done = a.beginGLScene(w, h)
 		defer done()
@@ -928,7 +927,7 @@ func (a *App) drawFrame(w, h int) error {
 		a.drawMapLoading(w, h)
 		return nil
 	}
-	if gl.Active() {
+	if render.OpenGL() {
 		a.applyGLEffects()
 		a.applySceneGlow()
 	}

@@ -7,7 +7,6 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
@@ -59,7 +58,7 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.ram, _ = platform.ResidentBytes()
 	if p.native != nil {
 		p.vram, p.vramTotal = p.native.Device().GPUMemory()
-	} else if gl.Active() {
+	} else if render.OpenGL() {
 		p.vram, p.vramTotal = render.GPUBytes(), render.GPUCapacity()
 	}
 	if p.ramTotal == 0 {

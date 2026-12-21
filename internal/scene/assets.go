@@ -3,7 +3,6 @@
 // object instances. Rendering rules follow docs/apariencia.md.
 package scene
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"fmt"
 	"math/bits"
@@ -171,7 +170,7 @@ func (s *Assets) uploadMesh(vertices []render.Vertex, indices []uint32, terrain 
 		}
 		return mesh
 	}
-	if gl.Active() {
+	if render.OpenGL() {
 		return render.NewMesh(vertices, indices)
 	}
 	if s.vulkan == nil {
@@ -205,7 +204,7 @@ func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {
 	if d := s.alternate; d != nil {
 		return d.uploadTexture(source, source, world)
 	}
-	if gl.Active() {
+	if render.OpenGL() {
 		if world {
 			return render.UploadWorld(source)
 		}

@@ -1,10 +1,9 @@
 package app
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-
 import (
 	"encoding/json"
 	"errors"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"log"
 	"os"
 	"path/filepath"
@@ -244,7 +243,7 @@ func (a *App) MouseButtonsSwapped() bool { return a.clientSettings().SwapMouse }
 
 func (a *App) clientSettings() ui.ClientSettings {
 	if a.gameMenu != nil {
-		if gl.Active() {
+		if render.OpenGL() {
 			return a.gameMenu.Supported.Limit(a.gameMenu.Settings)
 		}
 		return a.gameMenu.Settings
@@ -283,7 +282,7 @@ func settingsPath() (string, error) {
 }
 
 // clientDefaults are the settings of the renderer in use.
-func clientDefaults() ui.ClientSettings { return ui.DefaultSettingsFor(gl.Active()) }
+func clientDefaults() ui.ClientSettings { return ui.DefaultSettingsFor(render.OpenGL()) }
 
 func (a *App) loadClientSettings() {
 	if !(a.cfg.RememberLayout || os.Getenv("GX_CONFIG_DIR") != "") || a.gameMenu == nil {

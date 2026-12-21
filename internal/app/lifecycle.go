@@ -1,7 +1,7 @@
 package app
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"log"
 	"time"
 
@@ -46,7 +46,7 @@ func (a *App) Close() {
 	a.releaseMenuScenes()
 	a.assets.CloseCharacterResources()
 	a.skinner.Delete()
-	if gl.Active() {
+	if render.OpenGL() {
 		a.closeGL()
 	}
 	if a.uploadUI != nil {

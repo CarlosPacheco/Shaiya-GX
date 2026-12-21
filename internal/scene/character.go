@@ -1,6 +1,5 @@
 package scene
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"fmt"
 	"math"
@@ -434,7 +433,7 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 		if err != nil {
 			return nil, fmt.Errorf("upload %s: %w", file, err)
 		}
-	} else if gl.Active() {
+	} else if render.OpenGL() {
 		p.mesh = render.NewSkinMesh(p.vertices, idx)
 	} else if s.vulkan != nil {
 		p.mesh, err = render.NewVulkanSkinMesh(s.vulkan.device, p.vertices, idx)
