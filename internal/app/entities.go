@@ -650,8 +650,7 @@ func (a *App) drawPlayerNames(w, h int) {
 	captionOffset := guildCaptionOffset * nameFont.Height / a.font.Height
 	// Plate icons were laid out against the 13px cell; keep them centred on the taller text.
 	iconDY := (nameFont.Height - a.font.Height) / 2
-	nameLift := nameFont.Height - a.font.Height      // the taller text grows upward from the native anchor
-	iconGap := (nameFont.Height - a.font.Height) / 2 // keeps the party icon clear of the first letter
+	nameLift := nameFont.Height - a.font.Height // the taller text grows upward from the native anchor
 	// A model can be visible while its label anchor is off screen. Preserve
 	// scene depth for clicking the mesh in that case too.
 	for _, batch := range v.groundBatches {
@@ -723,12 +722,10 @@ func (a *App) drawPlayerNames(w, h int) {
 				file = "interface/party_member.png"
 			}
 			if tex := a.assets.Texture(file); tex != nil {
-				// 0x44bdb6: left of name by 5+6 pixels, plus room for the
-				// wider glyphs of GX's larger name font.
-				outerLeft = left - 11 - iconGap
-				if ranked {
-					outerLeft -= 6 // Match the early PvP-rank offset before it is compensated.
-				}
+				// 0x44bdb6: 5+6 pixels left of the name, and 6 more for a
+				// ranked player. GX always uses the ranked spacing: its larger
+				// name font otherwise runs under the icon.
+				outerLeft = left - 17
 				icons = append(icons, plateIcon{tex, depth, float32(outerLeft), float32(top - 3 + iconDY), 16, 16, 0, 0, 1, 1})
 			}
 		}
