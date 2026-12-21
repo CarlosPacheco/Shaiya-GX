@@ -293,13 +293,16 @@ northern lights that the clock never picks. Its green curtains drift in layers,
 with fine vertical rays in several parts of the sky. As the curtains shift
 from green to violet, their colour subtly tints the landscape. A badge at the lower left of the minimap shows the
 time of day in force. At night, and faintly at dusk, map effects and weapon
-enchantments light their surroundings with their own colour. At full night their
-lights reach 16% farther and cast 24% more light. Skill and monster
-effects do not. Character selection is a map and takes these effects too; the
-login, server and creation screens keep the original look.
+enchantments light their surroundings with their own colour. Dust, smoke, steam,
+fog and mist map effects do not. At full night their lights reach 16% farther and
+cast 24% more light. Skill and monster effects do not. Character selection is a
+map and takes these effects too; the login, server and creation screens keep
+the original look.
 
 **Dungeon Environments** keeps dungeons dim and cool, whatever the hour: map
 effects, weapon enchantments and a soft light over your character light the way.
+Dungeon lights use the same short pool and glow as the wall torches, and
+mist and steam screens do not cast light.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.

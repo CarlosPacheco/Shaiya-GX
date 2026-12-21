@@ -43,6 +43,7 @@ type mapEffects struct {
 	visible   []*Effect
 	failed    map[int]bool
 	radii     map[int32]float32
+	dungeon   bool
 }
 
 func (a *Assets) worldEffectLibrary(file string) (*effect.Library, error) {
@@ -78,7 +79,12 @@ func (a *Assets) BuildMapEffectPreview(name string, sequence int) (*Effect, erro
 	if sequence < 0 || sequence >= len(lib.Sequences) {
 		return nil, fmt.Errorf("EFT: sequence %d out of range", sequence)
 	}
-	return loadEffectLibrary(a, file, sequence, lib)
+	x, err := loadEffectLibrary(a, file, sequence, lib)
+	if err != nil {
+		return nil, err
+	}
+	x.light = a.emittersLight(lib, x.emitters, true)
+	return x, nil
 }
 
 func (w *World) loadMapEffects(parent *Assets) {
@@ -92,7 +98,7 @@ func (w *World) loadMapEffects(parent *Assets) {
 		return
 	}
 	f := &mapEffects{assets: parent.fork(), file: file, library: lib, failed: make(map[int]bool),
-		radii: effectSequenceBounds(parent, lib, w.WLD.Effects)}
+		radii: effectSequenceBounds(parent, lib, w.WLD.Effects), dungeon: w.WLD.Dungeon}
 	f.setPlacements(w.WLD.Effects)
 	w.mapFX = f
 }
@@ -208,6 +214,10 @@ func (w *World) prepareMapEffects(s *render.Scene3D, include func(*mapEffect) bo
 				continue
 			}
 			instance.SetTransform(placed.world)
+			instance.light = f.assets.emittersLight(f.library, instance.emitters, true)
+			if f.dungeon {
+				instance.glowScale = dungeonGlow(effectGlow(instance.emitters))
+			}
 			placed.instance = instance
 		}
 		if placed.instance == nil {
@@ -216,7 +226,19 @@ func (w *World) prepareMapEffects(s *render.Scene3D, include func(*mapEffect) bo
 		f.updates = append(f.updates, EffectUpdate{placed.instance, w.frameDT})
 		f.active = append(f.active, i)
 		if light := placed.instance.light; s.NightGlow > 0 && light.lit() {
-			addLight(s, transformPoint(light.offset, placed.world), light.color, min(max(placed.radius*1.3, 5), 12))
+			at := transformPoint(light.offset, placed.world)
+			radius := min(max(placed.radius*1.3, 5), 12)
+			lit := true
+			if ground, ok := w.lightGround(at); ok {
+				radius, lit = groundLight(radius, at[1], ground)
+			}
+			if lit {
+				color := light.color
+				if f.dungeon {
+					color, radius = dungeonLamp(color, radius, placed.instance.glowScale)
+				}
+				addLight(s, at, color, radius)
+			}
 		}
 	}
 	UpdateEffects(f.updates)
