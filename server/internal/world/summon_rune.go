@@ -100,17 +100,7 @@ func (s *Session) beginPartySummon(i int, def *db.ItemDef) {
 		refuse("The summon rune is on cooldown.")
 		return
 	}
-	if !s.inventoryOperation(func() {
-		left, err := s.consumeOne(i)
-		if err != nil {
-			s.operation.err = err
-			return
-		}
-		s.send(buildUseItemResult(ch.ID, &left), "summon rune used")
-	}) {
-		refuse("Unable to use the summon rune.")
-		return
-	}
+	s.summonItem = s.confirmCastItem(i, "summon rune used")
 	if s.itemCooldowns == nil {
 		s.itemCooldowns = make(map[uint8]time.Time)
 	}
@@ -147,6 +137,10 @@ func (s *Session) tickPartySummon(now time.Time) {
 	group, targets := partySummonTargets(s.player)
 	if len(targets) == 0 || !teleportStoneField(s.char.MapID) {
 		s.summonResult("There are no party members to summon.")
+		return
+	}
+	if !s.consumeCastItem(s.summonItem, "summon rune consumed") {
+		s.summonResult("Unable to use the summon rune.")
 		return
 	}
 

@@ -151,6 +151,7 @@ type Session struct {
 	teleportStone        db.Item
 	teleportCast         *teleportStoneCast
 	summonCastEnd        time.Time
+	summonItem           int64     // the summon rune, taken when the cast completes
 	shoutReadyAt         time.Time // 0x1107 cooldown (CUser +0x5848)
 	tradeReadyAt         time.Time // 0x1103 trade chat cooldown
 	returnAt             time.Time // 0x0556 pending move (CUser +0x581c, type 0)
