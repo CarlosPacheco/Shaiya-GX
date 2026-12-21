@@ -15,7 +15,7 @@ The client reads the auction PNG atlases from `data/interface` when available. T
 
 ## Listing and settlement
 
-Listings require a buyout higher than the starting price. The starting price is 500–3,800,000,000 gold and the buyout is at most 4,000,000,000. The duration choices are 7, 24, 72 and 168 hours. The listing deposit is five gold per duration hour per started 500,000 gold of starting price. Confirming a starting total below 500 fills 500 into the price window, as the original does. Listed stacks show their quantity on the item icon.
+Listings require a buyout higher than the starting price. The starting price is 500–3,800,000,000 gold and the buyout is at most 4,000,000,000. The duration choices are 7, 24, 72 and 168 hours. The listing deposit is five gold per duration hour per started 500,000 gold of starting price. Confirming a starting total below 500 fills 500 into the price window, as the original does. Stacks show their quantity on the item icon in every list and window.
 
 Bidding requires at least 110% of the current price, rounded down, and less than the buyout. The first bid uses the starting price as its basis. The current bidder has the full bid held in custody. Being outbid creates a gold claim. Buyout charges the full buyout price and places any existing bid in the refund queue, including a bid from the buyer.
 

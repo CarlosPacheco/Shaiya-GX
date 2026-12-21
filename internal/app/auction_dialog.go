@@ -195,6 +195,7 @@ func (a *App) auctionDialogItem(b auctionBounds, typ, id uint8, inst *proto.Inve
 		return
 	}
 	a.drawItemIcon(d, b.x+0x19, b.y+0x2e, 32, white, inst)
+	a.auctionCount(typ, id, inst.Count, b.x+0x19, b.y+0x2e)
 	a.auctionText(d.Name, b.x+0x3e, b.y+0x2e, auctionRGB(ui.ItemNameRGB(d.NameGrade())))
 }
 
