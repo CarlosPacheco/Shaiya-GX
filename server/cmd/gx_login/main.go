@@ -30,7 +30,34 @@ import (
 
 var nextConnection atomic.Int64
 var loginByIP = netx.NewRateLimiter(4096, 30, time.Minute)
+
+// loginByAccount counts one account from one address, so that wrong passwords
+// from elsewhere do not lock its owner out. loginByName is the higher ceiling
+// for one account across all addresses.
 var loginByAccount = netx.NewRateLimiter(8192, 10, time.Minute)
+var loginByName = netx.NewRateLimiter(8192, 60, time.Minute)
+
+func allowLogin(remote, username string) bool {
+	name := strings.ToLower(username)
+	// The order matters: a refused address must not use up the account's ceiling.
+	return loginByIP.Allow(remote) && loginByAccount.Allow(remote+"\x00"+name) && loginByName.Allow(name)
+}
+
+// checkPublicIP refuses to serve other computers while advertising a world
+// address they cannot reach.
+func checkPublicIP(listen, public string) error {
+	host, _, err := net.SplitHostPort(listen)
+	if err != nil {
+		return fmt.Errorf("invalid login listen address %q: %w", listen, err)
+	}
+	if ip := net.ParseIP(host); host == "localhost" || ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	if ip := net.ParseIP(public).To4(); ip == nil || ip.IsLoopback() || ip.IsUnspecified() {
+		return fmt.Errorf("login listens on %s: set RAPTURE_PUBLIC_IP to the IPv4 address clients use to reach this server", listen)
+	}
+	return nil
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -65,6 +92,11 @@ func run() error {
 	}
 	loginByIP = netx.NewRateLimiter(4096, policy.IPAttempts, time.Minute)
 	loginByAccount = netx.NewRateLimiter(8192, policy.AccountAttempts, time.Minute)
+	loginByName = netx.NewRateLimiter(8192, policy.AccountTotalAttempts, time.Minute)
+	if err := checkPublicIP(config.LoginListen(), config.PublicIP()); err != nil {
+		logger.Printf("GX Server Login configuration error: %v", err)
+		return err
+	}
 	listener, err := transport.Listen(config.LoginListen())
 	if err != nil {
 		logger.Printf("GX Server Login failed to bind %s: %v", config.LoginListen(), err)
@@ -239,7 +271,7 @@ func (c *client) frame(frame []byte, remote string) error {
 				return err
 			}
 		}
-		if !loginByIP.Allow(remote) || !loginByAccount.Allow(strings.ToLower(username)) {
+		if !allowLogin(remote, username) {
 			if err := c.write(loginReply(authwire.ResultRateLimited, 0, 11, [16]byte{}), "0xA102 login failed"); err != nil {
 				return err
 			}

@@ -94,6 +94,8 @@ RAPTURE_PUBLIC_IP=192.168.1.20 RAPTURE_TLS_CERT=/private/gx-tls/server-cert.pem 
 RAPTURE_TLS_KEY=/private/gx-tls/server-key.pem ./build/gx_console
 ```
 
+When login listens beyond loopback it does not start without a reachable `RAPTURE_PUBLIC_IP`.
+
 Allow inbound TCP 31000/31010 on the server firewall. Connect the client with `-login 192.168.1.20:31000`. If using another world port, also pass `-world-port PORT` to the GX client. `RAPTURE_PUBLIC_IP` is the address advertised to the client for world, so it must be reachable from the client's computer; `0.0.0.0` is a listen wildcard, not an advertised address.
 
 For persistent overrides create `.local/runtime.env` in the server directory. Explicit environment values take priority. `RAPTURE_DATA_DIR`, `RAPTURE_DB_PATH` and `RAPTURE_DB_SEED` select data/runtime/seed locations independently. Relative paths in overrides are resolved against the server folder when using the controllers. Prefer absolute paths for direct headless launches with explicit overrides.
