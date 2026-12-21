@@ -13,6 +13,16 @@ Alternatively run `build/gx_login[.exe]` and `build/gx_world[.exe]` directly and
 
 The controller checks executable paths, including on Windows, so stopping one installation does not stop a separate copy merely because its process names match. Status checks may take several seconds, especially Windows process enumeration.
 
+## FreeBSD server builds
+
+On FreeBSD amd64, build the terminal console and both services from the GX
+checkout with `./server/tools/build.sh` using Go 1.27 or newer as required by
+the root `go.mod`. This build uses `CGO_ENABLED=0`. The console uses the base
+system `procstat` to identify the executable path; it does not need procfs.
+Keep the matching binaries alongside `data/` as on Linux. For remote access,
+configure TLS and listeners as described below. Prebuilt FreeBSD release
+archives and an rc.d service are not currently supplied.
+
 ## Database and persistence
 
 - Distributed seed: `data/rapture.sqlite`; accompanying hash/table counts: `data/rapture.manifest.json`.
