@@ -18,6 +18,7 @@ const (
 
 type movementRuneCast struct {
 	target uint32
+	item   int64 // the rune, taken when the cast completes
 	ends   time.Time
 }
 
@@ -63,23 +64,13 @@ func (s *Session) beginMovementRune(i int, def *db.ItemDef) {
 		refuse("The movement rune is on cooldown.")
 		return
 	}
-	if !s.inventoryOperation(func() {
-		left, err := s.consumeOne(i)
-		if err != nil {
-			s.operation.err = err
-			return
-		}
-		s.send(buildUseItemResult(ch.ID, &left), "movement rune used")
-	}) {
-		refuse("Unable to use the movement rune.")
-		return
-	}
+	item := s.confirmCastItem(i, "movement rune used")
 	if s.itemCooldowns == nil {
 		s.itemCooldowns = make(map[uint8]time.Time)
 	}
 	s.itemCooldowns[def.ReqIg] = now
 	s.cancelMove()
-	s.moveRune = &movementRuneCast{target: target.CharacterID, ends: now.Add(movementRuneTime)}
+	s.moveRune = &movementRuneCast{target: target.CharacterID, item: item, ends: now.Add(movementRuneTime)}
 	s.publishSummonCast(true)
 }
 
@@ -111,6 +102,10 @@ func (s *Session) tickMovementRune(now time.Time) {
 	target, why := s.movementRuneTarget(cast.target) // the member it was used on
 	if target == nil {
 		s.summonResult(why)
+		return
+	}
+	if !s.consumeCastItem(cast.item, "movement rune consumed") {
+		s.summonResult("Unable to use the movement rune.")
 		return
 	}
 	ch := target.Snapshot()

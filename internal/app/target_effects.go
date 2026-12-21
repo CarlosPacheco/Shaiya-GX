@@ -31,6 +31,12 @@ func (a *App) updateTargetEffects() {
 			kind = proto.TargetEffectUser
 		}
 	}
+	if kind == 0 && id != 0 && a.state.Party.Member(id) != nil {
+		// A party member chosen from the party window can be out of view or
+		// dead. The server still needs the selection: the Movement Rune goes
+		// to the selected member.
+		kind = proto.TargetEffectUser
+	}
 	if kind == 0 {
 		id = 0
 	}
