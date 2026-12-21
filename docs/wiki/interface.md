@@ -301,8 +301,9 @@ the original look.
 
 **Dungeon Environments** keeps dungeons dim and cool, whatever the hour: map
 effects, weapon enchantments and a soft light over your character light the way.
-Dungeon lights use the same short pool and glow as the wall torches, and
-mist and steam screens do not cast light.
+With it on, dungeon lights use the same short pool and glow as the wall
+torches, and mist and steam screens do not cast light. With it off, map effects
+keep their original brightness.
 
 Volumetric Fog lays a light mist over the distance on outdoor maps, drifting
 slowly; it takes the colour of the map's fog or painted sky.

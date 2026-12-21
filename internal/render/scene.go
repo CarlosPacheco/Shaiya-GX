@@ -21,6 +21,7 @@ type Scene3D struct {
 	occlusionColors      [][4]float32
 	HideWeaponEffects    bool
 	// NightGlow is how strongly effects light their surroundings; zero is off.
+	DimDungeonGlow      bool // Dungeon Environments is dimming this map
 	NightGlow           float32
 	Lights              []vulkan.NightLight
 	ReverseDepth        bool

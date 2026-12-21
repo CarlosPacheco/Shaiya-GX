@@ -215,13 +215,16 @@ func (w *World) prepareMapEffects(s *render.Scene3D, include func(*mapEffect) bo
 			}
 			instance.SetTransform(placed.world)
 			instance.light = f.assets.emittersLight(f.library, instance.emitters, true)
-			if f.dungeon {
-				instance.glowScale = dungeonGlow(effectGlow(instance.emitters))
-			}
 			placed.instance = instance
 		}
 		if placed.instance == nil {
 			continue
+		}
+		// Without Dungeon Environments the effects keep their original look.
+		dim := f.dungeon && s.DimDungeonGlow
+		placed.instance.glowScale = 0
+		if dim {
+			placed.instance.glowScale = dungeonGlow(effectGlow(placed.instance.emitters))
 		}
 		f.updates = append(f.updates, EffectUpdate{placed.instance, w.frameDT})
 		f.active = append(f.active, i)
@@ -234,7 +237,7 @@ func (w *World) prepareMapEffects(s *render.Scene3D, include func(*mapEffect) bo
 			}
 			if lit {
 				color := light.color
-				if f.dungeon {
+				if dim {
 					color, radius = dungeonLamp(color, radius, placed.instance.glowScale)
 				}
 				addLight(s, at, color, radius)

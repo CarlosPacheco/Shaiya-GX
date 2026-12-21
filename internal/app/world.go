@@ -961,6 +961,7 @@ func (a *App) drawWorldView(w, h int) {
 		s.NightGlow = sky.lamps * nightLightIntensity
 	}
 	dungeon := settings.DungeonEnvironments && v.world.WLD != nil && v.world.WLD.Dungeon
+	s.DimDungeonGlow = dungeon
 	if dungeon {
 		v.painted = false // there is no hour of the day down here
 		weatherColor = a.darkenDungeon(weatherColor)
