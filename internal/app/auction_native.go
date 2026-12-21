@@ -650,6 +650,10 @@ func (a *App) auctionNameColor(r proto.AuctionRow) [4]float32 {
 func (a *App) auctionIcon(r proto.AuctionRow, x, y int) {
 	if d := a.itemsItem(r.Type, r.TypeID); d != nil {
 		a.drawItemIcon(d, x, y, 32, white, &proto.InventoryItem{Type: r.Type, TypeID: r.TypeID, Count: r.Count, Quality: r.Quality, Gems: r.Gems, Craft: r.Craft})
+		if count := a.itemCount(r.Type, r.TypeID, r.Count); count > 0 {
+			text := strconv.Itoa(int(count))
+			a.font.DrawOutlined(a.sprites, text, x+32-a.font.Width(text), y+18, white)
+		}
 		if a.lastMouseX >= x && a.lastMouseX < x+32 && a.lastMouseY >= y && a.lastMouseY < y+32 {
 			a.auctionHover = &r
 		}

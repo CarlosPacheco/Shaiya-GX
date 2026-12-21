@@ -474,7 +474,8 @@ func (a *App) applyAuctionPrice(unit uint64) {
 	case v.priceField == 1 && total > auctionMaxStart:
 		refusal = 7139
 	case v.priceField == 1 && total < auctionMinStart:
-		suggest(0)
+		// The original fills in its literal minimum, whatever the quantity.
+		suggest(auctionMinStart)
 		refusal = 7114
 	case v.priceField == 2 && total > auctionMaxBuyout:
 		refusal = 7113
