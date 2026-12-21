@@ -17,6 +17,23 @@ utilities in `build/` and the three GX Server programs in `server/build/`.
 Use `./tools/build.sh --client` to build only the game. The Linux build uses
 the GLFW `vulkan` build tag. Set `GX_CLIENT_OUTPUT` to choose a destination.
 
+## FreeBSD (server only)
+
+GX Server officially supports FreeBSD amd64. Install Go 1.27.4 from the
+[Go downloads](https://go.dev/dl/) if the FreeBSD package repository does not
+yet provide that version, and ensure `go version` selects it. From a source
+checkout, run:
+
+```sh
+./server/tools/build.sh
+```
+
+This builds `server/build/gx_login`, `gx_world` and `gx_console` natively
+without CGO. It does not build the graphical client. No prebuilt FreeBSD
+archives are published. See [FreeBSD operations](server-operations.md#freebsd-server-builds-and-service)
+for deployment and the optional service. FreeBSD 15.2 amd64 has been tested;
+other BSD systems and architectures are not covered by this support claim.
+
 ## macOS (universal)
 
 No Mac is needed: the `GX macOS client` workflow (`gh workflow run macos-client.yml`)

@@ -1,0 +1,58 @@
+#!/bin/sh
+# PROVIDE: gx_server
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+#
+# Install explicitly as /usr/local/etc/rc.d/gx_server. Disabled by default.
+
+. /etc/rc.subr
+
+name=gx_server
+rcvar=gx_server_enable
+start_cmd=gx_server_start
+stop_cmd=gx_server_stop
+status_cmd=gx_server_status
+
+load_rc_config "$name"
+: "${gx_server_enable:=NO}"
+: "${gx_server_dir:=}"
+: "${gx_server_user:=}"
+
+gx_server_run()
+{
+    if [ -z "$gx_server_dir" ] || [ -z "$gx_server_user" ] || [ ! -x "$gx_server_dir/build/gx_console" ]; then
+        echo 'Set gx_server_dir and gx_server_user in rc.conf and build GX Server.' >&2
+        return 1
+    fi
+    GX_SERVER_RC_DIR=$gx_server_dir
+    export GX_SERVER_RC_DIR
+    # The fixed command reads its path from the environment, not shell source.
+    printf '%s\n' "$1" | /usr/bin/su -m "$gx_server_user" -c 'cd "$GX_SERVER_RC_DIR" && exec ./build/gx_console'
+}
+
+gx_server_status()
+{
+    result=$(gx_server_run '') || return 1
+    printf '%s\n' "$result" | grep -E '^login: (ON|OFF) \| world: (ON|OFF)$'
+    printf '%s\n' "$result" | grep -q '^login: ON | world: ON$'
+}
+
+gx_server_start()
+{
+    if gx_server_status >/dev/null 2>&1; then
+        echo 'GX Server is already running.'
+        return 0
+    fi
+    result=$(gx_server_run 'start server') || return 1
+    printf '%s\n' "$result"
+    printf '%s\n' "$result" | grep -q '^login: ON | world: ON$'
+}
+
+gx_server_stop()
+{
+    result=$(gx_server_run 'shutdown server') || return 1
+    printf '%s\n' "$result"
+    printf '%s\n' "$result" | grep -q '^login: OFF | world: OFF$'
+}
+
+run_rc_command "$1"

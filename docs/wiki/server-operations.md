@@ -13,15 +13,45 @@ Alternatively run `build/gx_login[.exe]` and `build/gx_world[.exe]` directly and
 
 The controller checks executable paths, including on Windows, so stopping one installation does not stop a separate copy merely because its process names match. Status checks may take several seconds, especially Windows process enumeration.
 
-## FreeBSD server builds
+## FreeBSD server builds and service
 
-On FreeBSD amd64, build the terminal console and both services from the GX
-checkout with `./server/tools/build.sh` using Go 1.27 or newer as required by
-the root `go.mod`. This build uses `CGO_ENABLED=0`. The console uses the base
-system `procstat` to identify the executable path; it does not need procfs.
-Keep the matching binaries alongside `data/` as on Linux. For remote access,
-configure TLS and listeners as described below. Prebuilt FreeBSD release
-archives and an rc.d service are not currently supplied.
+FreeBSD amd64 is an officially supported GX Server source-build target.
+[Build the server](building-and-testing.md#freebsd-server-only) with Go 1.27.4.
+FreeBSD release archives and a FreeBSD graphical client are not supplied.
+The console uses base-system `procstat`, without a procfs mount. Keep the
+matching binaries in `build/` beside `data/`, and give the service account
+write access for `runtime/`, `logs/` and `.local/`.
+
+The optional `rc.d` script is disabled until installed and enabled explicitly.
+It controls only the installation selected by `gx_server_dir`. The following
+example creates a dedicated account and a new installation; adapt the paths
+and account to your environment. Run it from the source checkout after building:
+
+```sh
+sudo pw useradd gxserver -d /nonexistent -s /usr/sbin/nologin
+sudo mkdir -p /usr/local/share/gx-server
+sudo cp -R server/build server/data /usr/local/share/gx-server/
+sudo chown -R gxserver /usr/local/share/gx-server
+sudo install -m 555 server/tools/freebsd/gx_server /usr/local/etc/rc.d/gx_server
+sudo sysrc gx_server_enable=YES
+sudo sysrc gx_server_user=gxserver
+sudo sysrc gx_server_dir=/usr/local/share/gx-server
+sudo service gx_server start
+sudo service gx_server status
+```
+
+Stop with `sudo service gx_server stop`; use `restart` to restart. The service
+runs as the configured user and the runtime environment comes from the chosen
+installation's `.local/runtime.env`. The initial database contains the shared
+test fixture described below. Set network listeners, public IP and TLS before
+accepting remote clients. To update, stop the service, take a consistent backup,
+replace matching binaries and data, retain runtime and configuration, then
+start it again. Never overwrite an existing runtime database with the seed.
+
+For another installation use a separate directory and ports. This script
+configures one installation; additional services need separately named scripts
+and configuration. Do not enable two controllers for the same installation.
+The script does not modify or stop other server installations.
 
 ## Database and persistence
 

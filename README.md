@@ -4,6 +4,8 @@ Shaiya GX is a high-performance, open-source suite of client, server, and
 development tools inspired by Shaiya 5.4. It provides a foundation for
 building MMORPGs. The client and server run natively on Windows, Linux and
 macOS (one universal build for Apple silicon and Intel).
+GX Server also officially supports FreeBSD amd64 when built from source;
+the graphical client is not supported on FreeBSD.
 
 GX is written in Go for its readable syntax and straightforward development
 workflow. The client renders with Vulkan 1.3 on Linux and Windows, with an OpenGL 3.3

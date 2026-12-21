@@ -1,0 +1,22 @@
+name: GX Server FreeBSD
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  cross-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+      - name: Check rc.d script syntax
+        run: sh -n server/tools/freebsd/gx_server
+      - name: Compile FreeBSD amd64 server
+        env:
+          GOOS: freebsd
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+          GOTOOLCHAIN: local
+        run: go build -o /tmp/gx-freebsd/ ./server/cmd/gx_login ./server/cmd/gx_world ./server/cmd/gx_console

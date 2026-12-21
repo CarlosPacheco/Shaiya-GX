@@ -10,7 +10,7 @@ From the GX root:
 ./server/tools/build.sh
 ```
 
-On Windows use `server/tools/build.ps1`. Portable Linux/Windows archives, including the terminal console and login/world services, are published in [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).
+On Windows use `server/tools/build.ps1`. FreeBSD amd64 is officially supported for the server when built from source; see [FreeBSD operations](../docs/wiki/server-operations.md#freebsd-server-builds-and-service). Portable Linux/Windows archives, including the terminal console and login/world services, are published in [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).
 
 **SQLite is the primary production database, with embedded operation for straightforward deployment and distribution.** The distributed seed retains the author's current test accounts, characters, items and definitions. First startup copies it into an independent mutable runtime; updates preserve existing runtime state.
 
