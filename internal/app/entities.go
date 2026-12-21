@@ -707,9 +707,12 @@ func (a *App) drawPlayerNames(w, h int) {
 		if plate.gm {
 			tint = ui.RGBColor(0x3B6CFF)
 		}
-		nameFont.Draw(a.sprites, name, left, top, tint, 0)
+		// 0x54a770 renders the name into a texture one pixel wider on each
+		// side for its border and draws the text at x+1; the plate icons are
+		// placed from the texture's left edge.
+		nameFont.Draw(a.sprites, name, left+1, top, tint, 0)
 		if suffix != "" {
-			nameFont.Draw(a.sprites, suffix, left+nameWidth, top, white, 0)
+			nameFont.Draw(a.sprites, suffix, left+1+nameWidth, top, white, 0)
 		}
 		outerLeft, outerRight := left, left+width
 		rank, ranked := pvprank.Index(plate.kills)
