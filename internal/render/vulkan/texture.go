@@ -14,9 +14,6 @@ func (d *Device) uploadRGBA(width, height uint32, pixels []byte) (attachment, er
 }
 
 func (d *Device) NewTerrainBitsTexture(side uint32, blocks []byte) (*SpriteTexture, error) {
-	if d.dx != nil {
-		return d.dx.newTerrainBits(side, blocks)
-	}
 	image, err := d.uploadImage(side, side, vk.FORMAT_R8_UINT, 0, [][]byte{blocks})
 	if err != nil {
 		return nil, err

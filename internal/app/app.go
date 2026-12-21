@@ -365,9 +365,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		a.scene3d = render.NewVulkanScene3D(cfg.VulkanFrame)
 		a.performance.native = cfg.VulkanFrame
 		a.deviceAPI = "Vulkan 1.3"
-		if cfg.VulkanFrame.Device().DirectX() {
-			a.deviceAPI = "DirectX 11"
-		}
 		a.performance.adapter = systemInfoItem{vendorIcon(cfg.VulkanFrame.Device().Name()), cfg.VulkanFrame.Device().Name()}
 		if !cfg.ParityCapture {
 			cfg.VulkanFrame.EnableTiming()
@@ -467,8 +464,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	a.gameMenu.Running = platform.RendererVulkan
 	if render.OpenGL() {
 		a.gameMenu.Running = platform.RendererOpenGL
-	} else if cfg.VulkanFrame != nil && cfg.VulkanFrame.Device().DirectX() {
-		a.gameMenu.Running = platform.RendererDirectX11
 	}
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())

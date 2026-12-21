@@ -12,18 +12,13 @@ import (
 // SpriteTexture owns a sampled RGBA texture. Close it after the last frame
 // that references it and before its Device is closed.
 type SpriteTexture struct {
-	dx       any  // DirectX 11 image
-	borrowed bool // the image belongs to a frame
-	device   *Device
-	image    attachment
-	users    int
-	closed   bool
+	device *Device
+	image  attachment
+	users  int
+	closed bool
 }
 
 func (d *Device) NewSpriteTexture(source img.Texture) (*SpriteTexture, error) {
-	if d.dx != nil {
-		return d.dx.newTexture(source)
-	}
 	var image attachment
 	var err error
 	switch {
@@ -55,11 +50,7 @@ func (t *SpriteTexture) Close() {
 
 func (t *SpriteTexture) destroyIfUnused() {
 	if t.closed && t.users == 0 && t.device != nil {
-		if t.device.dx != nil {
-			t.device.dx.closeTexture(t)
-		} else {
-			t.image.close(t.device)
-		}
+		t.image.close(t.device)
 		t.device = nil
 	}
 }
@@ -79,8 +70,6 @@ type SpriteOptions struct {
 // Frame records GX scene and UI draws for a fixed-size target. Reset it
 // before recording a new frame.
 type Frame struct {
-	dx                          any  // DirectX 11 targets
-	hoverWait                   bool // DirectX 11 may block for the hover sample
 	weather                     Weather
 	rays                        SunRays
 	lights                      NightLights
@@ -155,9 +144,6 @@ func (d *Device) NewShadowFrame(side uint32) (*Frame, error) {
 }
 
 func (d *Device) newFrame(width, height uint32, writeAlpha bool, samples vk.SampleCountFlagBits, preferD24 bool) (*Frame, error) {
-	if d.dx != nil {
-		return d.dx.newFrame(width, height, writeAlpha, int(samples))
-	}
 	frame := &Frame{device: d, depth: 1, brightness: -1, writeAlpha: writeAlpha}
 	var err error
 	frame.target, err = d.newOffscreenSamples(width, height, samples, preferD24)
@@ -195,10 +181,6 @@ func (d *Device) newFrame(width, height uint32, writeAlpha bool, samples vk.Samp
 
 func (f *Frame) Close() {
 	if f.device == nil {
-		return
-	}
-	if f.device.dx != nil {
-		f.device.dx.closeFrame(f)
 		return
 	}
 	f.Reset()
@@ -342,12 +324,6 @@ func (f *Frame) RequestNameDepth(width, height int) (reverse, ok bool) {
 	if f.target.width != uint32(width) || f.target.height != uint32(height) {
 		return false, false
 	}
-	if f.device.dx != nil {
-		if err := f.device.dx.requestDepth(f); err != nil {
-			f.RecordError(err)
-			return false, false
-		}
-	}
 	if f.annotation == nil {
 		var err error
 		f.annotation, err = newNameDepth(f.target)
@@ -369,11 +345,9 @@ func (f *Frame) RequestHoverDepth(x, y int) {
 	const radius = 4
 	left, top := max(0, x-radius), max(0, y-radius)
 	right, bottom := min(w, x+radius+1), min(h, y+radius+1)
-	if f.device.dx == nil {
-		if err := f.annotation.initHover(); err != nil {
-			f.RecordError(err)
-			return
-		}
+	if err := f.annotation.initHover(); err != nil {
+		f.RecordError(err)
+		return
 	}
 	f.hoverArea = vk.Rect2D{Offset: vk.Offset2D{X: int32(left), Y: int32(h - bottom)},
 		Extent: vk.Extent2D{Width: uint32(right - left), Height: uint32(bottom - top)}}
@@ -398,9 +372,6 @@ func (f *Frame) HoverDepthAt(x, y, width, height int) (float32, bool) {
 	if !f.depthReady {
 		return 0, false
 	}
-	if f.device.dx != nil {
-		return f.device.dx.hoverDepth(f, column, row)
-	}
 	value, err := f.annotation.hostDepth(f.annotation.hover, f.target.depthFormat, (row*int(area.Extent.Width)+column)*4)
 	if f.depth == 0 {
 		value = 1 - value
@@ -412,8 +383,6 @@ func (f *Frame) HoverDepthAt(x, y, width, height int) (float32, bool) {
 // hover sample. The client only uses it on the frame whose slot it waits for
 // next anyway, so the wait moves earlier instead of adding one.
 func (f *Frame) SettledHoverDepthAt(x, y, width, height int) (float32, bool) {
-	f.hoverWait = true
-	defer func() { f.hoverWait = false }()
 	if pending := f.pending; pending != nil && pending.wait() != nil {
 		return 0, false
 	}
@@ -431,9 +400,6 @@ func (f *Frame) DepthAt(x, y, width, height int) (float32, bool) {
 	if !f.depthReady {
 		return 0, false
 	}
-	if f.device.dx != nil {
-		return f.device.dx.depthAt(f, x, y)
-	}
 	value, err := f.annotation.readPoint(f.target, x, y)
 	return value, err == nil
 }
@@ -445,9 +411,6 @@ func (f *Frame) Size() (int, int) { return int(f.target.width), int(f.target.hei
 // SetSceneSize keeps UI at full resolution while rendering the 3D scene
 // into a smaller attachment when the Details setting requests it.
 func (f *Frame) SetSceneSize(w, h int) error {
-	if f.device.dx != nil {
-		return f.device.dx.setSceneSize(f, w, h)
-	}
 	if f.pending != nil {
 		if err := f.pending.wait(); err != nil {
 			return err
@@ -492,9 +455,6 @@ func (f *Frame) SceneSize() (int, int) {
 }
 
 func (f *Frame) SupportedMSAASamples() []int {
-	if f.device.dx != nil {
-		return f.device.dx.sampleCounts()
-	}
 	counts := f.device.sampleCounts(f.target.depthFormat)
 	var supported []int
 	for _, samples := range []int{2, 4, 8, 16} {
@@ -507,9 +467,6 @@ func (f *Frame) SupportedMSAASamples() []int {
 
 func (f *Frame) SetMSAA(samples int) error {
 	samples = max(1, samples)
-	if f.device.dx != nil {
-		return f.device.dx.setSamples(f, samples)
-	}
 	return f.sceneTarget().setSamples(vk.SampleCountFlagBits(samples))
 }
 
@@ -1099,9 +1056,6 @@ func (f *Frame) appendSpriteVertices(batch *spriteBatch, vertices []SpriteVertex
 }
 
 func (f *Frame) Capture(clear [4]float32) (*image.NRGBA, error) {
-	if f.device.dx != nil {
-		return f.device.dx.capture(frameClear(f, clear))
-	}
 	if err := f.prepare(); err != nil {
 		return nil, err
 	}
@@ -1118,9 +1072,6 @@ func (f *Frame) Capture(clear [4]float32) (*image.NRGBA, error) {
 
 // Render submits an offscreen frame while keeping the resulting GPU state.
 func (f *Frame) Render(clear [4]float32) error {
-	if f.device.dx != nil {
-		return f.device.dx.render(f, clear)
-	}
 	if err := f.prepare(); err != nil {
 		return err
 	}
@@ -1137,13 +1088,6 @@ func (f *Frame) Render(clear [4]float32) error {
 func (f *Frame) RenderTexture(clear [4]float32) (*SpriteTexture, error) {
 	if f.brightness >= 0 || f.queuedBy != nil {
 		return nil, fmt.Errorf("a standalone Vulkan texture requires unconverted color and no parent")
-	}
-	if f.device.dx != nil {
-		if err := f.device.dx.render(f, clear); err != nil {
-			return nil, err
-		}
-		f.textureReady = true
-		return f.sampledTarget(), nil
 	}
 	if err := f.prepare(); err != nil {
 		return nil, err
@@ -1166,7 +1110,7 @@ type texturePass struct {
 // the parent submits or resets.
 func (f *Frame) QueueTexture(child *Frame, clear [4]float32) (*SpriteTexture, error) {
 	if child == nil || child.device == nil || child.device != f.device || child.queuedBy != nil ||
-		child.brightness >= 0 || (child.device.dx == nil && child.target.color.image == 0) {
+		child.brightness >= 0 || child.target.color.image == 0 {
 		return nil, fmt.Errorf("invalid Vulkan texture dependency")
 	}
 	for parent := f; parent != nil; parent = parent.queuedBy {
@@ -1183,9 +1127,6 @@ func (f *Frame) QueueTexture(child *Frame, clear [4]float32) (*SpriteTexture, er
 func (f *Frame) TextureReady() bool { return f.textureReady }
 
 func (f *Frame) sampledTarget() *SpriteTexture {
-	if f.device.dx != nil {
-		return f.device.dx.sampledTarget(f)
-	}
 	if f.textureTarget == nil {
 		f.textureTarget = &SpriteTexture{device: f.device, image: f.target.color}
 	}
@@ -1239,10 +1180,6 @@ func (f *Frame) DetachTexture() *SpriteTexture {
 		f.textureTarget = nil
 		f.textureReady = false
 		f.target.color = attachment{}
-		if f.device.dx != nil {
-			texture.borrowed = false
-			dxDetached(f)
-		}
 	}
 	return texture
 }
@@ -1265,7 +1202,24 @@ func (f *Frame) prepare() error {
 		return err
 	}
 	if len(f.meshes) != 0 {
-		f.markDraws()
+		sceneEnd := f.sceneEnd()
+		for i := range f.meshes {
+			f.meshes[i].samples = vk.SAMPLE_COUNT_1_BIT
+			// Only the scene the occlusion pass reads is marked: elsewhere,
+			// as in portraits, alpha is part of the picture.
+			f.meshes[i].markActor = false
+			if i < sceneEnd {
+				f.meshes[i].markActor = f.marksActors() && f.meshes[i].skinned()
+				f.meshes[i].samples = f.sceneTarget().samples
+			}
+		}
+		if f.marksActors() {
+			for _, r := range f.actorRanges {
+				for i := r[0]; i < min(r[1], sceneEnd); i++ {
+					f.meshes[i].markActor = true
+				}
+			}
+		}
 		if f.scene == nil {
 			var err error
 			f.scene, err = f.device.newScenePass(f.target, f.writeAlpha)
@@ -1288,28 +1242,6 @@ func (f *Frame) prepare() error {
 		f.temporal.prepare(f.temporalInput)
 	}
 	return f.preparePostProcess()
-}
-
-// markDraws assigns each mesh its sample count and ambient occlusion mark.
-func (f *Frame) markDraws() {
-	sceneEnd := f.sceneEnd()
-	for i := range f.meshes {
-		f.meshes[i].samples = vk.SAMPLE_COUNT_1_BIT
-		// Only the scene the occlusion pass reads is marked: elsewhere,
-		// as in portraits, alpha is part of the picture.
-		f.meshes[i].markActor = false
-		if i < sceneEnd {
-			f.meshes[i].markActor = f.marksActors() && f.meshes[i].skinned()
-			f.meshes[i].samples = f.sceneTarget().samples
-		}
-	}
-	if f.marksActors() {
-		for _, r := range f.actorRanges {
-			for i := r[0]; i < min(r[1], sceneEnd); i++ {
-				f.meshes[i].markActor = true
-			}
-		}
-	}
 }
 
 func (f *Frame) sceneEnd() int {

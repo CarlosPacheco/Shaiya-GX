@@ -122,9 +122,3 @@ cannot start. To choose it, set `RENDERER=OPENGL` in the `[GX]` section of
 On a new installation it starts with Anti Aliasing and Water Surface off; both
 can be turned on in Graphic Option.
 
-**DirectX 11 (Windows only).** A third renderer that draws the same frames as Vulkan,
-with the shaders generated from the same sources. It draws one call per object, without
-Vulkan's indirect batching, and has no GPU frame timing. Choose it in Graphic Option,
-with `RENDERER=DX11`, or with `-renderer dx11`. `AUTO` only tries it when both Vulkan
-and OpenGL fail to start. It has been checked under Wine, not yet on native Windows.
-

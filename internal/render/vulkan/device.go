@@ -18,7 +18,6 @@ const validationLayer = "VK_LAYER_KHRONOS_validation"
 // Device owns an instance, graphics queue and a command pool for synchronous work.
 // Calls on a Device must be serialized by the render thread.
 type Device struct {
-	dx                dxBackend // non-nil when DirectX 11 draws
 	instance          vk.Instance
 	surface           vk.SurfaceKHR
 	physical          vk.PhysicalDevice
@@ -345,11 +344,6 @@ func (d *Device) GPUMemory() (used, capacity uint64) { return d.gpuBytes, d.gpuC
 
 // Close releases the device after all previously submitted work finishes.
 func (d *Device) Close() {
-	if d.dx != nil {
-		d.dx.close()
-		d.dx = nil
-		return
-	}
 	if d.logical != 0 {
 		_ = vk.DeviceWaitIdle(d.logical)
 		d.closeCommands(&d.commands)

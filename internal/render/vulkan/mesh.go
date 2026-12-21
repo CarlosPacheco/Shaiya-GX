@@ -14,7 +14,6 @@ const skinStride = 48 // position, normal, UV, three weights and three byte bone
 
 // Mesh owns GPU buffers for the shared GX triangle-list vertex layout.
 type Mesh struct {
-	dx         any // DirectX 11 buffers
 	skinned    bool
 	device     *Device
 	pool       *MeshBufferPool
@@ -42,9 +41,6 @@ func (d *Device) NewSkinMesh(vertices []byte, indices []uint32) (*Mesh, error) {
 }
 
 func (d *Device) newMesh(vertices []byte, indices []uint32, stride int, skinned bool, pool *MeshBufferPool) (*Mesh, error) {
-	if d.dx != nil {
-		return d.dx.newMesh(vertices, indices, stride, skinned)
-	}
 	if len(vertices) == 0 || len(vertices)%stride != 0 || len(indices) == 0 || uint64(len(indices)) > math.MaxUint32 {
 		return nil, fmt.Errorf("invalid Vulkan mesh (%d vertex bytes, %d indices)", len(vertices), len(indices))
 	}
@@ -85,16 +81,6 @@ func (d *Device) newMesh(vertices []byte, indices []uint32, stride int, skinned 
 func (m *Mesh) WithVertices(vertices []byte, indices []uint32) (*Mesh, error) {
 	if m.closed || len(vertices) != m.vertexSize {
 		return nil, fmt.Errorf("cannot update Vulkan mesh vertex storage")
-	}
-	if m.device.dx != nil {
-		if m.references != 0 {
-			next, err := m.device.dx.newMesh(vertices, indices, meshStride, false)
-			if err == nil {
-				m.Close()
-			}
-			return next, err
-		}
-		return m, m.device.dx.rewriteMesh(m, vertices)
 	}
 	// A rewritten mesh moves to host memory once and is then updated in place.
 	if m.references != 0 || m.vertex.staged {
@@ -158,11 +144,6 @@ func (m *Mesh) Close() {
 
 func (m *Mesh) destroyIfUnused() {
 	if m.closed && m.references == 0 && m.device != nil {
-		if m.device.dx != nil {
-			m.device.dx.closeMesh(m)
-			m.device = nil
-			return
-		}
 		if m.effectSet != 0 {
 			_ = vk.FreeDescriptorSets(m.device.logical, m.device.effectKeyPool, []vk.DescriptorSet{m.effectSet})
 		}
