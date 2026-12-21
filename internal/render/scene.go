@@ -1,7 +1,7 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
@@ -165,21 +165,6 @@ func (s *Scene3D) SetSunRays(r vulkan.SunRays) {
 		s.vulkanFrame.SetSunRays(r)
 	} else if gl.Active() {
 		s.Post.rays = r
-	}
-}
-
-// BeginActor and EndActor bracket a character's draws, its gear included.
-func (s *Scene3D) BeginActor() {
-	s.actorDepth++
-	if s.vulkanFrame != nil {
-		s.vulkanFrame.BeginActor()
-	}
-}
-
-func (s *Scene3D) EndActor() {
-	s.actorDepth--
-	if s.vulkanFrame != nil {
-		s.vulkanFrame.EndActor()
 	}
 }
 

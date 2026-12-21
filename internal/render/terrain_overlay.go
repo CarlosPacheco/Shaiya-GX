@@ -1,8 +1,7 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
 const terrainOverlayLimit = 7
@@ -11,15 +10,6 @@ type TerrainSplat struct {
 	Mask, Tile *Texture
 	TileSize   float32
 	LayerBit   uint32 // logical WLD layer slot, even when preceding masks are absent
-}
-
-// UploadVulkanTerrainLayerBlocks stores one unfiltered byte of layer bits per block.
-func UploadVulkanTerrainLayerBlocks(d *vulkan.Device, side int, blocks []byte) (*Texture, error) {
-	texture, err := d.NewTerrainBitsTexture(uint32(side), blocks)
-	if err != nil {
-		return nil, err
-	}
-	return &Texture{W: side, H: side, vulkan: texture}, nil
 }
 
 // DrawTerrainSplats preserves the opaque base pass and each overlay's native

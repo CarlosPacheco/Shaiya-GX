@@ -1,10 +1,9 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
-	"unsafe"
-
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+	"unsafe"
 )
 
 // SkinVertex is the GPU layout of a skinned vertex. Legacy meshes use two
@@ -46,20 +45,6 @@ type SkinMesh struct {
 	ebo       uint32
 	indexType uint32
 	bytes     uint64
-}
-
-func NewVulkanSkinMesh(d *vulkan.Device, vertices []SkinVertex, indices []uint32) (*SkinMesh, error) {
-	mesh := &SkinMesh{vertexCount: len(vertices)}
-	if len(vertices) == 0 || len(indices) == 0 {
-		return mesh, nil
-	}
-	data := unsafe.Slice((*byte)(unsafe.Pointer(&vertices[0])), len(vertices)*skinVertexStride)
-	native, err := d.NewSkinMesh(data, indices)
-	if err != nil {
-		return nil, err
-	}
-	mesh.Count, mesh.vulkan = int32(len(indices)), native
-	return mesh, nil
 }
 
 func (m *SkinMesh) Delete() {
@@ -111,10 +96,6 @@ type Skinner struct {
 	indirect           *Skinner
 	boundCrowdTextures bool
 	uCrowdDrawOffset   int32
-}
-
-func NewVulkanSkinner() *Skinner {
-	return &Skinner{}
 }
 
 // CrowdInstancing reports whether this program can read batched poses.

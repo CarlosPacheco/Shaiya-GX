@@ -1,11 +1,9 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-
 import (
-	"slices"
-
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+	"slices"
 )
 
 // WarmFieldMesh packs geometry without enqueuing a draw or changing visibility.
@@ -114,4 +112,11 @@ func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 		}
 	}
 	flush()
+}
+
+// EnableFieldStreaming keeps Vulkan map geometry resident in stable pages.
+func (b *MapBatch) EnableFieldStreaming() {
+	if b.vulkanStream == nil {
+		b.vulkanStream = &vulkan.StreamedMapGeometry{}
+	}
 }

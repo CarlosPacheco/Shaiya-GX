@@ -1,7 +1,7 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
@@ -80,5 +80,3 @@ func (b *EquipmentCrowd) Delete() {
 	b.geometry.Close()
 	*b = EquipmentCrowd{}
 }
-
-func (b *EquipmentCrowd) TrimVulkanGeometry() { b.geometry.Trim() }

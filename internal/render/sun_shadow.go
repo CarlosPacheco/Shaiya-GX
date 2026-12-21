@@ -1,8 +1,9 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-
-import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+)
 
 // Dynamic Shadows: a depth map seen from the sun, sampled by the whole scene.
 // The map covers SunShadowRadius units around the player.
@@ -14,19 +15,6 @@ const (
 type SunShadow struct {
 	frames [2]*vulkan.Frame
 	gl     sunShadowGL
-}
-
-func (t *SunShadow) Delete() {
-	if t == nil {
-		return
-	}
-	t.deleteGL()
-	for i, f := range t.frames {
-		if f != nil {
-			f.Close()
-			t.frames[i] = nil
-		}
-	}
 }
 
 // CaptureSun renders the casters drawn by draw from the sun, then hands the

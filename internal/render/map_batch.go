@@ -1,9 +1,10 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-import "slices"
-
-import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+	"slices"
+)
 
 // Packed geometry budgets of one map batch.
 const (
@@ -183,13 +184,6 @@ func (b *MapBatch) drawSerial(s *Scene3D, draws []mapDraw) {
 			s.SetInstances(b.fallback)
 			s.DrawWorldInstanced(d.mesh, d.tex, unmarkedAlpha(d.alpha))
 		}
-	}
-}
-
-// EnableFieldStreaming keeps Vulkan map geometry resident in stable pages.
-func (b *MapBatch) EnableFieldStreaming() {
-	if b.vulkanStream == nil {
-		b.vulkanStream = &vulkan.StreamedMapGeometry{}
 	}
 }
 

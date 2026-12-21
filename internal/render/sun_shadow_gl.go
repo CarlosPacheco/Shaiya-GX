@@ -114,3 +114,16 @@ func (e *PostEffects) shadowPass(t *WaterTarget, w, h int32) {
 	gl.BindTextureUnit(3, e.sunDepth)
 	g.run(p, t, g.output, w, h, nil, false)
 }
+
+func (t *SunShadow) Delete() {
+	if t == nil {
+		return
+	}
+	t.deleteGL()
+	for i, f := range t.frames {
+		if f != nil {
+			f.Close()
+			t.frames[i] = nil
+		}
+	}
+}

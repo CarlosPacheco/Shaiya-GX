@@ -1,7 +1,9 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+)
 
 // SkinCrowd keeps the packed geometry of one crowd between frames.
 type SkinCrowd struct {
@@ -41,5 +43,3 @@ func (k *Skinner) DrawCrowdIndirect(s *Scene3D, b *SkinCrowd, groups []SkinGroup
 	}
 	return true, s.drawVulkanSkinBatches(&b.geometry, groups, instances, palettes, ambient)
 }
-
-func (b *SkinCrowd) TrimVulkanGeometry() { b.geometry.Trim() }

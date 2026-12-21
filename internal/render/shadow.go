@@ -1,10 +1,9 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
-	"unsafe"
-
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
+	"unsafe"
 )
 
 // ShadowMap implements the original actor silhouette capture and projected
@@ -38,23 +37,6 @@ func (s *Scene3D) NewShadowMap() (*ShadowMap, error) {
 		return nil, err
 	}
 	return &ShadowMap{native: frame}, nil
-}
-
-// Tile lazily allocates a silhouette target for an additional actor.
-func (m *ShadowMap) Tile(scene *Scene3D, index int) *ShadowMap {
-	if m.tiles[index] == nil {
-		tile, err := scene.NewShadowMap()
-		if err != nil {
-
-			if scene.vulkanFrame != nil {
-				scene.vulkanFrame.RecordError(err)
-			}
-
-			return nil
-		}
-		m.tiles[index] = tile
-	}
-	return m.tiles[index]
 }
 
 // DrawActorSkin submits one detailed caster's prepared skin to its tile.
@@ -102,11 +84,6 @@ func (m *ShadowMap) CaptureScene(scene *Scene3D, draw func()) {
 
 func (m *ShadowMap) Project(s *Scene3D, projector M4, v []Vertex, idx []uint32, opacity float32) {
 	m.ProjectMasked(s, projector, v, idx, opacity, nil)
-}
-
-// ProjectMasked applies the same alpha cutoff as the receiver's material.
-func (m *ShadowMap) ProjectMasked(s *Scene3D, projector M4, v []Vertex, idx []uint32, opacity float32, material *Texture) {
-	m.projectVulkan(s, projector, v, idx, opacity, material, .5)
 }
 
 func (m *ShadowMap) projectVulkan(s *Scene3D, projector M4, vertices []Vertex, indices []uint32, opacity float32, material *Texture, cutoff float32) {

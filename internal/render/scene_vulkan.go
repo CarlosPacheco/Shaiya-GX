@@ -1,12 +1,11 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"errors"
-	"unsafe"
-
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	vk "github.com/bbredesen/go-vk"
+	"unsafe"
 )
 
 // NewVulkanScene3D uses the canonical scene transforms with a Vulkan target.
@@ -505,4 +504,19 @@ func (s *Scene3D) queueStreamedWorld(vertices []Vertex, indices []uint32, world 
 		s.vulkanFrame.AddStreamedMesh(data, indices, uniforms, material, raster)
 	}
 	drawCalls++
+}
+
+// BeginActor and EndActor bracket a character's draws, its gear included.
+func (s *Scene3D) BeginActor() {
+	s.actorDepth++
+	if s.vulkanFrame != nil {
+		s.vulkanFrame.BeginActor()
+	}
+}
+
+func (s *Scene3D) EndActor() {
+	s.actorDepth--
+	if s.vulkanFrame != nil {
+		s.vulkanFrame.EndActor()
+	}
 }
