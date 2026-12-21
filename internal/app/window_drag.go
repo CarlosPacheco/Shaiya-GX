@@ -253,7 +253,20 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 	}
 	if a.inspect.open && a.inspectUI != nil && stackTop < 0 {
 		x, y := a.inspectUI.Origin(w, h)
-		if start(&a.inspectUI.Position, x, y, ui.InspectWidth, ui.InspectHeight, 20, 193) {
+		// The whole frame drags except the close button and the equipped items.
+		item := func(rx, ry int) bool {
+			for i, it := range a.inspect.items {
+				if it.Type == 0 {
+					continue
+				}
+				cx, cy, size := ui.InspectCell(uint8(i))
+				if rx >= cx && rx < cx+size && ry >= cy && ry < cy+size {
+					return true
+				}
+			}
+			return false
+		}
+		if startFrame(&a.inspectUI.Position, x, y, ui.InspectWidth, ui.InspectHeight, frameFree(a.inspectUI, x, y, item)) {
 			return true
 		}
 		if pointInside(in, x, y, ui.InspectWidth, ui.InspectHeight) {
