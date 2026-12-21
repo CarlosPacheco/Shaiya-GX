@@ -9,11 +9,17 @@ const WarehouseWidth, WarehouseHeight, WarehousePageSize = 333, 380, 40
 
 // Bank frame and tabs: ctor 0x45fad0, input 0x45fc50, draw 0x45ffc0.
 type Warehouse struct {
-	Position    WindowPosition
-	frame, bag  *render.Texture
-	tabs        [2]*render.Texture
-	close       Button
-	hover, held int
+	Position WindowPosition
+	// RemotePosition is where the personal warehouse sits (keeper or
+	// Warehouse Call); Remote selects it. It opens beside the inventory
+	// instead of moving the inventory.
+	RemotePosition WindowPosition
+	Remote         bool
+	frame, bag     *render.Texture
+	store          *render.Texture // store240: the personal warehouse (0x50d710)
+	tabs           [2]*render.Texture
+	close          Button
+	hover, held    int
 }
 
 func NewWarehouse(t Textures) (*Warehouse, error) {
@@ -21,6 +27,9 @@ func NewWarehouse(t Textures) (*Warehouse, error) {
 	v := &Warehouse{frame: ld.get("bank.png"), bag: ld.get("inven_bag.png"), hover: -1, held: -1}
 	v.tabs = [2]*render.Texture{ld.get("store_slot_button1.png"), ld.get("store_slot_button2.png")}
 	v.close = nativeClose(ld.get("talk1_close_button.png"), 309, 5)
+	if tex, err := t.Interface("store240.png"); err == nil {
+		v.store = tex
+	}
 	return v, ld.err
 }
 
@@ -29,9 +38,21 @@ func (v *Warehouse) Origin(w, h int) (int, int) {
 	if v == nil {
 		return x, y
 	}
+	if v.Remote {
+		return v.RemotePosition.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
+	}
 	x, y = v.Position.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
-	return commerceOrigin(x, y, w, WarehouseWidth)
+	return commerceOrigin(x, y, w, WarehouseWidth) // room for the bag docked on the left
 }
+
+// Pos is the position the window is dragged and saved with.
+func (v *Warehouse) Pos() *WindowPosition {
+	if v.Remote {
+		return &v.RemotePosition
+	}
+	return &v.Position
+}
+
 func WarehouseCell(page int, slot uint8) (int, int, bool) {
 	i := int(slot) - page*WarehousePageSize
 	if page < 0 || page >= 6 || i < 0 || i >= WarehousePageSize {
@@ -72,11 +93,27 @@ func (v *Warehouse) Update(in *platform.Input, w, h, page int) (int, bool) {
 	}
 	return page, closed
 }
-func (v *Warehouse) Draw(s render.QuadDrawer, w, h, page int, portrait *render.Texture) {
+
+// Draw shows the guild warehouse (bank.tga, 0x45ffc0) or, with store, the
+// personal warehouse of the keeper and of Warehouse Call: store240.tga with
+// two lines centred in and under its red bar (0x50d710).
+func (v *Warehouse) Draw(s render.QuadDrawer, f *Font, w, h, page int, portrait *render.Texture, store bool, lines [2]string) {
 	x, y := v.Origin(w, h)
-	s.Draw(v.frame, float32(x), float32(y), 512, 512, 0, 0, 1, 1, white)
+	frame := v.frame
+	store = store && v.store != nil
+	if store {
+		frame = v.store
+	}
+	s.Draw(frame, float32(x), float32(y), 512, 512, 0, 0, 1, 1, white)
 	if portrait != nil {
 		s.Draw(portrait, float32(x+7), float32(y+7), 64, 64, 0, 0, 1, 1, white)
+	}
+	if store {
+		for i, line := range lines {
+			if line != "" {
+				f.Draw(s, line, x+0x5a+(0x9b-f.Width(line))/2, y+0x16+i*0x18, white, 0)
+			}
+		}
 	}
 	for i := 0; i < 6; i++ {
 		sheet, dy, gx, gu := 1, 120, 16, float32(.5)

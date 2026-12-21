@@ -16,6 +16,8 @@ type warehouseView struct {
 	selected, dragging, hovered bool
 	guild, guildPending         bool
 	sourceMove, destMove        [2]uint8
+	placeRemote                 bool    // place the personal warehouse beside the inventory
+	seen                        float64 // clock of the last draw; a gap means it was reopened
 }
 
 func (a *App) warehouseBag() uint8 {
@@ -119,14 +121,30 @@ func (a *App) remoteWarehouseOpen() bool {
 	return a.remoteBank && a.bankUI != nil
 }
 
+// placeWarehouse opens the personal warehouse, from its keeper or from
+// Warehouse Call, to the left of the inventory, or to its right when the
+// screen has no room there. The inventory stays where it is.
+func (a *App) placeWarehouse(w, h int) {
+	if !a.bank.placeRemote || !a.warehouseOpen() || !a.bankUI.Remote || a.inventoryUI == nil {
+		return
+	}
+	a.bank.placeRemote = false
+	x, y := a.inventoryUI.Origin(w, h)
+	if x >= ui.WarehouseWidth {
+		x -= ui.WarehouseWidth
+	} else {
+		x += ui.InventoryWidth
+	}
+	a.bankUI.RemotePosition.Move(x, y, w, h, ui.WarehouseWidth, ui.WarehouseHeight)
+}
+
 // openRemoteWarehouse shows the window from the buff, with the bag beside it.
 func (a *App) openRemoteWarehouse() {
 	if a.bankUI == nil || !a.hasWarehouseCall() || a.shop.npcID != 0 || a.state.Self.Dead {
 		return
 	}
 	if !a.remoteBank {
-		a.bank = warehouseView{}
-		a.inventory.servicePosition = ui.WindowPosition{}
+		a.bank = warehouseView{placeRemote: true}
 	}
 	a.remoteBank = true
 	if !a.inventory.open {
@@ -136,10 +154,15 @@ func (a *App) openRemoteWarehouse() {
 
 func (a *App) warehouseOpen() bool {
 	if a.remoteWarehouseOpen() {
+		a.bankUI.Remote = true
 		return true
 	}
 	e := a.state.Entities[a.shop.npcID]
-	return a.bankUI != nil && e != nil && e.NpcType == 6 && !a.shop.overlay() && !a.state.Self.Dead
+	open := a.bankUI != nil && e != nil && e.NpcType == 6 && !a.shop.overlay() && !a.state.Self.Dead
+	if open {
+		a.bankUI.Remote = !houseMaps[a.state.MapID] // the guild warehouse docks the bag instead
+	}
+	return open
 }
 func (a *App) closeWarehouse() {
 	a.bank.selected, a.bank.dragging = false, false
@@ -156,11 +179,12 @@ func (a *App) closeWarehouse() {
 func (a *App) updateWarehouse(in *platform.Input, w, h int) bool {
 	v := &a.bank
 	if v.npcID != a.shop.npcID {
-		*v = warehouseView{npcID: a.shop.npcID}
+		*v = warehouseView{npcID: a.shop.npcID, placeRemote: true}
 		if !a.inventory.open {
 			a.toggleInventory()
 		}
 	}
+	a.placeWarehouse(w, h)
 	x, y := a.bankUI.Origin(w, h)
 	captured := panelPointer(in, x, y, ui.WarehouseWidth, ui.WarehouseHeight)
 	// The bank NPC of a house map is the guild warehouse and every other one the
@@ -310,11 +334,28 @@ func (a *App) updateWarehouseDrag(in *platform.Input, w, h int) bool {
 	}
 	return false
 }
-func (a *App) drawWarehouse(w, h int, portrait *render.Texture) {
+
+// SysMsg lines of the personal warehouse: Warehouse Call shows "Manage
+// warehouse" in the red bar, and the keeper its name over "Warehouse Keeper".
+const (
+	remoteWarehouseTitle = 5299
+	warehouseKeeperTitle = 5165
+)
+
+func (a *App) drawWarehouse(w, h int, portrait *render.Texture, name string) {
 	v := &a.bank
+	if a.clock-v.seen > .5 {
+		v.placeRemote = true // reopened, also from the same keeper
+	}
+	v.seen = a.clock
+	a.placeWarehouse(w, h)
 	x, y := a.bankUI.Origin(w, h)
 	a.clearTooltipUnderPanel(x, y, ui.WarehouseWidth, ui.WarehouseHeight)
-	a.bankUI.Draw(a.sprites, w, h, v.page, portrait)
+	lines := [2]string{name, a.tr(warehouseKeeperTitle)}
+	if a.remoteWarehouseOpen() {
+		lines = [2]string{a.tr(remoteWarehouseTitle), ""}
+	}
+	a.bankUI.Draw(a.sprites, a.font, w, h, v.page, portrait, !v.guild, lines)
 	for slot, it := range a.warehouseItems() {
 		cx, cy, ok := ui.WarehouseCell(v.page, slot)
 		if !ok {

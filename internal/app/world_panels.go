@@ -40,8 +40,8 @@ func (a *App) inventoryDockOrigin(w, h int) (x, y int, active bool) {
 	if x, y, ok := a.auctionInventoryOrigin(w, h); ok {
 		return x, y, true
 	}
-	if !a.warehouseOpen() {
-		return 0, 0, false
+	if !a.warehouseOpen() || a.bankUI.Remote {
+		return 0, 0, false // the personal warehouse opens beside the bag instead
 	}
 	x, y = a.bankUI.Origin(w, h)
 	x, y = a.inventory.warehousePosition.Origin(w, h, ui.InventoryWidth, ui.InventoryHeight, x-ui.InventoryWidth, y)
@@ -314,7 +314,7 @@ func (a *App) inventoryDocked() bool {
 	if a.state == nil {
 		return false
 	}
-	return a.auction.npc != 0 && a.auction.modal == "setup" || a.warehouseOpen()
+	return a.auction.npc != 0 && a.auction.modal == "setup" || a.warehouseOpen() && !a.bankUI.Remote
 }
 
 // focusPersonal brings a pressed window or screen piece to the front. While
