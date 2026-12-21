@@ -5,8 +5,7 @@ data editor for Shaiya GX. It edits supported loose client files, gameplay
 definitions in SQLite and the GX World NpcQuest file. It also includes model,
 effect, texture and audio viewers.
 
-GX Studio runs on Windows, Linux and macOS 14+ (one Universal 2 package for
-Intel and Apple silicon, ad-hoc signed).
+GX Studio runs on Windows and Linux.
 
 - [Download GX Studio beta](https://github.com/Spelunkern/GX-Studio/releases)
 - [Setup, editing guides and supported formats](https://github.com/Spelunkern/GX-Studio#readme)

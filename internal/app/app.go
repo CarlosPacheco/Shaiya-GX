@@ -56,7 +56,6 @@ const (
 )
 
 type App struct {
-	gl                                  glState // OpenGL 3.3 compatibility renderer
 	teleportDeparture                   teleportDeparture
 	teleportArrivalEcho                 proto.MapPosition
 	gmMapArrival                        gmClickArrival
@@ -381,14 +380,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if cfg.ParityCapture {
 		a.assets.SeedPreviewEffects(1)
 	}
-	if render.OpenGL() {
-		a.uploadUI = func(source img.Texture) (*render.Texture, error) {
-			return render.Upload(source), nil
-		}
-		if err := a.openGL(); err != nil {
-			return nil, err
-		}
-	}
+
 	var err error
 	fonts, err := ui.LoadFontSource(arc.ReadFile)
 	if err != nil {
@@ -459,19 +451,12 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.gameMenu, err = ui.NewGameMenu(a); err != nil {
 		return nil, err
 	}
-	a.gameMenu.Compatibility = render.OpenGL()
-	a.gameMenu.Supported = glEffects
-	a.gameMenu.Running = platform.RendererVulkan
-	if render.OpenGL() {
-		a.gameMenu.Running = platform.RendererOpenGL
-	}
+
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
 	}
 	if cfg.VulkanFrame != nil {
 		a.aaSamples = cfg.VulkanFrame.SupportedMSAASamples()
-	} else if render.OpenGL() {
-		a.aaSamples = render.SupportedMSAASamples()
 	}
 	if a.relogMessage, err = ui.NewMessage(a); err != nil {
 		return nil, err
@@ -834,10 +819,7 @@ func (a *App) Draw(w, h int) {
 	if w <= 0 || h <= 0 {
 		return
 	}
-	if render.OpenGL() {
-		a.drawGL(w, h)
-		return
-	}
+
 	frame := a.cfg.VulkanFrame
 	if frame == nil {
 		return
@@ -894,13 +876,9 @@ func (a *App) drawFrame(w, h int) error {
 	}
 	var sw, sh int
 	var resolve func()
-	if render.OpenGL() {
-		var done func()
-		sw, sh, resolve, done = a.beginGLScene(w, h)
-		defer done()
-	} else {
-		sw, sh = a.cfg.VulkanFrame.SceneSize()
-	}
+
+	sw, sh = a.cfg.VulkanFrame.SceneSize()
+
 	if a.screen == screenLogin || a.screen == screenServers {
 		if ls := a.loginBackdrop(); ls != nil {
 			ls.Update(a.frameDT)
@@ -927,10 +905,7 @@ func (a *App) drawFrame(w, h int) error {
 		a.drawMapLoading(w, h)
 		return nil
 	}
-	if render.OpenGL() {
-		a.applyGLEffects()
-		a.applySceneGlow()
-	}
+
 	if a.editorPreview {
 		render.SetUIScale(1)
 		a.sprites.Begin(w, h)

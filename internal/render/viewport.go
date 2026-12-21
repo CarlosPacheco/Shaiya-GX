@@ -1,7 +1,5 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-
 var uiPixelScale = 1.0
 
 // SetUIScale tells InViewport how many framebuffer pixels one UI unit is.
@@ -10,10 +8,7 @@ func SetUIScale(k float64) { uiPixelScale = k }
 // ClearBackground replaces only the colour buffer; world depth and later UI
 // passes keep their state.
 func (s *Scene3D) ClearBackground(color V3) {
-	if gl.Active() {
-		clearGL(color)
-		return
-	}
+
 	s.vulkanFrame.SetBackground([4]float32{color[0], color[1], color[2], 1})
 }
 
@@ -23,11 +18,7 @@ func (s *Scene3D) ClearBackground(color V3) {
 // When the UI is drawn in a virtual window (SetUIScale < 1), x, y, w, h and
 // screenHeight are virtual units and are converted to framebuffer pixels.
 func (s *Scene3D) InViewport(x, y, w, h, screenHeight int, draw func()) {
-	if gl.Active() {
-		x, y, w, h = viewportRect(x, y, w, h, screenHeight)
-		drawInViewport(x, y, w, h, draw)
-		return
-	}
+
 	x, y, w, h = viewportRect(x, y, w, h, screenHeight)
 	s.vulkanFrame.InViewport(x, y, w, h, draw)
 }

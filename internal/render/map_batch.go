@@ -1,7 +1,6 @@
 package render
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"slices"
 )
@@ -25,29 +24,6 @@ type MapBatch struct {
 	vulkanDraws      []vulkan.MapBatchDraw
 	vulkanPlacements []vulkan.MeshInstance
 	vulkanPoseReady  []bool
-
-	// OpenGL 3.3 state.
-
-	packed              packedMap
-	packedEquipment     bool
-	vao                 uint32
-	boundVertexCapacity int
-	boundIndexCapacity  int
-	maxVertices         int
-	maxIndices          int
-	vertices            packedMeshBuffer
-	indices             packedMeshBuffer
-	meshes              map[*Mesh]skinLocation
-	placements          effectUpload
-	matrices            effectUpload
-	references          effectUpload
-	commands            effectUpload
-	materials           effectUpload
-	uploaded            bool
-	serialDraws         []mapDraw
-	drawCommands        []indexedDrawCommand
-	drawMaterials       [][5]uint32
-	runs                []mapDrawRun
 }
 
 type mapDraw struct {
@@ -111,10 +87,7 @@ func (b *MapBatch) add(mesh *Mesh, tex, lightmap *Texture, alpha float32, unlit 
 }
 
 func (b *MapBatch) Draw(s *Scene3D) {
-	if gl.Active() {
-		b.DrawGL(s)
-		return
-	}
+
 	if len(b.draws) == 0 {
 		b.visible = b.visible[:0]
 		return
@@ -135,10 +108,7 @@ func (b *MapBatch) Draw(s *Scene3D) {
 // order with source-alpha blending, read-only depth testing and two-sided faces,
 // matching BeginTranslucentWorldModels / DrawTranslucentWorldModel.
 func (b *MapBatch) DrawTranslucent(s *Scene3D) {
-	if gl.Active() {
-		b.DrawTranslucentGL(s)
-		return
-	}
+
 	if len(b.draws) == 0 || s.Shadow {
 		clear(b.draws)
 		b.draws, b.visible = b.draws[:0], b.visible[:0]
@@ -189,10 +159,7 @@ func (b *MapBatch) drawSerial(s *Scene3D, draws []mapDraw) {
 
 // Trim reclaims dead meshes on residency changes.
 func (b *MapBatch) Trim() {
-	if gl.Active() {
-		b.TrimGL()
-		return
-	}
+
 	if b.vulkanStream != nil {
 		b.vulkanStream.Trim()
 	} else {
@@ -201,10 +168,7 @@ func (b *MapBatch) Trim() {
 }
 
 func (b *MapBatch) Delete() {
-	if gl.Active() {
-		b.DeleteGL()
-		return
-	}
+
 	b.vulkanGeometry.Close()
 	if b.vulkanStream != nil {
 		b.vulkanStream.Close()

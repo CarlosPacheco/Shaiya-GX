@@ -1,15 +1,10 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
-import ()
-
 // NameHoverVisibleAt reads completed depth transfers without waiting on the GPU.
 // Copy a small region so the next frame can test the exact pointer pixel even
 // after a short move. Clicks use NameVisibleAt for the current frame's depth.
 func (s *Sprites) NameHoverVisibleAt(x, y, width, height int, depth float32) bool {
-	if gl.Active() {
-		return s.nameHoverVisibleAt(x, y, width, height, depth, false)
-	}
+
 	if s == nil {
 		return false
 	}
@@ -43,10 +38,7 @@ func (s *Sprites) NameHoverVisibleAt(x, y, width, height int, depth float32) boo
 
 // ResetHoverDepth drops samples across map changes, resizes and shutdown.
 func (s *Sprites) ResetHoverDepth() {
-	if gl.Active() {
-		s.ResetHoverDepthGL()
-		return
-	}
+
 	if s == nil {
 		return
 	}

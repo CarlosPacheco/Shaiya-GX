@@ -3,7 +3,6 @@ package app
 import (
 	"encoding/json"
 	"errors"
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"log"
 	"os"
 	"path/filepath"
@@ -224,10 +223,6 @@ func (a *App) updateGameMenu(in *platform.Input, w, h int) {
 		a.menuConfirm.Open(text, true)
 	case ui.MenuChanged:
 		a.applyClientSettings()
-		if a.gameMenu.RendererNotice {
-			a.gameMenu.RendererNotice = false
-			a.systemMessage(7, 12625, nil)
-		}
 	case ui.MenuSave:
 		a.applyClientSettings()
 		// A refused change leaves its error up and is retried on the next OK.
@@ -243,9 +238,7 @@ func (a *App) MouseButtonsSwapped() bool { return a.clientSettings().SwapMouse }
 
 func (a *App) clientSettings() ui.ClientSettings {
 	if a.gameMenu != nil {
-		if render.OpenGL() {
-			return a.gameMenu.Supported.Limit(a.gameMenu.Settings)
-		}
+
 		return a.gameMenu.Settings
 	}
 	return ui.DefaultClientSettings()
@@ -281,9 +274,6 @@ func settingsPath() (string, error) {
 	return filepath.Join(dir, "shaiya-go", "settings.json"), err
 }
 
-// clientDefaults are the settings of the renderer in use.
-func clientDefaults() ui.ClientSettings { return ui.DefaultSettingsFor(render.OpenGL()) }
-
 func (a *App) loadClientSettings() {
 	if !(a.cfg.RememberLayout || os.Getenv("GX_CONFIG_DIR") != "") || a.gameMenu == nil {
 		return
@@ -291,7 +281,7 @@ func (a *App) loadClientSettings() {
 	value, migrated, err := readClientSettings()
 	if errors.Is(err, os.ErrNotExist) {
 		// No CONFIG.INI yet: start from the defaults and write them.
-		a.gameMenu.Settings = clientDefaults()
+		a.gameMenu.Settings = ui.DefaultClientSettings()
 		a.saveClientSettings()
 		return
 	}
@@ -338,7 +328,7 @@ func readClientSettings() (value ui.ClientSettings, migrated bool, err error) {
 	if err != nil {
 		return value, false, err
 	}
-	value = clientDefaults()
+	value = ui.DefaultClientSettings()
 	err = json.Unmarshal(data, &value)
 	return value, true, err
 }

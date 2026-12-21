@@ -23,8 +23,6 @@ func (w *World) loadTerrainLayerBlocks(a *Assets) {
 				pixels[i*4] = bits
 			}
 			w.terrainLayerBlocks = a.uploadTexture(img.Texture{RGBA: &img.RGBA{W: side, H: side, Pix: pixels}}, false)
-		} else if render.OpenGL() {
-			w.terrainLayerBlocks = render.UploadTerrainLayerBlocks(side, blocks)
 		} else if a.vulkan != nil {
 			texture, err := render.UploadVulkanTerrainLayerBlocks(a.vulkan.device, side, blocks)
 			if err != nil && a.vulkan.err == nil {
@@ -535,7 +533,7 @@ func (s *fieldStream) drawModelBatches(r *render.Scene3D) {
 					if count != 1 || !r.WorldMeshHidden(mesh, packed.Transforms[ids[0]]) {
 						partAlpha := alpha
 						// Only the Vulkan and packed GL 3.3 shaders read (and remove) the sway mark.
-						if tree && p.Tex != nil && !p.Tex.Opaque && (!render.OpenGL() || render.Core33()) {
+						if tree && p.Tex != nil && !p.Tex.Opaque {
 							partAlpha += render.WindFoliageMark // only the leaf cards sway, never the trunk
 						}
 						packed.Add(mesh, p.Tex, nil, partAlpha, first, count)

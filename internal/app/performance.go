@@ -12,7 +12,6 @@ import (
 
 type performanceHUD struct {
 	native                     *vulkan.Frame
-	meter                      *render.FrameMeter // OpenGL 3.3 GPU timing
 	updateCPU, drawCPU         time.Duration
 	elapsed, cpuTotal          float64
 	frames, callsTotal         int
@@ -48,8 +47,6 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	var gpuSamples int
 	if p.native != nil {
 		gpuTotal, gpuSamples = p.native.TakeTimingSamples()
-	} else if p.meter != nil {
-		gpuTotal, gpuSamples = p.meter.TakeTimingSamples()
 	}
 	p.gpuMS, p.gpuSamples = 0, gpuSamples
 	if gpuSamples > 0 {
@@ -58,8 +55,6 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.ram, _ = platform.ResidentBytes()
 	if p.native != nil {
 		p.vram, p.vramTotal = p.native.Device().GPUMemory()
-	} else if render.OpenGL() {
-		p.vram, p.vramTotal = render.GPUBytes(), render.GPUCapacity()
 	}
 	if p.ramTotal == 0 {
 		p.ramTotal, _ = platform.TotalMemoryBytes()

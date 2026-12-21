@@ -43,33 +43,6 @@ func configINIPath() (string, error) {
 // ExecutableClientFolder locates portable data and configuration.
 func ExecutableClientFolder() (string, error) { return clientfolder.Executable() }
 
-// StartupRenderer reads only the renderer choice so unrelated settings cannot
-// prevent the configured graphics backend from booting.
-func StartupRenderer() (platform.RendererPreference, error) {
-	path, err := configINIPath()
-	if err != nil {
-		return platform.RendererAuto, err
-	}
-	raw, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return platform.RendererAuto, nil
-	}
-	if err != nil {
-		return platform.RendererAuto, err
-	}
-	for _, section := range ini.Parse(raw) {
-		if strings.EqualFold(section.Name, "GX") {
-			if value, ok := section.Get("RENDERER"); ok {
-				if renderer, valid := platform.ParseRenderer(value); valid {
-					return renderer, nil
-				}
-				return platform.RendererAuto, fmt.Errorf("%s: invalid GX/RENDERER %q", configININame, value)
-			}
-		}
-	}
-	return platform.RendererAuto, nil
-}
-
 var levelNames = [3]string{"LOW", "MIDDLE", "HIGH"}
 
 func boolINI(v bool) string {
@@ -236,9 +209,6 @@ var configFields = func() []iniField {
 		boolField("GX", "OTHER_ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.OtherEnchantEffects }, false),
 		boolField("GX", "MAP_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MapEffects }, false),
 	}
-	f = append(f, iniField{"GX", "RENDERER",
-		func(s *ui.ClientSettings) string { return s.Renderer.String() },
-		func(s *ui.ClientSettings, v string) error { s.Renderer, _ = platform.ParseRenderer(v); return nil }})
 	for i := range len(platform.KeyBindings{}) {
 		f = append(f, iniField{"KEYS", fmt.Sprintf("KEY_%02d", i),
 			func(s *ui.ClientSettings) string { return strconv.Itoa(int(s.Bindings[i])) },
@@ -272,7 +242,7 @@ func encodeConfigINI(s ui.ClientSettings) []byte {
 // decodeConfigINI starts from the defaults; missing keys keep them and
 // unknown keys are ignored.
 func decodeConfigINI(raw []byte) (ui.ClientSettings, error) {
-	s := clientDefaults()
+	s := ui.DefaultClientSettings()
 	sections := ini.Parse(raw)
 	for _, f := range configFields {
 		for _, sec := range sections {

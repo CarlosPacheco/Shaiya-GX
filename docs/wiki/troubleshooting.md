@@ -28,8 +28,7 @@ blocking desktop dialog.
 
 ### Graphics startup
 
-The client uses Vulkan 1.3 and falls back to OpenGL 3.3; update the graphics
-driver if startup fails with both.
+The client requires Vulkan 1.3; update the graphics driver if startup fails.
 Run `-vk-check` to check device startup and sprite rendering without game
 artwork. In PowerShell, run `& '.\Shaiya GX.exe' -vk-check`.
 For a targeted graphics investigation, `-vk-validation` enables the Vulkan

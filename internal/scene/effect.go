@@ -614,9 +614,7 @@ func (x *Effect) submit(s *render.Scene3D, draw effectDraw) {
 	worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
 	if g := draw.geometry; g != nil {
 		build := x.geometryCache.VulkanGeometry
-		if render.OpenGL() {
-			build = x.geometryCache.GLGeometry
-		}
+
 		cached := build(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
 
 		if cached != nil {

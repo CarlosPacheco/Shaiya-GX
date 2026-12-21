@@ -9,3 +9,6 @@ if ! command -v go >/dev/null 2>&1; then
   return 1
 fi
 # Preserve Go's build/test caches and default CPU parallelism.
+
+# The client is Vulkan-only; the window binding links desktop OpenGL without this tag.
+export GOFLAGS="${GOFLAGS:+$GOFLAGS }-tags=vulkan"

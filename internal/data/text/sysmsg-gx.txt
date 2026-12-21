@@ -564,4 +564,3 @@
 12622		"The transfer was successful."
 12623		"The transfer failed."
 12624		"The transfer could not be started."
-12625		"The graphics API will change after you restart the game."

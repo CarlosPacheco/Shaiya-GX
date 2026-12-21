@@ -1,5 +1,3 @@
-//go:build !darwin
-
 package main
 
 import (
@@ -17,29 +15,29 @@ func runVulkanScreenshot(dataDir string, cfg app.Config, width, height int, outp
 	}
 	arc, err := archive.OpenDirectory(dataDir)
 	if err != nil {
-		return graphicsStartupError{err}
+		return err
 	}
 	defer arc.Close()
 	device, err := vulkan.Open(validation)
 	if err != nil {
-		return graphicsStartupError{err}
+		return err
 	}
 	defer device.Close()
 	device.EnableTextureBatches()
 	frame, err := device.NewFrame(uint32(width), uint32(height), false)
 	if err != nil {
-		return graphicsStartupError{err}
+		return err
 	}
 	defer frame.Close()
 	cfg.Volume = 0
 	cfg.VulkanFrame = frame
 	client, err := app.New(cfg, arc)
 	if err != nil {
-		return graphicsStartupError{fmt.Errorf("initialize client resources: %w", err)}
+		return fmt.Errorf("initialize client resources: %w", err)
 	}
 	defer client.Close()
 	if err := client.Preview(screen); err != nil {
-		return graphicsStartupError{err}
+		return err
 	}
 	for i := 0; !client.SceneReady(); i++ {
 		if i >= 240 {
@@ -48,7 +46,7 @@ func runVulkanScreenshot(dataDir string, cfg app.Config, width, height int, outp
 		client.Update(&platform.Input{}, width, height, 0)
 		client.Draw(width, height)
 		if err := frame.Render(vulkanClear); err != nil {
-			return graphicsStartupError{err}
+			return err
 		}
 	}
 	for i := range 3 {

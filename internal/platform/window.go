@@ -35,14 +35,12 @@ type Config struct {
 	Hidden        bool // offscreen checks (screenshots)
 	RememberSize  bool // persist ordinary desktop windows only
 	RestoreSize   bool // explicit command-line dimensions override saved size
-	OpenGL33      bool // compatibility renderer: create a GL context
 	VSync         bool
 }
 
 // OpenVulkanWindow opens a window without a client graphics API for a Vulkan
 // surface.
 func OpenVulkanWindow(c Config) (*Window, error) {
-	c.OpenGL33 = false
 	return open(c)
 }
 
@@ -62,11 +60,7 @@ func open(c Config) (*Window, error) {
 		return nil, fmt.Errorf("initialize GLFW: %w", err)
 	}
 	glfw.DefaultWindowHints()
-	if c.OpenGL33 {
-		contextHints()
-	} else {
-		glfw.WindowHint(glfw.ClientAPI, glfw.NoAPI)
-	}
+	glfw.WindowHint(glfw.ClientAPI, glfw.NoAPI)
 	glfw.WindowHint(glfw.Resizable, glfw.True)
 	if c.Hidden {
 		glfw.WindowHint(glfw.Visible, glfw.False)
@@ -81,11 +75,8 @@ func open(c Config) (*Window, error) {
 		glfw.Terminate()
 		return nil, fmt.Errorf("create native surface: %w", err)
 	}
-	// Wayland has no client window icons (the desktop entry supplies it); macOS
-	// shows the icon in the Dock instead.
-	if c.IconDir != "" && runtime.GOOS == "darwin" {
-		setDockIcon(c.IconDir)
-	} else if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland {
+	// Wayland has no client window icons (the desktop entry supplies it).
+	if c.IconDir != "" && glfw.GetPlatform() != glfw.PlatformWayland {
 		if icons := icon.Images(c.IconDir); len(icons) != 0 {
 			w.SetIcon(icons)
 		}

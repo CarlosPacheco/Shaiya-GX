@@ -2,7 +2,7 @@
 
 ## [Download Shaiya GX — Client + Server + Data](https://drive.google.com/file/d/1zJ_NVUz5b6XHTvl0Xu6QsVLmiWPM2oiG/view?usp=sharing)
 
-**The complete gx-v0.1.40 portable for Windows, Linux and macOS includes the clients, GX Server, GX Studio,
+**The complete gx-v0.1.40 portable for Windows and Linux includes the clients, GX Server, GX Studio,
 game data, fonts and the development database.** Extract the package, start
 the server with `Server/Start GX Server` (`.bat` on Windows or `.sh` on Linux), enter `start server`, then open the client for your system in `Client/`.
 [Setup, requirements and updates](client-portable.md).
@@ -134,7 +134,7 @@ The server reference is generated from the current Go source.
   state, root module and integrated server storage abstraction.
 - [Protocol](protocol.md): explicit packet encoding, authoritative decisions,
   inventory acknowledgment and disposable integration testing.
-- [Building and testing](building-and-testing.md): Linux/Windows/macOS prerequisites,
+- [Building and testing](building-and-testing.md): Linux/Windows prerequisites,
   native builds, test commands and portable server packaging.
 - [Client portable distribution](client-portable.md): package structure,
   external assets and fonts, launch behavior and validation.

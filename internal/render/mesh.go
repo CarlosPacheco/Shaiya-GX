@@ -1,7 +1,6 @@
 package render
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"math"
 	"unsafe"
 )
@@ -21,17 +20,13 @@ type Mesh struct {
 	boundsValid      bool
 	Count            int32
 	immutable        bool
-	meshGL
 	meshVulkan
 }
 
 // Delete releases owned GPU storage; meshes referenced by shared assets must
 // only be deleted after their last resident world cell is gone.
 func (m *Mesh) Delete() {
-	if gl.Active() {
-		m.DeleteGL()
-		return
-	}
+
 	if m == nil {
 		return
 	}

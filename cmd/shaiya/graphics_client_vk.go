@@ -1,5 +1,3 @@
-//go:build !darwin
-
 package main
 
 import (
@@ -12,6 +10,12 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
+
+type clientGraphics interface {
+	draw(*app.App, int, int, bool) (image.Image, error)
+	drain()
+	close()
+}
 
 type vulkanClientGraphics struct {
 	window  *vulkan.Window

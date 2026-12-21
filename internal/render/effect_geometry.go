@@ -1,7 +1,6 @@
 package render
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"unsafe"
 )
@@ -16,11 +15,6 @@ type EffectPose [4]float32
 type EffectGeometry struct {
 	mesh     *Mesh
 	animated bool
-
-	// OpenGL 3.3 state.
-	keys     uint32
-	coreKeys vertexTexels
-	bytes    uint64
 }
 
 const effectGeometryByteLimit = 32 << 20
@@ -48,10 +42,7 @@ func (c *EffectGeometryCache) store(id uint64, g *EffectGeometry, size uint64) *
 }
 
 func (c *EffectGeometryCache) Delete() {
-	if gl.Active() {
-		c.DeleteGL()
-		return
-	}
+
 	for _, g := range c.entries {
 		g.mesh.Delete()
 	}
@@ -59,10 +50,7 @@ func (c *EffectGeometryCache) Delete() {
 }
 
 func (s *Scene3D) DrawEffectGeometry(g *EffectGeometry, t *Texture, worlds []M4, colors [][4]float32, poses []EffectPose, source, destination int32) {
-	if gl.Active() {
-		s.DrawEffectGeometryGL(g, t, worlds, colors, poses, source, destination)
-		return
-	}
+
 	if !g.animated {
 		if len(worlds) == 1 {
 			s.DrawEffect(g.mesh, t, worlds[0], colors[0], source, destination)

@@ -1,7 +1,6 @@
 package render
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"unsafe"
 )
@@ -37,21 +36,10 @@ type SkinMesh struct {
 	vulkan      *vulkan.Mesh
 	Count       int32
 	vertexCount int
-
-	// OpenGL 3.3 state.
-	alternate interface{ Close() }
-	vao       uint32
-	vbo       uint32
-	ebo       uint32
-	indexType uint32
-	bytes     uint64
 }
 
 func (m *SkinMesh) Delete() {
-	if gl.Active() {
-		m.DeleteGL()
-		return
-	}
+
 	if m == nil {
 		return
 	}
@@ -69,44 +57,13 @@ type Skinner struct {
 	camera                               *Scene3D
 	view, projection                     M4
 	opacity                              float32
-
-	// OpenGL 3.3 state.
-
-	native             bool
-	palette            uint32
-	prog               uint32
-	uBoneCount         int32
-	uWorld             int32
-	uViewProj          int32
-	uView              int32
-	uLight             int32
-	uAmb               int32
-	uMode              int32
-	uRef               int32
-	uFogColor          int32
-	uFogRange          int32
-	uClipPlane         int32
-	uOpacity           int32
-	uCorpseFade        int32
-	day                dayUniforms
-	uCrowdBase         int32
-	crowdAtlas         vertexTexels
-	crowdBuffers       [2]uint32
-	crowdBytes         [2]uint64
-	indirect           *Skinner
-	boundCrowdTextures bool
-	uCrowdDrawOffset   int32
 }
 
 // CrowdInstancing reports whether this program can read batched poses.
-func (k *Skinner) CrowdInstancing() bool { return !gl.Active() || k.uCrowdBase >= 0 }
+func (k *Skinner) CrowdInstancing() bool { return true }
 
 // Begin binds the program with the scene's camera, light and fog.
 func (k *Skinner) Begin(s *Scene3D, ambient float32) {
-	if gl.Active() {
-		k.BeginGL(s, ambient)
-		return
-	}
 
 	k.camera = s
 	k.view, k.projection = s.View, s.depthProjection(s.Proj)
@@ -121,10 +78,7 @@ func (k *Skinner) SetPose(world M4, bones []M4) {
 
 // SetWorld sets the transforms shared by all parts of an actor.
 func (k *Skinner) SetWorld(world M4) {
-	if gl.Active() {
-		k.SetWorldGL(world)
-		return
-	}
+
 	mv := k.camera.modelView(world)
 	mvp := mv.Mul(k.projection)
 	k.uniformWorld, k.uniformView, k.uniformVP = world, mv, mvp
@@ -132,20 +86,14 @@ func (k *Skinner) SetWorld(world M4) {
 
 // SetPalette selects the inverse-bind palette for subsequent parts.
 func (k *Skinner) SetPalette(bones []M4) {
-	if gl.Active() {
-		k.SetPaletteGL(bones)
-		return
-	}
+
 	n := min(len(bones), MaxBones)
 
 	k.nativePalette = k.camera.vulkanFrame.AddSkinPalette(skinPaletteMatrices(bones[:n]))
 }
 
 func (k *Skinner) Delete() {
-	if gl.Active() {
-		k.DeleteGL()
-		return
-	}
+
 }
 
 func (k *Skinner) Draw(m *SkinMesh, t *Texture, alphaRef float32) {
@@ -158,10 +106,7 @@ func (k *Skinner) DrawTwoSided(m *SkinMesh, t *Texture, alphaRef float32) {
 }
 
 func (k *Skinner) draw(m *SkinMesh, t *Texture, alphaRef float32, twoSided bool) {
-	if gl.Active() {
-		k.drawGL(m, t, alphaRef, twoSided)
-		return
-	}
+
 	if m.Count == 0 {
 		return
 	}
@@ -172,29 +117,19 @@ func (k *Skinner) draw(m *SkinMesh, t *Texture, alphaRef float32, twoSided bool)
 // SetAmbient selects a part's native lighting. Cloak shoulders disable D3D
 // lighting and therefore use their texture at full brightness.
 func (k *Skinner) SetAmbient(ambient float32) {
-	if gl.Active() {
-		k.SetAmbientGL(ambient)
-		return
-	}
 
 	k.nativeAmbient = ambient
 }
 
 // SetOpacity applies a scoped ghost alpha; Begin restores opaque drawing.
 func (k *Skinner) SetOpacity(alpha float32) {
-	if gl.Active() {
-		k.SetOpacityGL(alpha)
-		return
-	}
+
 	k.opacity = alpha
 }
 
 // SetCorpseFade keeps depth writes and opaque drawing, with no blending pass.
 func (k *Skinner) SetCorpseFade(fade float32) {
-	if gl.Active() {
-		k.SetCorpseFadeGL(fade)
-		return
-	}
+
 	fade = min(1, max(0, fade))
 
 	k.nativeFade = fade

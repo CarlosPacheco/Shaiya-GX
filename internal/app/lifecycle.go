@@ -1,7 +1,6 @@
 package app
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"log"
 	"time"
 
@@ -46,9 +45,7 @@ func (a *App) Close() {
 	a.releaseMenuScenes()
 	a.assets.CloseCharacterResources()
 	a.skinner.Delete()
-	if render.OpenGL() {
-		a.closeGL()
-	}
+
 	if a.uploadUI != nil {
 		for _, texture := range a.cache {
 			texture.Delete()

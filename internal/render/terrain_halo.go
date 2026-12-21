@@ -1,6 +1,5 @@
 package render
 
-import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"math"
 
@@ -11,25 +10,12 @@ type terrainHalo struct {
 	texture   *Texture
 	center    V3
 	projector M4
-
-	// OpenGL 3.3 state.
-	program    uint32
-	uViewProj  int32
-	uProjector int32
-	uView      int32
-	uClipPlane int32
-	uArea      int32
-	uFogRange  int32
-	tried      bool
 }
 
 // SetTerrainHalo projects the original light texture from the fixed EP5.4
 // offset (0x549130). The input position is at the character's feet.
 func (s *Scene3D) SetTerrainHalo(texture *Texture, feet V3) {
-	if gl.Active() {
-		s.SetTerrainHaloGL(texture, feet)
-		return
-	}
+
 	h := &s.terrainHalo
 	h.texture = texture
 	if texture == nil {
@@ -42,16 +28,13 @@ func (s *Scene3D) SetTerrainHalo(texture *Texture, feet V3) {
 }
 
 func (s *Scene3D) HasTerrainHalo() bool {
-	return s.terrainHalo.texture != nil && (s.UsesVulkan() || gl.Active() && s.terrainHalo.program != 0)
+	return s.terrainHalo.texture != nil && s.UsesVulkan()
 }
 
 // Redraw resident terrain cells with the same depth as the base terrain pass.
 // The small receiver bounds keep distant slopes out of the projection.
 func (s *Scene3D) drawTerrainHalo(m *Mesh, ranges int) {
-	if gl.Active() {
-		s.drawTerrainHaloGL(m, ranges)
-		return
-	}
+
 	h := &s.terrainHalo
 	if !s.HasTerrainHalo() || s.Shadow {
 		return
