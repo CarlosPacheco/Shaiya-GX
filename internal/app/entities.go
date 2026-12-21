@@ -707,9 +707,12 @@ func (a *App) drawPlayerNames(w, h int) {
 		if plate.gm {
 			tint = ui.RGBColor(0x3B6CFF)
 		}
-		nameFont.Draw(a.sprites, name, left, top, tint, 0)
+		// 0x54a770 renders the name into a texture one pixel wider on each
+		// side for its border and draws the text at x+1; the plate icons are
+		// placed from the texture's left edge.
+		nameFont.Draw(a.sprites, name, left+1, top, tint, 0)
 		if suffix != "" {
-			nameFont.Draw(a.sprites, suffix, left+nameWidth, top, white, 0)
+			nameFont.Draw(a.sprites, suffix, left+1+nameWidth, top, white, 0)
 		}
 		outerLeft, outerRight := left, left+width
 		rank, ranked := pvprank.Index(plate.kills)
@@ -719,10 +722,10 @@ func (a *App) drawPlayerNames(w, h int) {
 				file = "interface/party_member.png"
 			}
 			if tex := a.assets.Texture(file); tex != nil {
-				outerLeft = left - 11 // 0x44bdb6: left of name by 5+6 pixels.
-				if ranked {
-					outerLeft -= 6 // Match the early PvP-rank offset before it is compensated.
-				}
+				// 0x44bdb6: 5+6 pixels left of the name, and 6 more for a
+				// ranked player. GX always uses the ranked spacing: its larger
+				// name font otherwise runs under the icon.
+				outerLeft = left - 17
 				icons = append(icons, plateIcon{tex, depth, float32(outerLeft), float32(top - 3 + iconDY), 16, 16, 0, 0, 1, 1})
 			}
 		}
