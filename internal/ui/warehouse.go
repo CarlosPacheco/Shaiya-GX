@@ -11,6 +11,7 @@ const WarehouseWidth, WarehouseHeight, WarehousePageSize = 333, 380, 40
 type Warehouse struct {
 	Position    WindowPosition
 	frame, bag  *render.Texture
+	remote      *render.Texture // store240: the warehouse opened by Warehouse Call
 	tabs        [2]*render.Texture
 	close       Button
 	hover, held int
@@ -21,6 +22,9 @@ func NewWarehouse(t Textures) (*Warehouse, error) {
 	v := &Warehouse{frame: ld.get("bank.png"), bag: ld.get("inven_bag.png"), hover: -1, held: -1}
 	v.tabs = [2]*render.Texture{ld.get("store_slot_button1.png"), ld.get("store_slot_button2.png")}
 	v.close = nativeClose(ld.get("talk1_close_button.png"), 309, 5)
+	if tex, err := t.Interface("store240.png"); err == nil {
+		v.remote = tex
+	}
 	return v, ld.err
 }
 
@@ -72,11 +76,22 @@ func (v *Warehouse) Update(in *platform.Input, w, h, page int) (int, bool) {
 	}
 	return page, closed
 }
-func (v *Warehouse) Draw(s render.QuadDrawer, w, h, page int, portrait *render.Texture) {
+
+// Draw shows the NPC warehouse (bank.tga, 0x45ffc0) or, with remote, the
+// warehouse opened by Warehouse Call: store240.tga with its title centred
+// in the red bar (0x50d710).
+func (v *Warehouse) Draw(s render.QuadDrawer, f *Font, w, h, page int, portrait *render.Texture, remote bool, title string) {
 	x, y := v.Origin(w, h)
-	s.Draw(v.frame, float32(x), float32(y), 512, 512, 0, 0, 1, 1, white)
+	frame := v.frame
+	if remote && v.remote != nil {
+		frame = v.remote
+	}
+	s.Draw(frame, float32(x), float32(y), 512, 512, 0, 0, 1, 1, white)
 	if portrait != nil {
 		s.Draw(portrait, float32(x+7), float32(y+7), 64, 64, 0, 0, 1, 1, white)
+	}
+	if remote && v.remote != nil && title != "" {
+		f.Draw(s, title, x+0x5a+(0x9b-f.Width(title))/2, y+0x16, white, 0)
 	}
 	for i := 0; i < 6; i++ {
 		sheet, dy, gx, gu := 1, 120, 16, float32(.5)

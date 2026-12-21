@@ -310,11 +310,16 @@ func (a *App) updateWarehouseDrag(in *platform.Input, w, h int) bool {
 	}
 	return false
 }
+
+// remoteWarehouseTitle is the SysMsg line shown in the red bar of the
+// Warehouse Call window ("Manage warehouse").
+const remoteWarehouseTitle = 5299
+
 func (a *App) drawWarehouse(w, h int, portrait *render.Texture) {
 	v := &a.bank
 	x, y := a.bankUI.Origin(w, h)
 	a.clearTooltipUnderPanel(x, y, ui.WarehouseWidth, ui.WarehouseHeight)
-	a.bankUI.Draw(a.sprites, w, h, v.page, portrait)
+	a.bankUI.Draw(a.sprites, a.font, w, h, v.page, portrait, a.remoteWarehouseOpen(), a.tr(remoteWarehouseTitle))
 	for slot, it := range a.warehouseItems() {
 		cx, cy, ok := ui.WarehouseCell(v.page, slot)
 		if !ok {
