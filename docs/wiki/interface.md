@@ -442,6 +442,8 @@ Player names with PvP kills show the original kill rank icon from `grade2.tga`
 (31 ranks, from 1 to 1,000,000 kills; ranks 1-16 in the left column, 17-31 in
 the right) 1px to the right of the name and 3px above it. The name stays centred;
 the native temporary -6px offset is compensated before its final draw.
+The party icon sits half the extra height of the larger name font further
+left than the native 11px, so the wider glyphs do not run under it.
 Own kills come from 0x020E/0x0105. Other players receive the total in the initial 0x0303 appearance and subsequent 0x0522 updates. A character
 without kills shows no icon.
 
