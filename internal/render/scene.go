@@ -40,90 +40,29 @@ type Scene3D struct {
 	Wind           [4]float32               // strength, clock and direction of the wind; zero strength is calm
 	Rain           [4]float32               // amount of rain striking the water and its clock; zero is dry
 
-	DayLight, DayLift                  [4]float32 // Better Skies; zero leaves the art as it is
-	RichTerrain                        bool       // relief, variation and cleaner blends on the ground
-	WaterDepth                         *Texture
-	WaterSpan                          float32
-	SunMatrix                          M4
-	SunStrength                        float32
-	sunCapture                         bool
-	actorDepth                         int
-	sunBias                            float32
-	Ambient                            float32
-	CharacterAmbient                   float32 // optional UI preview fill; zero keeps native character lighting
-	FogColor                           V3
-	FogStart, FogEnd                   float32
-	ClipPlane                          [4]float32 // world-space half-plane; zero disables clipping
-	CullProjection                     M4         // optional cropped reflection frustum
-	WaterReflection                    *WaterTarget
-	WaterNormals                       [2]*Texture
-	WaterTime                          float32
-	WaterLighting                      M4 // Ambient brightness and sun or moon for the water draw.
-	WaterBelow                         bool
-	waterBackground                    *Texture
-	vulkanFrame, vulkanMapPackingFrame *vulkan.Frame
-	vulkanSlot                         int
-	vulkanRaster                       vulkan.MeshRaster
-	vulkanInstances                    []M4
-	vulkanInstanceTransforms           []vulkan.MeshInstance
-	vulkanTerrainRanges                []TerrainRange
-	vulkanEffects                      vulkanEffectBatch
-
-	// OpenGL 3.3 state.
-
-	coreEffectUploadBytes          int
-	uniformWorld                   M4
-	uniformView                    M4
-	uniformVP                      M4
-	worldUniformsValid             bool
-	effectPoseAtlas                vertexTexels
-	effectColorAtlas               vertexTexels
-	instanceBuffer                 uint32
-	instanceBytes                  uint64
-	instanceCount                  int
-	instanceData                   []float32
-	uInstanced                     int32
-	uClothBase                     int32
-	uInstanceColorOffset           int32
-	uEffectPoseOffset              int32
-	uTerrainLight                  int32
-	uTerrainLayerBit               int32
-	effectStream                   *Mesh
-	effectQueue                    effectQueue
-	effectPipeline                 effectPipeline
-	mapPipeline                    mapPipeline
-	packedMapProgram               packedMapShader
-	packedTranslucentMapProgram    packedMapShader
-	prog                           uint32
-	uWorld                         int32
-	uViewProj                      int32
-	uView                          int32
-	uLight                         int32
-	uAmb                           int32
-	uLit                           int32
-	uMode                          int32
-	uRef                           int32
-	uFogColor                      int32
-	uFogRange                      int32
-	uTile                          int32
-	uTint                          int32
-	uUVOff                         int32
-	uClipPlane                     int32
-	uWaterReflection               int32
-	uWaterViewport                 int32
-	uWaterNormals                  int32
-	uWaterTime                     int32
-	uWaterBelow                    int32
-	day                            dayUniforms
-	uRealistic, uWaterLight, uRain int32
-	terrainIndirect                uint32
-	terrainIndirectBytes           uint64
-	terrainCommands                []terrainCommand
-	terrainCounts                  []int32
-	terrainOffsets                 []uintptr
-	terrainSplats                  [splatLayers + 1]*terrainSplatProgram // OpenGL, by layer count
-	waterBackgroundFBO             uint32
-	waterBackgroundFor             uint32
+	DayLight, DayLift [4]float32 // Better Skies; zero leaves the art as it is
+	RichTerrain       bool       // relief, variation and cleaner blends on the ground
+	WaterDepth        *Texture
+	WaterSpan         float32
+	SunMatrix         M4
+	SunStrength       float32
+	sunCapture        bool
+	actorDepth        int
+	sunBias           float32
+	Ambient           float32
+	CharacterAmbient  float32 // optional UI preview fill; zero keeps native character lighting
+	FogColor          V3
+	FogStart, FogEnd  float32
+	ClipPlane         [4]float32 // world-space half-plane; zero disables clipping
+	CullProjection    M4         // optional cropped reflection frustum
+	WaterReflection   *WaterTarget
+	WaterNormals      [2]*Texture
+	WaterTime         float32
+	WaterLighting     M4 // Ambient brightness and sun or moon for the water draw.
+	WaterBelow        bool
+	waterBackground   *Texture
+	sceneGL
+	sceneVulkan
 }
 
 // Begin establishes D3D depth range and two-sided drawing. World meshes

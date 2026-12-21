@@ -16,3 +16,14 @@ func (s *Sprites) SetVulkanFrame(frame *vulkan.Frame) {
 func NewVulkanSprites(maxQuads int, frame *vulkan.Frame) *Sprites {
 	return &Sprites{cap: maxQuads, nameDepth: -1, vulkanFrame: frame}
 }
+
+// spritesVulkan is the Vulkan state of a Sprites.
+type spritesVulkan struct {
+	vulkanFrame                *vulkan.Frame
+	vulkanHoverPrevious        *vulkan.Frame
+	vulkanHoverRequested       bool
+	vulkanHoverX, vulkanHoverY int
+	vulkanHoverLast            hoverMemory
+	vulkanOptions              vulkan.SpriteOptions
+	vulkanMask                 *Texture
+}

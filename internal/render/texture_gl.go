@@ -257,3 +257,11 @@ func textureStorageBytes(w, h, levels, block int) uint64 {
 	}
 	return n
 }
+
+// textureGL is the OpenGL state of a Texture.
+type textureGL struct {
+	alternate     interface{ Close() }
+	bytes         uint64
+	ID            uint32
+	samplingViews [2]textureSamplingView
+}

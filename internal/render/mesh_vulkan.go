@@ -46,3 +46,8 @@ func (m *Mesh) UpdateVulkanVertices(vertices []Vertex, indices []uint32) error {
 	m.updateBounds(vertices)
 	return nil
 }
+
+// meshVulkan is the Vulkan state of a Mesh.
+type meshVulkan struct {
+	vulkan *vulkan.Mesh
+}

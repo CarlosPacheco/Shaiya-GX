@@ -9,40 +9,20 @@ import (
 // the space the original UI is laid out in. Blending is the D3D9 UI state
 // SRCALPHA / INVSRCALPHA.
 type Sprites struct {
-	clipRect                   [4]float32
-	clipped                    bool
-	nameDepth                  float32
-	depthValid                 bool
-	depthReversed              bool
-	depthReadValid             bool
-	depthReadX, depthReadY     int
-	depthReadValue             float32
-	depthFrame                 uint64
-	verts                      []spriteVertex
-	tex                        *Texture
-	cap                        int
-	vulkanFrame                *vulkan.Frame
-	vulkanHoverPrevious        *vulkan.Frame
-	vulkanHoverRequested       bool
-	vulkanHoverX, vulkanHoverY int
-	vulkanHoverLast            hoverMemory
-	vulkanOptions              vulkan.SpriteOptions
-	vulkanMask                 *Texture
-
-	// OpenGL 3.3 state.
-
-	prog             uint32
-	vao              uint32
-	vbo              uint32
-	uScreen          int32
-	uMasked          int32
-	uPixelScale      int32
-	uCircle          int32
-	uGrayscale       int32
-	depth            *Texture
-	hoverDepth       hoverDepthReadback
-	coreTextures     [8]*Texture
-	coreTextureCount int
+	clipRect               [4]float32
+	clipped                bool
+	nameDepth              float32
+	depthValid             bool
+	depthReversed          bool
+	depthReadValid         bool
+	depthReadX, depthReadY int
+	depthReadValue         float32
+	depthFrame             uint64
+	verts                  []spriteVertex
+	tex                    *Texture
+	cap                    int
+	spritesGL
+	spritesVulkan
 }
 
 type spriteVertex = vulkan.SpriteVertex

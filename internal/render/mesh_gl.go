@@ -172,3 +172,18 @@ func uploadMeshIndices(buffer uint32, idx []uint32) (uint32, uintptr) {
 	gl.NamedBufferStorage(buffer, len(idx)*4, unsafe.Pointer(&idx[0]), 0)
 	return gl.UNSIGNED_INT, 4
 }
+
+// meshGL is the OpenGL state of a Mesh.
+type meshGL struct {
+	alternate        interface{ Close() }
+	instanceBuffer   uint32
+	instanceStart    int
+	bytes            uint64
+	vao              uint32
+	vbo              uint32
+	ebo              uint32
+	indexType        uint32
+	indexBytes       uintptr
+	vertexCapacity   int
+	streamIndexCount int
+}

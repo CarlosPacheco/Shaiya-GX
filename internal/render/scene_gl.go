@@ -429,3 +429,60 @@ func (s *Scene3D) DrawClothOverlayGL(m *Mesh, t *Texture, world M4, tint [4]floa
 	s.DrawUnlitTint(m, t, world, tint, [2]float32{})
 	gl.DepthMask(true)
 }
+
+// sceneGL is the OpenGL state of a Scene3D.
+type sceneGL struct {
+	coreEffectUploadBytes          int
+	uniformWorld                   M4
+	uniformView                    M4
+	uniformVP                      M4
+	worldUniformsValid             bool
+	effectPoseAtlas                vertexTexels
+	effectColorAtlas               vertexTexels
+	instanceBuffer                 uint32
+	instanceBytes                  uint64
+	instanceCount                  int
+	instanceData                   []float32
+	uInstanced                     int32
+	uClothBase                     int32
+	uInstanceColorOffset           int32
+	uEffectPoseOffset              int32
+	uTerrainLight                  int32
+	uTerrainLayerBit               int32
+	effectStream                   *Mesh
+	effectQueue                    effectQueue
+	effectPipeline                 effectPipeline
+	mapPipeline                    mapPipeline
+	packedMapProgram               packedMapShader
+	packedTranslucentMapProgram    packedMapShader
+	prog                           uint32
+	uWorld                         int32
+	uViewProj                      int32
+	uView                          int32
+	uLight                         int32
+	uAmb                           int32
+	uLit                           int32
+	uMode                          int32
+	uRef                           int32
+	uFogColor                      int32
+	uFogRange                      int32
+	uTile                          int32
+	uTint                          int32
+	uUVOff                         int32
+	uClipPlane                     int32
+	uWaterReflection               int32
+	uWaterViewport                 int32
+	uWaterNormals                  int32
+	uWaterTime                     int32
+	uWaterBelow                    int32
+	day                            dayUniforms
+	uRealistic, uWaterLight, uRain int32
+	terrainIndirect                uint32
+	terrainIndirectBytes           uint64
+	terrainCommands                []terrainCommand
+	terrainCounts                  []int32
+	terrainOffsets                 []uintptr
+	terrainSplats                  [splatLayers + 1]*terrainSplatProgram // OpenGL, by layer count
+	waterBackgroundFBO             uint32
+	waterBackgroundFor             uint32
+}

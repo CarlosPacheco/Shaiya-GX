@@ -184,3 +184,19 @@ func (s *Sprites) DrawAdditiveGL(texture *Texture, x, y, w, h, u0, v0, u1, v1 fl
 	s.Flush()
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
 }
+
+// spritesGL is the OpenGL state of a Sprites.
+type spritesGL struct {
+	prog             uint32
+	vao              uint32
+	vbo              uint32
+	uScreen          int32
+	uMasked          int32
+	uPixelScale      int32
+	uCircle          int32
+	uGrayscale       int32
+	depth            *Texture
+	hoverDepth       hoverDepthReadback
+	coreTextures     [8]*Texture
+	coreTextureCount int
+}

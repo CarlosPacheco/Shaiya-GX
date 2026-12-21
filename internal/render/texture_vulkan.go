@@ -44,3 +44,10 @@ func (t *Texture) vulkanSprite() *vulkan.SpriteTexture {
 	}
 	return t.vulkan
 }
+
+// textureVulkan is the Vulkan state of a Texture.
+type textureVulkan struct {
+	vulkan          *vulkan.SpriteTexture
+	vulkanWorld     bool
+	vulkanBlendMips bool
+}

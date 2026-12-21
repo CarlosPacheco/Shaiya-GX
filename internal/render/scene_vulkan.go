@@ -520,3 +520,14 @@ func (s *Scene3D) EndActor() {
 		s.vulkanFrame.EndActor()
 	}
 }
+
+// sceneVulkan is the Vulkan state of a Scene3D.
+type sceneVulkan struct {
+	vulkanFrame, vulkanMapPackingFrame *vulkan.Frame
+	vulkanSlot                         int
+	vulkanRaster                       vulkan.MeshRaster
+	vulkanInstances                    []M4
+	vulkanInstanceTransforms           []vulkan.MeshInstance
+	vulkanTerrainRanges                []TerrainRange
+	vulkanEffects                      vulkanEffectBatch
+}
