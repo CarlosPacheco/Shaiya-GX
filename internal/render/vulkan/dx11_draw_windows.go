@@ -29,6 +29,8 @@ func (x *dxDevice) render(f *Frame, clear [4]float32) error {
 }
 
 func (x *dxDevice) record(f *Frame, clear [4]float32) error {
+	x.d.Forget()
+	x.uniformsSet = false
 	d := f.dx.(*dxFrame)
 	f.markDraws()
 	if f.marksActors() && !f.writeAlpha {
@@ -86,8 +88,10 @@ func (x *dxDevice) record(f *Frame, clear [4]float32) error {
 	x.d.Targets(nil, nil)
 	if d.samples > 1 {
 		x.d.Resolve(color, drawColor)
-		if err := x.blit("depthms", nil, depth, drawDepth, sw, sh); err != nil {
-			return err
+		if f.readsDepth() {
+			if err := x.blit("depthms", nil, depth, drawDepth, sw, sh); err != nil {
+				return err
+			}
 		}
 	}
 	w, h := f.Size()
@@ -281,8 +285,11 @@ func (x *dxDevice) draw(f *Frame, draws []sceneDraw) error {
 			return err
 		}
 		x.d.Use(p)
-		if err := x.uniforms.Write(bytesOf(unsafe.Slice(&draw.uniforms, 1))); err != nil {
-			return err
+		if !x.uniformsSet || x.lastUniforms != draw.uniforms {
+			if err := x.uniforms.Write(bytesOf(unsafe.Slice(&draw.uniforms, 1))); err != nil {
+				return err
+			}
+			x.lastUniforms, x.uniformsSet = draw.uniforms, true
 		}
 		x.d.Constants(8, x.uniforms)
 		if draw.palette != 0 {
@@ -475,6 +482,12 @@ O main(uint id : SV_VertexID) {
 	return o;
 }`
 
+// readsDepth reports whether a later pass samples the scene depth.
+func (f *Frame) readsDepth() bool {
+	return f.scaled != nil || f.temporalInput != nil || f.depthRequested || len(f.lights.Lights) > 0 ||
+		f.weatherOn() || f.occlusionNear > 0 || f.rays.Strength > 0
+}
+
 // The min keeps wined3d from emitting an invalid load straight into depth.
 var dxBlitPixels = map[string]string{
 	"color":      `Texture2D t : register(t0); SamplerState s : register(s0); float4 main(float2 uv : TEXCOORD0) : SV_Target { return t.Sample(s, uv); }`,
@@ -627,6 +640,11 @@ func (x *dxDevice) postProcess(f *Frame) error {
 	}
 	if f.depthRequested && d.annotation != nil {
 		x.d.Copy(d.annotation, d.depth, 0, 0, w, h)
+		if a := f.hoverArea; a.Extent.Width != 0 {
+			if err := x.probe(&d.hover, dxHoverSide, d.annotation, int(a.Offset.X), int(a.Offset.Y)); err != nil {
+				return err
+			}
+		}
 	}
 	if len(f.lights.Lights) > 0 && f.depth == 0 {
 		if err := x.nightLights(f); err != nil {

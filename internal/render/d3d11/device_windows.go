@@ -23,6 +23,8 @@ type Device struct {
 	dev, ctx, swap *object
 	back           *Image // swap chain buffer view
 	width, height  int
+	bound          bound
+	swapFlags      uint32
 }
 
 // Open creates a device. A zero window renders offscreen only.
@@ -43,16 +45,29 @@ func Open(hwnd uintptr, width, height int) (*Device, error) {
 			uintptr(unsafe.Pointer(&d.dev)), uintptr(unsafe.Pointer(&level)), uintptr(unsafe.Pointer(&d.ctx)))
 	} else {
 		width, height = max(width, 1), max(height, 1)
-		desc := &swapChainDesc{Width: uint32(width), Height: uint32(height), Format: FormatRGBA8,
-			Sample: sampleDesc{Count: 1}, BufferUsage: 0x20, BufferCount: 1, OutputWindow: hwnd, Windowed: 1}
 		d.width, d.height = width, height
-		hr, _, _ = procCreateSwap.Call(0, hardware, 0, 0, uintptr(unsafe.Pointer(&levels[0])), 1, sdk,
-			uintptr(unsafe.Pointer(desc)), uintptr(unsafe.Pointer(&d.swap)), uintptr(unsafe.Pointer(&d.dev)),
-			uintptr(unsafe.Pointer(&level)), uintptr(unsafe.Pointer(&d.ctx)))
+		// The flip model keeps the CPU ahead of the GPU and may tear without
+		// vsync; older systems get the next best presentation.
+		const flipDiscard, discard, allowTearing = 4, 0, 2048
+		for _, mode := range []struct{ buffers, effect, flags uint32 }{
+			{3, flipDiscard, allowTearing}, {3, flipDiscard, 0}, {2, discard, 0},
+		} {
+			desc := &swapChainDesc{Width: uint32(width), Height: uint32(height), Format: FormatRGBA8,
+				Sample: sampleDesc{Count: 1}, BufferUsage: 0x20, BufferCount: mode.buffers, OutputWindow: hwnd,
+				Windowed: 1, SwapEffect: mode.effect, Flags: mode.flags}
+			hr, _, _ = procCreateSwap.Call(0, hardware, 0, 0, uintptr(unsafe.Pointer(&levels[0])), 1, sdk,
+				uintptr(unsafe.Pointer(desc)), uintptr(unsafe.Pointer(&d.swap)), uintptr(unsafe.Pointer(&d.dev)),
+				uintptr(unsafe.Pointer(&level)), uintptr(unsafe.Pointer(&d.ctx)))
+			if int32(hr) >= 0 {
+				d.swapFlags = mode.flags
+				break
+			}
+		}
 	}
 	if err := check("create device", hr); err != nil {
 		return nil, err
 	}
+	d.limitLatency(2)
 	return d, nil
 }
 
@@ -74,7 +89,7 @@ func (d *Device) BackBuffer(width, height int) (*Image, error) {
 		d.Targets(nil, nil)
 		d.back.Close()
 		d.back = nil
-		hr := d.swap.call(slotSwapChainResizeBuffers, 0, uintptr(width), uintptr(height), 0, 0)
+		hr := d.swap.call(slotSwapChainResizeBuffers, 0, uintptr(width), uintptr(height), 0, uintptr(d.swapFlags))
 		if err := check("ResizeBuffers", hr); err != nil {
 			return nil, err
 		}
@@ -99,11 +114,13 @@ func (d *Device) BackBuffer(width, height int) (*Image, error) {
 
 // Present shows the back buffer.
 func (d *Device) Present(vsync bool) error {
-	var sync uintptr
+	var sync, flags uintptr
 	if vsync {
 		sync = 1
+	} else if d.swapFlags != 0 {
+		flags = 0x200 // DXGI_PRESENT_ALLOW_TEARING
 	}
-	return check("Present", d.swap.call(slotSwapChainPresent, sync, 0))
+	return check("Present", d.swap.call(slotSwapChainPresent, sync, flags))
 }
 
 // AdapterName returns the GPU's DXGI description.
@@ -132,4 +149,18 @@ func (d *Device) AdapterName() string {
 		return ""
 	}
 	return syscall.UTF16ToString(desc.Description[:])
+}
+
+// limitLatency bounds the frames queued ahead of the display, as Vulkan does.
+func (d *Device) limitLatency(frames int) {
+	// IDXGIDevice1; SetMaximumFrameLatency follows the IDXGIDevice methods.
+	iid := syscall.GUID{Data1: 0x77db970f, Data2: 0x6276, Data3: 0x48ba,
+		Data4: [8]byte{0xba, 0x28, 0x07, 0x01, 0x43, 0xb4, 0x39, 0x2c}}
+	const slotSetMaximumFrameLatency = 12
+	var device *object
+	if int32(d.dev.call(slotDeviceQueryInterface, uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&device)))) < 0 {
+		return
+	}
+	defer device.Release()
+	device.call(slotSetMaximumFrameLatency, uintptr(frames))
 }

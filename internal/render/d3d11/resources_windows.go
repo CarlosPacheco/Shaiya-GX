@@ -21,6 +21,9 @@ func (i *Image) Close() {
 	if i == nil {
 		return
 	}
+	if i.d != nil {
+		i.d.Forget()
+	}
 	i.srv.Release()
 	i.rtv.Release()
 	i.dsv.Release()
@@ -255,8 +258,75 @@ func (b *Buffer) Write(data []byte) error {
 // Close releases the buffer; nil is allowed.
 func (b *Buffer) Close() {
 	if b != nil {
+		if b.d != nil {
+			b.d.Forget()
+		}
 		b.srv.Release()
 		b.buf.Release()
 		*b = Buffer{}
+	}
+}
+
+// NewFloatTarget creates a sampled single channel render target.
+func (d *Device) NewFloatTarget(width, height int) (*Image, error) {
+	desc := &texture2DDesc{Width: uint32(width), Height: uint32(height), MipLevels: 1, ArraySize: 1,
+		Format: FormatR32Float, Sample: sampleDesc{Count: 1}, BindFlags: 0x20} // render target
+	tex, err := d.texture2D(desc, nil)
+	if err != nil {
+		return nil, err
+	}
+	img := &Image{d: d, tex: tex, W: width, H: height, Samples: 1, Format: FormatR32Float}
+	if err := check("CreateRenderTargetView", d.dev.call(slotDeviceCreateRenderTargetView, uintptr(unsafe.Pointer(tex)), 0, uintptr(unsafe.Pointer(&img.rtv)))); err != nil {
+		img.Close()
+		return nil, err
+	}
+	return img, nil
+}
+
+// Readback is a CPU copy of a small single channel target.
+type Readback struct {
+	d    *Device
+	tex  *object
+	w, h int
+}
+
+// NewReadback creates a staging copy for targets of that size.
+func (d *Device) NewReadback(width, height int) (*Readback, error) {
+	tex, err := d.texture2D(&texture2DDesc{Width: uint32(width), Height: uint32(height), MipLevels: 1, ArraySize: 1,
+		Format: FormatR32Float, Sample: sampleDesc{Count: 1}, Usage: usageStaging, CPUAccessFlags: cpuRead}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return &Readback{d: d, tex: tex, w: width, h: height}, nil
+}
+
+// Copy queues the copy of a same sized float target.
+func (r *Readback) Copy(src *Image) {
+	r.d.ctx.call(slotDeviceContextCopyResource, uintptr(unsafe.Pointer(r.tex)), uintptr(unsafe.Pointer(src.tex)))
+}
+
+// Read returns the queued copy. Without wait it reports false while the GPU
+// is still producing it.
+func (r *Readback) Read(out []float32, wait bool) bool {
+	const doNotWait = 0x100000
+	flags := uintptr(doNotWait)
+	if wait {
+		flags = 0
+	}
+	var m mapped
+	if int32(r.d.ctx.call(slotDeviceContextMap, uintptr(unsafe.Pointer(r.tex)), 0, mapRead, flags, uintptr(unsafe.Pointer(&m)))) < 0 {
+		return false
+	}
+	for row := range r.h {
+		copy(out[row*r.w:(row+1)*r.w], unsafe.Slice((*float32)(unsafe.Add(m.Data, row*int(m.RowPitch))), r.w))
+	}
+	r.d.ctx.call(slotDeviceContextUnmap, uintptr(unsafe.Pointer(r.tex)), 0)
+	return true
+}
+
+// Close releases the copy; nil is allowed.
+func (r *Readback) Close() {
+	if r != nil {
+		r.tex.Release()
 	}
 }

@@ -33,6 +33,9 @@ type dxDevice struct {
 	cloth, crowdPalettes, crowdInstances, quad *d3d11.Buffer
 
 	fallback, emptyTerrain *d3d11.Image
+
+	lastUniforms SceneUniforms // contents of the uniforms buffer
+	uniformsSet  bool
 }
 
 type dxMesh struct {
@@ -47,6 +50,7 @@ type dxFrame struct {
 	msColor, msDepth *d3d11.Image
 	samples          int
 	images           map[string]*d3d11.Image // post-processing scratch
+	hover, point     dxProbe
 	annotation       *d3d11.Image
 	history          [2][2]*d3d11.Image // color, depth
 }
@@ -328,6 +332,8 @@ func (x *dxDevice) newFrame(width, height uint32, writeAlpha bool, samples int) 
 func (x *dxDevice) closeFrame(f *Frame) {
 	f.Reset()
 	d := f.dx.(*dxFrame)
+	d.hover.close()
+	d.point.close()
 	if f.textureTarget != nil {
 		// The sampled texture now owns the color image.
 		if d.color != nil {
@@ -456,33 +462,6 @@ func (x *dxDevice) requestDepth(f *Frame) error {
 	x.views[x.nextView] = depth
 	f.annotation = &nameDepth{device: x.owner, sampler: dxPoint, texture: attachment{view: x.nextView}}
 	return nil
-}
-
-func (x *dxDevice) readDepth(f *Frame, column, row int) (float32, bool) {
-	d := f.dx.(*dxFrame)
-	if d.annotation == nil {
-		return 0, false
-	}
-	data, err := x.d.Read(d.annotation, column, row, 1, 1)
-	if err != nil {
-		return 0, false
-	}
-	return *(*float32)(unsafe.Pointer(&data[0])), true
-}
-
-func (x *dxDevice) hoverDepth(f *Frame, column, row int) (float32, bool) {
-	area := f.hoverArea
-	v, ok := x.readDepth(f, int(area.Offset.X)+column, int(area.Offset.Y)+row)
-	if ok && f.depth == 0 {
-		v = 1 - v
-	}
-	return v, ok
-}
-
-// depthAt takes top-left window coordinates.
-func (x *dxDevice) depthAt(f *Frame, px, py int) (float32, bool) {
-	_, h := f.Size()
-	return x.readDepth(f, px, h-1-py)
 }
 
 func (x *dxDevice) capture(f *Frame) (*image.NRGBA, error) {

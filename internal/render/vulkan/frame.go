@@ -79,7 +79,8 @@ type SpriteOptions struct {
 // Frame records GX scene and UI draws for a fixed-size target. Reset it
 // before recording a new frame.
 type Frame struct {
-	dx                          any // DirectX 11 targets
+	dx                          any  // DirectX 11 targets
+	hoverWait                   bool // DirectX 11 may block for the hover sample
 	weather                     Weather
 	rays                        SunRays
 	lights                      NightLights
@@ -411,6 +412,8 @@ func (f *Frame) HoverDepthAt(x, y, width, height int) (float32, bool) {
 // hover sample. The client only uses it on the frame whose slot it waits for
 // next anyway, so the wait moves earlier instead of adding one.
 func (f *Frame) SettledHoverDepthAt(x, y, width, height int) (float32, bool) {
+	f.hoverWait = true
+	defer func() { f.hoverWait = false }()
 	if pending := f.pending; pending != nil && pending.wait() != nil {
 		return 0, false
 	}

@@ -208,6 +208,7 @@ func (d *Device) Targets(color, depth *Image) {
 	if rtv == nil {
 		count = 0
 	}
+	d.bound.textures = [16]*object{}
 	d.ctx.call(slotDeviceContextOMSetRenderTargets, count, uintptr(unsafe.Pointer(&rtv)), uintptr(unsafe.Pointer(dsv)))
 }
 
@@ -234,31 +235,77 @@ func (d *Device) Scissor(x, y, width, height int) {
 	d.ctx.call(slotDeviceContextRSSetScissorRects, 1, uintptr(unsafe.Pointer(&r)))
 }
 
+// Each state call crosses into Windows, so bindings that have not changed are
+// not sent again. Forget drops the record; releasing or retargeting requires it.
+type bound struct {
+	pipeline Pipeline
+	textures [16]*object
+	samplers [16]*object
+	vertex   [2]struct {
+		buffer *object
+		stride uint32
+	}
+	index     *object
+	wide      bool
+	constants [14]*object
+	// Arguments live here so a call does not allocate.
+	arg    *object
+	stride uint32
+	offset uint32
+}
+
+// Forget makes the next bindings reach the context again.
+func (d *Device) Forget() { d.bound = bound{} }
+
 // Use makes a pipeline current.
 func (d *Device) Use(p *Pipeline) {
-	ctx := d.ctx
-	topology := uintptr(4)
-	if p.lines {
-		topology = 2
+	ctx, last := d.ctx, &d.bound.pipeline
+	if p.layout != last.layout || last.vs == nil {
+		ctx.call(slotDeviceContextIASetInputLayout, uintptr(unsafe.Pointer(p.layout)))
 	}
-	ctx.call(slotDeviceContextIASetInputLayout, uintptr(unsafe.Pointer(p.layout)))
-	ctx.call(slotDeviceContextIASetPrimitiveTopology, topology)
-	ctx.call(slotDeviceContextVSSetShader, uintptr(unsafe.Pointer(p.vs)), 0, 0)
-	ctx.call(slotDeviceContextPSSetShader, uintptr(unsafe.Pointer(p.ps)), 0, 0)
-	ctx.call(slotDeviceContextRSSetState, uintptr(unsafe.Pointer(p.raster)))
-	ctx.call(slotDeviceContextOMSetDepthStencilState, uintptr(unsafe.Pointer(p.depth)), 0)
-	ctx.call(slotDeviceContextOMSetBlendState, uintptr(unsafe.Pointer(p.blend)), 0, 0xffffffff)
+	if p.lines != last.lines || last.vs == nil {
+		topology := uintptr(4)
+		if p.lines {
+			topology = 2
+		}
+		ctx.call(slotDeviceContextIASetPrimitiveTopology, topology)
+	}
+	if p.vs != last.vs {
+		ctx.call(slotDeviceContextVSSetShader, uintptr(unsafe.Pointer(p.vs)), 0, 0)
+	}
+	if p.ps != last.ps || last.vs == nil {
+		ctx.call(slotDeviceContextPSSetShader, uintptr(unsafe.Pointer(p.ps)), 0, 0)
+	}
+	if p.raster != last.raster {
+		ctx.call(slotDeviceContextRSSetState, uintptr(unsafe.Pointer(p.raster)))
+	}
+	if p.depth != last.depth {
+		ctx.call(slotDeviceContextOMSetDepthStencilState, uintptr(unsafe.Pointer(p.depth)), 0)
+	}
+	if p.blend != last.blend {
+		ctx.call(slotDeviceContextOMSetBlendState, uintptr(unsafe.Pointer(p.blend)), 0, 0xffffffff)
+	}
+	*last = *p
 }
 
 // VertexBuffer binds a vertex stream.
 func (d *Device) VertexBuffer(slot int, b *Buffer, stride int) {
-	s, offset := uint32(stride), uint32(0)
-	d.ctx.call(slotDeviceContextIASetVertexBuffers, uintptr(slot), 1, uintptr(unsafe.Pointer(&b.buf)),
-		uintptr(unsafe.Pointer(&s)), uintptr(unsafe.Pointer(&offset)))
+	v := &d.bound.vertex[slot]
+	if v.buffer == b.buf && v.stride == uint32(stride) {
+		return
+	}
+	v.buffer, v.stride = b.buf, uint32(stride)
+	d.bound.arg, d.bound.stride, d.bound.offset = b.buf, uint32(stride), 0
+	d.ctx.call(slotDeviceContextIASetVertexBuffers, uintptr(slot), 1, uintptr(unsafe.Pointer(&d.bound.arg)),
+		uintptr(unsafe.Pointer(&d.bound.stride)), uintptr(unsafe.Pointer(&d.bound.offset)))
 }
 
 // IndexBuffer binds 16 or 32 bit indices.
 func (d *Device) IndexBuffer(b *Buffer, wide bool) {
+	if d.bound.index == b.buf && d.bound.wide == wide {
+		return
+	}
+	d.bound.index, d.bound.wide = b.buf, wide
 	format := uintptr(57)
 	if wide {
 		format = uintptr(FormatR32UInt)
@@ -266,10 +313,15 @@ func (d *Device) IndexBuffer(b *Buffer, wide bool) {
 	d.ctx.call(slotDeviceContextIASetIndexBuffer, uintptr(unsafe.Pointer(b.buf)), format, 0)
 }
 
-// Constants binds a constant buffer to both stages.
+// Constants binds a constant buffer to both stages. Its contents may change
+// while it stays bound.
 func (d *Device) Constants(slot int, b *Buffer) {
-	d.ctx.call(slotDeviceContextVSSetConstantBuffers, uintptr(slot), 1, uintptr(unsafe.Pointer(&b.buf)))
-	d.ctx.call(slotDeviceContextPSSetConstantBuffers, uintptr(slot), 1, uintptr(unsafe.Pointer(&b.buf)))
+	if d.bound.constants[slot] == b.buf {
+		return
+	}
+	d.bound.constants[slot], d.bound.arg = b.buf, b.buf
+	d.ctx.call(slotDeviceContextVSSetConstantBuffers, uintptr(slot), 1, uintptr(unsafe.Pointer(&d.bound.arg)))
+	d.ctx.call(slotDeviceContextPSSetConstantBuffers, uintptr(slot), 1, uintptr(unsafe.Pointer(&d.bound.arg)))
 }
 
 // Texture binds a sampled image and its sampler to the fragment stage.
@@ -278,14 +330,21 @@ func (d *Device) Texture(slot int, i *Image, s Sampler) {
 	if i != nil {
 		view = i.srv
 	}
-	d.ctx.call(slotDeviceContextPSSetShaderResources, uintptr(slot), 1, uintptr(unsafe.Pointer(&view)))
-	d.ctx.call(slotDeviceContextPSSetSamplers, uintptr(slot), 1, uintptr(unsafe.Pointer(&s.o)))
+	if d.bound.textures[slot] != view || view == nil {
+		d.bound.textures[slot], d.bound.arg = view, view
+		d.ctx.call(slotDeviceContextPSSetShaderResources, uintptr(slot), 1, uintptr(unsafe.Pointer(&d.bound.arg)))
+	}
+	if d.bound.samplers[slot] != s.o {
+		d.bound.samplers[slot], d.bound.arg = s.o, s.o
+		d.ctx.call(slotDeviceContextPSSetSamplers, uintptr(slot), 1, uintptr(unsafe.Pointer(&d.bound.arg)))
+	}
 }
 
 // Unbind drops fragment textures so their images can become targets.
 func (d *Device) Unbind() {
 	var views [16]*object
 	d.ctx.call(slotDeviceContextPSSetShaderResources, 0, uintptr(len(views)), uintptr(unsafe.Pointer(&views[0])))
+	d.bound.textures = [16]*object{}
 }
 
 // VertexData binds a raw buffer to the vertex stage.
