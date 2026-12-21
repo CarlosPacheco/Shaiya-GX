@@ -15,7 +15,7 @@ type Warehouse struct {
 	RemotePosition WindowPosition
 	Remote         bool
 	frame, bag     *render.Texture
-	remote         *render.Texture // store240: the warehouse opened by Warehouse Call
+	store          *render.Texture // store240: the personal warehouse (0x50d710)
 	tabs           [2]*render.Texture
 	close          Button
 	hover, held    int
@@ -27,7 +27,7 @@ func NewWarehouse(t Textures) (*Warehouse, error) {
 	v.tabs = [2]*render.Texture{ld.get("store_slot_button1.png"), ld.get("store_slot_button2.png")}
 	v.close = nativeClose(ld.get("talk1_close_button.png"), 309, 5)
 	if tex, err := t.Interface("store240.png"); err == nil {
-		v.remote = tex
+		v.store = tex
 	}
 	return v, ld.err
 }
@@ -40,8 +40,7 @@ func (v *Warehouse) Origin(w, h int) (int, int) {
 	if v.Remote {
 		return v.RemotePosition.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
 	}
-	x, y = v.Position.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
-	return commerceOrigin(x, y, w, WarehouseWidth)
+	return v.Position.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
 }
 
 // Pos is the position the window is dragged and saved with.
@@ -93,21 +92,26 @@ func (v *Warehouse) Update(in *platform.Input, w, h, page int) (int, bool) {
 	return page, closed
 }
 
-// Draw shows the NPC warehouse (bank.tga, 0x45ffc0) or, with remote, the
-// warehouse opened by Warehouse Call: store240.tga with its title centred
-// in the red bar (0x50d710).
-func (v *Warehouse) Draw(s render.QuadDrawer, f *Font, w, h, page int, portrait *render.Texture, remote bool, title string) {
+// Draw shows the guild warehouse (bank.tga, 0x45ffc0) or, with store, the
+// personal warehouse of the keeper and of Warehouse Call: store240.tga with
+// two lines centred in and under its red bar (0x50d710).
+func (v *Warehouse) Draw(s render.QuadDrawer, f *Font, w, h, page int, portrait *render.Texture, store bool, lines [2]string) {
 	x, y := v.Origin(w, h)
 	frame := v.frame
-	if remote && v.remote != nil {
-		frame = v.remote
+	store = store && v.store != nil
+	if store {
+		frame = v.store
 	}
 	s.Draw(frame, float32(x), float32(y), 512, 512, 0, 0, 1, 1, white)
 	if portrait != nil {
 		s.Draw(portrait, float32(x+7), float32(y+7), 64, 64, 0, 0, 1, 1, white)
 	}
-	if remote && v.remote != nil && title != "" {
-		f.Draw(s, title, x+0x5a+(0x9b-f.Width(title))/2, y+0x16, white, 0)
+	if store {
+		for i, line := range lines {
+			if line != "" {
+				f.Draw(s, line, x+0x5a+(0x9b-f.Width(line))/2, y+0x16+i*0x18, white, 0)
+			}
+		}
 	}
 	for i := 0; i < 6; i++ {
 		sheet, dy, gx, gu := 1, 120, 16, float32(.5)

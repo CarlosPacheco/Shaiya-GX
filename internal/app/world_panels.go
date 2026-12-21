@@ -44,7 +44,8 @@ func (a *App) inventoryDockOrigin(w, h int) (x, y int, active bool) {
 		return 0, 0, false // the Warehouse Call window opens beside the bag instead
 	}
 	x, y = a.bankUI.Origin(w, h)
-	x, y = a.inventory.warehousePosition.Origin(w, h, ui.InventoryWidth, ui.InventoryHeight, x-ui.InventoryWidth, y)
+	// The keeper's warehouse opens with the bag on its right.
+	x, y = a.inventory.warehousePosition.Origin(w, h, ui.InventoryWidth, ui.InventoryHeight, x+ui.WarehouseWidth, y)
 	return x, y, true
 }
 
