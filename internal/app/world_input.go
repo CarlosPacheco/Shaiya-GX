@@ -271,7 +271,8 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 			}
 			rightWindow = index < len(rightDragWindows) && rightDragWindows[index]
 			// The skill bar shares the skill book's update but has no scrollbar.
-			wheelZoom = index < len(wheelZoomPanels) && wheelZoomPanels[index] || a.skills.barPointer
+			wheelZoom = index < len(wheelZoomPanels) && wheelZoomPanels[index] || a.skills.barPointer ||
+				index == shopPanel && a.warehouseOpen() // the warehouse has no wheel paging
 			break
 		}
 	}
@@ -394,7 +395,7 @@ var wheelZoomPanels = []bool{
 	true,  // updateInventory
 	true,  // updateDuel
 	true,  // updateExchange
-	false, // updateShop: pages
+	false, // updateShop: the merchant pages (the warehouse zooms, see shopPanel)
 	false, // updateQuestTracker: scrolls
 	true,  // updateBottom
 	true,  // updateHUDPointer
@@ -403,6 +404,9 @@ var wheelZoomPanels = []bool{
 	false, // updateMinimap: zooms the map
 	true,  // updatePartyPointer
 }
+
+// shopPanel is updateShop's position in worldControls' panel update list.
+const shopPanel = 15
 
 // personalSlots maps worldControls' panel update positions to the stacked
 // windows and screen pieces each one handles; the inspect window (no
