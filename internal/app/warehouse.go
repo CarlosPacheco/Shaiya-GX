@@ -16,7 +16,8 @@ type warehouseView struct {
 	selected, dragging, hovered bool
 	guild, guildPending         bool
 	sourceMove, destMove        [2]uint8
-	placeRemote                 bool // place the personal warehouse beside the inventory
+	placeRemote                 bool    // place the personal warehouse beside the inventory
+	seen                        float64 // clock of the last draw; a gap means it was reopened
 }
 
 func (a *App) warehouseBag() uint8 {
@@ -342,8 +343,12 @@ const (
 )
 
 func (a *App) drawWarehouse(w, h int, portrait *render.Texture, name string) {
-	a.placeWarehouse(w, h)
 	v := &a.bank
+	if a.clock-v.seen > .5 {
+		v.placeRemote = true // reopened, also from the same keeper
+	}
+	v.seen = a.clock
+	a.placeWarehouse(w, h)
 	x, y := a.bankUI.Origin(w, h)
 	a.clearTooltipUnderPanel(x, y, ui.WarehouseWidth, ui.WarehouseHeight)
 	lines := [2]string{name, a.tr(warehouseKeeperTitle)}
