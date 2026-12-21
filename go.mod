@@ -1,6 +1,6 @@
 module github.com/Spelunkern/Shaiya-GX
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/arnodel/golua v0.4.1

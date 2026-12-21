@@ -1,7 +1,7 @@
 # Building, testing and packaging GX
 
 Commands that use maintenance scripts refer to the [archived maintenance checkout](https://github.com/Spelunkern/Shaiya-GX/tree/c09edbcca1898f3d5865b7feaf56eeca0e16bee4).
-Run commands from the repository root unless noted. Client and server share the root `go.mod` / `go.sum`; `server/` has no separate Go module or Git repository. Go 1.27.4 is the tested toolchain. Confirm the version with `go version` and use the toolchain for your target architecture.
+Run commands from the repository root unless noted. Client and server share the root `go.mod` / `go.sum`; `server/` has no separate Go module or Git repository. Go 1.27.5 is the tested toolchain. Confirm the version with `go version` and use the toolchain for your target architecture.
 
 ## Linux
 
@@ -19,7 +19,7 @@ the GLFW `vulkan` build tag. Set `GX_CLIENT_OUTPUT` to choose a destination.
 
 ## FreeBSD (server only)
 
-GX Server officially supports FreeBSD amd64. Install Go 1.27.4 from the
+GX Server officially supports FreeBSD amd64. Install Go 1.27.5 from the
 [Go downloads](https://go.dev/dl/) if the FreeBSD package repository does not
 yet provide that version, and ensure `go version` selects it. From a source
 checkout, run:
@@ -38,7 +38,7 @@ other BSD systems and architectures are not covered by this support claim.
 
 No Mac is needed: the `GX macOS client` workflow (`gh workflow run macos-client.yml`)
 runs `tools/build-macos.sh` on a GitHub macOS runner and attaches the zip as an
-artifact. On a Mac with the Xcode Command Line Tools and Go 1.27.4 you can also
+artifact. On a Mac with the Xcode Command Line Tools and Go 1.27.5 you can also
 run `./tools/build-macos.sh`. Either way the result is one universal
 `Shaiya GX.app` (Apple silicon and Intel, macOS 11 or later), ad-hoc signed.
 
@@ -52,7 +52,7 @@ performance overlay shows the macOS version, the Apple icon, CPU, GPU and RAM.
 
 ## Windows (native)
 
-Install Go 1.27.4 amd64 and MSYS2 UCRT64. Install `mingw-w64-ucrt-x86_64-gcc`
+Install Go 1.27.5 amd64 and MSYS2 UCRT64. Install `mingw-w64-ucrt-x86_64-gcc`
 in the UCRT64 shell, then put Go and the UCRT64 `bin` directory on your
 PowerShell PATH.
 

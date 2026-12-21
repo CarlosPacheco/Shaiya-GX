@@ -3,8 +3,8 @@
 set -e
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$repo_root"
-if [ -x "$HOME/.local/opt/go-1.27.4/bin/go" ]; then
-    PATH="$HOME/.local/opt/go-1.27.4/bin:$PATH"
+if [ -x "$HOME/.local/opt/go-1.27.5/bin/go" ]; then
+    PATH="$HOME/.local/opt/go-1.27.5/bin:$PATH"
     export PATH
 fi
 export GOTOOLCHAIN=local

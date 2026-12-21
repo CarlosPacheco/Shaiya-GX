@@ -16,7 +16,7 @@ The controller checks executable paths, including on Windows, so stopping one in
 ## FreeBSD server builds and service
 
 FreeBSD amd64 is an officially supported GX Server source-build target.
-[Build the server](building-and-testing.md#freebsd-server-only) with Go 1.27.4.
+[Build the server](building-and-testing.md#freebsd-server-only) with Go 1.27.5.
 FreeBSD release archives and a FreeBSD graphical client are not supplied.
 The console uses base-system `procstat`, without a procfs mount. Keep the
 matching binaries in `build/` beside `data/`, and give the service account

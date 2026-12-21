@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the universal (arm64 + x86_64) macOS client on a Mac with the Xcode
-# Command Line Tools and Go 1.27.4. The client always runs OpenGL 3.3 there.
+# Command Line Tools and Go 1.27.5. The client always runs OpenGL 3.3 there.
 #
 # Output: build/macos/Shaiya GX.app, a single universal executable. Put the
 # data folder beside the app (not inside it). GX_ICON_DIR may name a folder
@@ -13,7 +13,7 @@ if [[ "$(uname -s)" != Darwin ]]; then
 fi
 cd "$(dirname "$0")/.."
 export GOTOOLCHAIN=local
-command -v go >/dev/null || { echo 'Go 1.27.4 is required.' >&2; exit 1; }
+command -v go >/dev/null || { echo 'Go 1.27.5 is required.' >&2; exit 1; }
 
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 cc="$(xcrun --find clang)"
