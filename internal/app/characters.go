@@ -333,9 +333,8 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 			a.updateWorld(&platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}, dt)
 			return
 		}
-		if a.shop.quantity == nil && a.updateSummonPrompt(in, w, h) {
-			a.updateWorld(&platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}, dt)
-			return
+		if over := a.summonMessage != nil && a.summonMessage.Contains(in.MouseX, in.MouseY, w, h); a.shop.quantity == nil && a.updateSummonPrompt(a.promptInput(in), w, h) {
+			in = a.promptPassThrough(in, a.summonMessage, over)
 		}
 		if over := a.partyMessage != nil && a.partyMessage.Contains(in.MouseX, in.MouseY, w, h); a.shop.quantity == nil && a.updatePartyInvite(a.promptInput(in), w, h) {
 			in = a.promptPassThrough(in, a.partyMessage, over)
