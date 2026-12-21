@@ -124,8 +124,8 @@ func (a *App) remoteWarehouseOpen() bool {
 	return a.remoteBank
 }
 
-// placeRemoteWarehouse opens the Warehouse Call window to the right of the
-// inventory, or to its left when the screen has no room there. The
+// placeRemoteWarehouse opens the Warehouse Call window to the left of the
+// inventory, or to its right when the screen has no room there. The
 // inventory stays where it is.
 func (a *App) placeRemoteWarehouse(w, h int) {
 	if !a.bank.placeRemote || !a.remoteWarehouseOpen() || a.inventoryUI == nil {
@@ -133,10 +133,10 @@ func (a *App) placeRemoteWarehouse(w, h int) {
 	}
 	a.bank.placeRemote = false
 	x, y := a.inventoryUI.Origin(w, h)
-	if x+ui.InventoryWidth+ui.WarehouseWidth <= w {
-		x += ui.InventoryWidth
-	} else {
+	if x >= ui.WarehouseWidth {
 		x -= ui.WarehouseWidth
+	} else {
+		x += ui.InventoryWidth
 	}
 	a.bankUI.RemotePosition.Move(x, y, w, h, ui.WarehouseWidth, ui.WarehouseHeight)
 }
