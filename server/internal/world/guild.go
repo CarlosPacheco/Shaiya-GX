@@ -2,6 +2,7 @@ package world
 
 import (
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/textwire"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/logx"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
@@ -114,7 +115,7 @@ func LoadGuilds(log *logx.Logger) error {
 	defer guildMu.Unlock()
 	guildsByID, guildOfChar = map[uint32]*guild{}, map[uint32]*guild{}
 	for _, r := range rows {
-		guildsByID[r.ID] = &guild{ID: r.ID, Name: r.Name, Master: r.MasterName, Remark: r.Remark, Country: r.Country,
+		guildsByID[r.ID] = &guild{ID: r.ID, Name: r.Name, Master: r.MasterName, Remark: textwire.Prefix(r.Remark, 64), Country: r.Country,
 			Points: r.Points, Rank: r.Rank, Etin: r.Etin, BuyHouse: r.BuyHouse, UseHouse: r.UseHouse,
 			EtinReturn: r.EtinReturn, KeepEtin: r.KeepEtin, gmHouse: r.MasterAdmin, members: map[uint32]*guildMember{}, applicants: map[uint32]*guildMember{}}
 		guildsByID[r.ID].forceGMHouse()
@@ -378,7 +379,7 @@ func fixedText(p []byte, at, n int) string {
 			break
 		}
 	}
-	return packet.FixedText(b)
+	return textwire.Prefix(packet.FixedText(b), n)
 }
 
 // guildDisbandRequest (0x0D03) starts the disband vote.

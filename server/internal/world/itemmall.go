@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/textwire"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -30,7 +31,7 @@ func buildPointBuyResult(result uint8, points uint32, code string, cost uint32, 
 	w := packet.New(packet.PointBuy)
 	w.U8(result)
 	w.U32(points)
-	w.FixedString(code, 21)
+	w.FixedString(textwire.Prefix(code, 21), 21)
 	w.U32(time32())
 	w.U32(cost)
 	w.U8(uint8(len(items)))
@@ -44,9 +45,9 @@ func buildPointBuyResult(result uint8, points uint32, code string, cost uint32, 
 func buildGiftSendResult(result uint8, target string, points uint32, code string, cost uint32) []byte {
 	w := packet.New(packet.PointGiftSend)
 	w.U8(result)
-	w.FixedString(target, 21)
+	w.FixedString(textwire.Prefix(target, 21), 21)
 	w.U32(points)
-	w.FixedString(code, 21)
+	w.FixedString(textwire.Prefix(code, 21), 21)
 	w.U32(time32())
 	w.U32(cost)
 	return w.MustFinish()
@@ -110,7 +111,7 @@ func (s *Session) handlePointBuy(p []byte) {
 	}
 	code := ""
 	if len(p) > 2 {
-		code = packet.FixedText(p[2:])
+		code = textwire.Prefix(packet.FixedText(p[2:min(len(p), 23)]), 21)
 	}
 	prod := db.MustDefs().Products[code]
 	if prod == nil {
@@ -176,7 +177,7 @@ func (s *Session) handleGiftSend(p []byte) {
 	if len(p) < 44 || s.char == nil {
 		return
 	}
-	code, target := packet.FixedText(p[2:23]), packet.FixedText(p[23:44])
+	code, target := textwire.Prefix(packet.FixedText(p[2:23]), 21), textwire.Prefix(packet.FixedText(p[23:44]), 21)
 	reply := func(result uint8, cost uint32) {
 		s.send(buildGiftSendResult(result, target, s.points, code, cost), "0x2603 gift send result")
 	}
