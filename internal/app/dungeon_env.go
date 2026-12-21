@@ -12,8 +12,9 @@ var (
 	dungeonLift  = [4]float32{.016, .018, .032, 0}
 )
 
-// Lamps are stronger and reach further than under the night sky.
-const dungeonLamps, dungeonReach = 1.5, 1.4
+// Lamps stay softer than the old dungeon flood, and reach only a little
+// past the night sky so a torch pool fades instead of filling the hall.
+const dungeonLamps, dungeonReach = 1.0, 1.1
 
 // darkenDungeon dims the frame's scenery and returns its darkened fog.
 func (a *App) darkenDungeon(fog render.V3) render.V3 {

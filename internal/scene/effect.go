@@ -75,6 +75,7 @@ type Effect struct {
 	instancePoses        []render.EffectPose
 	geometryCache        *render.EffectGeometryCache
 	light                effectLight
+	glowScale            float32 // dungeon map lights dim a glow larger than a wall torch
 }
 
 type effectTemplate struct {
@@ -186,7 +187,7 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 	if len(template.emitters) == 0 {
 		return nil, fmt.Errorf("EFT: no supported linear emitters (%d skipped)", template.skipped)
 	}
-	template.light = a.emittersLight(l, template.emitters)
+	template.light = a.emittersLight(l, template.emitters, false)
 	if a.effectQuad == nil {
 		a.effectQuad = a.newMesh(render.EffectBillboardGeometry(false))
 	}
@@ -564,6 +565,11 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion,
 				x.batchPoses = append(x.batchPoses, pose)
 			} else if frustum != nil && !effectSphereVisible(frustum, pos, m, .707107, 2) {
 				continue
+			}
+			if x.glowScale > 0 && x.glowScale < 1 {
+				color[0] *= x.glowScale
+				color[1] *= x.glowScale
+				color[2] *= x.glowScale
 			}
 			for i, c := range color {
 				color[i] = float32(int(min(max(c, 0), 1)*255)) / 255
