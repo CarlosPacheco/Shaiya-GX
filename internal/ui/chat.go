@@ -43,6 +43,7 @@ type chatPane struct {
 	arrowRepeat [2]time.Time
 	dragging    bool
 	grab        int
+	held        bool // a press on the scrollbar or a sender name
 }
 
 const (
@@ -256,9 +257,16 @@ func (c *ChatPanel) controls(h int) {
 	}
 }
 
-// Contains keeps world picking behind the visible chat panels from handling
-// the same pointer gesture. Geometry follows the current resized histories.
+// Contains reports the visible chat panels, history text included.
+// Geometry follows the current resized histories.
 func (c *ChatPanel) Contains(mx, my, h int) bool {
+	return c.Blocks(mx, my, h) || c.paneAt(mx, my, h)
+}
+
+// Blocks keeps world picking behind the chat controls from handling the same
+// pointer gesture. The history text is left out: clicks on it reach the
+// world, as in the original.
+func (c *ChatPanel) Blocks(mx, my, h int) bool {
 	if c.recipientsOpen && c.recentHit(mx, my, h) >= 0 {
 		return true
 	}
@@ -270,6 +278,13 @@ func (c *ChatPanel) Contains(mx, my, h int) bool {
 	}
 	if c.inputShown() && my >= chatInputY(h) && my < chatInputY(h)+22 {
 		return true
+	}
+	return mx < chatScrollX+scrollbarHitW && c.paneAt(mx, my, h)
+}
+
+func (c *ChatPanel) paneAt(mx, my, h int) bool {
+	if mx < 0 || mx >= chatWidth {
+		return false
 	}
 	for i := range c.panes {
 		y, height, _ := c.paneGeometry(h, i)
@@ -390,6 +405,7 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 		over := in.MouseX >= 0 && in.MouseX < chatWidth && in.MouseY >= y && in.MouseY < y+height
 		if in.Pressed {
 			p.dragging = false
+			p.held = false
 		}
 		if over {
 			if in.Wheel > 0 {
@@ -414,10 +430,21 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 						c.RecipientFocus = false
 						c.ModeOpen = false
 						c.recipientsOpen = false
+						p.held = true
 					}
 				}
 			}
-			captured = captured || in.Pressed || in.Clicked || in.MouseDown || in.RightPressed || in.RightDown || in.Wheel != 0
+			// The history text lets clicks through to the world, as the
+			// original does; only the scrollbar strip, a sender name and
+			// the wheel belong to the chat.
+			if in.Pressed && in.MouseX < chatScrollX+scrollbarHitW {
+				p.held = true
+			}
+			captured = captured || in.Wheel != 0 || p.held && (in.Pressed || in.MouseDown || in.Clicked)
+		}
+		if p.held && (in.Clicked || !in.MouseDown) {
+			captured = captured || in.Clicked
+			p.held = false
 		}
 		for i := range p.arrows {
 			arrow := &p.arrows[i]
