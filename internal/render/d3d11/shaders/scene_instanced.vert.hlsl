@@ -111,6 +111,7 @@ void vert_main()
         _184 = 1.0f;
     }
     vDiffuse = _184;
+    gl_Position.y = -gl_Position.y;
 }
 
 SPIRV_Cross_Output main(SPIRV_Cross_Input stage_input)

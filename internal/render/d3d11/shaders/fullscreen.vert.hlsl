@@ -18,6 +18,7 @@ void vert_main()
     float2 p = float2(float((gl_VertexIndex << 1) & 2), float(gl_VertexIndex & 2));
     vUV = p;
     gl_Position = float4((p * 2.0f) - 1.0f.xx, 0.5f, 1.0f);
+    gl_Position.y = -gl_Position.y;
 }
 
 SPIRV_Cross_Output main(SPIRV_Cross_Input stage_input)

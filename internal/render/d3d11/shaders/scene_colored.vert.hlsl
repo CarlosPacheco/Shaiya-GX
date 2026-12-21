@@ -46,8 +46,7 @@ struct SPIRV_Cross_Input
 {
     float3 pos : TEXCOORD0;
     float3 nrm : TEXCOORD1;
-    float2 uv : TEXCOORD2;
-    float2 uv2 : TEXCOORD3;
+    float4 uvPair : TEXCOORD2;
     float4 instanceWorld_0 : TEXCOORD4_0;
     float4 instanceWorld_1 : TEXCOORD4_1;
     float4 instanceWorld_2 : TEXCOORD4_2;
@@ -116,13 +115,14 @@ void vert_main()
         _188 = 1.0f;
     }
     vDiffuse = _188;
+    gl_Position.y = -gl_Position.y;
 }
 
 SPIRV_Cross_Output main(SPIRV_Cross_Input stage_input)
 {
     pos = stage_input.pos;
-    uv = stage_input.uv;
-    uv2 = stage_input.uv2;
+    uv = stage_input.uvPair.xy;
+    uv2 = stage_input.uvPair.zw;
     instanceWorld[0] = stage_input.instanceWorld_0;
     instanceWorld[1] = stage_input.instanceWorld_1;
     instanceWorld[2] = stage_input.instanceWorld_2;

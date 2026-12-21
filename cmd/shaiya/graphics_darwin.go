@@ -17,7 +17,7 @@ func runVulkanScreenshot(string, app.Config, int, int, string, string, bool) err
 	return errNoVulkan
 }
 
-func openVulkanClient(platform.Config, *app.Config, bool) (*platform.Window, clientGraphics, error) {
+func openVulkanClient(platform.Config, *app.Config, bool, bool) (*platform.Window, clientGraphics, error) {
 	return nil, nil, errNoVulkan
 }
 

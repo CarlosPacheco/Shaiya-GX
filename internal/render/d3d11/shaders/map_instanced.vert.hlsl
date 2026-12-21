@@ -99,6 +99,7 @@ void vert_main()
     vDiffuse = clamp(gx_lightAmbient.w + max(0.0f, lightDot(param_2, param_3)), 0.0f, 1.0f);
     vUV = uv;
     vUV2 = uv2;
+    gl_Position.y = -gl_Position.y;
 }
 
 SPIRV_Cross_Output main(SPIRV_Cross_Input stage_input)

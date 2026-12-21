@@ -112,6 +112,7 @@ void vert_main()
     n = mul(float4(n, 0.0f), model).xyz;
     n *= rsqrt(max(dot(n, n), 9.9999999600419720025001879548654e-13f));
     vDiffuse = clamp(materialAmbient + max(0.0f, dot(n, -normalize(gx_lightAmbient.xyz))), 0.0f, 1.0f);
+    gl_Position.y = -gl_Position.y;
 }
 
 SPIRV_Cross_Output main(SPIRV_Cross_Input stage_input)

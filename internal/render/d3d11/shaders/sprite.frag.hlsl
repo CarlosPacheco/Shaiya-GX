@@ -10,10 +10,10 @@ cbuffer SpriteParameters
 
 Texture2D<float4> spriteTextures[8] : register(t0);
 SamplerState _spriteTextures_sampler[8] : register(s0);
-Texture2D<float4> worldDepth : register(t2);
-SamplerState _worldDepth_sampler : register(s2);
-Texture2D<float4> mask : register(t1);
-SamplerState _mask_sampler : register(s1);
+Texture2D<float4> worldDepth : register(t9);
+SamplerState _worldDepth_sampler : register(s9);
+Texture2D<float4> mask : register(t8);
+SamplerState _mask_sampler : register(s8);
 
 static float4 gl_FragCoord;
 static uint vTextureSlot;
