@@ -158,3 +158,7 @@ func (r AuctionRequest) ValidSearchFilters() bool {
 		r.Subcategory >= 0 && r.Subcategory <= len(AuctionSubcategories[r.Category]) &&
 		r.Faction <= AuctionFury && (r.NameGrade == nil || *r.NameGrade <= 5 || *r.NameGrade == 7)
 }
+
+// AuctionMinBid is the lowest accepted bid: the current price plus 5%, rounded
+// down, as the original client (0x45eb73) and server (CMarketMgr::Tender) do.
+func AuctionMinBid(price uint32) uint64 { return uint64(price) + uint64(price)/20 }

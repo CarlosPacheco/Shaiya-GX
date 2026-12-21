@@ -209,8 +209,8 @@ func (v *auctionView) actionAvailable(action string) bool {
 		return r != nil && r.Active && !r.Mine && (action == "buy" || !r.HighBidder)
 	case "cancel":
 		return r != nil && r.Active && r.Mine
-	case "watch":
-		return r != nil && r.Active
+	case "watch": // GX: watching your own listing is useless.
+		return r != nil && r.Active && !r.Mine
 	default:
 		return r != nil
 	}
@@ -251,7 +251,7 @@ func (a *App) auctionAction(action string) {
 		v.modal, v.focus, v.detail = action, -1, v.view
 		v.message = ""
 		if action == "bid" {
-			v.fields[0] = strconv.FormatUint(uint64(r.Price)*110/100, 10)
+			v.fields[0] = strconv.FormatUint(proto.AuctionMinBid(r.Price), 10)
 		}
 	default:
 		if r != nil {
@@ -440,9 +440,9 @@ func (a *App) openAuctionBid(w, h int) {
 	a.auctionPrice.X, a.auctionPrice.Y = b.x+b.width, b.y
 }
 
-// auctionBidAllowed: at least 10% over the price and below the buyout.
+// auctionBidAllowed: at least 5% over the price and below the buyout.
 func auctionBidAllowed(amount uint64, r *proto.AuctionRow) bool {
-	return amount >= uint64(r.Price)*110/100 && amount < uint64(r.Buyout)
+	return amount >= proto.AuctionMinBid(r.Price) && amount < uint64(r.Buyout)
 }
 
 // applyAuctionPrice validates the money window (Game.exe 0x45e71b). A refused

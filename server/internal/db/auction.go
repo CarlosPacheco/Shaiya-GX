@@ -159,6 +159,9 @@ func ChangeAuction(owner uint32, req proto.AuctionRequest, change *CharacterChan
 		}
 		switch req.Action {
 		case "watch":
+			if owner == a.Seller {
+				return ErrAuctionInvalid
+			}
 			var n, exists int
 			err := tx.QueryRowContext(c, "SELECT COUNT(*),COALESCE(MAX(Auction=?),0) FROM GX_AuctionWatch WHERE Owner=?", a.ID, owner).Scan(&n, &exists)
 			if err != nil || exists != 0 {
@@ -183,7 +186,7 @@ func ChangeAuction(owner uint32, req proto.AuctionRequest, change *CharacterChan
 			}
 			amount := req.Amount
 			if req.Action == "bid" {
-				if owner == a.Bidder || uint64(amount) < uint64(a.Price)*110/100 || amount >= a.Buyout {
+				if owner == a.Bidder || uint64(amount) < proto.AuctionMinBid(a.Price) || amount >= a.Buyout {
 					return ErrAuctionInvalid
 				}
 			} else {
