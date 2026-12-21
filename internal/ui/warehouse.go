@@ -9,12 +9,16 @@ const WarehouseWidth, WarehouseHeight, WarehousePageSize = 333, 380, 40
 
 // Bank frame and tabs: ctor 0x45fad0, input 0x45fc50, draw 0x45ffc0.
 type Warehouse struct {
-	Position    WindowPosition
-	frame, bag  *render.Texture
-	remote      *render.Texture // store240: the warehouse opened by Warehouse Call
-	tabs        [2]*render.Texture
-	close       Button
-	hover, held int
+	Position WindowPosition
+	// RemotePosition is where the Warehouse Call window sits; Remote selects
+	// it. It opens beside the inventory instead of moving the inventory.
+	RemotePosition WindowPosition
+	Remote         bool
+	frame, bag     *render.Texture
+	remote         *render.Texture // store240: the warehouse opened by Warehouse Call
+	tabs           [2]*render.Texture
+	close          Button
+	hover, held    int
 }
 
 func NewWarehouse(t Textures) (*Warehouse, error) {
@@ -33,9 +37,21 @@ func (v *Warehouse) Origin(w, h int) (int, int) {
 	if v == nil {
 		return x, y
 	}
+	if v.Remote {
+		return v.RemotePosition.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
+	}
 	x, y = v.Position.Origin(w, h, WarehouseWidth, WarehouseHeight, x, y)
 	return commerceOrigin(x, y, w, WarehouseWidth)
 }
+
+// Pos is the position the window is dragged and saved with.
+func (v *Warehouse) Pos() *WindowPosition {
+	if v.Remote {
+		return &v.RemotePosition
+	}
+	return &v.Position
+}
+
 func WarehouseCell(page int, slot uint8) (int, int, bool) {
 	i := int(slot) - page*WarehousePageSize
 	if page < 0 || page >= 6 || i < 0 || i >= WarehousePageSize {

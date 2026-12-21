@@ -14,7 +14,7 @@ func (a *App) npcFrame(w, h int) (personalFrame, bool) {
 	e := a.state.Entities[v.npcID]
 	if e == nil {
 		if v.npcID == 0 && a.remoteWarehouseOpen() && a.bankUI != nil {
-			return personalFrame{&a.bankUI.Position, a.bankUI.Origin, ui.WarehouseWidth, ui.WarehouseHeight}, true
+			return personalFrame{a.bankUI.Pos(), a.bankUI.Origin, ui.WarehouseWidth, ui.WarehouseHeight}, true
 		}
 		return personalFrame{}, false
 	}
@@ -70,7 +70,7 @@ func (a *App) npcFrame(w, h int) (personalFrame, bool) {
 		return forge()
 	}
 	if e.NpcType == 6 && a.bankUI != nil {
-		return personalFrame{&a.bankUI.Position, a.bankUI.Origin, ui.WarehouseWidth, ui.WarehouseHeight}, true
+		return personalFrame{a.bankUI.Pos(), a.bankUI.Origin, ui.WarehouseWidth, ui.WarehouseHeight}, true
 	}
 	if e.NpcType != 1 && e.NpcType != 6 && a.npcQuestUI != nil {
 		return quest()

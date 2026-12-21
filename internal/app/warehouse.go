@@ -16,6 +16,7 @@ type warehouseView struct {
 	selected, dragging, hovered bool
 	guild, guildPending         bool
 	sourceMove, destMove        [2]uint8
+	placeRemote                 bool // place the Warehouse Call window beside the inventory
 }
 
 func (a *App) warehouseBag() uint8 {
@@ -116,7 +117,28 @@ func (a *App) remoteWarehouseOpen() bool {
 	if a.remoteBank && (!a.hasWarehouseCall() || a.shop.npcID != 0 || a.state.Self.Dead) {
 		a.remoteBank = false
 	}
-	return a.remoteBank && a.bankUI != nil
+	if a.bankUI == nil {
+		return false
+	}
+	a.bankUI.Remote = a.remoteBank
+	return a.remoteBank
+}
+
+// placeRemoteWarehouse opens the Warehouse Call window to the right of the
+// inventory, or to its left when the screen has no room there. The
+// inventory stays where it is.
+func (a *App) placeRemoteWarehouse(w, h int) {
+	if !a.bank.placeRemote || !a.remoteWarehouseOpen() || a.inventoryUI == nil {
+		return
+	}
+	a.bank.placeRemote = false
+	x, y := a.inventoryUI.Origin(w, h)
+	if x+ui.InventoryWidth+ui.WarehouseWidth <= w {
+		x += ui.InventoryWidth
+	} else {
+		x -= ui.WarehouseWidth
+	}
+	a.bankUI.RemotePosition.Move(x, y, w, h, ui.WarehouseWidth, ui.WarehouseHeight)
 }
 
 // openRemoteWarehouse shows the window from the buff, with the bag beside it.
@@ -125,8 +147,7 @@ func (a *App) openRemoteWarehouse() {
 		return
 	}
 	if !a.remoteBank {
-		a.bank = warehouseView{}
-		a.inventory.servicePosition = ui.WindowPosition{}
+		a.bank = warehouseView{placeRemote: true}
 	}
 	a.remoteBank = true
 	if !a.inventory.open {
@@ -154,6 +175,7 @@ func (a *App) closeWarehouse() {
 	a.shop.npcID = 0
 }
 func (a *App) updateWarehouse(in *platform.Input, w, h int) bool {
+	a.placeRemoteWarehouse(w, h)
 	v := &a.bank
 	if v.npcID != a.shop.npcID {
 		*v = warehouseView{npcID: a.shop.npcID}
@@ -316,6 +338,7 @@ func (a *App) updateWarehouseDrag(in *platform.Input, w, h int) bool {
 const remoteWarehouseTitle = 5299
 
 func (a *App) drawWarehouse(w, h int, portrait *render.Texture) {
+	a.placeRemoteWarehouse(w, h)
 	v := &a.bank
 	x, y := a.bankUI.Origin(w, h)
 	a.clearTooltipUnderPanel(x, y, ui.WarehouseWidth, ui.WarehouseHeight)
