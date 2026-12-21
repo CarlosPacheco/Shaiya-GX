@@ -440,6 +440,8 @@ func (c *ChatPanel) Update(in *platform.Input, h int) bool {
 			if in.Pressed && in.MouseX < chatScrollX+scrollbarHitW {
 				p.held = true
 			}
+			// A right press on the scrollbar is the chat's click too.
+			captured = captured || in.RightPressed && in.MouseX < chatScrollX+scrollbarHitW
 			captured = captured || in.Wheel != 0 || p.held && (in.Pressed || in.MouseDown || in.Clicked)
 		}
 		if p.held && (in.Clicked || !in.MouseDown) {
