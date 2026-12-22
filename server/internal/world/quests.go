@@ -745,21 +745,23 @@ func (s *Session) awardQuest(q *activeQuest, variant uint8, ctx uint32) {
 			return
 		}
 		tpl := db.Item{Type: res.ItemType, TypeID: res.ItemTypeID, Quality: def.Quality, MakeType: "Q"}
+		held := slices.Clone(change.ItemsAfter)
 		adds, left := planGiveItem(&change.ItemsAfter, &tpl, 1, def.MaxStack())
 		if left != 0 {
 			s.send(buildAddItemError(1), "quest reward inventory full")
 			return
 		}
 		packets = append(packets, adds...)
-		for i := len(change.ItemsAfter) - 1; i >= 0; i-- {
-			it := &change.ItemsAfter[i]
-			if it.Type == tpl.Type && it.TypeID == tpl.TypeID {
-				reward = it
+		// The slot that received it: a stack that grew or the appended item.
+		for i := range change.ItemsAfter {
+			if i >= len(held) || change.ItemsAfter[i].Count != held[i].Count {
+				reward = &change.ItemsAfter[i]
 				break
 			}
 		}
 	}
 	change.After.Money = uint32(min(uint64(change.After.Money)+uint64(res.Money), db.MoneyCap))
+	gained := change.After.Money - change.Before.Money // less than authored at the cap
 	credited := applyExperienceAward(&change.After, exp, s.perfectParty())
 	levels := change.After.Level - change.Before.Level
 	if levels > 0 {
@@ -793,7 +795,7 @@ func (s *Session) awardQuest(q *activeQuest, variant uint8, ctx uint32) {
 	w.U8(1)
 	w.U8(variant)
 	w.U32(credited.base)
-	w.U32(res.Money)
+	w.U32(gained)
 	if reward != nil {
 		w.Bytes([]byte{reward.Bag, reward.Slot, reward.Type, reward.TypeID})
 	} else {
@@ -801,7 +803,7 @@ func (s *Session) awardQuest(q *activeQuest, variant uint8, ctx uint32) {
 	}
 	s.send(w.MustFinish(), "0x0903 quest completed")
 	s.notifyExpGain(credited, levels)
-	s.log.Printf("GX Server World quest %d committed variant %d exp %d money %d", q.ID, variant, credited.base+credited.perfect, res.Money)
+	s.log.Printf("GX Server World quest %d committed variant %d exp %d money %d", q.ID, variant, credited.base+credited.perfect, gained)
 }
 
 // removeQuest is QuestRuntime::remove: repeatable quests (TickReceive)
