@@ -4,12 +4,12 @@ package textwire
 import (
 	"bytes"
 	"github.com/go-text/typesetting/segmenter"
-	"golang.org/x/text/encoding/charmap"
 	"strings"
 	"unicode/utf8"
 )
 
-// Decode prefers UTF-8. Legacy original-client ANSI strings remain readable.
+// Decode prefers UTF-8. Legacy original-client ANSI strings remain
+// readable in the code pages that legacyEncoding recognizes.
 func Decode(b []byte) string {
 	if i := bytes.IndexByte(b, 0); i >= 0 {
 		b = b[:i]
@@ -17,7 +17,7 @@ func Decode(b []byte) string {
 	if utf8.Valid(b) {
 		return string(b)
 	}
-	out, _ := charmap.Windows1252.NewDecoder().Bytes(b)
+	out, _ := legacyEncoding(b).NewDecoder().Bytes(b)
 	return string(out)
 }
 func Encode(s string) []byte { return []byte(strings.ToValidUTF8(s, "\uFFFD")) }
