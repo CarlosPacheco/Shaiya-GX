@@ -10,7 +10,6 @@ Every production Go file is listed, including OS-specific alternatives. Signatur
 
 Embedded/default Lua catalog, actor state machines, host API contract, bounded script execution and optional editable catalog loading.
 
-Tests: [runtime_test.go](../../server/ai/runtime_test.go).
 
 ### methods.go
 
@@ -126,7 +125,6 @@ Direct GX dependencies: `internal/blessingrules`, `internal/catalogfiles`, `inte
 
 Login handshake, bounded credential verification, handoff creation, server selection and diagnostics.
 
-Tests: [login_integration_test.go](../../server/cmd/gx_login/login_integration_test.go).
 
 ### main.go
 
@@ -175,7 +173,6 @@ type client struct {
 
 World bootstrap/lease, definition/map loading, owned scheduler, bounded sessions and graceful storage shutdown.
 
-Tests: [combat_integration_test.go](../../server/cmd/gx_world/combat_integration_test.go), [fixtures_integration_test.go](../../server/cmd/gx_world/fixtures_integration_test.go), [itemmall_integration_test.go](../../server/cmd/gx_world/itemmall_integration_test.go), [journey_integration_test.go](../../server/cmd/gx_world/journey_integration_test.go), [load_integration_test.go](../../server/cmd/gx_world/load_integration_test.go), [party_integration_test.go](../../server/cmd/gx_world/party_integration_test.go), [quest_atomic_integration_test.go](../../server/cmd/gx_world/quest_atomic_integration_test.go), [quest_integration_test.go](../../server/cmd/gx_world/quest_integration_test.go), [spell_fluidity_integration_test.go](../../server/cmd/gx_world/spell_fluidity_integration_test.go), [storage_load_integration_test.go](../../server/cmd/gx_world/storage_load_integration_test.go), [trade_integration_test.go](../../server/cmd/gx_world/trade_integration_test.go), [traffic_probe_test.go](../../server/cmd/gx_world/traffic_probe_test.go), [view_integration_test.go](../../server/cmd/gx_world/view_integration_test.go), [world_integration_test.go](../../server/cmd/gx_world/world_integration_test.go).
 
 ### main.go
 
@@ -197,7 +194,6 @@ Direct GX dependencies: `internal/transport`, `server/internal/config`, `server/
 
 Local account creation/password reset and private TLS provisioning; never a public admin endpoint.
 
-Tests: [certificates_test.go](../../server/internal/admin/certificates_test.go).
 
 ### admin.go
 
@@ -224,7 +220,6 @@ Direct GX dependencies: `server/internal/config`, `server/internal/db`.
 
 Validated environment policy, optional atomic runtime.env parsing, paths and SQLite DSN.
 
-Tests: [config_test.go](../../server/internal/config/config_test.go).
 
 ### config.go
 
@@ -297,7 +292,6 @@ type NetworkPolicy struct {
 
 Terminal process lifecycle, executable-scoped status/stop, detached launch and safe database initialization.
 
-Tests: [root_test.go](../../server/internal/control/root_test.go), [stop_unix_test.go](../../server/internal/control/stop_unix_test.go).
 
 ### control.go
 
@@ -382,7 +376,6 @@ Direct GX dependencies: `server/internal/config`, `server/internal/db`.
 
 Loopback health/metrics, authenticated shutdown, optional protected profiling and private PID/executable descriptors.
 
-Tests: [controlplane_test.go](../../server/internal/controlplane/controlplane_test.go).
 
 ### controlplane.go
 
@@ -431,7 +424,6 @@ type Server struct {
 
 Legacy login RSA/HMAC, AES-CTR and expanded world XOR compatibility; authenticated remote protection belongs to TLS.
 
-Tests: [crypto_test.go](../../server/internal/crypto/crypto_test.go).
 
 ### crypto.go
 
@@ -478,7 +470,6 @@ type AESCTR struct {
 
 OS-released cross-process startup/ownership locks for Linux and Windows.
 
-Tests: [lock_test.go](../../server/internal/filelock/lock_test.go).
 
 ### lock.go
 
@@ -512,7 +503,6 @@ Package filelock provides crash-released process locks for runtime setup.
 
 Concurrent structured JSON logs, session tags, bounded file rotation and opt-in debug output.
 
-Tests: [logx_test.go](../../server/internal/logx/logx_test.go).
 
 ### logx.go
 
@@ -564,7 +554,6 @@ type Tag struct {
 
 Server TCP/TLS admission, keepalive, bounded frame parsing, rate limiting and ordered bounded output.
 
-Tests: [server_test.go](../../server/internal/netx/server_test.go), [writer_test.go](../../server/internal/netx/writer_test.go).
 
 ### netx.go
 
@@ -938,7 +927,6 @@ type Writer struct {
 
 Versioned Argon2id hashing/verification, bounded workers, legacy upgrade and normalized failure work.
 
-Tests: [password_test.go](../../server/internal/password/password_test.go).
 
 ### password.go
 
@@ -959,7 +947,6 @@ Tests: [password_test.go](../../server/internal/password/password_test.go).
 
 Single cancellable serial simulation timeline, deterministic stepping and duration/delay histograms.
 
-Tests: [scheduler_test.go](../../server/internal/scheduler/scheduler_test.go).
 
 ### scheduler.go
 
@@ -1012,7 +999,6 @@ type Scheduler struct {
 
 Atomic single-use login-to-world SQLite handoffs, random identities and credential-version validation.
 
-Tests: [session_test.go](../../server/internal/session/session_test.go).
 
 ### session.go
 
