@@ -1,8 +1,8 @@
 # Shaiya GX portable client and server
 
-## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/1zJ_NVUz5b6XHTvl0Xu6QsVLmiWPM2oiG/view?usp=sharing)
+## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/1bPWT8TwxjKd2Jgk1RiXE-ANwytYWJ5wr/view?usp=sharing)
 
-**gx-v0.1.40 for Windows and Linux.** This
+**gx-v0.1.41 for Windows and Linux.** This
 Google Drive package includes the clients, GX Server, GX Studio, client game
 data, fonts and the development database.
 **Everything is included; no separate data download is needed.**
@@ -28,8 +28,6 @@ Start the server with `Server/Start GX Server.bat` on Windows or
 `Server/Start GX Server.sh` on Linux,
 then enter `start server` in the console. Open the client for your system in `Client/`.
 Keep `Client/data/` beside the clients.
-
-macOS is no longer supported; any macOS files in the gx-v0.1.40 package are unmaintained.
 
 **Latest binary update: [GitHub Releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest).**
 The Drive portable includes [GX Studio](https://github.com/Spelunkern/GX-Studio/releases) in `GX Studio/`.
