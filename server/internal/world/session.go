@@ -548,6 +548,7 @@ func (s *Session) tick(idle bool) {
 	s.tickTeleportStone(time.Now())
 	s.tickTeleportRune(time.Now())
 	s.tickPartySummon(time.Now())
+	s.tickSummonOffer(time.Now())
 	s.tickMovementRune(time.Now())
 	s.tickForcedTeleport()
 	s.completePendingGuild()

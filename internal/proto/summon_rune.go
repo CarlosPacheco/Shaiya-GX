@@ -8,6 +8,7 @@ const (
 	SummonResult  uint8  = 4
 	SummonAnswer  uint8  = 5
 	SummonCancel  uint8  = 6
+	SummonReply   uint8  = 7 // a member's answer, told to the summoner
 )
 
 type SummonRuneEvent struct {
@@ -15,6 +16,7 @@ type SummonRuneEvent struct {
 	Caster, Offer    uint32
 	Map, RemainingMS uint16
 	Name, Message    string
+	Accepted         bool
 }
 
 func DecodeSummonRune(p []byte) (v SummonRuneEvent, err error) {
@@ -26,6 +28,8 @@ func DecodeSummonRune(p []byte) (v SummonRuneEvent, err error) {
 	case SummonOffer:
 		v.Offer, v.Caster, v.Map, v.RemainingMS = r.U32(), r.U32(), r.U16(), r.U16()
 		v.Name = r.Fixed(21)
+	case SummonReply:
+		v.Caster, v.Accepted = r.U32(), r.U8() != 0 // the member who answered
 	case SummonResult:
 		v.Message = r.Text()
 	}

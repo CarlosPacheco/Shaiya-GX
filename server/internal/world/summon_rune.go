@@ -163,6 +163,39 @@ func (s *Session) tickPartySummon(now time.Time) {
 	}
 }
 
+// replySummon tells the summoner a member's answer (0x46979c; 0x48e47f for an
+// offer left to expire, which counts as a refusal).
+func (s *Session) replySummon(offer *partySummonOffer, accepted bool) {
+	if FindPlayerByID(offer.caster.CharacterID) != offer.caster {
+		return
+	}
+	w := packet.New(packet.Opcode(proto.GXSummonRune))
+	w.U8(proto.SummonReply)
+	w.U32(s.char.ID)
+	if accepted {
+		w.U8(1)
+	} else {
+		w.U8(0)
+	}
+	_ = offer.caster.Send(w.MustFinish(), "party summon answer")
+}
+
+// tickSummonOffer drops an offer nobody answered in time.
+func (s *Session) tickSummonOffer(now time.Time) {
+	if s.player == nil || s.char == nil {
+		return
+	}
+	s.player.mailMu.Lock()
+	offer := s.player.summonOffer
+	if offer == nil || now.Before(offer.expires) {
+		s.player.mailMu.Unlock()
+		return
+	}
+	s.player.summonOffer = nil
+	s.player.mailMu.Unlock()
+	s.replySummon(offer, false)
+}
+
 func (s *Session) handleSummonRune(p []byte) {
 	if s.player == nil || s.char == nil || len(p) < 3 {
 		return
@@ -183,7 +216,11 @@ func (s *Session) handleSummonRune(p []byte) {
 		offer = nil
 	}
 	s.player.mailMu.Unlock()
-	if offer == nil || p[7] == 0 {
+	if offer == nil {
+		return
+	}
+	if p[7] == 0 {
+		s.replySummon(offer, false)
 		return
 	}
 	if !time.Now().Before(offer.expires) || FindPlayerByID(offer.caster.CharacterID) != offer.caster ||
@@ -198,6 +235,7 @@ func (s *Session) handleSummonRune(p []byte) {
 		s.summonResult("This summon is no longer available.")
 		return
 	}
+	s.replySummon(offer, true)
 	if !s.partyRuneArrive(ch, "party summon") {
 		s.summonResult("This summon is no longer available.")
 	}

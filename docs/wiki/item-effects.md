@@ -365,7 +365,8 @@ movement, or another character action can interrupt it. A completed cast
 offers a 60-second summon to party members. In raids, members summon their own
 group, and the raid leader can summon the entire raid.
 The classic confirmation names the summoner and shows the origin map in yellow.
-Accepting moves the recipient immediately to the summoner's current position,
+The summoner is told who accepted and who refused; an unanswered offer counts as
+refused when it expires. Accepting moves the recipient immediately to the summoner's current position,
 subject to map access and the party membership still being valid.
 The summon and movement runes are taken, and their cooldown starts, when the cast
 completes; an interrupted cast costs neither. Summon and movement runes also work in ordinary dungeons, but not in instanced

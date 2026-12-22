@@ -502,6 +502,8 @@
 212		"Transaction has been canceled"
 238		"Inventory is full"
 818		"Do you want to accept <p>'s party member summon?"
+819		"Accepted <p>'s party member summon."
+820		"Rejected <p>'s party member summon."
 5307		"<t> accepted battle."
 5308		"the battle starts after <v> seconds."
 5309		"the battle will be cancelled if you get out of allowed battle area."

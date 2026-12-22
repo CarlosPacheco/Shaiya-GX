@@ -65,6 +65,12 @@ func (a *App) confirmedSummonRune(p []byte) {
 		}
 		a.summonMessage.OpenWithDetail(prompt, ui.MapName(a.msg, r.Map), [4]float32{1, 1, 0, 1}, a.font)
 		v.id, v.expires = r.Offer, a.clock+float64(r.RemainingMS)/1000
+	case proto.SummonReply: // native 0x573a40, server packet 0x0224
+		id := 820
+		if r.Accepted {
+			id = 819
+		}
+		a.systemMessage(4, id, map[string]string{"p": a.playerName(r.Caster)})
 	case proto.SummonResult:
 		a.questMessage(r.Message)
 	}
