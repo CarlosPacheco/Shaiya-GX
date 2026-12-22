@@ -1,6 +1,7 @@
 package npcquest
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -9,7 +10,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/textwire"
+	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/encoding/korean"
 )
 
 const Groups = 13
@@ -90,10 +92,29 @@ func (r *reader) count(limit int) int {
 	return int(n)
 }
 
+func decodeText(raw []byte) string {
+	if i := bytes.IndexByte(raw, 0); i >= 0 {
+		raw = raw[:i]
+	}
+	if utf8.Valid(raw) {
+		return string(raw)
+	}
+	for i := 0; i+1 < len(raw); i++ {
+		if raw[i] >= 0x80 && raw[i+1] >= 0x80 {
+			if b, err := korean.EUCKR.NewDecoder().Bytes(raw); err == nil && !strings.ContainsRune(string(b), '\uFFFD') {
+				return string(b)
+			}
+			break
+		}
+	}
+	b, _ := charmap.Windows1252.NewDecoder().Bytes(raw)
+	return string(b)
+}
+
 func (r *reader) text(d *Document, key TextKey) string {
 	n := r.count(len(r.data))
 	raw := r.take(n)
-	value := textwire.Decode(raw)
+	value := decodeText(raw)
 	d.texts[key] = nativeText{raw, value}
 	return value
 }

@@ -7,8 +7,6 @@ import (
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
-
-	"github.com/Spelunkern/Shaiya-GX/internal/textwire"
 )
 
 type Pair struct{ Key, Value string }
@@ -39,8 +37,7 @@ func (s Section) All(key string) []string {
 	return values
 }
 
-// Decode turns UTF-16LE (BOM or NUL bytes), UTF-8 (optional BOM) and legacy
-// ANSI text into text.
+// Decode turns UTF-16LE (BOM or NUL bytes) and UTF-8 (optional BOM) into text.
 func Decode(raw []byte) string {
 	if bytes.HasPrefix(raw, []byte{0xff, 0xfe}) || len(raw) > 1 && raw[1] == 0 && !utf8.Valid(raw) {
 		raw = bytes.TrimPrefix(raw, []byte{0xff, 0xfe})
@@ -50,11 +47,7 @@ func Decode(raw []byte) string {
 		}
 		return string(utf16.Decode(units))
 	}
-	raw = bytes.TrimPrefix(raw, []byte("\ufeff"))
-	if !utf8.Valid(raw) {
-		return textwire.Decode(raw)
-	}
-	return string(raw)
+	return strings.TrimPrefix(string(raw), "\ufeff")
 }
 
 // Parse lists the sections in file order. Keys before the first section belong
