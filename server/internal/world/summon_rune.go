@@ -86,7 +86,7 @@ func (s *Session) beginPartySummon(i int, def *db.ItemDef) {
 	}
 	if s.player == nil || s.items[i].Bag == 0 || s.dead || ch.CurrentHP == 0 || s.inCombat() || s.cast != nil || s.dash != nil ||
 		s.actionBlocked() || s.ridingVehicle() || s.movement.ladder.Active || s.movement.jumping ||
-		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !teleportStoneField(ch.MapID) {
+		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !partyRuneMap(ch.MapID) {
 		refuse("You cannot use a summon rune right now.")
 		return
 	}
@@ -135,7 +135,7 @@ func (s *Session) tickPartySummon(now time.Time) {
 	s.summonCastEnd = time.Time{}
 	s.publishSummonCast(false)
 	group, targets := partySummonTargets(s.player)
-	if len(targets) == 0 || !teleportStoneField(s.char.MapID) {
+	if len(targets) == 0 || !partyRuneMap(s.char.MapID) {
 		s.summonResult("There are no party members to summon.")
 		return
 	}
@@ -200,7 +200,7 @@ func (s *Session) handleSummonRune(p []byte) {
 	group, targets := partySummonTargets(offer.caster)
 	ch := offer.caster.Snapshot()
 	if group != offer.group || !slices.Contains(targets, s.player) || offer.caster.Faction() != s.faction ||
-		!s.teleportStoneMapAllowed(ch.MapID) {
+		!partyRuneMap(ch.MapID) || !s.teleportStoneMapAllowed(ch.MapID) {
 		s.summonResult("This summon is no longer available.")
 		return
 	}

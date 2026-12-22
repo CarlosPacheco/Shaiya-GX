@@ -82,9 +82,18 @@ func (s *Session) openTeleportStone(it db.Item) {
 	s.sendTeleportStone(proto.TeleportOpen, true, "", points)
 }
 
+// teleportStoneField reports whether recorded points work on a map. The
+// original only refuses maps with a CreateType (0x466182), so ordinary
+// dungeons are allowed and instances, dungeon or not, are refused.
 func teleportStoneField(mapID uint16) bool {
 	z, ok := mapConfig.Zones[mapID]
-	return ok && !isInstanceZone(mapID) && !z.Dungeon && z.CreateType == ""
+	return ok && !isInstanceZone(mapID) && z.CreateType == ""
+}
+
+// partyRuneMap is the map rule of the summon and movement runes: the same as
+// recorded points, without map 67 (0x465d3b, 0x465f28).
+func partyRuneMap(mapID uint16) bool {
+	return mapID != 67 && teleportStoneField(mapID)
 }
 
 func (s *Session) teleportStoneMapAllowed(target uint16) bool {

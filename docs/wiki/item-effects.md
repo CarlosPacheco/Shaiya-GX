@@ -351,8 +351,9 @@ travel. The window uses the external `waypoint.png`, `way_button.png`,
 `talk1_close_button.png` and `gatekeeper_button.png` interface textures. Saving and replacing points costs nothing. Successful travel consumes
 one stone. Travel has the original five-second cast. Movement, damage,
 other character actions and Escape interrupt the cast before the stone is spent.
-Dungeons and instanced zones are excluded, and portal-gated fields
-must have an eligible entrance. Points survive logout and are local to the
+Points work in fields and ordinary dungeons. Instanced maps (guild
+ranking, guild house and party maps, dungeon or not) are excluded, and
+portal-gated maps must have an eligible entrance. Points survive logout and are local to the
 character.
 
 
@@ -365,3 +366,5 @@ group, and the raid leader can summon the entire raid.
 The classic confirmation names the summoner and shows the origin map in yellow.
 Accepting moves the recipient immediately to the summoner's current position,
 subject to map access and the party membership still being valid.
+Summon and movement runes also work in ordinary dungeons, but not in instanced
+maps or on map 67, as in the original.

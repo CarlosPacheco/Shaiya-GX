@@ -32,7 +32,7 @@ func (s *Session) movementRuneTarget(id uint32) (*ConnectedPlayer, string) {
 	if p == nil || !slices.Contains(members, p) || p.Faction() != s.faction {
 		return nil, "The selected character is not in your party."
 	}
-	if !teleportStoneField(p.MapID()) || !s.teleportStoneMapAllowed(p.MapID()) {
+	if !partyRuneMap(p.MapID()) || !s.teleportStoneMapAllowed(p.MapID()) {
 		return nil, "You cannot move to that location."
 	}
 	return p, ""
@@ -46,7 +46,7 @@ func (s *Session) beginMovementRune(i int, def *db.ItemDef) {
 	}
 	if s.player == nil || s.items[i].Bag == 0 || s.dead || ch.CurrentHP == 0 || s.inCombat() || s.cast != nil || s.dash != nil ||
 		s.actionBlocked() || s.ridingVehicle() || s.movement.ladder.Active || s.movement.jumping ||
-		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !teleportStoneField(ch.MapID) {
+		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !partyRuneMap(ch.MapID) {
 		refuse("You cannot use a movement rune right now.")
 		return
 	}

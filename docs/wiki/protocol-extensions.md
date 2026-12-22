@@ -2674,7 +2674,7 @@ func (s *Session) tickPartySummon(now time.Time) {
 	s.summonCastEnd = time.Time{}
 	s.publishSummonCast(false)
 	group, targets := partySummonTargets(s.player)
-	if len(targets) == 0 || !teleportStoneField(s.char.MapID) {
+	if len(targets) == 0 || !partyRuneMap(s.char.MapID) {
 		s.summonResult("There are no party members to summon.")
 		return
 	}
