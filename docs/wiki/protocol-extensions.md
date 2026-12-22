@@ -2674,8 +2674,18 @@ func (s *Session) tickPartySummon(now time.Time) {
 	s.summonCastEnd = time.Time{}
 	s.publishSummonCast(false)
 	group, targets := partySummonTargets(s.player)
-	if len(targets) == 0 || !partyRuneMap(s.char.MapID) {
+	// A guild house only calls its own members, and a rune nobody can receive
+	// is kept (0x48db57).
+	house := ownGuildHouse(s.char.MapID, s.player)
+	targets = slices.DeleteFunc(targets, func(p *ConnectedPlayer) bool {
+		return !p.IsAlive() || p.Faction() != s.faction || house && !ownGuildHouse(s.char.MapID, p)
+	})
+	if len(targets) == 0 || !partyRunePlace(s.char.MapID, s.player) {
 		s.summonResult("There are no party members to summon.")
+		return
+	}
+	if !s.consumeCastItem(s.summonItem, "summon rune consumed") {
+		s.summonResult("Unable to use the summon rune.")
 		return
 	}
 
@@ -2688,19 +2698,11 @@ func (s *Session) tickPartySummon(now time.Time) {
 	w.U16(uint16(summonOfferTime / time.Millisecond))
 	w.FixedString(s.char.Name, 21)
 	frame := w.MustFinish()
-	sent := false
 	for _, p := range targets {
-		if !p.IsAlive() || p.Faction() != s.faction {
-			continue
-		}
 		p.mailMu.Lock()
 		p.summonOffer = &offer
 		p.mailMu.Unlock()
 		_ = p.Send(frame, "party summon offer")
-		sent = true
-	}
-	if !sent {
-		s.summonResult("There are no party members to summon.")
 	}
 }
 ```

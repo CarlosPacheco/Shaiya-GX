@@ -359,7 +359,8 @@ character.
 
 ## Party Member Summon Rune
 
-A Special 31 rune is consumed when its five-second cast starts. Damage,
+A Special 31 rune is consumed when its five-second cast completes and at
+least one member can receive the summon. Damage,
 movement, or another character action can interrupt it. A completed cast
 offers a 60-second summon to party members. In raids, members summon their own
 group, and the raid leader can summon the entire raid.
@@ -367,4 +368,6 @@ The classic confirmation names the summoner and shows the origin map in yellow.
 Accepting moves the recipient immediately to the summoner's current position,
 subject to map access and the party membership still being valid.
 Summon and movement runes also work in ordinary dungeons, but not in instanced
-maps or on map 67, as in the original.
+maps or on map 67, as in the original. The guild house is the exception: a
+movement rune reaches a party member inside it only when both belong to its
+guild, and a summon from inside is offered only to party members of that guild.

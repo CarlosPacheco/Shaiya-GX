@@ -96,6 +96,53 @@ func partyRuneMap(mapID uint16) bool {
 	return mapID != 67 && teleportStoneField(mapID)
 }
 
+// partyRunePlace adds the guild house: the original lets the runes reach it
+// when both users belong to its guild (0x465efd, 0x48dad8, 0x46976b).
+func partyRunePlace(zone uint16, users ...*ConnectedPlayer) bool {
+	return partyRuneMap(zone) || ownGuildHouse(zone, users...)
+}
+
+// ownGuildHouse reports whether zone is the live house of the guild that all
+// the users belong to.
+func ownGuildHouse(zone uint16, users ...*ConnectedPlayer) bool {
+	if !isInstanceZone(zone) || mapCreateType(zone) != houseCreateType {
+		return false
+	}
+	owner := instanceOwnerOf(zone)
+	guildMu.Lock()
+	defer guildMu.Unlock()
+	for _, p := range users {
+		if p == nil || p.guild.guild == nil || p.guild.guild.ID != owner {
+			return false
+		}
+	}
+	return owner != 0 && len(users) > 0
+}
+
+// partyRuneAllowed reports whether this user may arrive where another party
+// member stands.
+func (s *Session) partyRuneAllowed(zone uint16, there *ConnectedPlayer) bool {
+	if ownGuildHouse(zone, s.player, there) {
+		return s.canEnterMap(zone, s.char.Level)
+	}
+	return partyRuneMap(zone) && s.teleportStoneMapAllowed(zone)
+}
+
+// partyRuneArrive moves the user there. A guild house stays open meanwhile.
+func (s *Session) partyRuneArrive(ch db.Character, label string) bool {
+	if isInstanceZone(ch.MapID) {
+		instanceExpiryMu.Lock()
+		defer instanceExpiryMu.Unlock()
+		if !ownGuildHouse(ch.MapID, s.player) {
+			return false // closed or left since it was checked
+		}
+		delete(instanceExpiry, ch.MapID)
+	}
+	s.cancelMove()
+	s.cast, s.autoAttack = nil, false
+	return s.applyTeleport(ch.MapID, ch.PosX, ch.PosY, ch.PosZ, label)
+}
+
 func (s *Session) teleportStoneMapAllowed(target uint16) bool {
 	if !teleportStoneField(target) || !s.canEnterMap(target, s.char.Level) {
 		return false

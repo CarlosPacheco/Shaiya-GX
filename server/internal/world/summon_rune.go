@@ -86,7 +86,7 @@ func (s *Session) beginPartySummon(i int, def *db.ItemDef) {
 	}
 	if s.player == nil || s.items[i].Bag == 0 || s.dead || ch.CurrentHP == 0 || s.inCombat() || s.cast != nil || s.dash != nil ||
 		s.actionBlocked() || s.ridingVehicle() || s.movement.ladder.Active || s.movement.jumping ||
-		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !partyRuneMap(ch.MapID) {
+		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !partyRunePlace(ch.MapID, s.player) {
 		refuse("You cannot use a summon rune right now.")
 		return
 	}
@@ -135,7 +135,13 @@ func (s *Session) tickPartySummon(now time.Time) {
 	s.summonCastEnd = time.Time{}
 	s.publishSummonCast(false)
 	group, targets := partySummonTargets(s.player)
-	if len(targets) == 0 || !partyRuneMap(s.char.MapID) {
+	// A guild house only calls its own members, and a rune nobody can receive
+	// is kept (0x48db57).
+	house := ownGuildHouse(s.char.MapID, s.player)
+	targets = slices.DeleteFunc(targets, func(p *ConnectedPlayer) bool {
+		return !p.IsAlive() || p.Faction() != s.faction || house && !ownGuildHouse(s.char.MapID, p)
+	})
+	if len(targets) == 0 || !partyRunePlace(s.char.MapID, s.player) {
 		s.summonResult("There are no party members to summon.")
 		return
 	}
@@ -153,19 +159,11 @@ func (s *Session) tickPartySummon(now time.Time) {
 	w.U16(uint16(summonOfferTime / time.Millisecond))
 	w.FixedString(s.char.Name, 21)
 	frame := w.MustFinish()
-	sent := false
 	for _, p := range targets {
-		if !p.IsAlive() || p.Faction() != s.faction {
-			continue
-		}
 		p.mailMu.Lock()
 		p.summonOffer = &offer
 		p.mailMu.Unlock()
 		_ = p.Send(frame, "party summon offer")
-		sent = true
-	}
-	if !sent {
-		s.summonResult("There are no party members to summon.")
 	}
 }
 
@@ -200,12 +198,11 @@ func (s *Session) handleSummonRune(p []byte) {
 	group, targets := partySummonTargets(offer.caster)
 	ch := offer.caster.Snapshot()
 	if group != offer.group || !slices.Contains(targets, s.player) || offer.caster.Faction() != s.faction ||
-		!partyRuneMap(ch.MapID) || !s.teleportStoneMapAllowed(ch.MapID) {
+		!s.partyRuneAllowed(ch.MapID, offer.caster) {
 		s.summonResult("This summon is no longer available.")
 		return
 	}
-	dest := [3]float32{ch.PosX, ch.PosY, ch.PosZ}
-	s.cancelMove()
-	s.cast, s.autoAttack = nil, false
-	s.applyTeleport(ch.MapID, dest[0], dest[1], dest[2], "party summon")
+	if !s.partyRuneArrive(ch, "party summon") {
+		s.summonResult("This summon is no longer available.")
+	}
 }
