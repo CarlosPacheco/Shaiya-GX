@@ -41,6 +41,13 @@ func (s *Session) setLoading(on bool) {
 }
 
 func (s *Session) tickLoading(now time.Time) {
+	// A client that never reports its new map is not hidden forever.
+	if !s.arrivalUntil.IsZero() && now.After(s.arrivalUntil) {
+		s.arrivalUntil, s.loadingUntil = time.Time{}, time.Time{}
+		if s.player != nil {
+			s.setLoading(false)
+		}
+	}
 	if !s.loadingUntil.IsZero() && now.After(s.loadingUntil) {
 		s.endLoading()
 	}

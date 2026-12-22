@@ -47,6 +47,7 @@ type Session struct {
 	economy           *netx.RateLimiter
 	awaitingMapLoad   bool
 	loadingUntil      time.Time // the client's loading screen is up
+	arrivalUntil      time.Time // hidden after a map transfer, until it loads
 	gmMapLanding      gmMapLanding
 	gmPortalBlocked   bool
 	inputReads        *netx.RateLimiter
@@ -1079,7 +1080,7 @@ func (s *Session) handleMapLoaded() {
 	if !s.awaitingMapLoad {
 		return
 	}
-	s.awaitingMapLoad = false
+	s.awaitingMapLoad, s.arrivalUntil = false, time.Time{}
 	ch := s.char
 	if ch == nil {
 		return
@@ -1220,7 +1221,7 @@ func (s *Session) handleLogout() {
 		}
 		return
 	}
-	s.awaitingMapLoad, s.loadingUntil = false, time.Time{}
+	s.awaitingMapLoad, s.loadingUntil, s.arrivalUntil = false, time.Time{}, time.Time{}
 	s.gmMapLanding = gmMapLanding{}
 	s.gmPortalBlocked = false
 	s.buffs, s.cast, s.mounted, s.dead, s.autoAttack = nil, nil, false, false, false

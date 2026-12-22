@@ -133,6 +133,7 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 			// or the end of the loading screen), not while it still loads:
 			// shown now, the loading screen hid it again and showed it twice.
 			s.player.loading.Store(true)
+			s.arrivalUntil = time.Now().Add(loadingLimit)
 		}
 		s.player.SetSitting(false)
 		s.player.SetMap(mapID)
