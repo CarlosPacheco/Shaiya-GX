@@ -29,6 +29,7 @@ type Engine struct {
 	cache                            map[string]entry
 	failed                           map[string]error
 	cacheBytes                       int
+	longKey                          string
 	clock                            uint64
 	voices                           []voice
 	loops                            map[string]*ambientVoice
@@ -157,20 +158,27 @@ func (e *Engine) pcm(file string) ([]byte, error) {
 	return pcm, nil
 }
 
+// rememberPCM keeps decoded audio within a budget. A track longer than the
+// whole budget is kept on its own, outside it: only the latest one, so it can
+// play without evicting every other sound.
 func (e *Engine) rememberPCM(key string, pcm []byte) {
 	const limit = 32 << 20
+	if len(pcm) > limit {
+		delete(e.cache, e.longKey)
+		e.clock++
+		e.longKey = key
+		e.cache[key] = entry{pcm: pcm, used: e.clock}
+		return
+	}
 	if old, ok := e.cache[key]; ok {
 		e.cacheBytes -= len(old.pcm)
 		delete(e.cache, key)
-	}
-	if len(pcm) > limit {
-		return
 	}
 	for e.cacheBytes+len(pcm) > limit {
 		oldest := ""
 		stamp := ^uint64(0)
 		for k, v := range e.cache {
-			if v.used < stamp {
+			if v.used < stamp && k != e.longKey {
 				oldest, stamp = k, v.used
 			}
 		}
