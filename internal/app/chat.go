@@ -280,6 +280,16 @@ func chatBody(text string, linked bool) string {
 	return text
 }
 
+// unprefixed is the channel of a message whose prefix was deleted: the
+// prefix in the text chooses the channel, so Party, Guild, Trade and Area
+// fall back to normal chat, as in the original. A whisper keeps its name.
+func unprefixed(channel uint8) uint8 {
+	if channel == 5 {
+		return channel
+	}
+	return proto.ChannelNormal
+}
+
 // EP5.4 matches the two-byte Area prefix "~ ". Party, Guild and Trade also
 // accept the compact syntax previously documented by GX.
 func chatPrefix(channel uint8, text string) (uint8, string) {
@@ -296,11 +306,11 @@ func chatPrefix(channel uint8, text string) (uint8, string) {
 	case '~':
 		body, ok := strings.CutPrefix(text, "~ ")
 		if !ok {
-			return channel, strings.TrimSpace(text)
+			return unprefixed(channel), strings.TrimSpace(text)
 		}
 		return proto.ChannelArea, strings.TrimSpace(body)
 	default:
-		return channel, strings.TrimSpace(text)
+		return unprefixed(channel), strings.TrimSpace(text)
 	}
 	return channel, strings.TrimSpace(text[1:])
 }
