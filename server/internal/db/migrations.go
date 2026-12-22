@@ -332,6 +332,10 @@ var migrations = []migration{
 	{62, "add_aura_colors", addAuraColorsMigration},
 	{63, "add_aura_stats", addAuraStatsMigration},
 	{64, "add_crafting_content", addCraftingContentMigration},
+	{65, "exact_quest_time", `
+		-- Exact form of Delay in milliseconds; 0 for rows saved before it.
+		ALTER TABLE PS_GameData_CharQuests ADD COLUMN DelayMS INTEGER NOT NULL DEFAULT 0;
+	`},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

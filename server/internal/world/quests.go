@@ -182,15 +182,17 @@ type activeQuest struct {
 	rewardNPC uint32
 }
 
-func (q *activeQuest) delayMinutes() int16 {
+// delay is the time left (timed quests) or elapsed (untimed).
+func (q *activeQuest) delay() time.Duration {
 	if !q.endAt.IsZero() {
-		return int16(min(max(time.Until(q.endAt), 0)/time.Minute, 32767))
+		return max(time.Until(q.endAt), 0)
 	}
-	return int16(min(max(time.Since(q.startAt), 0)/time.Minute, 32767))
+	return max(time.Since(q.startAt), 0)
 }
 
 func (q *activeQuest) row() db.CharQuest {
-	r := db.CharQuest{QuestID: q.ID, Delay: q.delayMinutes(), Counts: q.counters}
+	delay := q.delay()
+	r := db.CharQuest{QuestID: q.ID, Delay: int16(min(delay/time.Minute, 32767)), DelayMS: delay.Milliseconds(), Counts: q.counters}
 	if q.def.usesElapsedSeconds() && !q.startAt.IsZero() {
 		r.StartedAt = q.startAt.UnixMilli()
 	}
@@ -214,6 +216,9 @@ func (s *Session) loadQuests() error {
 		}
 		q := &activeQuest{ID: r.QuestID, def: def, counters: r.Counts}
 		delay := time.Duration(max(r.Delay, 0)) * time.Minute
+		if r.DelayMS > 0 {
+			delay = time.Duration(r.DelayMS) * time.Millisecond
+		}
 		limit := npcquest.Deadline(def.MaxMinutes, def.TickKeep)
 		switch {
 		case r.StartedAt > 0 && def.usesElapsedSeconds():
@@ -222,7 +227,7 @@ func (s *Session) loadQuests() error {
 				q.endAt = q.startAt.Add(limit)
 			}
 		case def.MaxMinutes != 0:
-			q.startAt = now.Add(delay - npcquest.Deadline(def.MaxMinutes, 0))
+			q.startAt = now.Add(delay - limit)
 			q.endAt = q.startAt.Add(limit)
 		default:
 			q.startAt = now.Add(-delay)

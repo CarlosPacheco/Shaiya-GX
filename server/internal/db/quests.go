@@ -13,6 +13,7 @@ import (
 type CharQuest struct {
 	QuestID   uint16
 	Delay     int16
+	DelayMS   int64 // Delay in milliseconds, 0 when only the minutes are known.
 	Counts    [3]uint8
 	StartedAt int64 // Unix milliseconds for GX timing, 0 for legacy rows.
 }
@@ -33,7 +34,7 @@ func CharacterQuests(charID uint32) ([]CharQuest, error) {
 	}
 	c, cancel := ctx()
 	defer cancel()
-	rows, err := pool.QueryContext(c, `SELECT QuestID, [Delay], Count1, Count2, Count3, StartedAt FROM PS_GameData_CharQuests WHERE CharID=@charid AND Finish=0 AND Del=0`, sql.Named("charid", int32(charID)))
+	rows, err := pool.QueryContext(c, `SELECT QuestID, [Delay], Count1, Count2, Count3, StartedAt, DelayMS FROM PS_GameData_CharQuests WHERE CharID=@charid AND Finish=0 AND Del=0`, sql.Named("charid", int32(charID)))
 	if err != nil {
 		return nil, fmt.Errorf("usp_Read_Char_Quest_R: %w", err)
 	}
@@ -42,7 +43,7 @@ func CharacterQuests(charID uint32) ([]CharQuest, error) {
 	for rows.Next() {
 		var q CharQuest
 		var id int64
-		if err := rows.Scan(&id, &q.Delay, &q.Counts[0], &q.Counts[1], &q.Counts[2], &q.StartedAt); err != nil {
+		if err := rows.Scan(&id, &q.Delay, &q.Counts[0], &q.Counts[1], &q.Counts[2], &q.StartedAt, &q.DelayMS); err != nil {
 			return nil, err
 		}
 		q.QuestID = clampU16(id)
@@ -124,16 +125,16 @@ func CommitQuestStart(charID uint32, q CharQuest, before, after []Item, interval
 				return err
 			}
 		}
-		_, err := tx.ExecContext(c, `INSERT INTO PS_GameData_CharQuests(CharID,QuestID,Delay,Count1,Count2,Count3,StartedAt) VALUES(?,?,?,?,?,?,?)`,
-			charID, int16(q.QuestID), q.Delay, q.Counts[0], q.Counts[1], q.Counts[2], q.StartedAt)
+		_, err := tx.ExecContext(c, `INSERT INTO PS_GameData_CharQuests(CharID,QuestID,Delay,Count1,Count2,Count3,StartedAt,DelayMS) VALUES(?,?,?,?,?,?,?,?)`,
+			charID, int16(q.QuestID), q.Delay, q.Counts[0], q.Counts[1], q.Counts[2], q.StartedAt, q.DelayMS)
 		return err
 	})
 }
 
 // SaveCharacterQuest runs usp_Save_Char_Quest_Mod_E.
 func SaveCharacterQuest(charID uint32, q CharQuest) error {
-	return execSQL(GameData, `UPDATE PS_GameData_CharQuests SET [Delay]=@delay,Count1=@count1,Count2=@count2,Count3=@count3 WHERE CharID=@charid AND QuestID=@questid`, sql.Named("charid", int32(charID)),
-		sql.Named("questid", int16(q.QuestID)), sql.Named("delay", q.Delay), sql.Named("count1", q.Counts[0]),
+	return execSQL(GameData, `UPDATE PS_GameData_CharQuests SET [Delay]=@delay,DelayMS=@delayms,Count1=@count1,Count2=@count2,Count3=@count3 WHERE CharID=@charid AND QuestID=@questid`, sql.Named("charid", int32(charID)),
+		sql.Named("questid", int16(q.QuestID)), sql.Named("delay", q.Delay), sql.Named("delayms", q.DelayMS), sql.Named("count1", q.Counts[0]),
 		sql.Named("count2", q.Counts[1]), sql.Named("count3", q.Counts[2]))
 }
 
@@ -178,14 +179,14 @@ func SaveCharacterQuests(charID uint32, quests []CharQuest) error {
 }
 
 func saveQuestsTx(c context.Context, tx *sql.Tx, charID uint32, quests []CharQuest) error {
-	stmt, err := tx.PrepareContext(c, `UPDATE PS_GameData_CharQuests SET Delay=?,Count1=?,Count2=?,Count3=?,
+	stmt, err := tx.PrepareContext(c, `UPDATE PS_GameData_CharQuests SET Delay=?,DelayMS=?,Count1=?,Count2=?,Count3=?,
 		StartedAt=CASE WHEN StartedAt=0 THEN ? ELSE StartedAt END WHERE CharID=? AND QuestID=? AND Finish=0 AND Del=0`)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
 	for _, q := range quests {
-		result, err := stmt.ExecContext(c, q.Delay, q.Counts[0], q.Counts[1], q.Counts[2], q.StartedAt, charID, q.QuestID)
+		result, err := stmt.ExecContext(c, q.Delay, q.DelayMS, q.Counts[0], q.Counts[1], q.Counts[2], q.StartedAt, charID, q.QuestID)
 		if err != nil {
 			return err
 		}
