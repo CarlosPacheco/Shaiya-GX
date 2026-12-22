@@ -32,7 +32,7 @@ type personalMarketView struct {
 	// confirming the purchase dialog after the quantity (0x4ed1ba).
 	held       int
 	confirming bool
-	// place opens the seller's window beside the inventory on its next draw.
+	// place opens the market window beside the inventory on its next draw.
 	place bool
 }
 
@@ -61,14 +61,27 @@ func (a *App) setupPersonalMarket() {
 		a.inventory.open = true
 		return
 	}
-	self := &a.state.Self
+	// 0x441dee checks the map before sitting down.
+	switch a.state.MapID {
+	case 35, 36, 42:
+	default:
+		a.personalMarketNotice(12403, nil)
+		return
+	}
+	self, v := &a.state.Self, a.wv
+	// World never answers a sit while the character is compelled, and the
+	// character cannot sit in the air, in water or on a ladder.
+	if a.state.CompulsionSource != 0 || v.jumpActive || v.jumpPending || v.ladder.Active || v.swimming() {
+		a.personalMarketNotice(12162, nil)
+		return
+	}
 	if self.Dead || self.Mounted || a.marketSeated() {
 		a.sendPersonalMarket(proto.NewWriter(proto.MyShopBegin).Bytes())
 		return
 	}
 	// 0x491770: the character sits first; the setup request goes out once
 	// it is seated, and the window opens with its reply.
-	if a.state.Self.Sitting || a.wv.sitPending || a.requestPosture(proto.MotionSitDown) {
+	if self.Sitting || v.sitPending || a.requestPosture(proto.MotionSitDown) {
 		a.marketSit = true
 	}
 }
@@ -188,7 +201,7 @@ func (a *App) confirmedPersonalMarket(op proto.Opcode) {
 		a.personalMarketNotice(410, nil)
 	case proto.MyShopEnter:
 		if buyer.EnterResult == proto.MyShopEnterOK {
-			*v = personalMarketView{selected: -1, held: -1}
+			*v = personalMarketView{selected: -1, held: -1, place: true}
 			a.inventory.open = true
 			if a.personalMarketUI != nil {
 				a.personalMarketUI.CancelHeld()
