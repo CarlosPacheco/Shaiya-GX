@@ -93,6 +93,7 @@ type Session struct {
 	account           db.Account
 	faction           uint8
 	isAdmin           bool
+	isTester          bool // see tester.go
 
 	characters []db.Character
 	logoutAt   time.Time // pending 0x0107, see requestLogout
@@ -704,6 +705,7 @@ func (s *Session) handshake(f []byte) error {
 		}
 		s.account = a
 		s.faction, s.isAdmin = a.Country, a.Admin
+		s.isTester = accountIsTester(a)
 		// Game masters start in turbo; /turbo turns it off for the session.
 		s.gmTurbo, s.gmAutoCure = a.Admin, false
 		if !isValidFaction(s.faction) {
@@ -1113,6 +1115,7 @@ func (s *Session) handleMapLoaded() {
 	s.syncVisibility()
 	s.send(s.player.visibilityPacket(), "GX visibility")
 	s.sendGMModes()
+	s.sendTesterRole()
 	s.send(buildVehicleState(s.player.vehicleState()), "GX own vehicle state")
 	s.sendRelicList()
 	s.updateWeather(time.Now(), true)

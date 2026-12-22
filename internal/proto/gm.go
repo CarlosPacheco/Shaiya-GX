@@ -30,6 +30,10 @@ func DecodeGMState(p []byte) (GMState, error) {
 	return GMState{ID: binary.LittleEndian.Uint32(p[2:6]), GM: p[6] == 1, Turbo: p[7] == 1, Message: string(p[10:])}, nil
 }
 
+// GXTester tells a client that its own character holds the public test
+// server's tester role: self ID:u32. Sent once on each world entry.
+const GXTester Opcode = 0x7F2A
+
 // GXItemCooldownReset clears the recipient’s item and mount cooldowns.
 const GXItemCooldownReset Opcode = 0x7F1E
 

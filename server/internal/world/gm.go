@@ -141,7 +141,7 @@ func (s *Session) handleGMCommand(text string) bool {
 	if s.char == nil {
 		return true
 	}
-	if !s.isAdmin {
+	if !s.isAdmin && !(s.isTester && testerCommand(command, args)) {
 		s.gmReply("GM: access denied.")
 		return true
 	}

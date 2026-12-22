@@ -765,6 +765,10 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 		a.clock += dt
 		return
 	}
+	if a.state != nil && a.state.TesterNotice && a.screen == screenWorld {
+		a.state.TesterNotice = false
+		a.systemMessage(24, 12625, nil)
+	}
 	// Below the 1024x768 design the whole UI shrinks in proportion: it works in
 	// a virtual window of the design size and the pointer is converted to it.
 	a.physW, a.physH = w, h
