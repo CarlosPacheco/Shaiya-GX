@@ -27,7 +27,7 @@ func bindRelicPortals(inputs []*relicPortal, saved map[uint32]db.Keep, id *uint3
 	}
 	for _, p := range inputs {
 		found := false
-		for _, target := range EntitiesOnMap(p.mapID).Portals {
+		for _, target := range portalsOnMap(p.mapID) {
 			if target.PortalID == p.portalID {
 				p.pos = [3]float32{target.PosX, target.PosY, target.PosZ}
 				found = true

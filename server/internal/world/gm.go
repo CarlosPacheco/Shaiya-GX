@@ -486,10 +486,9 @@ func (s *Session) gmMove(mapID uint16) error {
 		x = x / old * size
 		z = z / old * size
 	}
-	entities := EntitiesOnMap(mapID)
 	var target *SpawnBox
 	best := float32(math.MaxFloat32)
-	for _, a := range entities.SpawnAreas {
+	for _, a := range spawnAreasOnMap(mapID) {
 		for i := range a.Boxes {
 			b := a.Boxes[i]
 			bx, bz := (b.LowerX+b.UpperX)/2, (b.LowerZ+b.UpperZ)/2
@@ -512,7 +511,7 @@ func (s *Session) gmMove(mapID uint16) error {
 			}
 		}
 		for _, id := range shardIDs() {
-			for _, portal := range EntitiesOnMap(id).Portals {
+			for _, portal := range portalsOnMap(id) {
 				if portal.TargetMapID == mapID {
 					consider(portal.TargetX, portal.TargetY, portal.TargetZ)
 				}

@@ -120,13 +120,16 @@ func findNpcDef(npcType uint8, typeID uint16) *npcDef {
 	return &npcDefs[npcType-1][typeID-1]
 }
 
-func npcOnMap(mapID uint16, id uint32) (MapNpc, bool) {
-	for _, n := range EntitiesOnMap(mapID).NPCs {
-		if n.ID == id {
-			return n, true
+func npcOnMap(mapID uint16, id uint32) (npc MapNpc, ok bool) {
+	readEntities(mapID, func(e *MapEntities) {
+		for i := range e.NPCs {
+			if e.NPCs[i].ID == id {
+				npc, ok = e.NPCs[i], true
+				return
+			}
 		}
-	}
-	return MapNpc{}, false
+	})
+	return npc, ok
 }
 
 func buildShopBuyResult(result, bag, slot, itemType, typeID uint8, count uint16, money uint32) []byte {
@@ -296,10 +299,10 @@ var (
 
 func (s *Session) useNpc(id uint32) {
 	if s.char != nil && id != 0 {
-		if _, ok := npcOnMap(s.char.MapID, id); !ok {
+		npc, ok := npcOnMap(s.char.MapID, id)
+		if !ok {
 			return
 		}
-		npc, _ := npcOnMap(s.char.MapID, id)
 		if DistanceXZ(s.char.PosX, s.char.PosZ, npc.PosX, npc.PosZ) > merchantRange && id != s.usingNpc {
 			return
 		}

@@ -163,11 +163,27 @@ func (s *Session) afterSkillStrikes(def *db.SkillDef) {
 }
 
 func (s *Session) skillMobsWithin(x, y, z, r float32) []uint32 {
+	type candidate struct {
+		id  uint32
+		pos skillrange.Position
+	}
+	var near []candidate
+	center, now := skillrange.Position{x, y, z}, time.Now()
+	readEntities(s.char.MapID, func(e *MapEntities) {
+		for i := range e.Mobs {
+			m := &e.Mobs[i]
+			if m.CurrentHP == 0 {
+				continue
+			}
+			if pos := skillrange.Position(m.positionAt(now)); skillrange.Within(center, pos, r) {
+				near = append(near, candidate{m.ID, pos})
+			}
+		}
+	})
 	var out []uint32
-	now := time.Now()
-	for _, m := range EntitiesOnMap(s.char.MapID).Mobs {
-		if m.CurrentHP > 0 && s.skillAreaContains(skillrange.Position{x, y, z}, skillrange.Position(m.positionAt(now)), r) {
-			out = append(out, m.ID)
+	for _, c := range near {
+		if s.skillLineClear(center, c.pos) {
+			out = append(out, c.id)
 		}
 	}
 	return out

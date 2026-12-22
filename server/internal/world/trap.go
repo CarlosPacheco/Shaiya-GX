@@ -225,17 +225,20 @@ func (s *Session) applyTrapHit(h pendingUserHit) bool {
 func (s *Session) mobsNear(x, z, r float32, height ...float32) []uint32 {
 	var out []uint32
 	now := time.Now()
-	for _, m := range EntitiesOnMap(s.char.MapID).Mobs {
-		if !m.attackable() {
-			continue
+	readEntities(s.char.MapID, func(e *MapEntities) {
+		for i := range e.Mobs {
+			m := &e.Mobs[i]
+			if !m.attackable() {
+				continue
+			}
+			pos := m.positionAt(now)
+			if len(height) == 2 && float32(math.Abs(float64(pos[1]-height[0]))) > height[1] {
+				continue
+			}
+			if DistanceXZ(x, z, pos[0], pos[2]) <= r {
+				out = append(out, m.ID)
+			}
 		}
-		pos := m.positionAt(now)
-		if len(height) == 2 && float32(math.Abs(float64(pos[1]-height[0]))) > height[1] {
-			continue
-		}
-		if DistanceXZ(x, z, pos[0], pos[2]) <= r {
-			out = append(out, m.ID)
-		}
-	}
+	})
 	return out
 }

@@ -3,6 +3,7 @@ package world
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -270,7 +271,27 @@ func (m *MapMob) snapshotAt(now time.Time) MapMob {
 	return c
 }
 
-// EntitiesOnMap returns a copy of a map's entities.
+// readEntities calls read with a map's entities while the map is locked. read
+// must not keep them, change them or lock a map.
+func readEntities(mapID uint16, read func(*MapEntities)) {
+	s := shard(mapID)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	read(&s.entities)
+}
+
+func portalsOnMap(mapID uint16) (portals []MapPortal) {
+	readEntities(mapID, func(e *MapEntities) { portals = slices.Clone(e.Portals) })
+	return portals
+}
+
+func spawnAreasOnMap(mapID uint16) (areas []MapSpawnArea) {
+	readEntities(mapID, func(e *MapEntities) { areas = slices.Clone(e.SpawnAreas) })
+	return areas
+}
+
+// EntitiesOnMap returns a copy of a map's entities, which takes megabytes on
+// the larger maps. Lookups use readEntities.
 func EntitiesOnMap(mapID uint16) MapEntities {
 	s := shard(mapID)
 	s.mu.Lock()
@@ -1122,7 +1143,7 @@ func AddEntities(mapID uint16, e MapEntities) {
 // non-empty group open to the faction; when none is, the first group (the
 // original's index stays 0), and ok is false only if that group is empty.
 func FindNearestSpawnArea(mapID uint16, faction uint8, x, z float32) (MapSpawnArea, bool) {
-	areas := EntitiesOnMap(mapID).SpawnAreas
+	areas := spawnAreasOnMap(mapID)
 	best, bestDist := -1, float32(math.Inf(1))
 	for i, a := range areas {
 		if len(a.Boxes) == 0 || !a.allowsFaction(faction) {
@@ -1138,21 +1159,29 @@ func FindNearestSpawnArea(mapID uint16, faction uint8, x, z float32) (MapSpawnAr
 	return areas[best], true
 }
 
-func FindPortalByIndex(mapID uint16, index uint8) (MapPortal, bool) {
-	for _, p := range EntitiesOnMap(mapID).Portals {
-		if p.Index == index {
-			return p, true
+func FindPortalByIndex(mapID uint16, index uint8) (portal MapPortal, ok bool) {
+	readEntities(mapID, func(e *MapEntities) {
+		for i := range e.Portals {
+			if e.Portals[i].Index == index {
+				portal, ok = e.Portals[i], true
+				return
+			}
 		}
-	}
-	return MapPortal{}, false
+	})
+	return portal, ok
 }
 
 // FindPortalAt returns the portal at a position. Where the portals of both
 // factions share one place, it is the one open to the given faction.
-func FindPortalAt(mapID uint16, x, y, z float32, faction uint8) (MapPortal, bool) {
+func FindPortalAt(mapID uint16, x, y, z float32, faction uint8) (portal MapPortal, ok bool) {
+	readEntities(mapID, func(e *MapEntities) { portal, ok = portalAt(e.Portals, x, y, z, faction) })
+	return portal, ok
+}
+
+func portalAt(portals []MapPortal, x, y, z float32, faction uint8) (MapPortal, bool) {
 	var legacy, other MapPortal
 	foundLegacy, foundOther := false, false
-	for _, p := range EntitiesOnMap(mapID).Portals {
+	for _, p := range portals {
 		if !p.Contains(x, y, z) {
 			continue
 		}
