@@ -38,6 +38,8 @@ type petActor struct {
 	ownerVel  render.V3
 	vel       render.V3
 	dwell     float32 // seconds since the clip last changed
+	fall      float32 // downward speed while dropping to a lower floor
+	settling  bool    // still rising or dropping to its floor
 }
 
 func (a *App) prepareSelfPet(pos, heading render.V3) {
@@ -94,6 +96,7 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	gap := owner.Sub(p.pos)
 	dt := min(max(float32(a.frameDT), 1e-4), .1)
 	if !p.visible || gap.Dot(gap) > 30*30 {
+		p.visible = false // placed anew, straight on its floor
 		p.pos, p.facing, p.running, p.walking = target, heading, false, false
 		p.vel, p.ownerVel, p.dwell = render.V3{}, render.V3{}, 1
 	} else {
@@ -147,8 +150,11 @@ func (a *App) preparePet(p *petActor, item [2]uint8, owner, heading render.V3, h
 	lastOwnerY := p.ownerPrev[1]
 	p.ownerPrev = owner
 	// The height also follows an owner that only climbs, dives or surfaces.
-	if !p.visible || p.pos != previous || owner[1] != lastOwnerY {
-		p.pos[1] = petHeight(a.wv.world, p.pos, owner)
+	if !p.visible {
+		p.pos[1], p.fall, p.settling = petHeight(a.wv.world, p.pos, owner), 0, false
+	} else if p.settling || p.pos != previous || owner[1] != lastOwnerY {
+		travel := render.V3{p.pos[0] - previous[0], 0, p.pos[2] - previous[2]}.Len()
+		p.settle(petHeight(a.wv.world, p.pos, owner), travel, dt)
 	}
 	p.visible = true
 	p.actor.SetPetMotion(p.running, p.walking)
@@ -178,23 +184,54 @@ func (a *App) petIdle(p *petActor) {
 // surface, to about where the owner's swimming body shows.
 const petSwimLift = 1
 
-// petHeight keeps a pet level with its owner: beside them in the water, else on
-// the floor around their own height, so that bridges and other structures hold
-// it above the terrain. With no floor there, past a ledge, it stays level.
+// petHeight is the height a pet belongs at: beside its owner in the water, else
+// on the floor around the owner's height, so that bridges and other structures
+// hold it above the terrain. Steep faces count as floor: on uneven ground they
+// are what the pet runs on.
 func petHeight(w *scene.World, pos, owner render.V3) float32 {
 	if w.SwimmingAt(owner[0], owner[1], owner[2]) {
 		return owner[1] + petSwimLift
 	}
-	// An owner with no floor right below is falling: the pet falls with them
-	// instead of waiting on the ledge or dropping straight to the ground.
-	if _, ok := w.RayFloor(render.V3{owner[0], owner[1] + .5, owner[2]}, render.V3{0, -1, 0}, 2.1); !ok {
-		return owner[1]
-	}
-	origin := render.V3{pos[0], owner[1] + 1.5, pos[2]}
-	if floor, ok := w.RayFloor(origin, render.V3{0, -1, 0}, 4); ok {
+	down := render.V3{0, -1, 0}
+	if floor, ok := w.RayClick(render.V3{pos[0], owner[1] + 1.5, pos[2]}, down, 4); ok {
 		return floor[1]
 	}
+	// On a steep hillside the ground beside the owner is above that ray.
+	if w.HasTerrain() {
+		if h := w.Height(pos[0], pos[2]); h > owner[1] && h < owner[1]+5 {
+			return h
+		}
+	}
+	// Past a ledge the pet stays level with a standing owner. Beside a falling
+	// one it only goes down, never up to an owner in the air.
+	if _, ok := w.RayClick(render.V3{owner[0], owner[1] + .5, owner[2]}, down, 2.1); !ok && !w.PlayerSupported(owner) {
+		return min(pos[1], owner[1])
+	}
 	return owner[1]
+}
+
+// settle takes a pet to its floor. It follows slopes exactly, but climbs or
+// drops a larger difference over several frames; a drop gathers speed like the
+// owner's own fall.
+func (p *petActor) settle(floor, travel, dt float32) {
+	gap := floor - p.pos[1]
+	slope := travel*2 + .02
+	p.settling = false
+	switch {
+	case gap > slope+8*dt:
+		p.pos[1] += slope + 8*dt
+		p.fall, p.settling = 0, true
+	case gap < -slope:
+		p.fall = min(20, max(2.98, p.fall)*(1+2.8*dt))
+		if drop := max(slope, p.fall*dt); -gap > drop {
+			p.pos[1] -= drop
+			p.settling = true
+			return
+		}
+		p.pos[1], p.fall = floor, 0
+	default:
+		p.pos[1], p.fall = floor, 0
+	}
 }
 
 func (a *App) queuePet(p *petActor, frustum render.Frustum) {
