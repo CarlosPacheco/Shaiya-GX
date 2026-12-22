@@ -175,6 +175,10 @@ func (a *App) updateGuildCreate(in *platform.Input, w, h int) bool {
 		// Founding costs gold even alone or as a GM: always ask first.
 		a.guild.pendingName = strings.TrimSpace(a.guildCreateUI.Name.Text)
 		a.guild.pendingRemark = strings.TrimSpace(a.guildCreateUI.Remark.Text)
+		if !proto.GuildNameLetters(a.guild.pendingName) {
+			a.localizedNotice(1, 377, nil)
+			return true
+		}
 		if a.guildVoteMessage != nil {
 			a.guild.confirmCreate = true
 			a.guildVoteMessage.Open(a.tr(10004), true)

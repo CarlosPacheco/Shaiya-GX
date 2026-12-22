@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/logx"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
@@ -14,7 +15,7 @@ func (s *Session) guildCreateRequest(p []byte) {
 	fail := func(result uint8) {
 		s.send(buildGuildCreateResult(result, 0, 0, name, remark), "0x0D21 guild create refused")
 	}
-	if name == "" {
+	if name == "" || !proto.GuildNameLetters(name) {
 		fail(6)
 		return
 	}
