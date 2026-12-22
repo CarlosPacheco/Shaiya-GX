@@ -125,6 +125,9 @@ func (s *Session) enterPartyInstance(mapID uint16) (uint16, bool) {
 	if id == 0 {
 		return 0, false
 	}
+	// Members arriving together must share one copy, so only one creates it.
+	instanceExpiryMu.Lock()
+	defer instanceExpiryMu.Unlock()
 	if zone, ok := findInstance(mapID, id); ok {
 		return zone, true
 	}
