@@ -32,6 +32,8 @@ type personalMarketView struct {
 	// confirming the purchase dialog after the quantity (0x4ed1ba).
 	held       int
 	confirming bool
+	// place opens the seller's window beside the inventory on its next draw.
+	place bool
 }
 
 func (v *personalMarketView) modal() bool { return v.editing || v.dialog.op != 0 }
@@ -55,10 +57,40 @@ func (a *App) setupPersonalMarket() {
 	if a.personalMarketUI == nil || a.state.Exchange.Active || a.state.ShopView.Open {
 		return
 	}
-	if a.state.MyShop.Phase == proto.MyShopInactive {
-		a.sendPersonalMarket(proto.NewWriter(proto.MyShopBegin).Bytes())
-	} else {
+	if a.state.MyShop.Phase != proto.MyShopInactive {
 		a.inventory.open = true
+		return
+	}
+	self := &a.state.Self
+	if self.Dead || self.Mounted || a.marketSeated() {
+		a.sendPersonalMarket(proto.NewWriter(proto.MyShopBegin).Bytes())
+		return
+	}
+	// 0x491770: the character sits first; the setup request goes out once
+	// it is seated, and the window opens with its reply.
+	if a.state.Self.Sitting || a.wv.sitPending || a.requestPosture(proto.MotionSitDown) {
+		a.marketSit = true
+	}
+}
+
+// marketSeated is the seated state 0x491770 waits for: sat down, with the
+// sit-down clip finished.
+func (a *App) marketSeated() bool {
+	return a.state.Self.Sitting && !a.wv.sitPending && (a.wv.self == nil || !a.wv.self.PlayingAction(10))
+}
+
+// updateMarketSit sends the market setup once the character has sat down,
+// and drops it when the sit was refused or interrupted.
+func (a *App) updateMarketSit() {
+	if !a.marketSit || a.state == nil || a.wv == nil {
+		return
+	}
+	switch {
+	case a.state.Self.Dead || a.state.MyShop.Phase != proto.MyShopInactive || !a.state.Self.Sitting && !a.wv.sitPending:
+		a.marketSit = false
+	case a.marketSeated():
+		a.marketSit = false
+		a.sendPersonalMarket(proto.NewWriter(proto.MyShopBegin).Bytes())
 	}
 }
 
@@ -136,7 +168,7 @@ func (a *App) confirmedPersonalMarket(op proto.Opcode) {
 	case proto.MyShopBegin:
 		switch s.BeginResult {
 		case proto.MyShopBeginOK:
-			*v = personalMarketView{selected: -1, held: -1, title: ui.TextField{Max: proto.MyShopTitleBytes}}
+			*v = personalMarketView{selected: -1, held: -1, title: ui.TextField{Max: proto.MyShopTitleBytes}, place: true}
 			a.inventory.open = true
 			if a.personalMarketUI != nil {
 				a.personalMarketUI.CancelHeld()
