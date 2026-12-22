@@ -282,9 +282,10 @@ func chatBody(text string, linked bool) string {
 
 // unprefixed is the channel of a message whose prefix was deleted: the
 // prefix in the text chooses the channel, so Party, Guild, Trade and Area
-// fall back to normal chat, as in the original. A whisper keeps its name.
+// fall back to normal chat, as in the original (0x479bed). A whisper keeps its
+// name, and Raid, a GX channel without a prefix, keeps its channel.
 func unprefixed(channel uint8) uint8 {
-	if channel == 5 {
+	if channel == 5 || channel == proto.ChannelRaid {
 		return channel
 	}
 	return proto.ChannelNormal
