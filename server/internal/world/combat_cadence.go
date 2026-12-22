@@ -140,5 +140,8 @@ func (s *Session) nextWake() time.Duration {
 	} else if s.autoAttack && s.dash == nil && s.pendingSkill == nil && !s.nextBasicAttackAt.IsZero() {
 		consider(s.nextBasicAttackAt)
 	}
+	if s.char != nil && s.look.pending != 0 {
+		consider(s.look.due)
+	}
 	return wake
 }

@@ -47,6 +47,7 @@ func (s *Session) inventoryOperationWithCommit(run func(), commit func(db.Charac
 	items, buffs := s.items, s.buffs
 	elements, movement := s.elements, s.movement
 	speedKnown, speeds := s.speedKnown, s.lastSpeeds
+	look := s.look
 	player := s.player
 	op := &inventoryOperation{player: player}
 	s.char = &after
@@ -66,6 +67,7 @@ func (s *Session) inventoryOperationWithCommit(run func(), commit func(db.Charac
 			s.movement = movement
 			s.speedKnown = speedKnown
 			s.lastSpeeds = speeds
+			s.look = look
 		}
 	}()
 	run()

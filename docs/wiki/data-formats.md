@@ -108,8 +108,10 @@ GX ships only the rows whose parts exist in its own armor sets. A missing or
 unsupported part leaves the entire original appearance visible. World still
 equips the item and applies its configured stats and recreation. Enchanting
 and lapis sockets are unavailable for costumes. World sends costume changes in
-the existing equipment update, including when a viewer enters range, and
-accepts at most one costume change per second per session. The appearance
+the existing equipment update, including when a viewer enters range. Changes
+to any visible equipment apply to the owner at once. Viewers see the first one
+at once; further changes are grouped and only the final look is sent, every
+250 ms, slowing to one second while the same piece keeps changing. The appearance
 replaces the regular meshes within the same actor draws. The **Costumes**
 option in Graphic Option (Etc.) turns costume drawing off, and inventory icons
 come from `interface/icon/costumes.png`. Costume products sit

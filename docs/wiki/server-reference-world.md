@@ -4456,7 +4456,7 @@ Direct GX dependencies: `internal/proto`, `internal/skilltiming`, `server/intern
 
 ```go
 type Session struct {
-	cosmeticChangedAt time.Time
+	look              equipmentLook
 	gmForced          bool      // a GM's /asummon is moving this user: no party or guild instance redirection
 	assisted          [3]uint32 // HP, SP, MP of the last hit after Health Assistant
 	targetElementSent [2]uint32 // mob id and defensive element last sent

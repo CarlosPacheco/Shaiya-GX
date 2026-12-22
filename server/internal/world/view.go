@@ -360,6 +360,7 @@ func (s *Session) refreshUsers(p *ConnectedPlayer, ch *db.Character, c cell) {
 
 // enterFrames is what CCell::SendCellInfoEnter shows of a user.
 func (p *ConnectedPlayer) enterFrames() [][]byte {
+	p.lookShown.Store(true) // before the items are read
 	frames := [][]byte{p.EnteredMapPacket(), p.ShapePacket(), p.MovePacket(), p.visibilityPacket(), buildVehicleState(p.vehicleState())}
 	if look := p.formLook.Load(); look != nil {
 		frames = append(frames, buildFormAppearance(p.CharacterID, *look))

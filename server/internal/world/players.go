@@ -79,6 +79,7 @@ type ConnectedPlayer struct {
 	vitals        vitals // guarded by mu
 	vitalsKnown   bool
 	loading       atomic.Bool // behind the loading screen
+	lookShown     atomic.Bool // someone was shown the full look since the last equipment announcement
 	assistTarget  uint32      // guarded by mu
 	CharacterID   uint32
 	CharacterName string

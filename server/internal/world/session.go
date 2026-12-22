@@ -33,7 +33,7 @@ const (
 // Session is one client connection. Its loop owns its fields under stateMu.
 // A paired trade may also update them while holding both sessions' state locks.
 type Session struct {
-	cosmeticChangedAt time.Time
+	look              equipmentLook
 	gmForced          bool      // a GM's /asummon is moving this user: no party or guild instance redirection
 	assisted          [3]uint32 // HP, SP, MP of the last hit after Health Assistant
 	targetElementSent [2]uint32 // mob id and defensive element last sent
@@ -332,7 +332,7 @@ func (s *Session) leaveWorld(disconnect bool) bool {
 		s.player.Unregister()
 		s.player = nil
 	}
-	s.char = nil
+	s.char, s.look = nil, equipmentLook{}
 	return true
 }
 
@@ -547,6 +547,7 @@ func (s *Session) tick(idle bool) {
 	}
 	s.updateWeather(time.Now(), false)
 	s.syncPlayerSpeed(false)
+	s.tickEquipmentLook(time.Now())
 	s.publishPlayerEffects()
 	s.publishVitals()
 	s.tickTargetEffects(time.Now())
@@ -892,7 +893,7 @@ func (s *Session) selectCharacter(id uint32) {
 	}
 	failed := func(what string, err error) {
 		s.logErr(what, err)
-		s.char = nil
+		s.char, s.look = nil, equipmentLook{}
 		s.send(buildCharResult(packet.SelectCharacter, false, id), "character data unavailable")
 	}
 	s.teleportStone = db.Item{}
@@ -1004,7 +1005,7 @@ func (s *Session) selectCharacter(id uint32) {
 	s.log.Printf("GX Server World selected character id=%d items=%d skills=%d buffs=%d hp=%d/%d", id, len(s.items), len(s.skills), len(s.buffs), st.CurrentHP, st.MaxHP)
 	if err := s.initPlayerMovement(time.Now()); err != nil {
 		s.log.Printf("GX Server collision initialization failed: %v", err)
-		s.char = nil
+		s.char, s.look = nil, equipmentLook{}
 		s.send(buildCharResult(packet.SelectCharacter, false, id), "collision resources unavailable")
 		return
 	}

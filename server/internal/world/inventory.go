@@ -603,7 +603,8 @@ func (s *Session) handleDropItem(p []byte) {
 	dispatchItemEnter(ch.MapID, &mi, "0x0401 drop map add item")
 }
 
-// equipmentChanged pushes 0x0507 for the slots to self and viewers.
+// equipmentChanged pushes 0x0507 for the slots to self at once and to viewers
+// at the pace of equipmentLook.
 func (s *Session) equipmentChanged(slots []uint8) {
 	// Apply native elemental removal/addition before publishing the equipment.
 	s.equipment()
@@ -614,8 +615,8 @@ func (s *Session) equipmentChanged(slots []uint8) {
 	for _, slot := range slots {
 		frame := buildCharacterEquipment(ch, s.items, slot)
 		s.send(frame, fmt.Sprintf("0x0507 character equipment slot %d", slot))
-		s.sendToViewers(frame, "0x0507 character equipment (broadcast)")
 	}
+	s.announceEquipment(slots, time.Now())
 }
 
 // mobGoldBonus applies the dedicated mob-gold ability.
@@ -783,11 +784,6 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	// a refused move echoes the unchanged slots.
 	cosmeticMove := (srcBag == 0 && proto.IsCosmeticSlot(srcSlot) || destBag == 0 && proto.IsCosmeticSlot(destSlot)) &&
 		(srcBag != destBag || srcSlot != destSlot) && findItem(s.items, srcBag, srcSlot) >= 0
-	if cosmeticMove && time.Since(s.cosmeticChangedAt) < time.Second {
-		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
-			destBag, destSlot, equippedOrCarried(s.items, destBag, destSlot)), "0x0204 cosmetic change on cooldown")
-		return
-	}
 	if rejected, reason := s.equipmentMoveFailure(srcBag, srcSlot, destBag, destSlot); reason != "" {
 		s.log.Printf("GX Server World refused equip (%d,%d)->(%d,%d): %s", srcBag, srcSlot, destBag, destSlot, reason)
 		s.send(buildBagToBag(srcBag, srcSlot, equippedOrCarried(s.items, srcBag, srcSlot),
@@ -801,9 +797,6 @@ func (s *Session) handleItemBagToBag(p []byte) {
 	}
 	s.send(frame, "0x0204 item bag-to-bag")
 	var slots []uint8
-	if cosmeticMove {
-		s.cosmeticChangedAt = time.Now()
-	}
 	if srcBag == 0 && (srcSlot < 8 || cosmeticMove && proto.IsCosmeticSlot(srcSlot)) {
 		slots = append(slots, srcSlot)
 	}
