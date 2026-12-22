@@ -150,8 +150,7 @@ func rollMobDrops(mapID uint16, mob *MapMob, ownerID, killerID uint32, party []*
 		if def != nil && len(party) >= 1 {
 			// Universal loot: a party or raid's item goes straight into one member's bag.
 			item := newDroppedItem(def)
-			if to := distributeLoot(party, &item, time.Now()); to != nil {
-				to.QueueLoot(lootGrant{item: item, mapID: mapID, x: x, y: y, z: z})
+			if assignLoot(party, lootGrant{item: item, mapID: mapID, x: x, y: y, z: z}) {
 				return
 			}
 		}

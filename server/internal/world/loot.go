@@ -2,6 +2,8 @@ package world
 
 import (
 	"math/rand/v2"
+	"slices"
+	"sync"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
@@ -97,11 +99,19 @@ func (pt *party) lootPick(reach, fits []*ConnectedPlayer, now time.Time) *Connec
 	return pick
 }
 
-// lootFits reports whether the item fits in the member's bags.
+// lootFits reports whether the item fits in the member's bags along with the
+// items already waiting for them.
 func lootFits(p *ConnectedPlayer, tpl *db.Item) bool {
+	p.rewardMu.Lock()
+	queued := slices.Clone(p.lootQueue)
 	p.mu.Lock()
-	items := append([]db.Item(nil), p.items...)
+	items := slices.Clone(p.items)
 	p.mu.Unlock()
+	p.rewardMu.Unlock()
+	for i := range queued {
+		it := &queued[i].item
+		planGiveItem(&items, it, it.Count, maxStackOf(it.Type, it.TypeID))
+	}
 	_, left := planGiveItem(&items, tpl, 1, maxStackOf(tpl.Type, tpl.TypeID))
 	return left == 0
 }
@@ -127,6 +137,23 @@ func distributeLoot(members []*ConnectedPlayer, tpl *db.Item, now time.Time) *Co
 	return pt.lootPick(members, fits, now)
 }
 
+// lootAssignMu keeps the room a member has and the item queued for them in one
+// step, as several monsters can die at once.
+var lootAssignMu sync.Mutex
+
+// assignLoot queues the item for a member of the group, or reports false to
+// leave it on the ground.
+func assignLoot(members []*ConnectedPlayer, g lootGrant) bool {
+	lootAssignMu.Lock()
+	defer lootAssignMu.Unlock()
+	to := distributeLoot(members, &g.item, time.Now())
+	if to == nil {
+		return false
+	}
+	to.QueueLoot(g)
+	return true
+}
+
 // lootGrant is an item queued for a member's session.
 type lootGrant struct {
 	item    db.Item
@@ -140,19 +167,34 @@ func (p *ConnectedPlayer) QueueLoot(g lootGrant) {
 	p.lootQueue = append(p.lootQueue, g)
 }
 
-func (p *ConnectedPlayer) takeLoot() []lootGrant {
+func (p *ConnectedPlayer) nextLoot() (lootGrant, bool) {
 	p.rewardMu.Lock()
 	defer p.rewardMu.Unlock()
-	out := p.lootQueue
-	p.lootQueue = nil
-	return out
+	if len(p.lootQueue) == 0 {
+		return lootGrant{}, false
+	}
+	return p.lootQueue[0], true
+}
+
+// finishLoot takes the first grant off the queue and publishes the bags it
+// left, together: lootFits never misses the item nor counts it twice.
+func (p *ConnectedPlayer) finishLoot(items []db.Item) {
+	p.rewardMu.Lock()
+	defer p.rewardMu.Unlock()
+	p.lootQueue = p.lootQueue[1:]
+	p.UpdateItems(items)
 }
 
 // applyLoot delivers queued group loot to this session's bags; what no longer
 // fits (the bag filled meanwhile) falls to the ground where the monster died.
 func (s *Session) applyLoot(p *ConnectedPlayer) {
-	for _, g := range p.takeLoot() {
+	for {
+		g, ok := p.nextLoot()
+		if !ok {
+			return
+		}
 		adds, left, err := s.giveItem(&g.item, g.item.Count, maxStackOf(g.item.Type, g.item.TypeID))
+		p.finishLoot(s.items)
 		if err != nil || len(adds) == 0 || left > 0 {
 			if err == nil && len(adds) > 0 { // part of a stack fitted
 				for _, a := range adds {

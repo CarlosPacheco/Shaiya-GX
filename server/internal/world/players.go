@@ -442,6 +442,15 @@ func (p *ConnectedPlayer) UpdateItems(items []db.Item) {
 	p.mu.Unlock()
 }
 
+// publishItems is UpdateItems for callers that do not know of any change.
+func (p *ConnectedPlayer) publishItems(items []db.Item) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !slices.Equal(p.items, items) {
+		p.items = slices.Clone(items)
+	}
+}
+
 func (p *ConnectedPlayer) UpdateMotion(motion uint8, direction uint16) {
 	p.mu.Lock()
 	p.motion, p.direction = motion, direction

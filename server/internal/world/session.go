@@ -248,6 +248,7 @@ func (s *Session) serve(ctx context.Context) error {
 func (s *Session) processInput(n int, buf []byte, frames *netx.Frames) error {
 	s.stateMu.Lock()
 	defer s.stateMu.Unlock()
+	defer s.publishItems()
 	if s.accountID != 0 && time.Now().After(s.authorizationAt) {
 		a, err := db.AccountByUID(int32(s.accountID))
 		if err != nil || !db.CanPlay(int32(a.Status)) || a.Admin != s.isAdmin || a.CredentialVersion != s.credentialVersion {
@@ -292,6 +293,14 @@ func (s *Session) processInput(n int, buf []byte, frames *netx.Frames) error {
 	}
 
 	return nil
+}
+
+// publishItems gives other sessions the current bags when a pickup, a used item
+// or any other change did not publish them itself.
+func (s *Session) publishItems() {
+	if p := s.player; p != nil && s.char != nil {
+		p.publishItems(s.items)
+	}
 }
 
 // close persists the active character and releases the account.
