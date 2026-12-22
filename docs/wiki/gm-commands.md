@@ -25,17 +25,6 @@ entire HP. Replies use the original system messages: "Character's transparent
 setting is on/off", "Won't be attacked anymore" and "Will be attacked". Both
 are on at every GM login, and so is turbo.
 
-## Tester role (public test servers)
-
-With `GX_TESTER_ROLE=1` in the server's `.local/runtime.env`, a normal account
-(`Admin=0`) with `AdminLevel=1` is a tester. It may use `/set level|money|kill`,
-`/getitem`, `/cmove`, `/cure`, `/turbo`, `/iclear`, `/weather`, the client's `/day` and map
-click travel. Attribute and point variants of `/set` and every command that
-affects other players stay GM only. The client announces the role on entering
-the world. The role is off by default.
-
-## Commands
-
 | Command | Result |
 |---|---|
 | `/set money amount` | Sets your own gold to 0–4,000,000,000; larger values clamp to the cap. Example: `/set money 10000000`. |

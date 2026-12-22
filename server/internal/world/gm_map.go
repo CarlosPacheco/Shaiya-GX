@@ -79,7 +79,7 @@ func (s *Session) handleGMMapTeleport(p []byte) {
 	if s.char == nil {
 		return
 	}
-	if !s.isAdmin && !s.isTester {
+	if !s.isAdmin {
 		s.gmReply("GM: access denied.")
 		return
 	}
