@@ -18,10 +18,11 @@ func (a *App) receiveSkillDash(d proto.SkillDash) {
 		delete(v.dashes, d.Source)
 		pos := render.V3(d.To)
 		if d.Source == a.state.SelfID {
+			pos = a.dashGround(pos)
 			v.place(pos)
 			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
 		} else if e := a.state.Entities[d.Source]; e != nil {
-			e.X, e.Y, e.Z = pos[0], pos[1], pos[2]
+			e.X, e.Z = pos[0], pos[2]
 		}
 		if actor := a.playerActor(d.Source); actor != nil && actor.PlayingAction(101) {
 			actor.ReleaseAction()
@@ -63,7 +64,7 @@ func (a *App) updateSkillDashes() bool {
 		}
 		if dead || elapsed >= d.Duration() {
 			if !dead && id == a.state.SelfID {
-				v.place(render.V3(d.To))
+				v.place(a.dashGround(render.V3(d.To)))
 			}
 			delete(v.dashes, id)
 			if actor := a.playerActor(id); actor != nil && actor.PlayingAction(101) {
@@ -81,6 +82,7 @@ func (a *App) updateSkillDashes() bool {
 		}
 		if id == a.state.SelfID {
 			active = true
+			pos = a.dashGround(pos)
 			v.place(pos)
 			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
 			v.facing = render.V3(d.To).Sub(render.V3(d.From))
@@ -89,8 +91,18 @@ func (a *App) updateSkillDashes() bool {
 			v.attackMoveUntil = max(v.attackMoveUntil, a.clock+.05)
 		} else {
 			e := a.state.Entities[id]
-			e.X, e.Y, e.Z = pos[0], pos[1], pos[2]
+			e.X, e.Z = pos[0], pos[2] // the sweep carries no ground height
 		}
 	}
 	return active
+}
+
+// dashGround walks the own character to the sweep's next point on its own
+// floor: the server sweep holds the start height only.
+func (a *App) dashGround(pos render.V3) render.V3 {
+	v := a.wv
+	if v.world == nil {
+		return pos
+	}
+	return v.world.GroundPlayer(v.pos, render.V3{pos[0] - v.pos[0], 0, pos[2] - v.pos[2]}, false)
 }
