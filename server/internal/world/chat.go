@@ -102,13 +102,17 @@ func (s *Session) handlePublicChat(op packet.Opcode, message string, items proto
 		// 0x1111 area: name + text to the zone.
 		frame, to = buildChatByName(packet.ChatMap, ch.Name, message), PlayersOnMap(ch.MapID)
 	}
+	// Normal chat and shouts reach both factions within range, as in
+	// CZone::PSendViewRange 0x00421220. GX has no language skills, so the other
+	// faction reads the text as written. Trade and area stay within the faction.
+	spoken := op == packet.ChatShout || op == packet.ChatNormal || op == packet.ChatNormalAdmin
 	recipients := make([]*ConnectedPlayer, 0, len(to))
 	for _, p := range to {
-		if p.IsAdmin || p.Faction() == s.faction {
+		if spoken || p.IsAdmin || p.Faction() == s.faction {
 			recipients = append(recipients, p)
 		}
 	}
-	if op == packet.ChatShout || op == packet.ChatNormal || op == packet.ChatNormalAdmin {
+	if spoken {
 		// These name the speaker by ID only. A shout carries farther than the
 		// view, so some receivers have never seen who that is.
 		var strangers []*ConnectedPlayer

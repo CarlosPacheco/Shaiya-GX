@@ -31,7 +31,7 @@ Client codecs operate on opcode + body; server packet.Writer emits length + opco
 
 **`0x1101` — ChatNormal**
 
-Routes normal chat within 30 world units. The server identifies the speaker by character ID and filters delivery by faction and GM visibility.
+Routes normal chat within 30 world units. The server identifies the speaker by character ID and delivers to both factions.
 
 Declarations: [packet.ChatNormal](../../server/internal/packet/packet.go#L144), [proto.ChatNormal](../../internal/proto/opcodes.go#L127).
 
