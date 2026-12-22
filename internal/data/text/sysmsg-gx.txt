@@ -564,4 +564,4 @@
 12622		"The transfer was successful."
 12623		"The transfer failed."
 12624		"The transfer could not be started."
-12625		"You have the tester role: /set level, money, kill; /getitem, /cmove, /cure, /iclear, /weather, /day and map click travel."
+12626		"You have the tester role: /set level, money, kill; /getitem, /cmove, /cure, /turbo, /iclear, /weather, /day and map click travel."

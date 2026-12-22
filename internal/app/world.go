@@ -715,7 +715,7 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 		} else if v.walking && !compelled {
 			speed /= 2
 		}
-		if a.state.Self.IsGM && a.state.GMTurbo {
+		if (a.state.Self.IsGM || a.state.Self.IsTester) && a.state.GMTurbo {
 			speed *= gm.TurboMultiplier
 		}
 		v.stepDT = min(moveDT, float64(remaining)/float64(max(speed, .0001)))

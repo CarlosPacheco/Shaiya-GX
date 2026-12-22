@@ -20,7 +20,7 @@ func accountIsTester(a db.Account) bool {
 
 func testerCommand(command string, args []string) bool {
 	switch command {
-	case "/getitem", "/cmove", "/cure", "/iclear", "/weather":
+	case "/getitem", "/cmove", "/cure", "/turbo", "/iclear", "/weather":
 		return true
 	case "/set":
 		if len(args) == 0 {
@@ -41,4 +41,7 @@ func (s *Session) sendTesterRole() {
 	w := packet.New(packet.Opcode(proto.GXTester))
 	w.U32(s.char.ID)
 	s.send(w.MustFinish(), "GX tester role")
+	if s.gmTurbo {
+		s.gmReply("") // turbo survives a map change or another character
+	}
 }

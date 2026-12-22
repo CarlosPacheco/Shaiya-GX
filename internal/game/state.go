@@ -1352,7 +1352,7 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 			return fail(err)
 		}
 		if g.ID == s.SelfID {
-			s.Self.IsGM, s.GMTurbo = g.GM, g.GM && g.Turbo
+			s.Self.IsGM, s.GMTurbo = g.GM, g.Turbo && (g.GM || s.Self.IsTester)
 			if !g.GM {
 				s.GMConcealed, s.GMImmune = false, false
 			}

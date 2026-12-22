@@ -332,6 +332,10 @@ var migrations = []migration{
 	{62, "add_aura_colors", addAuraColorsMigration},
 	{63, "add_aura_stats", addAuraStatsMigration},
 	{64, "add_crafting_content", addCraftingContentMigration},
+	{65, "recreatable_level_53_mantles", `
+		UPDATE PS_GameDefs_Items SET ReqWis=13, Server=3
+		WHERE ItemID IN (24074,24158,24244,39074,39158,39244);
+	`},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

@@ -17,7 +17,7 @@ const gxGMState packet.Opcode = 0x7F01
 const gmMaxSpawn = 100
 const gxGMModes packet.Opcode = 0x7F29
 
-func (s *Session) turboActive() bool { return s.isAdmin && s.gmTurbo }
+func (s *Session) turboActive() bool { return (s.isAdmin || s.isTester) && s.gmTurbo }
 
 func (s *Session) gmReply(message string) {
 	if s.char == nil {
@@ -28,9 +28,9 @@ func (s *Session) gmReply(message string) {
 	role, turbo := uint8(0), uint8(0)
 	if s.isAdmin {
 		role = 1
-		if s.turboActive() {
-			turbo = 1
-		}
+	}
+	if s.turboActive() {
+		turbo = 1
 	}
 	w.U8(role)
 	w.U8(turbo)

@@ -15,7 +15,7 @@ func (s *State) applyEntitiesPacket(p []byte, ev Event) (Event, error) {
 		if u.ID == s.SelfID {
 			s.Self.X, s.Self.Y, s.Self.Z = u.X, u.Y, u.Z
 			s.Self.IsGM = u.Marker == 2
-			if !s.Self.IsGM {
+			if !s.Self.IsGM && !s.Self.IsTester {
 				s.GMTurbo = false
 			}
 			if s.Guild.ID != u.GuildID {
