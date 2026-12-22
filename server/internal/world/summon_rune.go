@@ -84,7 +84,7 @@ func (s *Session) beginPartySummon(i int, def *db.ItemDef) {
 		s.send(buildUseItemResult(ch.ID, nil), "summon rune refused")
 		s.summonResult(message)
 	}
-	if s.player == nil || s.items[i].Bag == 0 || s.dead || ch.CurrentHP == 0 || s.inCombat() || s.cast != nil || s.dash != nil ||
+	if s.player == nil || s.items[i].Bag == 0 || s.dead || ch.CurrentHP == 0 || s.inCombat() || s.cast != nil || s.dash != nil || s.castingRune() ||
 		s.actionBlocked() || s.ridingVehicle() || s.movement.ladder.Active || s.movement.jumping ||
 		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !partyRunePlace(ch.MapID, s.player) {
 		refuse("You cannot use a summon rune right now.")
@@ -100,11 +100,7 @@ func (s *Session) beginPartySummon(i int, def *db.ItemDef) {
 		refuse("The summon rune is on cooldown.")
 		return
 	}
-	s.summonItem = s.confirmCastItem(i, "summon rune used")
-	if s.itemCooldowns == nil {
-		s.itemCooldowns = make(map[uint8]time.Time)
-	}
-	s.itemCooldowns[def.ReqIg] = now
+	s.summonItem = s.items[i].UID
 	s.cancelMove()
 	s.summonCastEnd = now.Add(summonCastTime)
 	s.publishSummonCast(true)

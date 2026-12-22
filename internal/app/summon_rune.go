@@ -24,6 +24,9 @@ func (a *App) confirmedSummonRune(p []byte) {
 	v := &a.summonRune
 	switch r.Action {
 	case proto.SummonCast:
+		if r.Caster == a.state.SelfID {
+			a.inventory.pending = false // the use result only comes if the cast completes
+		}
 		if a.wv == nil {
 			return
 		}

@@ -367,7 +367,8 @@ group, and the raid leader can summon the entire raid.
 The classic confirmation names the summoner and shows the origin map in yellow.
 Accepting moves the recipient immediately to the summoner's current position,
 subject to map access and the party membership still being valid.
-Summon and movement runes also work in ordinary dungeons, but not in instanced
+The summon and movement runes are taken, and their cooldown starts, when the cast
+completes; an interrupted cast costs neither. Summon and movement runes also work in ordinary dungeons, but not in instanced
 maps or on map 67, as in the original. The guild house is the exception: a
 movement rune reaches a party member inside it only when both belong to its
 guild, and a summon from inside is offered only to party members of that guild.

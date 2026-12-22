@@ -44,7 +44,7 @@ func (s *Session) beginMovementRune(i int, def *db.ItemDef) {
 		s.send(buildUseItemResult(ch.ID, nil), "movement rune refused")
 		s.summonResult(message)
 	}
-	if s.player == nil || s.items[i].Bag == 0 || s.dead || ch.CurrentHP == 0 || s.inCombat() || s.cast != nil || s.dash != nil ||
+	if s.player == nil || s.items[i].Bag == 0 || s.dead || ch.CurrentHP == 0 || s.inCombat() || s.cast != nil || s.dash != nil || s.castingRune() ||
 		s.actionBlocked() || s.ridingVehicle() || s.movement.ladder.Active || s.movement.jumping ||
 		tradeFor(ch.ID) != nil || s.teleportStoneDueling() || !partyRunePlace(ch.MapID, s.player) {
 		refuse("You cannot use a movement rune right now.")
@@ -64,13 +64,8 @@ func (s *Session) beginMovementRune(i int, def *db.ItemDef) {
 		refuse("The movement rune is on cooldown.")
 		return
 	}
-	item := s.confirmCastItem(i, "movement rune used")
-	if s.itemCooldowns == nil {
-		s.itemCooldowns = make(map[uint8]time.Time)
-	}
-	s.itemCooldowns[def.ReqIg] = now
 	s.cancelMove()
-	s.moveRune = &movementRuneCast{target: target.CharacterID, item: item, ends: now.Add(movementRuneTime)}
+	s.moveRune = &movementRuneCast{target: target.CharacterID, item: s.items[i].UID, ends: now.Add(movementRuneTime)}
 	s.publishSummonCast(true)
 }
 
