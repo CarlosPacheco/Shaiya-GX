@@ -26,7 +26,6 @@ func (v *worldView) releaseSkillAction() {
 
 // beginJump starts the impulse.
 func (v *worldView) beginJump() {
-	v.slope.Frames = 0
 	v.jumpPending = false
 	v.jumping, v.jumpActive, v.jumpFall, v.jumpFloor = true, true, -2.98, v.pos[1]
 }
@@ -76,5 +75,8 @@ func (v *worldView) advanceJump(dt float32) bool {
 	}
 	changed := pos != v.pos
 	v.place(pos)
+	if v.world != nil {
+		v.world.ObserveSlope(v.pos, &v.slope)
+	}
 	return changed
 }

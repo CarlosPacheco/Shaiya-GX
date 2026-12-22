@@ -225,6 +225,13 @@ func (w *World) SlidePlayer(p render.V3, dt float32, m *mapgeometry.SlopeMotion)
 	return render.V3(m.Move(w.physics, mapgeometry.Position(p), dt))
 }
 
+// ObserveSlope lets a jump over gentle ground shed the slide pressure.
+func (w *World) ObserveSlope(p render.V3, m *mapgeometry.SlopeMotion) {
+	if w != nil && w.physics != nil {
+		m.Observe(w.physics, mapgeometry.Position(p))
+	}
+}
+
 // PlayerSupported uses the same support contacts as the authoritative server.
 func (w *World) PlayerSupported(feet render.V3) bool {
 	return w == nil || w.physics == nil || w.physics.Supported(mapgeometry.Position(feet))

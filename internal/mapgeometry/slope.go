@@ -40,17 +40,27 @@ func NativeSlopeDelta(n collision.Vec, dt, frames float32) Position {
 // rather than letting display FPS or the number of movement packets set it.
 type SlopeMotion struct{ Frames float32 }
 
+// Observe reports the terrain normal under p and whether it is steep enough to
+// slide on. Ground that is not, on foot or in the air, drops the pressure
+// (0x442a4a..0x442a7d).
+func (m *SlopeMotion) Observe(g *Geometry, p Position) (collision.Vec, bool) {
+	if g.HasTerrain() && !g.DeepWater(p) && p[1]+.9 > 0 {
+		if n := g.TerrainNormal(p[0], p[2]); n[1] < .5 {
+			return n, true
+		}
+	}
+	m.Frames = 0
+	return collision.Vec{}, false
+}
+
 func (m *SlopeMotion) Step(g *Geometry, p Position, dt float32) Position {
 	if dt <= 0 {
 		return Position{}
 	}
-	if !g.HasTerrain() || g.DeepWater(p) || p[1]+.9 <= 0 || p[1] > g.Height(p[0], p[2])+.13 {
-		m.Frames = 0
-		return Position{}
-	}
-	n := g.TerrainNormal(p[0], p[2])
-	if n[1] >= .5 {
-		m.Frames = 0
+	n, steep := m.Observe(g, p)
+	// Above the ground there is no slide, but the pressure built so far stays:
+	// a jump must not shed it (0x442aae skips without resetting 0x708cc4).
+	if !steep || p[1] > g.Height(p[0], p[2])+.13 {
 		return Position{}
 	}
 	// Integral of native pressure over the elapsed interval. At 60 Hz the first
