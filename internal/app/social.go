@@ -173,6 +173,7 @@ func (a *App) updateSocial(in *platform.Input, w, h int) bool {
 		case page == 3 && action == 2:
 			if a.social.searchName != "" {
 				a.sendSocialPacket(proto.PartyInviteNamePacket(a.social.searchName))
+				a.invitedNotice(a.social.searchName)
 				a.social.pending = false
 			}
 		case action == 0:

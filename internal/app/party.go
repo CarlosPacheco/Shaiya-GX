@@ -32,7 +32,9 @@ func (a *App) partyNotice(id int, name string) {
 }
 
 // invitedNotice tells the inviter whom the request went to (native SysMsg 203).
+// The request sound is a GX addition: the original plays it only to the invited.
 func (a *App) invitedNotice(name string) {
+	a.playUISound("ui_party001.ogg")
 	if name != "" {
 		a.systemMessage(7, 203, map[string]string{"p": name}) // 0x48e050: FUN_0041fce0(7, 0xcb)
 	}
@@ -437,8 +439,10 @@ func (a *App) raidCommand(fields []string) bool {
 	case "/raidinvite":
 		if arg != "" {
 			packet = proto.RaidNamePacket(proto.RaidInviteName, arg)
+			a.invitedNotice(arg)
 		} else if a.state.Target != 0 {
 			packet = proto.RaidInvitePacket(a.state.Target)
+			a.invitedNotice(a.chatEntityName(a.state.Target))
 		}
 	case "/raidjoin":
 		if arg != "" {

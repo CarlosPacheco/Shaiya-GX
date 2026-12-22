@@ -333,6 +333,8 @@ func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
 		if m, err := proto.DecodePartyJoined(p); err == nil {
 			a.joinedParty(m.ID, m.Name)
 		}
+	case proto.RaidConvert: // silent in the original; GX sounds it for the whole party
+		a.playUISound("ui_party002.ogg")
 	case proto.RaidJoined: // 0x5752f0, sent to the newcomer too
 		if m, err := proto.DecodeRaidJoined(p); err == nil {
 			a.joinedParty(m.Member.ID, m.Member.Name)
