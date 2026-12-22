@@ -128,6 +128,12 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		return false
 	}
 	if s.player != nil {
+		if changedMap {
+			// Others see the arrival once the map has loaded (handleMapLoaded,
+			// or the end of the loading screen), not while it still loads:
+			// shown now, the loading screen hid it again and showed it twice.
+			s.player.loading.Store(true)
+		}
 		s.player.SetSitting(false)
 		s.player.SetMap(mapID)
 		s.player.UpdateCharacter(*ch)
