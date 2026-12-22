@@ -49,16 +49,13 @@ func (a *App) renameInput() {
 	a.renameMessage.Open(a.tr(10090), true)
 }
 
-// validRename mirrors 0x46b520 with the 0x532690 letter rule.
+// validRename mirrors 0x46b520 with the strict letter rule World enforces.
 func validRename(name string) int {
 	if len(name) < 3 || name[0] == ' ' {
 		return 5039
 	}
-	for i := 0; i < len(name); i++ {
-		b := name[i]
-		if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == ' ' || b == '-' || b == '.' || b == '_') {
-			return 5040
-		}
+	if !proto.CharacterNameLetters(name) {
+		return 5040
 	}
 	return 0
 }

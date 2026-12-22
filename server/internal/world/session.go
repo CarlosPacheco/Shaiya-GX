@@ -807,7 +807,11 @@ func (s *Session) createCharacter(nc db.NewCharacter) {
 	// characters must remain; the family/job pair and mode must be valid.
 	nc.Name = strings.ReplaceAll(nc.Name, " ", "")
 	if len(nc.Name) < 2 || len(nc.Name) > 18 {
-		reject("name too short")
+		reject("name length")
+		return
+	}
+	if !proto.CharacterNameLetters(nc.Name) {
+		reject("name has characters other than letters and digits")
 		return
 	}
 	if !(db.ClassKey{Race: nc.Race, Job: nc.Class}).Playable() {
@@ -871,20 +875,10 @@ func (s *Session) handleRename(p []byte) {
 	s.send(buildRenameResult(result), "0x010E rename character")
 }
 
-// validRename mirrors the client checks at 0x46b520 and 0x532690: at least
-// three bytes, no leading space, and only letters, digits, space, '-', '.'
-// or '_'. The column holds up to 18 bytes.
+// validRename keeps the client minimum of three bytes (0x46b520) and allows
+// only letters and digits, as creation does. The column holds up to 18 bytes.
 func validRename(name string) bool {
-	if len(name) < 3 || len(name) > 18 || name[0] == ' ' {
-		return false
-	}
-	for i := 0; i < len(name); i++ {
-		b := name[i]
-		if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == ' ' || b == '-' || b == '.' || b == '_') {
-			return false
-		}
-	}
-	return true
+	return len(name) >= 3 && len(name) <= 18 && proto.CharacterNameLetters(name)
 }
 
 func (s *Session) selectCharacter(id uint32) {

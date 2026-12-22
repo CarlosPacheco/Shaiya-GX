@@ -59,6 +59,10 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 				if a.world == nil {
 					return
 				}
+				if !proto.CharacterNameLetters(a.create.Draft.Name) {
+					a.accountMessage.Open(a.tr(5040), false)
+					return
+				}
 				a.create.Busy = true
 				a.createDeadline = a.clock + 30
 				if err := a.world.Send(proto.CreateCharacterPacket(a.create.Draft)); err != nil {
