@@ -34,6 +34,21 @@ archives are published. See [FreeBSD operations](server-operations.md#freebsd-se
 for deployment and the optional service. FreeBSD 15.2 amd64 has been tested;
 other BSD systems and architectures are not covered by this support claim.
 
+## macOS (from source)
+
+macOS builds are an option for building from source, like FreeBSD: no macOS
+archives are published and releases are not tested there.
+
+On a Mac with the Xcode Command Line Tools and Go 1.27.5, build the client with
+`./tools/build-macos.sh` and GX Server with `./server/tools/build.sh`. Without a
+Mac, the `GX macOS client` workflow (`gh workflow run macos-client.yml`), run by
+hand, builds the client on a GitHub runner and attaches it as an artifact.
+
+The client is one universal `Shaiya GX.app` (Apple silicon and Intel, macOS 11
+or later), ad-hoc signed. macOS has no Vulkan driver, so it always runs
+OpenGL 3.3, and the Vulkan-only tools (`-vk-check`, the Studio map preview) are
+not available. Put the `data` folder beside the app, not inside it.
+
 ## Windows (native)
 
 Install Go 1.27.5 amd64 and MSYS2 UCRT64. Install `mingw-w64-ucrt-x86_64-gcc`

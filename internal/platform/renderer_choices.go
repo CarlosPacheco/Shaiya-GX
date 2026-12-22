@@ -1,3 +1,5 @@
+//go:build !darwin
+
 package platform
 
 // RendererChoices returns the API choices available on this platform in startup preference order.

@@ -5,6 +5,8 @@ development tools inspired by Shaiya 5.4. It provides a foundation for
 building MMORPGs. The client and server run natively on Windows and Linux.
 GX Server also officially supports FreeBSD amd64 when built from source;
 the graphical client is not supported on FreeBSD.
+On macOS the client (OpenGL 3.3 only) and the server can be built from source;
+no macOS archives are published.
 
 GX is written in Go for its readable syntax and straightforward development
 workflow. The client renders with Vulkan 1.3, with an OpenGL 3.3
