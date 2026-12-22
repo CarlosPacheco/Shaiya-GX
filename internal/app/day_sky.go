@@ -176,7 +176,7 @@ func (s daySky) sunRays(view render.M4, width, height int, fovY, overcast float3
 // dayCommand handles the client-side GM command /day.
 func (a *App) dayCommand(text string) bool {
 	fields := strings.Fields(text)
-	if len(fields) == 0 || !strings.EqualFold(fields[0], "/day") || a.state == nil || !a.state.Self.IsGM || a.wv == nil {
+	if len(fields) == 0 || !strings.EqualFold(fields[0], "/day") || a.state == nil || !(a.state.Self.IsGM || a.state.Self.IsTester) || a.wv == nil {
 		return false
 	}
 	n := -1

@@ -153,6 +153,7 @@ type App struct {
 	duel                                duelView
 	performance                         performanceHUD
 	deviceAPI                           string
+	ping                                pingHUD
 	nameOrder                           []nameOrderEntry
 	plateIcons                          []plateIcon
 	revolverArt                         [len(ui.RevolverArt)]*render.Texture
@@ -786,6 +787,10 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 		a.clock += dt
 		return
 	}
+	if a.state != nil && a.state.TesterNotice && a.screen == screenWorld {
+		a.state.TesterNotice = false
+		a.systemMessage(24, 12626, nil)
+	}
 	// Below the 1024x768 design the whole UI shrinks in proportion: it works in
 	// a virtual window of the design size and the pointer is converted to it.
 	a.physW, a.physH = w, h
@@ -797,6 +802,7 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 		}
 		in, w, h = &virtual, int(math.Round(float64(w)/scale)), int(math.Round(float64(h)/scale))
 	}
+	a.updatePing(in, w, h)
 	switch a.screen {
 	case screenLogin:
 		if a.updateAccountMessage(in, w, h) {
@@ -1022,6 +1028,7 @@ func (a *App) drawInterface(w, h int) {
 		a.drawMallConfirm(w, h)
 	}
 	if !a.cfg.ParityCapture {
+		a.drawPing(w, h)
 		a.drawPerformance(w)
 	}
 	a.sprites.End()

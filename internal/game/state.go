@@ -49,6 +49,7 @@ type Entity struct {
 	ClimbIndex                   uint16
 	Summoned                     bool
 	IsGM                         bool
+	IsTester                     bool // own character only, see proto.GXTester
 	Concealed                    bool
 	MobSpeedKnown                bool
 	MobHeightKnown               bool
@@ -145,6 +146,7 @@ type State struct {
 	questNPCStaging        []proto.QuestNPC
 	questNPCStagingActive  bool
 	GMTurbo                bool
+	TesterNotice           bool // the tester notice is still to be shown
 	GMConcealed, GMImmune  bool // /char on and /attack on, published by GXGMModes
 	Social                 SocialState
 	LastDetectInfo         proto.DetectInfo
@@ -1206,6 +1208,7 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 		}
 		if r.Result == 0 {
 			s.SelfID, s.Phase = r.ID, PhaseLoading
+			s.Self.IsTester, s.TesterNotice = false, false
 			s.Chat = nil // every chat pane, combat and system line belongs to the previous character
 			s.StatsKnown = false
 			s.DeathLossFree = false
@@ -1327,6 +1330,14 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 		} else if e := s.Entities[id]; e != nil {
 			e.Concealed = p[6] != 0
 		}
+	case proto.GXTester:
+		if len(p) != 6 {
+			return fail(fmt.Errorf("invalid GX tester role"))
+		}
+		if binary.LittleEndian.Uint32(p[2:6]) == s.SelfID {
+			s.TesterNotice = s.TesterNotice || !s.Self.IsTester
+			s.Self.IsTester = true
+		}
 	case proto.GXGMModes:
 		m, err := proto.DecodeGMModes(p)
 		if err != nil {
@@ -1341,7 +1352,7 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 			return fail(err)
 		}
 		if g.ID == s.SelfID {
-			s.Self.IsGM, s.GMTurbo = g.GM, g.GM && g.Turbo
+			s.Self.IsGM, s.GMTurbo = g.GM, g.Turbo && (g.GM || s.Self.IsTester)
 			if !g.GM {
 				s.GMConcealed, s.GMImmune = false, false
 			}

@@ -25,6 +25,17 @@ entire HP. Replies use the original system messages: "Character's transparent
 setting is on/off", "Won't be attacked anymore" and "Will be attacked". Both
 are on at every GM login, and so is turbo.
 
+## Tester role (public test servers)
+
+With `GX_TESTER_ROLE=1` in the server's `.local/runtime.env`, a normal account
+(`Admin=0`) with `AdminLevel=1` is a tester. It may use `/set level|money|kill`,
+`/getitem`, `/cmove`, `/cure`, `/turbo`, `/iclear`, `/weather`, the client's `/day`,
+`/camlimit` and map click travel. Attribute and point variants of `/set` and every command that
+affects other players stay GM only. The client announces the role on entering
+the world. The role is off by default.
+
+## Commands
+
 | Command | Result |
 |---|---|
 | `/set money amount` | Sets your own gold to 0–4,000,000,000; larger values clamp to the cap. Example: `/set money 10000000`. |
@@ -92,7 +103,7 @@ removes the group. Use open terrain for large groups.
 
 ## Extended camera zoom
 
-`/camlimit` lets a GM zoom out to 100 world units using the mouse wheel or the
+`/camlimit` lets a GM or tester zoom out to 100 world units using the mouse wheel or the
 normal zoom keys. Run it again to restore the 13-unit limit. The command applies
 only to the current map in the GM's client and resets if GM status is revoked.
 Camera collision still applies.

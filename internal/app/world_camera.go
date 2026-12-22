@@ -25,7 +25,7 @@ func (a *App) cameraLimitCommand(text string) bool {
 	if a.state == nil {
 		return true
 	}
-	if !a.state.Self.IsGM {
+	if !a.state.Self.IsGM && !a.state.Self.IsTester {
 		a.questMessageID(12026)
 		return true
 	}

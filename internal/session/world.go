@@ -27,6 +27,7 @@ type World struct {
 	writerDone   chan struct{}
 	pendingBytes int
 	writeErr     error
+	ping         pingClock
 }
 
 // NewWorld wraps an established world connection and starts its reader and writer.
@@ -45,6 +46,9 @@ func startWorld(c *netx.Conn) *World {
 			if err != nil {
 				w.err = err
 				return
+			}
+			if w.pong(p) {
+				continue
 			}
 			select {
 			case ch <- p:

@@ -90,6 +90,10 @@ func LoadRuntimeEnvFrom(root string) error {
 	return nil
 }
 
+// TesterRole enables the limited tester commands for marked accounts. It is
+// off unless the operator sets GX_TESTER_ROLE=1 (public test servers).
+func TesterRole() bool { return env("GX_TESTER_ROLE", "") == "1" }
+
 func env(key, fallback string) string {
 	if value, ok := os.LookupEnv(key); ok && value != "" {
 		return value

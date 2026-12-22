@@ -39,7 +39,7 @@ func (c *mapClick) update(in *platform.Input, over bool) bool {
 	return clicked
 }
 func (a *App) gmMapTeleport(mapID uint16, view ui.UV, fx, fy float32) {
-	if a.world == nil || a.state == nil || !a.state.Self.IsGM {
+	if a.world == nil || a.state == nil || !(a.state.Self.IsGM || a.state.Self.IsTester) {
 		return
 	}
 	u, v, ok := a.mapTeleportCoordinates(mapID, view, fx, fy)
