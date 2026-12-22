@@ -851,7 +851,9 @@ func (s *Session) bumpQuestCounter(q *activeQuest, slot int) {
 	s.send(w.MustFinish(), "0x0905 quest counter")
 }
 
-// questKill is update_mob_kill_quests for one kill of mobID.
+// questKill is update_mob_kill_quests for one kill of mobID. The original
+// stops counting once MinMinutes has elapsed, which leaves the quest
+// impossible to finish; GX uses MinMinutes only to gate the hand-in.
 func (s *Session) questKill(mobID uint16) { s.questKillCount(mobID, 1) }
 func (s *Session) questKillCount(mobID uint16, count uint8) bool {
 	if s.char == nil {
@@ -864,10 +866,9 @@ func (s *Session) questKillCount(mobID uint16, count uint8) bool {
 	var changes []update
 	var rows []db.CharQuest
 	var packets [][]byte
-	now := time.Now()
 	for _, id := range mobQuestLinks[mobID] {
 		q := s.findQuest(id)
-		if q == nil || q.def.EndType != 2 || (q.def.MinMinutes != 0 && now.After(q.successAt)) {
+		if q == nil || q.def.EndType != 2 {
 			continue
 		}
 		planned := *q
