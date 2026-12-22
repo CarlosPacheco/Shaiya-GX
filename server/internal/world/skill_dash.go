@@ -6,7 +6,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
-	"math"
 	"time"
 )
 
@@ -21,10 +20,11 @@ func (s *Session) beginStinger(def *db.SkillDef, destination [3]float32) bool {
 	}
 	from := s.movement.pos
 	to := mapgeometry.Position(destination)
-	if !validPlayerHeight(to[1]) || math.Abs(float64(to[1]-from[1])) > float64(maxJumpRise)*2 {
-		s.sendSkillMessage(def.SkillID, 458)
-		return false
-	}
+	// A monster's server height is its spawn area's, not the ground under it,
+	// so it cannot refuse the dash ("There is an obstacle" on open ground).
+	// The sweep keeps the caster's height; each client walks it on its own
+	// floor and stops at its own collision.
+	to[1] = from[1]
 	d := proto.SkillDash{Source: s.char.ID, From: [3]float32(from), To: [3]float32(to), Started: mapgeometry.PhysicsSeconds(), Contact: skilltiming.StingerContact(s.char.Race, s.char.Gender)}
 	if d.Distance() > proto.MaxSkillDashDistance {
 		return false
