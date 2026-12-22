@@ -697,6 +697,22 @@ func planTransferOffer(o *tradeOffer, from, to *[]db.Item) (fromPk, toPk [][]byt
 	return fromPk, toPk, nil
 }
 
+// planTrade moves both offers and returns what each side is sent. The packets
+// carry the resulting count of a slot, so each side gets them in the order
+// they were planned: the first gives and then receives, the second receives
+// and then gives.
+func planTrade(mine, theirs *tradeOffer, myItems, theirItems *[]db.Item) (myPackets, theirPackets [][]byte, err error) {
+	myOut, theirIn, err := planTransferOffer(mine, myItems, theirItems)
+	if err != nil {
+		return nil, nil, err
+	}
+	theirOut, myIn, err := planTransferOffer(theirs, theirItems, myItems)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append(myOut, myIn...), append(theirIn, theirOut...), nil
+}
+
 // One coordinator retries on its next tick if its partner is busy. Neither
 // actor waits for the other's state lock while holding its own.
 func queueTradeCommit(trade *tradeSession) {
@@ -787,12 +803,7 @@ func (s *Session) finalizeTrade(trade *tradeSession, partner *ConnectedPlayer) {
 		return
 	}
 	a.After.Money, b.After.Money = uint32(myMoney), uint32(otherMoney)
-	myOut, theirIn, err := planTransferOffer(&mine, &a.ItemsAfter, &b.ItemsAfter)
-	if err != nil {
-		cancel(err)
-		return
-	}
-	theirOut, myIn, err := planTransferOffer(&theirs, &b.ItemsAfter, &a.ItemsAfter)
+	myPackets, theirPackets, err := planTrade(&mine, &theirs, &a.ItemsAfter, &b.ItemsAfter)
 	if err != nil {
 		cancel(err)
 		return
@@ -809,10 +820,10 @@ func (s *Session) finalizeTrade(trade *tradeSession, partner *ConnectedPlayer) {
 	}
 	me.Send(tradePacket(packet.ExchangeEnd, 0), "0x0A04 exchange end (self)")
 	partner.Send(tradePacket(packet.ExchangeEnd, 0), "0x0A04 exchange end (partner)")
-	for _, p := range append(myOut, myIn...) {
+	for _, p := range myPackets {
 		s.send(p, "trade committed item")
 	}
-	for _, p := range append(theirOut, theirIn...) {
+	for _, p := range theirPackets {
 		other.send(p, "trade committed item")
 	}
 	s.send(buildSetMoney(s.char.Money), "trade committed money")
