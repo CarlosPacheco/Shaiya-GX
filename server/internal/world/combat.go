@@ -12,6 +12,7 @@ import (
 
 const (
 	weaponSlot            = 5
+	shieldSlot            = 6
 	autoAttackRangeGrace  = 2.0
 	autoAttackCancelRange = 80.0
 	attackSuccessNormal   = 0

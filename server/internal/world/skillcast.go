@@ -613,12 +613,15 @@ func restoreBuffs(charID uint32, log logPrinter) ([]ActiveBuff, error) {
 	return out, nil
 }
 
-// skillWeaponAllowed follows CUser::EnableUseSkillUser: a skill needs an
-// equipped weapon (error 7 otherwise) and, unless it is a shield skill, the
-// weapon's type must be listed in the skill's NeedWeapon flags. Skills that
-// list no weapon at all (item-granted buffs) are not restricted.
+// skillWeaponAllowed follows CUser::EnableUseSkillUser (0x44ec05): a shield
+// skill needs an equipped shield, whatever the weapon. Any other needs a
+// weapon whose type is listed in its NeedWeapon flags (error 7 otherwise).
+// Skills that list no weapon at all (item-granted buffs) are not restricted.
 func (s *Session) skillWeaponAllowed(def *db.SkillDef) bool {
-	listed := def.NeedShield
+	if def.NeedShield {
+		return equippedItem(s.items, shieldSlot) != nil
+	}
+	listed := false
 	for _, ok := range def.NeedWeapon {
 		listed = listed || ok
 	}
@@ -628,9 +631,6 @@ func (s *Session) skillWeaponAllowed(def *db.SkillDef) bool {
 	w := equippedItem(s.items, weaponSlot)
 	if w == nil || !IsWeaponItemType(w.Type) {
 		return false
-	}
-	if def.NeedShield {
-		return true
 	}
 	rt := int(realType(w.Type))
 	return rt >= 1 && rt <= len(def.NeedWeapon) && def.NeedWeapon[rt-1]

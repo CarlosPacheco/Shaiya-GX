@@ -602,8 +602,8 @@ func (a *App) skillResourcesAvailable(d sdata.Skill) bool {
 }
 
 // skillWeaponAvailable mirrors CUser::EnableUseSkillUser / client 0x5764d0:
-// no weapon, or one the skill does not list, gives SysMsg 314 and the error
-// sound. Skills listing no weapon at all (item buffs) are unrestricted.
+// a shield skill without a shield, or any other without a weapon it lists,
+// gives SysMsg 314 and the error sound. Skills listing no weapon at all (item buffs) are unrestricted.
 func (a *App) skillWeaponAvailable(d sdata.Skill) bool {
 	listed := d.NeedShield
 	for _, ok := range d.NeedWeapon {
@@ -614,7 +614,10 @@ func (a *App) skillWeaponAvailable(d sdata.Skill) bool {
 	}
 	w := a.state.Inventory[[2]uint8{0, 5}]
 	rt := int(itemtype.Real(w.Type))
-	allowed := w.Type != 0 && (d.NeedShield || rt >= 1 && rt <= len(d.NeedWeapon) && d.NeedWeapon[rt-1])
+	allowed := w.Type != 0 && rt >= 1 && rt <= len(d.NeedWeapon) && d.NeedWeapon[rt-1]
+	if d.NeedShield {
+		allowed = a.state.Inventory[[2]uint8{0, 6}].Type != 0
+	}
 	if !allowed {
 		a.systemMessage(17, 314, nil) // plays the error cue itself
 	}
