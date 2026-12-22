@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
-	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -30,6 +29,9 @@ type combatNumber struct {
 	nextSight        float64
 }
 
+// Every outcome that reaches the client shows its number, whoever dealt it:
+// 0x418030 and the packet handlers check for the player, the target and the
+// party only to choose the chat line, never before drawing (0x450a10).
 func (a *App) showCombatNumber(target uint32, amount uint16, critical, missed bool, kind combatNumberKind) {
 	a.showCombatNumberAmount(target, uint32(amount), critical, missed, kind)
 }
@@ -58,13 +60,6 @@ func (a *App) showCombatNumberAmount(target, amount uint32, critical, missed boo
 	}
 	point[1] += a.combatNumberHeight(target)
 	a.emitCombatNumberAt(point, amount, critical, missed, kind)
-}
-
-// showsNumber keeps the original's filter: the player's own outcomes and those
-// on the selected target. GM test bots (/bots) always show theirs, so a crowd
-// costs what the same numbers would on real characters.
-func (a *App) showsNumber(source, target uint32) bool {
-	return source == a.state.SelfID || target == a.state.SelfID || target == a.state.Target || proto.IsBotID(target)
 }
 
 // combatNumberLimit bounds the live numbers; it holds a 1000-bot battle's

@@ -23,7 +23,7 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 	if a.state == nil {
 		return
 	}
-	var source, target uint32
+	var target uint32
 	var value uint16
 	critical := false
 	label := lblDamage
@@ -33,10 +33,9 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 		if r.Result > 3 || r.Target == 0 {
 			return
 		}
-		source, target, value = r.Source, r.Target, r.HP
+		target, value = r.Target, r.HP
 		critical = r.Result == 1
-		visible := source == a.state.SelfID || target == a.state.SelfID || target == a.state.Target
-		if visible && r.Result < 3 {
+		if r.Result < 3 {
 			a.showDrainRecovery(r.Source, r.HealedHP, r.HealedSP, r.HealedMP, critical)
 		}
 		d, ok := a.skillDefinition(r.ID, r.Level)
@@ -67,10 +66,10 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 		}
 	case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
 		r := a.state.LastSkillExtra
-		source, target, value = r.Source, r.Target, r.HP
+		target, value = r.Target, r.HP
 	case proto.SkillUserReflectedDamage, proto.SkillMobReflectedDamage:
 		r := a.state.LastReflectedDamage
-		source, target, value = r.Source, r.Target, r.HP
+		target, value = r.Target, r.HP
 		label = lblReflected
 	case proto.MobPeriodicDamage, proto.SkillKeep:
 		r := a.state.LastPeriodicEffect
@@ -81,9 +80,6 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 			if d, ok := a.skillDefinition(r.Skill, r.Level); ok {
 				a.startSkillImpact(0, r.Target, effect.AttributeDamageLibrary, effect.AttributeDamageSequence(d.Attribute))
 			}
-		}
-		if target != a.state.SelfID && target != a.state.Target {
-			return
 		}
 		if op == proto.SkillKeep {
 			d, ok := a.skillDefinition(r.Skill, r.Level)
@@ -105,9 +101,6 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 			}
 		}
 	default:
-		return
-	}
-	if !a.showsNumber(source, target) {
 		return
 	}
 	if label != lblMiss && value == 0 {

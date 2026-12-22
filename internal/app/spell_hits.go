@@ -23,7 +23,6 @@ func (a *App) holdSpellHit(r proto.SkillResult, d sdata.Skill) bool {
 	if flight, _ := skillEffectLibraries(r, d); flight == "" {
 		return false
 	}
-	show := a.showsNumber(r.Source, r.Target)
 	shake := a.skillCriticalShakes(r, d, false)
 	a.wv.spellHit = &spellHit{source: r.Source, target: r.Target, entity: a.state.Entities[r.Target], damage: r.HP, apply: func() {
 		if shake {
@@ -34,7 +33,7 @@ func (a *App) holdSpellHit(r proto.SkillResult, d sdata.Skill) bool {
 			a.reactToMobHit(a.wv.mobs[r.Target])
 		}
 		a.playEntitySound(r.Target, skillHitSound(r))
-		if show && (r.HP > 0 || r.Result == 3) {
+		if r.HP > 0 || r.Result == 3 {
 			a.showCombatNumber(r.Target, r.HP, r.Result == 1, r.Result == 3, combatDamage)
 		}
 	}}

@@ -146,7 +146,7 @@ func (a *App) confirmedAnimation(p []byte) {
 			}
 		}
 	case proto.MapNpcAttackPlayer, proto.MapNpcAttackMob:
-		if hit, err := proto.DecodeNpcAttack(p); err == nil && (hit.Target == a.state.SelfID || hit.Target == a.state.Target) {
+		if hit, err := proto.DecodeNpcAttack(p); err == nil {
 			a.showCombatNumber(hit.Target, hit.HP, false, false, combatDamage)
 		}
 	case proto.MobEnter, proto.GXMobEnter:
@@ -255,14 +255,13 @@ func (a *App) faceRequestedTarget(target uint32) bool {
 }
 
 type mobAttackImpact struct {
-	result     proto.AttackResult
-	target     *game.Entity
-	contact    float32
-	showNumber bool
+	result  proto.AttackResult
+	target  *game.Entity
+	contact float32
 }
 
 func (a *App) startMobBasicAttack(result proto.AttackResult) {
-	impact := mobAttackImpact{result: result, target: a.state.Entities[result.Target], showNumber: a.showsAttackResult(result)}
+	impact := mobAttackImpact{result: result, target: a.state.Entities[result.Target]}
 	if mob := a.trackMob(a.state.Entities[result.Source]); mob != nil && !mob.entity.Dead {
 		a.loadMobActor(mob)
 		if mob.actor != nil {
@@ -307,13 +306,7 @@ func (a *App) presentMobAttack(impact mobAttackImpact) {
 	if a.criticalShakes(r) {
 		a.cameraShake(.2)
 	}
-	if impact.showNumber {
-		a.showCombatNumber(r.Target, r.HP, r.Result == 1, r.Result == 3, combatDamage)
-	}
-}
-
-func (a *App) showsAttackResult(r proto.AttackResult) bool {
-	return a.showsNumber(r.Source, r.Target)
+	a.showCombatNumber(r.Target, r.HP, r.Result == 1, r.Result == 3, combatDamage)
 }
 
 func (a *App) reactToMobHit(m *mobActor) {
@@ -329,7 +322,6 @@ func (a *App) reactToMobHit(m *mobActor) {
 // larger share), one application per marker. Without a marker it applies now.
 func (a *App) deliverAttackResult(result proto.AttackResult, actor *scene.Character, hitSound, firstHitSound string, shake bool) {
 	v := a.wv
-	showNumber := a.showsAttackResult(result)
 	target := a.state.Entities[result.Target]
 	attacker := uint32(0)
 	if actor != nil {
@@ -356,7 +348,7 @@ func (a *App) deliverAttackResult(result proto.AttackResult, actor *scene.Charac
 				a.playCharacterDamageVoice(result.Target, result.Result, max(hp, 1))
 				a.reactToMobHit(v.mobs[result.Target])
 			}
-			if showNumber && (hp > 0 || sp == 0 && mp == 0) {
+			if hp > 0 || sp == 0 && mp == 0 {
 				a.showBlowNumber(result.Target, hp, result.Result == 1, result.Result == 3)
 			}
 			a.landDeath(result.Target, attacker)

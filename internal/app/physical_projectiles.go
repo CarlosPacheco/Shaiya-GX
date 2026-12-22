@@ -25,7 +25,6 @@ type physicalProjectile struct {
 	skillHitSound    string
 	sequence         int
 	mob              *mobActor
-	showNumber       bool
 	shake            bool // a critical shakes the camera when the missile lands (criticalShakes)
 }
 
@@ -84,7 +83,7 @@ func (a *App) startPhysicalProjectile(r proto.AttackResult, weapon uint8, actor 
 	a.wv.physicalProjectiles = append(a.wv.physicalProjectiles, physicalProjectile{
 		numberHeight: a.combatNumberHeight(r.Target), cue: actionClock{actor, actor.ActionID(), release},
 		result: r, part: part, weapon: kind, destination: destination.Add(render.V3{0, .9, 0}), hitSound: hit,
-		mob: mob, showNumber: a.showsAttackResult(r), shake: true,
+		mob: mob, shake: true,
 	})
 	return true
 }
@@ -123,12 +122,10 @@ func (a *App) finishPhysicalProjectile(p *physicalProjectile) {
 	if p.shake && a.criticalShakes(r) {
 		a.cameraShake(.2)
 	}
-	if p.showNumber || a.showsAttackResult(r) {
-		if _, ok := a.effectPosition(r.Target); ok {
-			a.showCombatNumber(r.Target, r.HP, r.Result == 1, r.Result == 3, combatDamage)
-		} else {
-			a.emitCombatNumberAt(p.destination.Add(render.V3{0, p.numberHeight - .9, 0}), uint32(r.HP), r.Result == 1, r.Result == 3, combatDamage)
-		}
+	if _, ok := a.effectPosition(r.Target); ok {
+		a.showCombatNumber(r.Target, r.HP, r.Result == 1, r.Result == 3, combatDamage)
+	} else {
+		a.emitCombatNumberAt(p.destination.Add(render.V3{0, p.numberHeight - .9, 0}), uint32(r.HP), r.Result == 1, r.Result == 3, combatDamage)
 	}
 	if r.HP > 0 && r.Result <= 1 {
 		a.playSound(p.hitSound, p.destination[0], p.destination[2])
