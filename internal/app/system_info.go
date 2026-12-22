@@ -93,7 +93,6 @@ func (a *App) drawSystemInfo(w, y int) {
 			ram, _ = platform.TotalMemoryBytes()
 		}
 		p.system = detectSystemInfo(ram, p.adapter)
-		p.system = append(p.system, systemInfoItem{iconNone, a.graphicsAPI()})
 		for i, name := range systemIconFiles {
 			p.systemIcons[i] = a.systemIconTexture(name)
 		}

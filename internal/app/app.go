@@ -151,7 +151,6 @@ type App struct {
 	promptMouseOwner                    *ui.Message
 	duel                                duelView
 	performance                         performanceHUD
-	deviceAPI                           string
 	nameOrder                           []nameOrderEntry
 	plateIcons                          []plateIcon
 	revolverArt                         [len(ui.RevolverArt)]*render.Texture
@@ -363,7 +362,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		a.assets = scene.NewVulkanAssets(arc, cfg.VulkanFrame.Device())
 		a.scene3d = render.NewVulkanScene3D(cfg.VulkanFrame)
 		a.performance.native = cfg.VulkanFrame
-		a.deviceAPI = "Vulkan 1.3"
 		a.performance.adapter = systemInfoItem{vendorIcon(cfg.VulkanFrame.Device().Name()), cfg.VulkanFrame.Device().Name()}
 		if !cfg.ParityCapture {
 			cfg.VulkanFrame.EnableTiming()

@@ -62,10 +62,6 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.calls = (p.callsTotal + p.frames/2) / p.frames
 	p.elapsed, p.cpuTotal, p.frames, p.callsTotal = 0, 0, 0, 0
 }
-func (a *App) graphicsAPI() string {
-	return a.deviceAPI
-}
-
 func (a *App) drawPerformance(w int) {
 	p := &a.performance
 	fps := "--"
