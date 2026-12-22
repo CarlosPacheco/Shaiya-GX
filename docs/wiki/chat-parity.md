@@ -93,7 +93,7 @@ session vtable at `0x6bbd68`, including the target-side handlers.
 | Reflection `0x0515` / `0x051B` | `0x5790f0` / `0x579aa0` | These handlers also emit floating numbers without chat; no invented notice added |
 | Buff add / ordinary removal | `0x580880` / `0x580610` | No blanket gained/expired messages invented for every snapshot or removal |
 | Special continuous resurrection rune expiry | `0x580610`, detail 46; 837 | Still requires the native conditional branch; generic removal must not emit it |
-| XP, gold/items, learned skills, level, party joins/invites | 50/52/53/59/111/204/205/207/217/218 etc. | Existing confirmed-event paths retained |
+| XP, gold/items, learned skills, level, party and raid joins | 50/52/53/59/111/205/207/217/218 etc. | Existing confirmed-event paths retained |
 
 GX currently orders non-HP healing tick values differently from debuff tick
 values. Periodic chat selects their meaning from the skill effect; it does not

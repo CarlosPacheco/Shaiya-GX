@@ -32,6 +32,17 @@ func (a *App) addSystemText(style uint8, id int, text string) {
 	}
 }
 
+// joinedParty announces someone entering the party or raid, as the native
+// handlers 0x574220, 0x574560 and 0x5752f0 do.
+func (a *App) joinedParty(id uint32, name string) {
+	a.playUISound("ui_party002.ogg")
+	if id == a.state.SelfID {
+		a.systemMessage(7, 207, nil)
+	} else {
+		a.systemMessage(7, 205, map[string]string{"p": name})
+	}
+}
+
 // ReportScreenshot displays the native world notice after the PNG is written.
 func (a *App) ReportScreenshot(filename string) {
 	if a.state == nil || a.state.Phase != game.PhaseInWorld {
@@ -312,20 +323,19 @@ func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
 		a.periodicSystemChat()
 	case proto.SkillUserExtraDamage, proto.SkillExtraDamage:
 		a.extraDamageSystemChat()
-	case proto.PartyInvite, proto.PartyInviteName:
-		name := s.Party.InviteName
-		if name == "" {
-			name = a.chatEntityName(s.Party.InviteID)
+	case proto.PartyRoster:
+		// 0x574220: the roster tells the newcomer, who gets no 0x0B04. A new
+		// party's leader receives an empty one and nothing is announced.
+		if len(s.Party.Members) > 1 {
+			a.joinedParty(s.SelfID, "")
 		}
-		a.systemMessage(17, 204, map[string]string{"p": name})
 	case proto.PartyJoined:
-		a.playUISound("ui_party002.ogg") // native 0x574544: you or a member joined the party
 		if m, err := proto.DecodePartyJoined(p); err == nil {
-			id := 205
-			if m.ID == s.SelfID {
-				id = 207
-			}
-			a.systemMessage(3, id, map[string]string{"p": m.Name})
+			a.joinedParty(m.ID, m.Name)
+		}
+	case proto.RaidJoined: // 0x5752f0, sent to the newcomer too
+		if m, err := proto.DecodeRaidJoined(p); err == nil {
+			a.joinedParty(m.Member.ID, m.Member.Name)
 		}
 	case proto.PartyLeft, proto.PartyExpelled:
 		if id, err := proto.DecodeU32(p); err == nil && id == s.SelfID {
