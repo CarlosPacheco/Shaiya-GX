@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -49,25 +50,23 @@ func (a *App) localizedNotice(style uint8, id int, values map[string]string) {
 }
 
 func (a *App) chatEntityName(id uint32) string {
-	if id == a.state.SelfID {
-		if own, ok := a.selfSlot(); ok {
-			return own.Name
-		}
-	}
-	if e := a.state.Entities[id]; e != nil {
-		if e.Shape != nil {
-			return e.Shape.Name
-		}
-		if e.Kind == game.KindMob && a.assets != nil {
+	if e := a.state.Entities[id]; e != nil && e.Kind == game.KindMob {
+		if a.assets != nil {
 			if d, err := a.assets.MonsterDefinition(e.TypeID); err == nil {
 				return d.Name
 			}
 		}
+		return ""
 	}
-	if m := a.state.Party.Member(id); m != nil {
-		return m.Name
+	return a.state.PlayerName(id)
+}
+
+// playerName always has something to show; the ID is the last resort.
+func (a *App) playerName(id uint32) string {
+	if name := a.state.PlayerName(id); name != "" {
+		return name
 	}
-	return ""
+	return a.msg.Format(12296, map[string]string{"v": fmt.Sprint(id)})
 }
 
 // itemNotice is an item line of the system chat ("<i>" attained or sold), with

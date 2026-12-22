@@ -875,6 +875,11 @@ if c.Op == proto.ChatError && c.MessageID != 0 && messages.Get(c.MessageID) != "
 
 Routes shout chat within 100 world units and enforces a per-sender cooldown.
 
+A shout carries farther than the view. A receiver that does not know the
+speaker gets a GX tail after the text: tag `0xA2` and `name[21]`, before any
+item tail. `0x1101` uses the same tail. The client resolves `0x1105` from the
+party roster, which also covers members on other maps.
+
 Declarations: [packet.ChatShout](../../server/internal/packet/packet.go#L195), [proto.ChatShout](../../internal/proto/opcodes.go#L181).
 
 **C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L89), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L77)

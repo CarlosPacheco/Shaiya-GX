@@ -103,11 +103,8 @@ func (s *State) applyParty(p []byte) error {
 		if err != nil {
 			return err
 		}
-		s.Party.InviteID, s.Party.InviteName = id, ""
+		s.Party.InviteID, s.Party.InviteName = id, s.PlayerName(id)
 		s.Party.RaidInvite = false
-		if e := s.Entities[id]; e != nil && e.Shape != nil {
-			s.Party.InviteName = e.Shape.Name
-		}
 		s.Party.InviteSerial++
 	case proto.PartyInviteName:
 		name, err := proto.DecodePartyInviteName(p)

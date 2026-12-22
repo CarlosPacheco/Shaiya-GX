@@ -24,13 +24,13 @@ func (a *App) confirmedGuildDuel(p []byte) {
 			a.guildDuelMessage.Visible = false
 		}
 	}
-	player := func(id uint32) map[string]string { return map[string]string{"p": a.duelPlayerName(id)} }
+	player := func(id uint32) map[string]string { return map[string]string{"p": a.playerName(id)} }
 	switch proto.Op(p) {
 	case proto.GuildDuelRequest: // 0x562d00
 		if d.Phase == game.DuelIncoming {
 			v.inviteUntil = a.clock + 10
 		} else {
-			a.duelSay(7, 5340, map[string]string{"p": a.duelPlayerName(a.state.SelfID), "t": a.duelPlayerName(d.Opponent)})
+			a.duelSay(7, 5340, map[string]string{"p": a.playerName(a.state.SelfID), "t": a.playerName(d.Opponent)})
 		}
 	case proto.GuildDuelAnswer: // 0x562dd0
 		id := d.Response.Player
@@ -91,7 +91,7 @@ func (a *App) updateGuildDuelInvite(in *platform.Input, w, h int) bool {
 		if d.Phase == game.DuelIncoming {
 			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
 			id := 5340
-			a.guildDuelMessage.Open(a.msg.Format(id, map[string]string{"p": a.duelPlayerName(d.Opponent), "t": a.duelPlayerName(a.state.SelfID)}), true)
+			a.guildDuelMessage.Open(a.msg.Format(id, map[string]string{"p": a.playerName(d.Opponent), "t": a.playerName(a.state.SelfID)}), true)
 			if v.inviteUntil == 0 {
 				v.inviteUntil = a.clock + 10
 			}

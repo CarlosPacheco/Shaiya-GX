@@ -1390,19 +1390,39 @@ func (s *State) AddChat(l ChatLine) {
 }
 
 func (s *State) resolveChatSender(l *ChatLine) {
-	if l.Sender == "" && l.SenderID != 0 {
-		if e := s.Entities[l.SenderID]; e != nil && e.Shape != nil {
-			l.Sender = e.Shape.Name
-		}
-		if l.Sender == "" {
-			for _, slot := range s.Slots {
-				if slot.ID == l.SenderID {
-					l.Sender = slot.Name
-					break
-				}
-			}
+	if l.Sender == "" {
+		l.Sender = s.PlayerName(l.SenderID)
+	}
+}
+
+// PlayerName is the character's name from anything that carries it, or empty.
+// Players out of sight, such as party members on another map, are not among
+// the entities, so every lookup by ID goes through here.
+func (s *State) PlayerName(id uint32) string {
+	if id == 0 {
+		return ""
+	}
+	if e := s.Entities[id]; e != nil && e.Shape != nil && e.Shape.Name != "" {
+		return e.Shape.Name
+	}
+	for _, slot := range s.Slots {
+		if slot.ID == id && slot.Name != "" {
+			return slot.Name
 		}
 	}
+	if id == s.SelfID && s.Self.Shape != nil && s.Self.Shape.Name != "" {
+		return s.Self.Shape.Name
+	}
+	if m := s.Party.Member(id); m != nil && m.Name != "" {
+		return m.Name
+	}
+	if m := s.Guild.Members[id]; m.Name != "" {
+		return m.Name
+	}
+	if c := s.Social.Friends[id]; c.Name != "" {
+		return c.Name
+	}
+	return s.Social.Blocked[id].Name
 }
 
 func (s *State) appendChat(l ChatLine) {

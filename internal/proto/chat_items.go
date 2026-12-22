@@ -75,6 +75,25 @@ func WithChatItems(p []byte, items ChatItems) []byte {
 	return append(p, w.Bytes()[2:]...)
 }
 
+// chatNameTag marks the sender's name after the text of a chat sent by
+// character ID, for receivers that may not know the speaker.
+const chatNameTag = 0xA2
+
+// WithChatName adds the sender's name. Items, if any, follow it.
+func WithChatName(p []byte, name string) []byte {
+	w := NewWriter(0)
+	w.Fixed(name, 21, false)
+	return append(append(p, chatNameTag), w.Bytes()[2:]...)
+}
+
+func readChatName(p []byte, r *Reader) string {
+	if n := r.Remaining(); n < 22 || p[len(p)-n] != chatNameTag {
+		return ""
+	}
+	r.U8()
+	return r.Fixed(21)
+}
+
 func readChatItems(r *Reader) (items ChatItems) {
 	if r.Remaining() < 2 || r.U8() != chatItemsTag {
 		return items

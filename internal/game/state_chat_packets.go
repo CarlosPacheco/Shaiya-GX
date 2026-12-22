@@ -29,7 +29,7 @@ func (s *State) applyChatPacket(p []byte, ev Event) (Event, error) {
 		if err != nil {
 			return ev.packetError(err)
 		}
-		ev.ChatQuiet = s.receivePlayerChat(ChatLine{Op: op, SenderID: c.SenderID, Text: c.Text, Items: c.Items, Raid: op == proto.ChatParty && s.Party.Raid}, time.Now())
+		ev.ChatQuiet = s.receivePlayerChat(ChatLine{Op: op, SenderID: c.SenderID, Sender: c.Sender, Text: c.Text, Items: c.Items, Raid: op == proto.ChatParty && s.Party.Raid}, time.Now())
 		if !ev.ChatQuiet {
 			ev.Text = fmt.Sprintf("chat %d: %s", c.SenderID, s.Chat[len(s.Chat)-1].Text)
 		}

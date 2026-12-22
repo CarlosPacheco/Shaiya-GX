@@ -137,14 +137,11 @@ func (a *App) updateDuelInvite(in *platform.Input, w, h int) bool {
 			return false
 		}
 		if d.Phase == game.DuelIncoming {
-			name := a.msg.Format(12296, map[string]string{"v": fmt.Sprint(d.Opponent)})
-			if e := a.state.Entities[d.Opponent]; e != nil && e.Shape != nil && e.Shape.Name != "" {
-				name = e.Shape.Name
-			}
+			name := a.playerName(d.Opponent)
 			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
 			// 0x5629ff keeps "<p> requested battle to <t>." (5325) at 0x71c400;
 			// the dialog adds the seconds left below it each frame.
-			v.inviteText = a.msg.Format(5325, map[string]string{"p": name, "t": a.duelPlayerName(a.state.SelfID)})
+			v.inviteText = a.msg.Format(5325, map[string]string{"p": name, "t": a.playerName(a.state.SelfID)})
 			v.inviteUntil = a.clock + 10
 			a.duelMessage.Open(a.duelInviteText(), true)
 		}
@@ -343,10 +340,7 @@ func (a *App) drawDuel(w, h int) {
 		return
 	}
 	d := &a.state.Duel
-	name := a.msg.Format(12296, map[string]string{"v": fmt.Sprint(d.Opponent)})
-	if e := a.state.Entities[d.Opponent]; e != nil && e.Shape != nil && e.Shape.Name != "" {
-		name = e.Shape.Name
-	}
+	name := a.playerName(d.Opponent)
 	ownName := ""
 	if a.state.Self.Shape != nil {
 		ownName = a.state.Self.Shape.Name

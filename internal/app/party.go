@@ -49,8 +49,8 @@ func (a *App) tradeRequestedNotice(name string) {
 // partyTargetName is the refused player's name: nearby players are known by
 // id, global invitations by the name just typed.
 func (a *App) partyTargetName(id uint32) string {
-	if e := a.state.Entities[id]; e != nil && e.Shape != nil && e.Shape.Name != "" {
-		return e.Shape.Name
+	if name := a.state.PlayerName(id); name != "" {
+		return name
 	}
 	return a.party.inviteName
 }
@@ -79,7 +79,7 @@ func (a *App) updatePartyInvite(in *platform.Input, w, h int) bool {
 		}
 		name := p.InviteName
 		if name == "" {
-			name = a.msg.Format(12296, map[string]string{"v": fmt.Sprint(p.InviteID)})
+			name = a.playerName(p.InviteID)
 		}
 		kind := "party"
 		if p.RaidInvite {

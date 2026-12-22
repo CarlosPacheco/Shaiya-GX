@@ -197,10 +197,7 @@ func (s *State) applyRaid(p []byte) (bool, error) {
 			if err != nil {
 				return true, err
 			}
-			party.InviteID, party.InviteName = id, ""
-			if e := s.Entities[id]; e != nil && e.Shape != nil {
-				party.InviteName = e.Shape.Name
-			}
+			party.InviteID, party.InviteName = id, s.PlayerName(id)
 		} else {
 			name, err := proto.DecodePartyInviteName(p)
 			if err != nil {

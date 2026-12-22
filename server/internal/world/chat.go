@@ -2,6 +2,7 @@ package world
 
 import (
 	"encoding/binary"
+	"slices"
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
@@ -107,6 +108,19 @@ func (s *Session) handlePublicChat(op packet.Opcode, message string, items proto
 			recipients = append(recipients, p)
 		}
 	}
+	if op == packet.ChatShout || op == packet.ChatNormal || op == packet.ChatNormalAdmin {
+		// These name the speaker by ID only. A shout carries farther than the
+		// view, so some receivers have never seen who that is.
+		var strangers []*ConnectedPlayer
+		recipients = slices.DeleteFunc(recipients, func(p *ConnectedPlayer) bool {
+			if p == s.player || p.knows(viewUser, ch.ID) {
+				return false
+			}
+			strangers = append(strangers, p)
+			return true
+		})
+		broadcast(strangers, chatWithItems(chatWithName(slices.Clone(frame), ch.Name), items), "chat", s.logger)
+	}
 	broadcast(recipients, chatWithItems(frame, items), "chat", s.logger)
 }
 
@@ -166,6 +180,12 @@ func (s *Session) chatItemSnapshots(p []byte, textOffset int) (items proto.ChatI
 		items[n] = proto.InventoryItem{Type: it.Type, TypeID: it.TypeID, Quality: it.Quality, Count: it.Count, Gems: it.Gems, Craft: it.CraftName}
 	}
 	return items, true
+}
+
+func chatWithName(frame []byte, name string) []byte {
+	frame = proto.WithChatName(frame, name)
+	binary.LittleEndian.PutUint16(frame, uint16(len(frame)))
+	return frame
 }
 
 func chatWithItems(frame []byte, items proto.ChatItems) []byte {

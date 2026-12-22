@@ -65,10 +65,7 @@ func (a *App) updateExchangeInvite(in *platform.Input, w, h int) bool {
 			return false
 		}
 		if x.InviteID != 0 && !x.Active {
-			name := a.msg.Format(12296, map[string]string{"v": fmt.Sprint(x.InviteID)})
-			if e := a.state.Entities[x.InviteID]; e != nil && e.Shape != nil && e.Shape.Name != "" {
-				name = e.Shape.Name
-			}
+			name := a.playerName(x.InviteID)
 			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
 			// Native 0x4910xx: the box says SysMsg 210 with the requester's name.
 			text := a.msg.Format(210, map[string]string{"p": name})
@@ -245,10 +242,7 @@ func (a *App) drawExchange(w, h int) {
 		return
 	}
 	x := &a.state.Exchange
-	name := a.msg.Format(12296, map[string]string{"v": fmt.Sprint(x.PartnerID)})
-	if e := a.state.Entities[x.PartnerID]; e != nil && e.Shape != nil && e.Shape.Name != "" {
-		name = e.Shape.Name
-	}
+	name := a.playerName(x.PartnerID)
 	ownName := ""
 	if a.state.Self.Shape != nil {
 		ownName = a.state.Self.Shape.Name

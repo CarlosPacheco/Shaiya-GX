@@ -389,6 +389,7 @@ type Chat struct {
 func DecodeChatByID(p []byte) (m Chat, err error) {
 	r := NewReader(p)
 	m.SenderID, m.Text = r.U32(), r.Text()
+	m.Sender = readChatName(p, r)
 	m.Items = readChatItems(r)
 	return m, r.Err()
 }

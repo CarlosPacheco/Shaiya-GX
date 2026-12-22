@@ -18,30 +18,19 @@ func (a *App) duelSay(style uint8, native int, values map[string]string) {
 	a.systemMessage(style, native, values)
 }
 
-func (a *App) duelPlayerName(id uint32) string {
-	if id == a.state.SelfID {
-		if a.state.Self.Shape != nil {
-			return a.state.Self.Shape.Name
-		}
-	} else if e := a.state.Entities[id]; e != nil && e.Shape != nil && e.Shape.Name != "" {
-		return e.Shape.Name
-	}
-	return a.msg.Format(12296, map[string]string{"v": fmt.Sprint(id)})
-}
-
 // duelSavedName is the opponent's name as saved with the request, for the
 // notices about a player who may already have left.
 func (a *App) duelSavedName(id uint32) string {
 	if a.duel.opponentName != "" {
 		return a.duel.opponentName
 	}
-	return a.duelPlayerName(id)
+	return a.playerName(id)
 }
 
 // duelAnnounce follows the native handlers of 0x2401-0x2406.
 func (a *App) duelAnnounce(op proto.Opcode) {
 	d := &a.state.Duel
-	player := func(id uint32) map[string]string { return map[string]string{"p": a.duelPlayerName(id)} }
+	player := func(id uint32) map[string]string { return map[string]string{"p": a.playerName(id)} }
 	switch op {
 	case proto.DuelRequest:
 		from, to := a.state.SelfID, d.Opponent
@@ -50,15 +39,15 @@ func (a *App) duelAnnounce(op proto.Opcode) {
 		}
 		// 0x5629e6 / 0x562ab2 keep the opponent's name at 0x71c3e8 for the
 		// cancel notices, which still name a player who has disconnected.
-		a.duel.opponentName = a.duelPlayerName(d.Opponent)
-		a.duelSay(7, 5325, map[string]string{"p": a.duelPlayerName(from), "t": a.duelPlayerName(to)})
+		a.duel.opponentName = a.playerName(d.Opponent)
+		a.duelSay(7, 5325, map[string]string{"p": a.playerName(from), "t": a.playerName(to)})
 	case proto.DuelAnswer: // 0x565044
 		id := d.Result.Player
 		switch d.Result.Result {
 		case 0:
 			a.duelSay(7, 5326, player(id))
 		case 1:
-			a.duelSay(7, 5307, map[string]string{"t": a.duelPlayerName(id)})
+			a.duelSay(7, 5307, map[string]string{"t": a.playerName(id)})
 		case 2:
 			a.duelSay(7, 5327, player(id))
 		case 3:
