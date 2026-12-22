@@ -20,6 +20,12 @@ access during travel and rechecks saved locations on login. A GM can bypass
 the range. A player who exceeds the range by leveling is transferred to their
 racial birth position.
 
+Entering a map with a maximum level removes active buffs whose skill rank
+requires a higher level, and such buffs cannot be applied inside. Buffs at or
+below the limit, buffs with no level requirement (remedies and other item
+effects) and debuffs stay. The rule compares the skill's `ReqLevel` with the
+map's `MAXLEVEL`; it also applies on login, and GMs are exempt.
+
 Respawn uses the faction's configured destination or the nearest eligible
 SVMAP respawn group. If neither provides an eligible destination, the character
 returns to their racial birth position. Instance schedules remain part of the

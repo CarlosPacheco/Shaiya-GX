@@ -117,7 +117,7 @@ func (s *Session) addEffect(def *db.SkillDef, casterMob uint32, sourceUser ...ui
 // canAddEffect also guards item consumption, so a refused lower-level buff
 // cannot consume a candy or start its cooldown.
 func (s *Session) canAddEffect(def *db.SkillDef, sourceUser ...uint32) bool {
-	if s.blocksDebuff(def) {
+	if s.blocksDebuff(def) || s.char != nil && buffAboveMap(def, s.char.MapID, s.isAdmin) {
 		return false
 	}
 	form := formOf(def)

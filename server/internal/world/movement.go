@@ -141,6 +141,7 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		s.player.UpdateMotion(0, 0)
 	}
 	if changedZone {
+		s.dropBuffsAboveMap()
 		s.refreshMapCurses(true)
 	}
 	if label != gmMapClickLabel {

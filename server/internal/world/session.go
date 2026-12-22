@@ -8,6 +8,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 	"net"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -962,6 +963,10 @@ func (s *Session) selectCharacter(id uint32) {
 		failed("load buffs", err)
 		return
 	}
+	// Not published yet: the entry snapshot carries what remains.
+	s.buffs = slices.DeleteFunc(s.buffs, func(b ActiveBuff) bool {
+		return buffAboveMap(db.MustDefs().Skill(b.SkillID, b.SkillLevel), ch.MapID, s.isAdmin)
+	})
 
 	s.quickSlots, err = db.QuickSlots(id)
 	if err != nil {

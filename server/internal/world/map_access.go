@@ -42,3 +42,18 @@ func (s *Session) enforceMapLevel() {
 	p := birthPosition(s.char)
 	s.applyTeleport(p.MapID, p.X, p.Y, p.Z, "map level limit")
 }
+
+// buffAboveMap reports whether a buff's skill rank requires a level above the
+// map's limit. Buffs without a level, such as remedies, and debuffs stay. GMs
+// are exempt, as they are from the map limit itself.
+func buffAboveMap(def *db.SkillDef, mapID uint16, gm bool) bool {
+	limit := mapConfig.Zones[realMap(mapID)].MaxLevel
+	return !gm && limit != 0 && def != nil && def.TypeEffect == typeEffectBuff && def.ReqLevel > limit
+}
+
+// dropBuffsAboveMap removes, on arrival, the buffs the map's limit excludes.
+func (s *Session) dropBuffsAboveMap() {
+	s.removeEffects(func(b *ActiveBuff) bool {
+		return buffAboveMap(db.MustDefs().Skill(b.SkillID, b.SkillLevel), s.char.MapID, s.isAdmin)
+	}, "above the map level limit")
+}
