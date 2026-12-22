@@ -92,6 +92,9 @@ GX loads `data/fonts/ui.ttf` through its external font pack. Its Latin-1
 fast path uses Go OpenType with full hinting and rounded glyph advances.
 Its Unicode path shapes text and lazily loads fallback faces, including
 a separate color emoji layer. The nominal cell is used for layout.
+Letters of the interface font keep the hinting and whole-pixel advances of the
+Latin-1 atlas on that path, so an emoji or a foreign word leaves the rest of
+its line unchanged.
 Ascent, descent, ink bounds and advances can differ from those returned by GDI.
 
 ## Local metric probe

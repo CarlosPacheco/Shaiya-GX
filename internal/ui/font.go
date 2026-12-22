@@ -66,7 +66,6 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool, upload func(img.T
 	if err != nil {
 		return nil, err
 	}
-	defer face.Close()
 	height := cellHeight
 	if pixelSize {
 		height = (face.Metrics().Ascent + face.Metrics().Descent).Round()
@@ -76,6 +75,7 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool, upload func(img.T
 	if err != nil {
 		return nil, err
 	}
+	f.unicode.hinted = face
 	const aw, ah = 512, 512
 	const glyphRows = ah / 2 // lower half: baked borders
 	atlas := image.NewAlpha(image.Rect(0, 0, aw, ah))

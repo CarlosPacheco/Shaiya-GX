@@ -5,23 +5,34 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"math"
 	"sort"
+	"unicode"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	textRender "github.com/go-text/render"
+	"github.com/go-text/typesetting/di"
 	textFont "github.com/go-text/typesetting/font"
 	"github.com/go-text/typesetting/segmenter"
 	"github.com/go-text/typesetting/shaping"
 	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
 	"golang.org/x/text/unicode/norm"
 )
 
 type unicodeLayout struct {
-	runs  []shaping.Output
+	runs  []unicodeRun
 	width int
+}
+
+// unicodeRun is a shaped run, or plain letters set like the Latin-1 atlas.
+type unicodeRun struct {
+	shaped shaping.Output
+	plain  []rune
+	x      fixed.Int26_6 // pen position from the line start
 }
 type unicodeTexture struct {
 	mono, colored      *render.Texture
@@ -32,6 +43,7 @@ type unicodeFont struct {
 	source         *FontSource
 	upload         func(img.Texture) (*render.Texture, error)
 	primary        *textFont.Face
+	hinted         font.Face // the atlas face: whole-pixel hinting and advances
 	size           float32
 	height, ascent int
 	segmenter      shaping.Segmenter
@@ -69,21 +81,33 @@ func (u *unicodeFont) layout(s string) *unicodeLayout {
 	}
 	input := shaping.Input{Text: rs, RunEnd: len(rs), Face: u.primary, Size: fixed.Int26_6(u.size * 64)}
 	inputs := u.segmenter.Split(input, u.source)
+	var runs []shaping.Output
 	for _, run := range u.emojiInputs(inputs, rs) {
-		l.runs = append(l.runs, u.shaper.Shape(run))
+		runs = append(runs, u.shaper.Shape(run))
 	}
 
-	if len(l.runs) > 0 {
-		direction := l.runs[0].Direction
+	if len(runs) > 0 {
+		direction := runs[0].Direction
 		var wrapper shaping.LineWrapper
-		wrapper.Prepare(shaping.WrapConfig{Direction: direction}, rs, shaping.NewSliceIterator(l.runs))
+		wrapper.Prepare(shaping.WrapConfig{Direction: direction}, rs, shaping.NewSliceIterator(runs))
 		wrapped, _ := wrapper.WrapNextLine(math.MaxInt)
-		l.runs = append([]shaping.Output(nil), wrapped.Line...)
-		sort.SliceStable(l.runs, func(i, j int) bool { return l.runs[i].VisualIndex < l.runs[j].VisualIndex })
+		runs = append([]shaping.Output(nil), wrapped.Line...)
+		sort.SliceStable(runs, func(i, j int) bool { return runs[i].VisualIndex < runs[j].VisualIndex })
 	}
 	var advance fixed.Int26_6
-	for _, run := range l.runs {
-		advance += run.Advance
+	for _, run := range runs {
+		r := unicodeRun{shaped: run, x: advance}
+		if text := rs[run.Runes.Offset : run.Runes.Offset+run.Runes.Count]; u.plain(run, text) {
+			// Whole pixels, so the letters land as they do in an ordinary line.
+			r.plain, r.x = text, fixed.I(advance.Ceil())
+			advance = r.x
+			for _, c := range text {
+				advance += fixed.I(u.advance(c))
+			}
+		} else {
+			advance += run.Advance
+		}
+		l.runs = append(l.runs, r)
 	}
 	l.width = max(0, advance.Ceil())
 	if len(u.layoutOrder) >= 512 {
@@ -94,6 +118,37 @@ func (u *unicodeFont) layout(s string) *unicodeLayout {
 	u.layoutOrder = append(u.layoutOrder, s)
 	return l
 }
+
+// plain reports whether a run needs no shaping: left-to-right letters and signs
+// of the interface font. They are set like the Latin-1 atlas, so an emoji or a
+// foreign word does not change the look of the rest of its line.
+func (u *unicodeFont) plain(run shaping.Output, text []rune) bool {
+	if u.hinted == nil || run.Direction.Progression() != di.FromTopLeft {
+		return false
+	}
+	for _, r := range text {
+		if r < 256 {
+			continue
+		}
+		if !unicode.In(r, unicode.Latin, unicode.Greek, unicode.Cyrillic, unicode.Common) || unicode.In(r, unicode.M, unicode.Cf) ||
+			u.source.color[run.Face] {
+			return false
+		}
+		if _, ok := u.primary.NominalGlyph(r); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func (u *unicodeFont) advance(r rune) int {
+	if r < 32 {
+		return 0 // absent from the atlas too
+	}
+	adv, _ := u.hinted.GlyphAdvance(r)
+	return adv.Round()
+}
+
 func (u *unicodeFont) fit(s string, maxW int) string {
 	if maxW <= 0 || u.layout(s).width <= maxW {
 		return s
@@ -120,24 +175,43 @@ func (u *unicodeFont) rasterize(s string) (*unicodeTexture, error) {
 	// Rasterize outlines above the target resolution so small accented and
 	// Cyrillic glyphs keep their strokes when reduced to the UI cell.
 	const outlineScale = 3
-	mono := image.NewNRGBA(image.Rect(0, 0, width*outlineScale, height*outlineScale))
-	var colored *image.NRGBA
-	x := fixed.I(pad)
+	var mono, colored *image.NRGBA
+	alpha := image.NewAlpha(image.Rect(0, 0, width, height))
 	outline := textRender.Renderer{FontSize: u.size, PixScale: outlineScale, Color: color.White}
 	bitmap := textRender.Renderer{FontSize: u.size, Color: color.White}
-	for _, run := range l.runs {
-		if u.source.color[run.Face] {
+	for _, r := range l.runs {
+		run, x := r.shaped, r.x+fixed.I(pad)
+		if r.plain != nil {
+			pen := x.Round()
+			for _, c := range r.plain {
+				if c >= 32 {
+					if dr, mask, mp, _, ok := u.hinted.Glyph(fixed.P(pen, pad+u.ascent), c); ok {
+						draw.DrawMask(alpha, dr, image.Opaque, image.Point{}, mask, mp, draw.Over)
+					}
+				}
+				pen += u.advance(c)
+			}
+		} else if u.source.color[run.Face] {
 			if colored == nil {
 				colored = image.NewNRGBA(image.Rect(0, 0, width, height))
 			}
 			bitmap.DrawShapedRunAt(run, colored, x.Round(), pad+u.ascent)
 		} else {
+			if mono == nil {
+				mono = image.NewNRGBA(image.Rect(0, 0, width*outlineScale, height*outlineScale))
+			}
 			outline.DrawShapedRunAt(run, mono, (x * outlineScale).Round(), (pad+u.ascent)*outlineScale)
 		}
-		x += run.Advance
 	}
 	raster := image.NewNRGBA(image.Rect(0, 0, width, height))
-	xdraw.CatmullRom.Scale(raster, raster.Bounds(), mono, mono.Bounds(), xdraw.Src, nil)
+	if mono != nil {
+		xdraw.CatmullRom.Scale(raster, raster.Bounds(), mono, mono.Bounds(), xdraw.Src, nil)
+	}
+	// White everywhere, like the atlas, so scaled text gets no dark fringe.
+	for i, a := range alpha.Pix {
+		p := raster.Pix[i*4 : i*4+4]
+		p[0], p[1], p[2], p[3] = 255, 255, 255, byte(int(p[3])+int(a)*(255-int(p[3]))/255)
+	}
 	t := &unicodeTexture{pad: pad, width: width, height: height}
 	var err error
 	t.mono, err = u.upload(img.Texture{RGBA: &img.RGBA{W: width, H: height, Pix: raster.Pix}})
@@ -266,12 +340,15 @@ func (u *unicodeFont) emojiInputs(inputs []shaping.Input, rs []rune) []shaping.I
 			}
 			part := in
 			part.RunStart, part.RunEnd = cuts[i-1], cuts[i]
+			inside := false
 			for _, span := range spans {
 				if part.RunStart >= span[0] && part.RunEnd <= span[1] {
-					part.Face = u.source.emoji
+					part.Face, inside = u.source.emoji, true
 				}
 			}
-			if len(out) > 0 && part.Face == u.source.emoji && out[len(out)-1].Face == part.Face && out[len(out)-1].RunEnd == part.RunStart && out[len(out)-1].Direction == part.Direction {
+			// The segmenter leaves a space after an emoji in the emoji font;
+			// joining it would give it that font's narrow advance.
+			if len(out) > 0 && inside && out[len(out)-1].Face == part.Face && out[len(out)-1].RunEnd == part.RunStart && out[len(out)-1].Direction == part.Direction {
 				out[len(out)-1].RunEnd = part.RunEnd
 			} else {
 				out = append(out, part)
