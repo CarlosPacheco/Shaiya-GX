@@ -28,6 +28,12 @@ The interface is being reconstructed incrementally from original EP5 artwork and
 
 Press **H** to toggle white catalog IDs. Monster IDs appear on nameplates already shown by the current selection and name settings. Every visible NPC displays its type and ID, for example `6 1`. Item tooltips use the same two-number format, for example `100 120`. The toggle starts off each time the client launches.
 
+## Latency meter
+
+The world shows the round trip to the server as `Ping: N ms`, measured once a
+second. It starts under the minimap clock; drag it to move it and the position
+is remembered.
+
 ## Recent recovered parameters
 
 - Press **L** in game to toggle the local character's light. It brightens the character in fields and dungeons and projects a warm halo at their feet on field terrain. An explicit hotkey assignment to **L** takes precedence.
