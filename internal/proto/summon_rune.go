@@ -7,7 +7,6 @@ const (
 	SummonOffer   uint8  = 3
 	SummonResult  uint8  = 4
 	SummonAnswer  uint8  = 5
-	SummonCancel  uint8  = 6
 	SummonReply   uint8  = 7 // a member's answer, told to the summoner
 )
 
@@ -41,11 +40,5 @@ func SummonAnswerPacket(id uint32, accept bool) []byte {
 	w.U8(SummonAnswer)
 	w.U32(id)
 	w.Bool(accept)
-	return w.Bytes()
-}
-
-func SummonCancelPacket() []byte {
-	w := NewWriter(GXSummonRune)
-	w.U8(SummonCancel)
 	return w.Bytes()
 }

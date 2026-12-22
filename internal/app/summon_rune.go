@@ -93,13 +93,3 @@ func (a *App) updateSummonPrompt(in *platform.Input, w, h int) bool {
 	}
 	return true
 }
-
-func (a *App) updateSummonCancel(in *platform.Input) bool {
-	if !a.summonRune.casts[a.state.SelfID] || !in.HasKey(platform.KeyEscape) {
-		return false
-	}
-	if err := a.world.Send(proto.SummonCancelPacket()); err != nil {
-		a.backToLoginID(12195)
-	}
-	return true
-}

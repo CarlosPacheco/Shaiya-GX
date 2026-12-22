@@ -180,10 +180,6 @@ func (s *Session) handleTeleportStone(p []byte) {
 		return
 	}
 	action, slot := p[2], p[3]
-	if action == proto.TeleportCancel {
-		s.cancelRecordedPointCast()
-		return
-	}
 	if s.teleportCast != nil || (action != proto.TeleportSave && action != proto.TeleportTravel) || slot >= proto.TeleportPointCount {
 		return
 	}

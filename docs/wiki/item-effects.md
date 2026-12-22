@@ -349,8 +349,9 @@ character has four slots, with foreground buttons on each row. Use **Store
 the Mark** to save the current location and **Move** on a recorded row to
 travel. The window uses the external `waypoint.png`, `way_button.png`,
 `talk1_close_button.png` and `gatekeeper_button.png` interface textures. Saving and replacing points costs nothing. Successful travel consumes
-one stone. Travel has the original five-second cast. Movement, damage,
-other character actions and Escape interrupt the cast before the stone is spent.
+one stone. Travel has the original five-second cast. Movement, damage
+and other character actions interrupt the cast before the stone is spent; no key
+cancels it.
 Points work in fields and ordinary dungeons. Instanced maps (guild
 ranking, guild house and party maps, dungeon or not) are excluded, and
 portal-gated maps must have an eligible entrance. Points survive logout and are local to the

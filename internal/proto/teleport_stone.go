@@ -7,7 +7,6 @@ const (
 	TeleportSave       uint8  = 1
 	TeleportTravel     uint8  = 2
 	TeleportCasting    uint8  = 3
-	TeleportCancel     uint8  = 4
 )
 
 type TeleportPoint struct {

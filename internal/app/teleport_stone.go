@@ -80,23 +80,13 @@ func (a *App) stopTeleportCast() {
 	a.teleportStone = teleportStoneView{}
 }
 
-func (a *App) updateTeleportCast(in *platform.Input) bool {
-	v := &a.teleportStone
-	if !v.casting {
-		return false
-	}
-	if a.clock >= v.deadline {
+// updateTeleportCast gives up on a cast the server never settled. No key ends
+// it: like the runes, only moving or acting does.
+func (a *App) updateTeleportCast() {
+	if v := &a.teleportStone; v.casting && a.clock >= v.deadline {
 		a.stopTeleportCast()
 		a.questMessageID(12200)
-		return false
 	}
-	if in.CloseOnEscape() {
-		if err := a.world.Send(proto.TeleportStonePacket(proto.TeleportCancel, 0)); err != nil {
-			a.backToLoginID(12197)
-		}
-		return true
-	}
-	return false
 }
 
 func (a *App) updateTeleportStone(in *platform.Input, w, h int) bool {

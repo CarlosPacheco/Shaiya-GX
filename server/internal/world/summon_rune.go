@@ -200,10 +200,6 @@ func (s *Session) handleSummonRune(p []byte) {
 	if s.player == nil || s.char == nil || len(p) < 3 {
 		return
 	}
-	if p[2] == proto.SummonCancel && len(p) == 3 {
-		s.cancelPartySummon()
-		return
-	}
 	if p[2] != proto.SummonAnswer || len(p) != 8 || p[7] > 1 {
 		return
 	}

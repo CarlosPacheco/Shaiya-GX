@@ -230,9 +230,7 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 		if !a.checkPendingActions() {
 			return
 		}
-		if a.updateTeleportCast(in) || a.updateSummonCancel(in) {
-			return
-		}
+		a.updateTeleportCast()
 		if a.appearanceEdit != nil {
 			// The window never pauses the game: movement, camera and combat
 			// keep running. It only owns the pointer over itself.
