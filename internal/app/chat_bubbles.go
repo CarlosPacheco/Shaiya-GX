@@ -14,9 +14,10 @@ type chatBubble struct {
 }
 
 // Game.exe 0x40fbc0 replaces one actor's text and restarts its five-second timer.
-// Only authoritative ordinary-chat echoes create speech bubbles.
+// Normal chat and shouts (0x566c30) create speech bubbles, once the server
+// has delivered them.
 func (a *App) confirmedChatBubble(op proto.Opcode) {
-	if op != proto.ChatNormal || a.wv == nil || len(a.state.Chat) == 0 {
+	if op != proto.ChatNormal && op != proto.ChatShout || a.wv == nil || len(a.state.Chat) == 0 {
 		return
 	}
 	line := a.state.Chat[len(a.state.Chat)-1]

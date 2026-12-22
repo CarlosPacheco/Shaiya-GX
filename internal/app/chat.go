@@ -546,7 +546,7 @@ func phoenixChannelCommand(value string) (uint8, string, bool) {
 	command, body, _ := strings.Cut(value, " ")
 	channels := map[string]uint8{"/s": proto.ChannelNormal, "/say": proto.ChannelNormal,
 		"/p": proto.ChannelParty, "/party": proto.ChannelParty, "/g": proto.ChannelGuild, "/guild": proto.ChannelGuild,
-		"/1": proto.ChannelArea, "/area": proto.ChannelArea, "/shout": proto.ChannelShout,
+		"/1": proto.ChannelArea, "/area": proto.ChannelArea, "/shout": proto.ChannelShout, "/yelling": proto.ChannelShout, // SysMsg 5078, the original command
 		"/2": proto.ChannelTrade, "/trade": proto.ChannelTrade}
 	if strings.EqualFold(command, "/party") && isPartyInviteName(body) {
 		return 0, "", false // /party <name> invites; /party with text is still party chat
