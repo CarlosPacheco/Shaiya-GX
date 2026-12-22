@@ -361,9 +361,31 @@ func RestoreCharacter(userUID, charID uint32) (bool, error) {
 	return n > 0, nil
 }
 
-// EnableRename runs Usp_Save_Char_EnableRename_E (name-change stone).
-func EnableRename(charID uint32) error {
-	return execSQL(GameData, `UPDATE PS_GameData_Chars SET RenameCnt = RenameCnt+1  WHERE CharID = @charid`, sql.Named("charid", int32(charID)))
+// CommitRenameStone spends a name-change stone and grants its rename
+// (Usp_Save_Char_EnableRename_E) together.
+func CommitRenameStone(change CharacterChange) error {
+	return commitStone(change, `UPDATE PS_GameData_Chars SET RenameCnt = RenameCnt+1 WHERE CharID = @charid`,
+		sql.Named("charid", int32(change.After.ID)))
+}
+
+// commitStone saves an item's use and the character update it pays for.
+func commitStone(change CharacterChange, query string, args ...any) error {
+	pool, err := Pool(GameData)
+	if err != nil {
+		return err
+	}
+	c, cancel := ctx()
+	defer cancel()
+	return withTx(c, pool, func(tx *sql.Tx) error {
+		if err := commitGameplayTx(c, tx, []CharacterChange{change}, nil); err != nil {
+			return err
+		}
+		result, err := tx.ExecContext(c, query, args...)
+		if err != nil {
+			return err
+		}
+		return requireOne(result)
+	})
 }
 
 // RenameCharacter commits a pending rename with usp_Update_Char_Rename and
@@ -452,12 +474,14 @@ WHERE CharID = @charid AND Del=0`,
 		sql.Named("k4", int32(ch.Defeats)), sql.Named("killlevel", ch.KillLevel), sql.Named("deadlevel", ch.DeadLevel))
 }
 
-// SaveAppearance runs usp_Save_Char_BodyChg_E.
-func SaveAppearance(charID uint32, hair, face, size, sex uint8) error {
-	return execSQL(GameData, `UPDATE PS_GameData_Chars
+// CommitAppearanceStone spends an appearance or sex stone and saves the new
+// look (usp_Save_Char_BodyChg_E) together.
+func CommitAppearanceStone(change CharacterChange) error {
+	ch := &change.After
+	return commitStone(change, `UPDATE PS_GameData_Chars
 SET Hair=@hair, Face=@face, [Size]=@size,  Sex=@sex
-WHERE CharID = @charid`, sql.Named("charid", int32(charID)),
-		sql.Named("hair", hair), sql.Named("face", face), sql.Named("size", size), sql.Named("sex", sex))
+WHERE CharID = @charid`, sql.Named("charid", int32(ch.ID)),
+		sql.Named("hair", ch.Hair), sql.Named("face", ch.Face), sql.Named("size", ch.Height), sql.Named("sex", ch.Gender))
 }
 
 // CharacterByName finds a live character's account and id by name.

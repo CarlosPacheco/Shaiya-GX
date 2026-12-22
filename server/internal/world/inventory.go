@@ -277,6 +277,10 @@ func (s *Session) handleUseItem(p []byte) {
 		return
 	}
 	it := s.items[i]
+	if s.dead || ch.CurrentHP == 0 {
+		reject("dead")
+		return
+	}
 	def := db.MustDefs().Item(it.Type, it.TypeID)
 	if def == nil {
 		reject("no item definition")
@@ -342,14 +346,13 @@ func (s *Session) handleUseItem(p []byte) {
 			reject("rename already pending")
 			return
 		}
-		if err := db.EnableRename(ch.ID); err != nil {
-			s.log.Printf("GX Server World failed to enable rename: %v", err)
+		var res db.Item
+		if !s.inventoryOperationWithCommit(func() {
+			s.char.RenamePending = true
+			res, s.operation.err = s.consumeOne(i)
+		}, db.CommitRenameStone) {
+			reject("rename could not be saved")
 			return
-		}
-		ch.RenamePending = true
-		res, err := s.consumeOne(i)
-		if err != nil {
-			s.log.Printf("GX Server World failed to consume item: %v", err)
 		}
 		s.log.Printf("GX Server World name-change stone used character_id=%d", ch.ID)
 		s.send(buildUseItemResult(ch.ID, &res), "0x050A use item")
@@ -487,7 +490,7 @@ func (s *Session) handleChangeAppearance(p []byte) {
 		return
 	}
 	i := findItem(s.items, bag, slot)
-	if i < 0 || s.items[i].Count == 0 || !isConsumableType(s.items[i].Type) {
+	if i < 0 || s.items[i].Count == 0 || !isConsumableType(s.items[i].Type) || s.dead || ch.CurrentHP == 0 {
 		return
 	}
 	def := db.MustDefs().Item(s.items[i].Type, s.items[i].TypeID)
@@ -506,14 +509,13 @@ func (s *Session) handleChangeAppearance(p []byte) {
 			return
 		}
 	}
-	ch.Hair, ch.Face, ch.Height, ch.Gender = hair, face, height, newSex
-	if err := db.SaveAppearance(ch.ID, hair, face, height, newSex); err != nil {
-		s.log.Printf("GX Server World failed to save appearance: %v", err)
+	var res db.Item
+	if !s.inventoryOperationWithCommit(func() {
+		s.char.Hair, s.char.Face, s.char.Height, s.char.Gender = hair, face, height, newSex
+		res, s.operation.err = s.consumeOne(i)
+	}, db.CommitAppearanceStone) {
+		s.send(buildUseItemResult(ch.ID, nil), "0x050A change appearance not saved")
 		return
-	}
-	res, err := s.consumeOne(i)
-	if err != nil {
-		s.log.Printf("GX Server World failed to consume item: %v", err)
 	}
 	s.syncPlayer()
 	s.log.Printf("GX Server World change appearance character_id=%d hair=%d face=%d height=%d sex=%d", ch.ID, hair, face, height, newSex)
