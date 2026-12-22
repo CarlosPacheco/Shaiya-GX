@@ -196,11 +196,19 @@ func (s *warehousePlan) warehouseWithdraw(src, destBag, destSlot uint8) []byte {
 		return buildBagToBag(WarehouseBag, src, nil, destBag, destSlot, d)
 	}
 	a := s.stored[si]
+	// Only what fits leaves the warehouse when the item joins another stack.
+	moved, merges := a.Count, false
+	if di >= 0 {
+		b := &s.items[di]
+		if ms := maxStackOf(a.Type, a.TypeID); itemsCanStack(&a, b) && ms > 1 && b.Count < ms {
+			moved, merges = min(a.Count, ms-b.Count), true
+		}
+	}
 	// CUser::ItemBankToBag: taking an item out costs 5% of its Sell price
 	// times the count (item mall type 94 is free).
 	fee := uint32(0)
 	if d := db.MustDefs().Item(a.Type, a.TypeID); d != nil {
-		fee = proto.WarehouseWithdrawFee(a.Type, a.Count, uint32(max(d.Sell, 0)))
+		fee = proto.WarehouseWithdrawFee(a.Type, moved, uint32(max(d.Sell, 0)))
 	}
 	if ch.Money < fee {
 		var d *db.Item
@@ -216,8 +224,7 @@ func (s *warehousePlan) warehouseWithdraw(src, destBag, destSlot uint8) []byte {
 	}
 	if di >= 0 {
 		b := &s.items[di]
-		if ms := maxStackOf(a.Type, a.TypeID); itemsCanStack(&a, b) && ms > 1 && b.Count < ms {
-			moved := min(a.Count, ms-b.Count)
+		if merges {
 			pay()
 			b.Count += moved
 

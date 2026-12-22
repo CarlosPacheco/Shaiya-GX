@@ -244,6 +244,16 @@ func firstFreeWarehouseSlot(items map[uint8]proto.InventoryItem, page int) (uint
 	return 0, false
 }
 
+// withdrawnCount is how many of a stored stack leave the warehouse for a bag
+// slot: joining an equal stack takes only what fits there.
+func withdrawnCount(stored, into proto.InventoryItem, limit uint16) uint16 {
+	if into.Type == stored.Type && into.TypeID == stored.TypeID && into.Quality == stored.Quality &&
+		into.Gems == stored.Gems && into.Craft == stored.Craft && into.Count < limit {
+		return min(stored.Count, limit-into.Count)
+	}
+	return stored.Count
+}
+
 func (a *App) moveWarehouseItem(source, destination [2]uint8) {
 	if !a.warehouseOpen() || (!a.bank.guild && !a.state.WarehouseReady) || a.inventory.pending || a.shop.pending {
 		return
@@ -262,7 +272,7 @@ func (a *App) moveWarehouseItem(source, destination [2]uint8) {
 		// Game.exe 0x49f4ce reports native SysMsg 303 in error channel 17.
 		it := a.state.Warehouse[source[1]]
 		if def := a.itemsItem(it.Type, it.TypeID); def != nil &&
-			a.state.Details.Money < proto.WarehouseWithdrawFee(it.Type, it.Count, def.SellPrice) {
+			a.state.Details.Money < proto.WarehouseWithdrawFee(it.Type, withdrawnCount(it, a.state.Inventory[destination], def.Count), def.SellPrice) {
 			a.bank.selected, a.bank.dragging = false, false
 			a.systemMessage(17, proto.MsgInsufficientGold, nil)
 			return
