@@ -62,11 +62,19 @@ func (a *App) pickNPC(in *platform.Input, w, h int) uint32 {
 	return id
 }
 
-// actorInFront reports a player, or also a monster, drawn nearer along the ray.
+// actorInFront reports a player (the local one included), or also a monster,
+// drawn nearer along the ray.
 // Native picking goes by kind (0x4420f0: loot, NPC, monster, player) and not
 // by depth, so those actors in the scene depth must not hide a pick that
 // outranks them; walls are still tested.
 func (a *App) actorInFront(origin, direction render.V3, distance float32, monsters bool) bool {
+	if self := a.wv.self; self != nil {
+		if lo, hi, valid := self.WorldBounds(); valid {
+			if front, hit := rayBox(origin, direction, lo, hi); hit && front < distance {
+				return true
+			}
+		}
+	}
 	for key, e := range a.state.Entities {
 		if e.ID == a.state.SelfID {
 			continue
