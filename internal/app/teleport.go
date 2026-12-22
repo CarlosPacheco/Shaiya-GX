@@ -9,7 +9,9 @@ import (
 )
 
 // EP5.4 0x560500 selects ALT 0x5B on the outgoing actor and stores the
-// destination for the world loop (0x42EAAC), including same-map teleports.
+// destination for the world loop (0x42EAAC), which never waits for it: within
+// the map the actor is placed in that same pass. GX plays it out only before a
+// map change, where the loading screen follows anyway.
 const teleportAction = 91
 
 type teleportDeparture struct {
@@ -28,7 +30,7 @@ func (a *App) beginTeleportDeparture(p []byte) bool {
 		return false
 	}
 	to, err := proto.DecodeMapPosition(p)
-	if err != nil || to.ID != a.state.SelfID || a.gmMapArrival.armed && to == a.gmMapArrival.at {
+	if err != nil || to.ID != a.state.SelfID || to.MapID == v.mapID || a.gmMapArrival.armed && to == a.gmMapArrival.at {
 		return false
 	}
 	a.gmMapArrival = gmClickArrival{}
