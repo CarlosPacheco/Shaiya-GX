@@ -351,6 +351,9 @@ type App struct {
 
 	connection *connectionAttempt
 	Quit       bool
+
+	// settingsUnread: CONFIG.INI exists but could not be read this session.
+	settingsUnread bool
 }
 
 func New(cfg Config, arc *archive.Archive) (*App, error) {

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"github.com/Spelunkern/Shaiya-GX/internal/clientfolder"
 	"os"
@@ -269,10 +270,12 @@ func encodeConfigINI(s ui.ClientSettings) []byte {
 	return []byte(b.String())
 }
 
-// decodeConfigINI starts from the defaults; missing keys keep them and
-// unknown keys are ignored.
+// decodeConfigINI starts from the defaults; missing and invalid entries keep
+// them and unknown keys are ignored. The settings are always usable: the error
+// only lists the entries that were not.
 func decodeConfigINI(raw []byte) (ui.ClientSettings, error) {
 	s := clientDefaults()
+	var problems []error
 	sections := ini.Parse(raw)
 	for _, f := range configFields {
 		for _, sec := range sections {
@@ -281,12 +284,34 @@ func decodeConfigINI(raw []byte) (ui.ClientSettings, error) {
 			}
 			v, ok := sec.Get(f.key)
 			if ok {
-				if err := f.set(&s, v); err != nil {
-					return s, fmt.Errorf("%s: %w", configININame, err)
+				next := s
+				err := f.set(&next, v)
+				// The display size and the keys are only valid as a whole,
+				// so they are checked once complete.
+				alone := next
+				alone.DisplayMode, alone.Bindings = platform.DisplayMode{}, platform.KeyBindings{}
+				if err != nil || !alone.Valid() {
+					problems = append(problems, fmt.Errorf("%s: invalid %s/%s %q", configININame, f.section, f.key, v))
+				} else {
+					s = next
 				}
 			}
 			break
 		}
 	}
-	return s, nil
+	if !s.DisplayMode.Valid() {
+		problems = append(problems, fmt.Errorf("%s: invalid display size", configININame))
+		s.DisplayMode = clientDefaults().DisplayMode
+	}
+	if !s.Bindings.Valid() {
+		problems = append(problems, fmt.Errorf("%s: unusable or repeated key bindings", configININame))
+		wanted := s.Bindings
+		s.Bindings = platform.KeyBindings{}
+		for slot, key := range wanted {
+			if key != 0 {
+				s.Bindings.Bind(slot, key) // refuses unusable keys, swaps repeated ones
+			}
+		}
+	}
+	return s, errors.Join(problems...)
 }

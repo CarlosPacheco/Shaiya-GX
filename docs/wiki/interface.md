@@ -395,6 +395,11 @@ FPS Cap (120) are stacked checkboxes in the same panel; the cap is saved as `FPS
 OK, and a chat notice says the game must be restarted for it to take effect.
 Without a saved choice the client picks the API automatically.
 
+An invalid entry in CONFIG.INI falls back to its own default and is reported in
+the log; every other option is kept. The file may be UTF-8 or UTF-16, with or
+without a byte order mark. If it exists but cannot be read, closing the game
+leaves it untouched.
+
 The options menu has no Help page.
 Validation covers the mode transitions on GLFW's headless platform and settings
 save/restart.

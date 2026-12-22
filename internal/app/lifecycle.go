@@ -26,7 +26,9 @@ func (a *App) Close() {
 	a.editorObjectVani.Close()
 	a.editorObjectDungeon.Close()
 	a.cancelConnection()
-	a.saveClientSettings()
+	if !a.settingsUnread { // never replace preferences that could not be read
+		a.saveClientSettings()
+	}
 	a.collisionLines.Delete()
 	a.tooltipFont.Delete()
 	a.tooltipHeadingFont.Delete()

@@ -1,12 +1,12 @@
 // Package ini reads the small INI files of the GX data folder: [sections] in
-// file order, key=value lines, ; and # comments, UTF-8 or UTF-16LE.
+// file order, key=value lines, ; and # comments, UTF-8 or UTF-16.
 package ini
 
 import (
 	"bytes"
+	"encoding/binary"
 	"strings"
 	"unicode/utf16"
-	"unicode/utf8"
 )
 
 type Pair struct{ Key, Value string }
@@ -37,17 +37,24 @@ func (s Section) All(key string) []string {
 	return values
 }
 
-// Decode turns UTF-16LE (BOM or NUL bytes) and UTF-8 (optional BOM) into text.
+// Decode turns UTF-16 (either byte order) and UTF-8 into text, all with an
+// optional BOM. Text never starts with a NUL, so without a BOM a zero in the
+// first two bytes means UTF-16 and gives its order.
 func Decode(raw []byte) string {
-	if bytes.HasPrefix(raw, []byte{0xff, 0xfe}) || len(raw) > 1 && raw[1] == 0 && !utf8.Valid(raw) {
-		raw = bytes.TrimPrefix(raw, []byte{0xff, 0xfe})
-		units := make([]uint16, 0, len(raw)/2)
-		for i := 0; i+1 < len(raw); i += 2 {
-			units = append(units, uint16(raw[i])|uint16(raw[i+1])<<8)
-		}
-		return string(utf16.Decode(units))
+	var order binary.ByteOrder
+	switch {
+	case bytes.HasPrefix(raw, []byte{0xff, 0xfe}), len(raw) > 1 && raw[0] != 0 && raw[1] == 0:
+		order = binary.LittleEndian
+	case bytes.HasPrefix(raw, []byte{0xfe, 0xff}), len(raw) > 1 && raw[0] == 0 && raw[1] != 0:
+		order = binary.BigEndian
+	default:
+		return strings.TrimPrefix(string(raw), "\ufeff")
 	}
-	return strings.TrimPrefix(string(raw), "\ufeff")
+	units := make([]uint16, 0, len(raw)/2)
+	for i := 0; i+1 < len(raw); i += 2 {
+		units = append(units, order.Uint16(raw[i:]))
+	}
+	return strings.TrimPrefix(string(utf16.Decode(units)), "\ufeff")
 }
 
 // Parse lists the sections in file order. Keys before the first section belong

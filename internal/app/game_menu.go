@@ -297,6 +297,7 @@ func (a *App) loadClientSettings() {
 	}
 	if err != nil {
 		log.Printf("load settings: %v", err)
+		a.settingsUnread = true
 		return
 	}
 	if !value.Valid() {
@@ -325,7 +326,10 @@ func readClientSettings() (value ui.ClientSettings, migrated bool, err error) {
 	data, err := os.ReadFile(path)
 	if err == nil {
 		value, err = decodeConfigINI(data)
-		return value, false, err
+		if err != nil { // the other settings still hold
+			log.Printf("load settings: %v", err)
+		}
+		return value, false, nil
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return value, false, err
@@ -369,7 +373,9 @@ func (a *App) saveClientSettings() {
 	}
 	if err != nil {
 		log.Printf("save settings: %v", err)
+		return
 	}
+	a.settingsUnread = false
 }
 
 // gameMenuOwnsInput reports whether this frame's input belongs to the options
