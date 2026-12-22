@@ -312,6 +312,7 @@ type App struct {
 	exchangeUI        *ui.ExchangePanel
 	exchangeMoney     *ui.ExchangeMoney
 	marketPrice       *ui.ExchangeMoney
+	marketSit         bool // Setup Market waits for the character to sit
 	auctionPrice      *ui.ExchangeMoney
 	screenW, screenH  int // viewport of the last auction dialog update
 	exchangeInvite    *ui.Message
