@@ -772,6 +772,15 @@ func (x *Effect) FinishMeteor() {
 }
 func (x *Effect) Stop() { x.stopped = true }
 
+// Position is where the effect stands in the world. An attached effect
+// simulates around a zero Origin and is carried by its particle transform.
+func (x *Effect) Position() render.V3 {
+	if x.localParticles {
+		return render.V3{x.particleWorld[12], x.particleWorld[13], x.particleWorld[14]}
+	}
+	return x.Origin
+}
+
 // HasLiveParticles reports whether an effect can contribute a draw this frame.
 func (x *Effect) HasLiveParticles() bool {
 	for _, emitter := range x.emitters {

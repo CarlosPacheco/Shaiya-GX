@@ -133,7 +133,7 @@ func (a *App) queueWorldEffect(source uint32, instance *scene.Effect) {
 	instance.Grounded = own
 	if b.collecting {
 		if !own && instance.HasLiveParticles() {
-			b.offer(instance.Origin, remoteEffectCandidate{effect: instance, projectile: -1}, 8)
+			b.offer(instance.Position(), remoteEffectCandidate{effect: instance, projectile: -1}, 8)
 		}
 		return
 	}
