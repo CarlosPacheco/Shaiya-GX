@@ -20,14 +20,14 @@ func (a *App) drawPersonalMarket(w, h int) {
 	v, p := &a.personalMarket, a.personalMarketUI
 	s, b := &a.state.MyShop, &a.state.ShopView
 	if v.place && a.inventoryUI != nil {
-		// The setup window opens to the right of the inventory, as in the
-		// original, or to its left when the screen has no room there.
+		// The setup window opens to the left of the inventory, like the
+		// warehouse, or to its right when the screen has no room there.
 		v.place = false
 		x, y := a.inventoryUI.Origin(w, h)
-		if x+ui.InventoryWidth+ui.PersonalMarketWidth <= w {
-			x += ui.InventoryWidth
-		} else {
+		if x >= ui.PersonalMarketWidth {
 			x -= ui.PersonalMarketWidth
+		} else {
+			x += ui.InventoryWidth
 		}
 		p.Position.Move(x, y, w, h, ui.PersonalMarketWidth, ui.PersonalMarketHeight)
 	}
