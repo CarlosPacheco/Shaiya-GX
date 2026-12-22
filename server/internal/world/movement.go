@@ -20,7 +20,7 @@ func (s *Session) usablePortal(x, y, z float32, index *uint8) (MapPortal, bool) 
 	if index != nil {
 		portal, ok = FindPortalByIndex(ch.MapID, *index)
 	} else {
-		portal, ok = FindPortalAt(ch.MapID, x, y, z)
+		portal, ok = FindPortalAt(ch.MapID, x, y, z, s.faction)
 	}
 	if !ok {
 		return MapPortal{}, false

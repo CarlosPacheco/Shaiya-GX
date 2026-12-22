@@ -42,10 +42,13 @@ See the locomotion guide.
 
 ## Portal volumes
 
-GX World includes 248 original trigger volumes matched to the SVMAP routes.
+GX World includes 252 trigger volumes matched to the SVMAP routes.
 While a character moves, World detects those portals using the original
 boxes. Other routes keep the SVMAP point trigger. In Cloron's Lair, C2 → C1
 uses the original trigger volume and C2 → C3 lands in the upper entry corridor.
+On the second floor of Caelum Greendieta the original splits the visible portals
+to the first and third floors into one half per faction. GX accepts either
+faction anywhere on them and sends each through its own portal.
 Custom installations can replace the built-in catalog with
 `data/game/PortalBounds.json`.
 

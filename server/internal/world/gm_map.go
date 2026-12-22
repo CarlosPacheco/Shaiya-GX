@@ -70,7 +70,7 @@ func (s *Session) blocksGMMapPortal() bool {
 		return true
 	}
 	if s.gmPortalBlocked {
-		_, s.gmPortalBlocked = FindPortalAt(s.char.MapID, s.char.PosX, s.char.PosY, s.char.PosZ)
+		_, s.gmPortalBlocked = FindPortalAt(s.char.MapID, s.char.PosX, s.char.PosY, s.char.PosZ, s.faction)
 	}
 	return s.gmPortalBlocked
 }

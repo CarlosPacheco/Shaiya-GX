@@ -1147,19 +1147,30 @@ func FindPortalByIndex(mapID uint16, index uint8) (MapPortal, bool) {
 	return MapPortal{}, false
 }
 
-func FindPortalAt(mapID uint16, x, y, z float32) (MapPortal, bool) {
-	var legacy MapPortal
-	foundLegacy := false
+// FindPortalAt returns the portal at a position. Where the portals of both
+// factions share one place, it is the one open to the given faction.
+func FindPortalAt(mapID uint16, x, y, z float32, faction uint8) (MapPortal, bool) {
+	var legacy, other MapPortal
+	foundLegacy, foundOther := false, false
 	for _, p := range EntitiesOnMap(mapID).Portals {
 		if !p.Contains(x, y, z) {
 			continue
 		}
 		if p.volume != nil {
-			return p, true
+			if p.AllowsFaction(faction) {
+				return p, true
+			}
+			if !foundOther {
+				other, foundOther = p, true
+			}
+			continue
 		}
 		if !foundLegacy {
 			legacy, foundLegacy = p, true
 		}
+	}
+	if foundOther {
+		return other, true
 	}
 	return legacy, foundLegacy
 }

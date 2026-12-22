@@ -319,6 +319,10 @@ var nativePortalVolumes = portalVolumeCatalog{
 		2: {Target: 52, Min: [3]float32{10.798407, 5.437088, 40.980442}, Max: [3]float32{12.798407, 7.437088, 42.980442}},
 	},
 	55: {
+		// The two sides of the door. The WLD boxes, grown to reach the svmap
+		// points, which lie just outside them.
+		0: {Target: 55, Min: [3]float32{232.35, 28.42, 80.03}, Max: [3]float32{234.65, 30.42, 82.03}},
+		1: {Target: 55, Min: [3]float32{229.95, 28.2, 80.1}, Max: [3]float32{231.95, 30.36, 82.1}},
 		2: {Target: 57, Min: [3]float32{34.403122, 16.060244, 80.1506}, Max: [3]float32{36.403122, 18.060244, 82.1506}},
 		3: {Target: 0, Min: [3]float32{252.385, 29.728539, 80.23214}, Max: [3]float32{254.385, 31.728539, 82.23214}},
 	},
@@ -329,12 +333,15 @@ var nativePortalVolumes = portalVolumeCatalog{
 		3: {Target: 0, Min: [3]float32{252.385, 29.728539, 80.23214}, Max: [3]float32{254.385, 31.728539, 82.23214}},
 	},
 	57: {
-		0: {Target: 56, Min: [3]float32{122.5622, 55.2035, 12.772317}, Max: [3]float32{124.5622, 57.2035, 14.772321}},
-		1: {Target: 55, Min: [3]float32{120.41222, 55.2035, 12.784645}, Max: [3]float32{122.41222, 57.2035, 14.784645}},
+		// The WLD splits each of these visible portals into one half per faction.
+		// Both halves take either faction here: 0 and 1 return to the first floor,
+		// 4 and 5 lead to the third.
+		0: {Target: 56, Min: [3]float32{120.41222, 55.2035, 12.772317}, Max: [3]float32{124.5622, 57.2035, 14.784645}},
+		1: {Target: 55, Min: [3]float32{120.41222, 55.2035, 12.772317}, Max: [3]float32{124.5622, 57.2035, 14.784645}},
 		2: {Target: 56, Min: [3]float32{83.53944, 20.928034, 13.464378}, Max: [3]float32{85.53944, 22.928034, 15.464378}},
 		3: {Target: 55, Min: [3]float32{156.43837, 26.175228, 132.15216}, Max: [3]float32{158.43837, 28.175228, 134.15216}},
-		4: {Target: 58, Min: [3]float32{29.449924, 38.92511, 148.10783}, Max: [3]float32{31.449934, 40.92511, 150.10783}},
-		5: {Target: 58, Min: [3]float32{29.448055, 38.925106, 150.18416}, Max: [3]float32{31.448051, 40.925106, 152.18416}},
+		4: {Target: 58, Min: [3]float32{27.99, 38.925106, 148.10783}, Max: [3]float32{31.449934, 40.92511, 152.18416}},
+		5: {Target: 58, Min: [3]float32{27.99, 38.925106, 148.10783}, Max: [3]float32{31.449934, 40.92511, 152.18416}},
 	},
 	58: {
 		0: {Target: 0, Min: [3]float32{58.114834, 0.46056175, 39.266556}, Max: [3]float32{60.114834, 2.4605618, 41.266556}},
