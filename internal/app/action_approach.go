@@ -58,6 +58,10 @@ func (a *App) approachLoot(id uint32) bool {
 	return a.updateActionApproach(&platform.Input{})
 }
 
+// skillApproachHold is how long a skill pressed while moving waits for the
+// movement keys to be released.
+const skillApproachHold = 5
+
 // Approach is visual prediction only. The request is sent once in reach and
 // server packets remain responsible for attacks, pickup and item removal.
 func (a *App) updateActionApproach(in *platform.Input) bool {
@@ -74,6 +78,11 @@ func (a *App) updateActionApproach(in *platform.Input) bool {
 		return true
 	}
 	if a.state.Self.Dead || in.Held('W') || in.Held('S') || in.Held('A') || in.Held('D') || in.Held('Q') || in.Held('E') || in.HasKey(platform.KeyNumLock) {
+		// A skill pressed while still moving waits for the movement keys to
+		// be released, then approaches and goes out.
+		if !a.state.Self.Dead && len(v.approachSkill) != 0 && a.clock-v.approachSkillAt < skillApproachHold {
+			return true
+		}
 		v.approachTarget, v.travel = 0, false
 		return true
 	}
@@ -296,6 +305,7 @@ func (a *App) approachSkillPacket(packet []byte) bool {
 	a.wv.autoRun = false
 	a.wv.approachTarget, a.wv.approachLoot = target, false
 	a.wv.approachSkill, a.wv.approachLearned = packet, learned
+	a.wv.approachSkillAt = a.clock
 	a.updateActionApproach(&platform.Input{})
 	return true
 }

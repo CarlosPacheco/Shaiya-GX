@@ -125,6 +125,7 @@ type worldView struct {
 	engagedAt                   float64 // when it was sent
 	approachSkill               []byte
 	approachLearned             proto.LearnedSkill
+	approachSkillAt             float64 // when the approached skill was pressed
 	approachLoot                bool
 	approachInteract            bool
 	destination                 render.V3
