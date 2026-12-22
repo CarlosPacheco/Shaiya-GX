@@ -76,6 +76,11 @@ func itemIconFamily(typ uint8) uint8 {
 		return (typ-81)%6 + 31
 	case typ == 95:
 		return 30
+	// The original client has no icon for these; they share their family's.
+	case typ == 96:
+		return 23
+	case typ == 97:
+		return 40
 	default:
 		return typ
 	}

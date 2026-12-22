@@ -195,7 +195,7 @@ func ParseCraftName(name string) (CraftStats, bool) {
 
 func pos16(v int16) uint32 { return uint32(max(v, 0)) }
 
-func isAccessoryType(t uint8) bool { return t == 22 || t == 23 || t == 40 }
+func isAccessoryType(t uint8) bool { return t == 22 || t == 23 || t == 40 || t == 96 || t == 97 }
 
 // addItemDef adds full item effects; legacy stored quality never reduces stats.
 func (e *EquipmentStats) addItemDef(itemType uint8, d *db.ItemDef) {

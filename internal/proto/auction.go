@@ -133,15 +133,15 @@ var AuctionSubcategories = [...][]struct {
 		{"Headgear", []uint8{16, 31, 66, 72, 81, 87}},
 		{"Upper armor", []uint8{17, 32, 67, 73, 82, 88}},
 		{"Lower armor", []uint8{18, 33, 68, 74, 83, 89}},
-		{"Shields", []uint8{19, 34, 69, 84}},
+		{"Shields", []uint8{19, 34, 69, 75, 84, 90}},
 		{"Gloves", []uint8{20, 35, 70, 76, 85, 91}},
 		{"Boots", []uint8{21, 36, 71, 77, 86, 92}},
 		{"Cloaks", []uint8{24, 39}},
 	},
 	{
 		{"Rings", []uint8{22, 37}},
-		{"Necklaces", []uint8{23, 38}},
-		{"Bracelets", []uint8{40, 41}},
+		{"Necklaces", []uint8{23, 38, 96}},
+		{"Bracelets", []uint8{40, 41, 97}},
 	},
 	{
 		{"Lapis", []uint8{30}},
