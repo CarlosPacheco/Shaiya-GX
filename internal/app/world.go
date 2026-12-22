@@ -491,8 +491,11 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 		v.travel = false
 		speed = 0
 		if e := a.state.Entities[a.state.Self.Vehicle.Driver]; e != nil {
-			v.pos = render.V3{e.X, e.Y, e.Z}
+			// Follow the driver as drawn, carrying the camera along: raw
+			// packet positions step ten times a second.
+			v.place(a.visualEntityPosition(e))
 		}
+		v.jumping, v.groundFall = false, 0
 		if in.HasKey(platform.KeySpace) {
 			if err := a.world.Send(proto.VehicleLeavePacket()); err != nil {
 				a.backToLoginID(12214)
@@ -727,6 +730,8 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 		// Server-authored dash already placed the actor.
 	} else if climbFrame {
 		// Ladder movement already integrated using the shared guide.
+	} else if a.state.Self.Vehicle.State == proto.VehiclePassenger {
+		// The driver owns the position: no gravity, slide or buoyancy here.
 	} else if v.jumping {
 		if v.advanceJump(float32(dt)) {
 			v.waterDirty = true
@@ -735,9 +740,10 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 		v.waterDirty = true
 	}
 	swimming = v.swimming()
+	passenger := a.state.Self.Vehicle.State == proto.VehiclePassenger
 	if swimming && in.Space && speed > 0 && !a.state.Self.Dead && v.riseInWater(float32(dt)) {
 		v.waterDirty = true
-	} else if !diving && v.floatAtSurface(float32(dt)) {
+	} else if !diving && !passenger && v.floatAtSurface(float32(dt)) {
 		v.waterDirty = true
 	}
 	swimming = v.swimming()
@@ -883,7 +889,10 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 	turning := !moving && !v.jumping && !climbFrame && !blocked && a.clock >= v.attackMoveUntil && speed > 0 && (dt > 0 || v.turning) && !a.state.Self.Dead && intent.turn != 0
 	periodic := lastStep && v.sendT <= 1e-8
 	turnChanged := lastStep && turning != v.turning
-	if moving != v.moving || motion != v.motion || turnChanged || ((moving || v.jumping || turning) && periodic) || (v.waterDirty && (periodic || (swimming && v.pos[1] >= scene.SwimSurfaceY))) {
+	// The server refuses a passenger's own movement.
+	if passenger {
+		v.sendT, v.moving, v.turning, v.motion, v.waterDirty = 0, false, false, 0, false
+	} else if moving != v.moving || motion != v.motion || turnChanged || ((moving || v.jumping || turning) && periodic) || (v.waterDirty && (periodic || (swimming && v.pos[1] >= scene.SwimSurfaceY))) {
 		if a.world != nil {
 			if err := a.world.Send(v.movePacket(motion)); err != nil {
 				a.backToLoginID(12218)

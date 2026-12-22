@@ -307,6 +307,11 @@ func (a *App) confirmedPosition(p []byte) {
 			v.ladderFinishing = false
 			v.ladderRetryAt = a.clock + .35
 		}
+		if proto.Op(p) == proto.CharacterMove && a.state.Self.Vehicle.State == proto.VehiclePassenger {
+			// The echo of the driver's steps must not snap the camera.
+			v.applyConfirmedFacing(a.state.Self.Dir)
+			return
+		}
 		v.slope.Frames = 0
 		v.clearVisualCorrection()
 		pos := render.V3{a.state.Self.X, a.state.Self.Y, a.state.Self.Z}
