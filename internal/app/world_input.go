@@ -248,7 +248,7 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 		input := *in
 		owned, stacked := personalSlots[index]
 		if a.wv.mapView.full && ownsLayer(owned, layerMinimap) {
-			continue // The full map already received this frame's input above the stack.
+			update = a.updateCompactMap // The full map already received this frame above the stack.
 		}
 		if stacked && v.uiLeft != index+1 && stackTop >= 0 && !ownsLayer(owned, stackTop) {
 			// A stacked window or screen piece (or the inspect window below

@@ -244,14 +244,13 @@ func (a *App) updateMinimap(in *platform.Input, w, h int) bool {
 		a.playMapSound()
 		return true
 	}
-	if v.full {
-		a.loadWorldMap(v)
-	} else if v.compactHidden {
-		return false
+	if !v.full {
+		return a.updateCompactMap(in, w, h)
 	}
+	a.loadWorldMap(v)
 	a.minimap.WorldAvailable = len(v.atlas.regions) > 0
 	a.minimap.WorldReturn = v.atlas.overview && v.atlas.preview < 0
-	action := a.minimap.Update(in, w, h, v.full)
+	action := a.minimap.Update(in, w, h, true)
 	if action.Close {
 		v.click = mapClick{}
 		v.full, v.dragging = false, false
@@ -268,45 +267,56 @@ func (a *App) updateMinimap(in *platform.Input, w, h int) bool {
 		v.atlas.warning = false
 		return true
 	}
+	worldWasOpen := v.atlas.overview
+	captured := a.updateWorldMap(in, w, h)
+	if captured || worldWasOpen || v.atlas.overview {
+		return captured
+	}
+	x, y, scale := a.minimap.FullRect(w, h)
+	mx, my, side := x+int(16*scale), y+int(43*scale), int(512*scale)
+	over := in.MouseX >= mx && in.MouseX < mx+side && in.MouseY >= my && in.MouseY < my+side
+	if v.click.update(in, over) {
+		a.gmMapTeleport(a.wv.mapID, ui.MapWindow(v.u, v.v, 1/v.zoom), float32(in.MouseX-mx)/float32(side), float32(in.MouseY-my)/float32(side))
+	}
+	if in.Pressed && over {
+		v.dragging, v.lastX, v.lastY = true, in.MouseX, in.MouseY
+	}
+	if v.dragging && in.MouseDown {
+		v.u -= float32(in.MouseX-v.lastX) / float32(side) / v.zoom
+		v.v -= float32(in.MouseY-v.lastY) / float32(side) / v.zoom
+		v.lastX, v.lastY = in.MouseX, in.MouseY
+	}
+	if !in.MouseDown {
+		v.dragging = false
+	}
+	if in.Wheel != 0 && over {
+		old := ui.MapWindow(v.u, v.v, 1/v.zoom)
+		fx, fy := float32(in.MouseX-mx)/float32(side), float32(in.MouseY-my)/float32(side)
+		v.zoom = min(8, max(1, v.zoom*float32(math.Pow(1.2, in.Wheel/120))))
+		v.u = old.U0 + fx*(old.U1-old.U0) + (.5-fx)/v.zoom
+		v.v = old.V0 + fy*(old.V1-old.V0) + (.5-fy)/v.zoom
+	}
+	view := ui.MapWindow(v.u, v.v, 1/v.zoom)
+	v.u, v.v = (view.U0+view.U1)/2, (view.V0+view.V1)/2
+	return v.dragging || panelPointer(in, x, y, int(544*scale), int(579*scale))
+}
+
+// updateCompactMap runs the corner minimap. Its controls keep working while the
+// full map is open, except where the full map covers them.
+func (a *App) updateCompactMap(in *platform.Input, w, h int) bool {
+	if a.minimap == nil {
+		return false
+	}
+	v := a.mapState()
+	if v == nil || v.compactHidden || a.fullMapAt(in.MouseX, in.MouseY, w, h) {
+		return false
+	}
+	action := a.minimap.Update(in, w, h, false)
 	if action.Toggle {
 		v.click = mapClick{}
-		v.full = !v.full
+		v.full, v.dragging = !v.full, false
 		a.playMapSound()
 		return true
-	}
-	if v.full {
-		worldWasOpen := v.atlas.overview
-		captured := a.updateWorldMap(in, w, h)
-		if captured || worldWasOpen || v.atlas.overview {
-			return captured
-		}
-		x, y, scale := a.minimap.FullRect(w, h)
-		mx, my, side := x+int(16*scale), y+int(43*scale), int(512*scale)
-		over := in.MouseX >= mx && in.MouseX < mx+side && in.MouseY >= my && in.MouseY < my+side
-		if v.click.update(in, over) {
-			a.gmMapTeleport(a.wv.mapID, ui.MapWindow(v.u, v.v, 1/v.zoom), float32(in.MouseX-mx)/float32(side), float32(in.MouseY-my)/float32(side))
-		}
-		if in.Pressed && over {
-			v.dragging, v.lastX, v.lastY = true, in.MouseX, in.MouseY
-		}
-		if v.dragging && in.MouseDown {
-			v.u -= float32(in.MouseX-v.lastX) / float32(side) / v.zoom
-			v.v -= float32(in.MouseY-v.lastY) / float32(side) / v.zoom
-			v.lastX, v.lastY = in.MouseX, in.MouseY
-		}
-		if !in.MouseDown {
-			v.dragging = false
-		}
-		if in.Wheel != 0 && over {
-			old := ui.MapWindow(v.u, v.v, 1/v.zoom)
-			fx, fy := float32(in.MouseX-mx)/float32(side), float32(in.MouseY-my)/float32(side)
-			v.zoom = min(8, max(1, v.zoom*float32(math.Pow(1.2, in.Wheel/120))))
-			v.u = old.U0 + fx*(old.U1-old.U0) + (.5-fx)/v.zoom
-			v.v = old.V0 + fy*(old.V1-old.V0) + (.5-fy)/v.zoom
-		}
-		view := ui.MapWindow(v.u, v.v, 1/v.zoom)
-		v.u, v.v = (view.U0+view.U1)/2, (view.V0+view.V1)/2
-		return v.dragging || panelPointer(in, x, y, int(544*scale), int(579*scale))
 	}
 	x, y := a.minimap.Origin(w, h)
 	if action.Zoom != 0 {
