@@ -40,9 +40,7 @@ macOS builds are an option for building from source, like FreeBSD: no macOS
 archives are published and releases are not tested there.
 
 On a Mac with the Xcode Command Line Tools and Go 1.27.5, build the client with
-`./tools/build-macos.sh` and GX Server with `./server/tools/build.sh`. Without a
-Mac, the `GX macOS client` workflow (`gh workflow run macos-client.yml`), run by
-hand, builds the client on a GitHub runner and attaches it as an artifact.
+`./tools/build-macos.sh` and GX Server with `./server/tools/build.sh`.
 
 The client is one universal `Shaiya GX.app` (Apple silicon and Intel, macOS 11
 or later), ad-hoc signed. macOS has no Vulkan driver, so it always runs
