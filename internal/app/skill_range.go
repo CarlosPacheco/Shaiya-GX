@@ -21,9 +21,12 @@ func (a *App) skillRequestReach(d sdata.Skill, target uint32) bool {
 		return true
 	}
 	e := a.state.Entities[target]
-	// A party member outside the local view is validated by the server.
 	if e == nil {
-		return true
+		if a.unseenAllyInReach(d, target) {
+			return true
+		}
+		a.systemMessage(1, 312, nil)
+		return false
 	}
 	goal := a.skillTargetPosition(e)
 	if !a.wv.world.SpellLineOfSight(a.wv.pos, goal) {
@@ -35,6 +38,15 @@ func (a *App) skillRequestReach(d sdata.Skill, target uint32) bool {
 		return false
 	}
 	return true
+}
+
+// unseenAllyInReach reports whether a party member without a local entity can
+// be reached. The entity may only be late: the party position decides, so a
+// member on another map or out of range is never tried.
+func (a *App) unseenAllyInReach(d sdata.Skill, target uint32) bool {
+	m := a.state.Party.Member(target)
+	return m != nil && a.wv != nil && m.HP > 0 && m.Instance == a.state.MapID &&
+		skillrange.Within(skillrange.Position(a.wv.pos), skillrange.Position{m.X, m.Y, m.Z}, a.skillLaunchReach(d, nil))
 }
 
 // skillApproachReach uses the native chase distance (0x43fc76, 0x440753),

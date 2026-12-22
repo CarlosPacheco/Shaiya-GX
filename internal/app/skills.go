@@ -476,6 +476,10 @@ func (a *App) learnedSkillPacket(k proto.LearnedSkill) []byte {
 		}
 		return nil
 	}
+	// Refuse before anything stops, turns or queues: there is no one to walk to.
+	if target != a.state.SelfID && a.state.Entities[target] == nil && !a.skillRequestReach(def, target) {
+		return nil
+	}
 	userTarget := target == a.state.SelfID || a.state.Party.Member(target) != nil
 	if e := a.state.Entities[target]; e != nil && e.Kind == game.KindUser {
 		userTarget = true
