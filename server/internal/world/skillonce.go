@@ -27,6 +27,8 @@ const (
 type pendingLifeSkill struct {
 	CasterID uint32
 	X, Y, Z  float32
+	state    uint64 // the death it was cast on
+	mapID    uint16 // where the caster stood
 }
 
 func (p *ConnectedPlayer) QueueLifeSkill(l pendingLifeSkill) {
@@ -180,6 +182,7 @@ func (s *Session) skillOnce(k db.CharacterSkill, def *db.SkillDef, target uint32
 	self := p == s.player
 	switch def.TypeDetail {
 	case detailLifeSkill:
+		death := p.lifeState.Load()
 		if p.IsAlive() {
 			s.send(buildSkillUseResult(packet.SkillUseNoTarget, skillResultNotTarget, ch.ID, 0, k.SkillID, k.Level, 0, 0, 0),
 				"0x0511 resurrection target alive")
@@ -190,7 +193,7 @@ func (s *Session) skillOnce(k db.CharacterSkill, def *db.SkillDef, target uint32
 			return
 		}
 		result(skillResultNormal, p.CharacterID)
-		p.QueueLifeSkill(pendingLifeSkill{ch.ID, ch.PosX, ch.PosY, ch.PosZ})
+		p.QueueLifeSkill(pendingLifeSkill{ch.ID, ch.PosX, ch.PosY, ch.PosZ, death, ch.MapID})
 	case detailKillSoul:
 		if !s.skillOnceSucceeds(def, false) {
 			result(skillResultFailed, p.CharacterID)
@@ -235,7 +238,7 @@ func (s *Session) tickSkillOnce() {
 	if p == nil {
 		return
 	}
-	if l := p.TakeLifeSkill(); l != nil && s.dead && !s.invulnerable() {
+	if l := p.TakeLifeSkill(); l != nil && s.dead && !s.invulnerable() && p.lifeState.Load() == l.state && s.char.MapID == l.mapID {
 		s.lifeSkill(l)
 	}
 	if k := p.takeSoulKill(); k != nil {

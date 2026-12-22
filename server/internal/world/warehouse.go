@@ -305,7 +305,7 @@ func (s *Session) handleShopSell(p []byte) {
 	whole := it.Count == count
 	quest := realType(it.Type) == 27
 	proceeds := uint64(max(def.Sell, 0)) * uint64(count)
-	if !quest && (ch.Money >= db.MoneyCap || uint64(ch.Money)+proceeds > db.MoneyCap) {
+	if !quest && proceeds > 0 && (ch.Money >= db.MoneyCap || uint64(ch.Money)+proceeds > db.MoneyCap) {
 		s.send(buildShopSellResult(1, bag, slot, it.Type, it.TypeID, it.Count, ch.Money), "0x0703 shop sell (gold limit)")
 		return
 	}

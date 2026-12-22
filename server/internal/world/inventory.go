@@ -439,18 +439,24 @@ func (s *Session) handleUseItem(p []byte) {
 		reject("cooldown")
 		return
 	}
-	res, err := s.consumeOne(i)
-	if err != nil {
-		s.log.Printf("GX Server World failed to consume item: %v", err)
+	// The item and what it restores are saved together or not at all.
+	var res db.Item
+	if !s.inventoryOperation(func() {
+		if res, s.operation.err = s.consumeOne(i); s.operation.err != nil {
+			return
+		}
+		before := s.stats()
+		s.healDelta(recoveryAmount(hp, before.MaxHP, def.Special), recoveryAmount(mp, before.MaxMP, def.Special),
+			recoveryAmount(sp, before.MaxSP, def.Special))
+	}) {
+		reject("consumable could not be saved")
 		return
 	}
-	before := s.stats()
-	s.healDelta(recoveryAmount(hp, before.MaxHP, def.Special), recoveryAmount(mp, before.MaxMP, def.Special),
-		recoveryAmount(sp, before.MaxSP, def.Special))
 	if cd > 0 {
 		s.itemCooldowns[def.ReqIg] = time.Now()
 	}
-	s.persist()
+	s.partyPools()
+	s.publishVitals()
 	after := s.stats()
 	s.log.Printf("GX Server World used consumable %d/%d remaining=%d hp=%d mp=%d sp=%d", res.Type, res.TypeID, res.Count, after.CurrentHP, after.CurrentMP, after.CurrentSP)
 	s.send(buildUseItemResult(ch.ID, &res), "0x050A use item")

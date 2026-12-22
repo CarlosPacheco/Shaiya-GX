@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -452,7 +453,7 @@ func SaveCharacter(ch *Character) error {
 }
 
 func writeCharacter(c context.Context, executor sqlExecutor, ch *Character) (sql.Result, error) {
-	clamp16 := func(v uint32) int16 { return int16(min(v, 32767)) }
+	clamp32 := func(v uint32) int32 { return int32(min(v, math.MaxInt32)) }
 	return executor.ExecContext(c, `UPDATE PS_GameData_Chars
 SET [Level] = @level, StatPoint = @statpoint, SkillPoint = @skillpoint,
 [Str] = @str, dex = @dex, Rec = @rec, [int] = @int, Wis = @wis, Luc = @luc,
@@ -465,7 +466,7 @@ WHERE CharID = @charid AND Del=0`,
 		sql.Named("statpoint", int16(ch.StatPoint)), sql.Named("skillpoint", int16(ch.SkillPoint)),
 		sql.Named("str", int16(ch.Str)), sql.Named("dex", int16(ch.Dex)), sql.Named("rec", int16(ch.Rec)),
 		sql.Named("int", int16(ch.Int)), sql.Named("wis", int16(ch.Wis)), sql.Named("luc", int16(ch.Luc)),
-		sql.Named("hp", clamp16(ch.CurrentHP)), sql.Named("mp", clamp16(ch.CurrentMP)), sql.Named("sp", clamp16(ch.CurrentSP)),
+		sql.Named("hp", clamp32(ch.CurrentHP)), sql.Named("mp", clamp32(ch.CurrentMP)), sql.Named("sp", clamp32(ch.CurrentSP)),
 		sql.Named("map", int16(MapForSave(ch.MapID))), sql.Named("dir", ch.Dir), sql.Named("exp", int32(ch.Exp)),
 		sql.Named("money", int32(ch.Money)), sql.Named("posx", ch.PosX), sql.Named("posy", ch.PosY),
 		sql.Named("posz", ch.PosZ), sql.Named("hg", int32(ch.Hg)), sql.Named("vg", int32(ch.Vg)),

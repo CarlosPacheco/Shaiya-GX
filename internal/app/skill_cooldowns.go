@@ -6,6 +6,9 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 )
 
+// serverTimerWindow is how long a server-sent timer outranks a cast result.
+const serverTimerWindow = 1.0
+
 // Confirmed reuse timers drive presentation and suppress duplicate requests.
 // Server validation remains authoritative.
 func (a *App) confirmedSkills(op proto.Opcode) {
@@ -31,6 +34,7 @@ func (a *App) confirmedSkills(op proto.Opcode) {
 		v.queuedSkill = nil
 		v.cooldowns = map[uint16]float64{}
 		v.cooldownTotal = nil
+		v.serverTimed = nil
 		v.assign = nil
 		v.editing = false
 		for _, k := range a.state.Skills {
@@ -50,6 +54,10 @@ func (a *App) confirmedSkills(op proto.Opcode) {
 			v.cooldowns = map[uint16]float64{}
 		}
 		v.cooldowns[c.Skill] = a.clock + float64(c.Seconds)
+		if v.serverTimed == nil {
+			v.serverTimed = map[uint16]float64{}
+		}
+		v.serverTimed[c.Skill] = a.clock + serverTimerWindow
 		if c.Seconds == 0 {
 			delete(v.cooldownTotal, c.Skill)
 		} else if c.Total > 0 {
@@ -76,6 +84,10 @@ func (a *App) confirmedSkills(op proto.Opcode) {
 	if v.cooldowns[r.ID] > a.clock {
 		return
 	} // Multiple targets/hits share one reuse period.
+	// A reduction that covers the whole reuse arrives just before the result.
+	if a.clock < v.serverTimed[r.ID] {
+		return
+	}
 	a.loadSkills()
 	if v.cooldowns == nil {
 		v.cooldowns = map[uint16]float64{}

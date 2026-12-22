@@ -32,6 +32,7 @@ type skillsView struct {
 	assign              *proto.QuickSlot
 	cooldowns           map[uint16]float64
 	cooldownTotal       map[uint16]float64 // full-bar seconds the server set for a running timer
+	serverTimed         map[uint16]float64 // until when a server-sent timer outranks a result
 	heldActions         uint32
 	barPointer          bool // this frame's pointer went to the skill bar, not the skill book
 	offset              int

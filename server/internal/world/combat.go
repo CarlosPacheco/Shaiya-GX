@@ -522,7 +522,9 @@ func applyExpGain(ch *db.Character, gained uint32) (levels uint16, credited uint
 	}
 	if levels > 0 {
 		ch.MaxHP, ch.MaxMP, ch.MaxSP = basePools(ch)
-		ch.CurrentHP, ch.CurrentMP, ch.CurrentSP = ch.MaxHP, ch.MaxMP, ch.MaxSP
+		if ch.CurrentHP > 0 { // the dead stay dead; rebirth refills them
+			ch.CurrentHP, ch.CurrentMP, ch.CurrentSP = ch.MaxHP, ch.MaxMP, ch.MaxSP
+		}
 	}
 	return levels, satSub(ch.Exp, before)
 }
