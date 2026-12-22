@@ -139,6 +139,7 @@ type worldView struct {
 	shakeOffset                 render.V3
 	firstDirection              render.V3
 	attackMoveUntil             float64
+	itemStop                    itemStop
 	jumping                     bool
 	jumpPending                 bool // jump clip started, impulse not yet applied
 	jumpActive, jumpMoved       bool // track the whole jump, including its landing frames

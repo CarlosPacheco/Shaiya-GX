@@ -298,6 +298,9 @@ func (a *App) useInventoryItem(key [2]uint8) {
 		}
 		return
 	}
+	if !a.stopForItem(it) {
+		return
+	}
 	if err := a.world.Send(a.inventoryUsePacket(key[0], key[1], it)); err != nil {
 		a.backToLoginID(12129)
 		return

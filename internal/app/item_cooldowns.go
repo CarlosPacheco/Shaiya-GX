@@ -46,6 +46,56 @@ func (a *App) itemCooldown(it proto.InventoryItem) float64 {
 	return 0
 }
 
+// itemCastsBuff reports whether using the item casts a skill on its user
+// (remedies, nostrums, charms), which stops movement like any other cast.
+func (a *App) itemCastsBuff(d *sdata.Item) bool {
+	if d == nil || d.Range == 0 || d.AttackTime == 0 {
+		return false
+	}
+	a.loadSkills()
+	return a.skillDefs[sdata.SkillKey{ID: d.Range, Level: d.AttackTime}].Effect == 4
+}
+
+// itemStop is the movement given up for an item request still unanswered.
+type itemStop struct {
+	pending                 bool
+	previousMove, moveUntil float64
+	autoRun                 bool
+}
+
+// stopForItem sends the final position before a buff item request. The server
+// stops the character on receipt: steps taken while waiting for its answer
+// would be refused and pulled back.
+func (a *App) stopForItem(it proto.InventoryItem) bool {
+	v := a.wv
+	if v == nil || a.state.Self.Mounted || a.state.CompulsionSource != 0 || v.dashes[a.state.SelfID].Source != 0 ||
+		!a.itemCastsBuff(a.itemsItem(it.Type, it.TypeID)) {
+		return true
+	}
+	stop := itemStop{pending: true, previousMove: v.attackMoveUntil, autoRun: v.autoRun}
+	travel := v.travel
+	if !a.stopForAttack() {
+		return false
+	}
+	v.travel = travel
+	stop.moveUntil = v.attackMoveUntil
+	v.itemStop = stop
+	return true
+}
+
+// finishItemStop closes the request; a refusal gives the movement back.
+func (a *App) finishItemStop(rejected bool) {
+	v := a.wv
+	if v == nil || !v.itemStop.pending {
+		return
+	}
+	stop := v.itemStop
+	v.itemStop = itemStop{}
+	if rejected && v.attackMoveUntil == stop.moveUntil {
+		v.attackMoveUntil, v.autoRun = stop.previousMove, stop.autoRun
+	}
+}
+
 type potionRestoration struct {
 	name     string
 	before   proto.Pools
@@ -68,13 +118,10 @@ func (a *App) confirmedItems(op proto.Opcode) {
 			return
 		}
 		if d := a.itemsItem(it.Type, it.TypeID); d != nil {
-			if d.Range != 0 && d.AttackTime != 0 {
-				a.loadSkills()
-				if sk, ok := a.skillDefs[sdata.SkillKey{ID: d.Range, Level: d.AttackTime}]; ok && sk.Effect == 4 {
-					a.markCombatAction()
-					if a.wv != nil {
-						a.confirmSkillStop(0)
-					}
+			if a.itemCastsBuff(d) {
+				a.markCombatAction()
+				if a.wv != nil {
+					a.confirmSkillStop(0)
 				}
 			}
 			if seconds := itemReuseSeconds(d.ReqIg); seconds > 0 {

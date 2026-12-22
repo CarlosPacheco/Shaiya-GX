@@ -351,6 +351,7 @@ func (a *App) applyWorldPresentation(p []byte, op proto.Opcode) {
 
 func (a *App) applyInventoryFeedback(p []byte, op proto.Opcode, previousAppearance scene.Appearance) {
 	if op == proto.UseItem && proto.NewReader(p).U32() == a.state.SelfID {
+		a.finishItemStop(a.state.LastItemUse.Type == 0)
 		a.inventory.pending = false
 		if !a.compose.pending {
 			a.inventory.message = a.tr(12275)

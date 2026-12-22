@@ -474,6 +474,9 @@ func (a *App) dispatchShortcut(p []byte) bool {
 	if !a.prepareSkillMovement(p) {
 		return false
 	}
+	if proto.Op(p) == proto.UseItem && !a.stopForItem(a.state.Inventory[[2]uint8{p[2], p[3]}]) {
+		return false
+	}
 	if err := a.world.Send(p); err != nil {
 		a.backToLoginID(12183)
 		return false
