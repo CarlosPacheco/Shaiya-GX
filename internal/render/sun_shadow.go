@@ -1,6 +1,7 @@
 package render
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
@@ -13,6 +14,7 @@ const (
 
 type SunShadow struct {
 	frames [2]*vulkan.Frame
+	gl     sunShadowGL
 }
 
 // CaptureSun renders the casters drawn by draw from the sun, then hands the
@@ -21,7 +23,7 @@ func (s *Scene3D) CaptureSun(t *SunShadow, light, center V3, strength float32, d
 	const halfSize = float32(SunShadowRadius)
 	parent := s.vulkanFrame
 	slot := min(s.vulkanSlot, 1)
-	if t.frames[slot] == nil {
+	if !gl.Active() && t.frames[slot] == nil {
 		f, err := parent.Device().NewShadowFrame(sunShadowSize)
 		if err != nil {
 			parent.RecordError(err)
@@ -43,6 +45,11 @@ func (s *Scene3D) CaptureSun(t *SunShadow, light, center V3, strength float32, d
 	z := at(2)
 	proj := OrthoOffCenterLH(x-halfSize, x+halfSize, y-halfSize, y+halfSize, z-depth, z+depth)
 	s.SunMatrix = view.Mul(proj)
+	if gl.Active() {
+		s.Post.sunMatrix, s.Post.toSun, s.Post.sunBias, s.Post.sunStrength = s.SunMatrix, toSun, s.sunBias, strength
+		s.captureSunGL(t, view, proj, strength, draw)
+		return
+	}
 
 	saved := *s
 	s.vulkanFrame = t.frames[slot]
@@ -77,15 +84,3 @@ func (s *Scene3D) SunCapturing() bool { return s.sunCapture }
 // Silhouette reports the original black-shape capture, which draws every part
 // on its own. The sun depth keeps the normal grouped draws.
 func (s *Scene3D) Silhouette() bool { return s.Shadow && !s.sunCapture }
-
-func (t *SunShadow) Delete() {
-	if t == nil {
-		return
-	}
-	for i, f := range t.frames {
-		if f != nil {
-			f.Close()
-			t.frames[i] = nil
-		}
-	}
-}

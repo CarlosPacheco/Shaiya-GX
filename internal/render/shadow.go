@@ -1,6 +1,7 @@
 package render
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	"unsafe"
 )
@@ -15,9 +16,21 @@ type ShadowMap struct {
 	actorSkin     SkinCrowd
 	native, spare *vulkan.Frame
 	silhouette    *Texture
+
+	// OpenGL 3.3 state.
+
+	bytes    uint64
+	fbo      uint32
+	depth    uint32
+	color    uint32
+	prog     uint32
+	receiver *Mesh
 }
 
 func (s *Scene3D) NewShadowMap() (*ShadowMap, error) {
+	if gl.Active() {
+		return NewShadowMap()
+	}
 
 	frame, err := s.vulkanFrame.Device().NewShadowFrame(256)
 	if err != nil {
@@ -28,12 +41,19 @@ func (s *Scene3D) NewShadowMap() (*ShadowMap, error) {
 
 // DrawActorSkin submits one detailed caster's prepared skin to its tile.
 func (m *ShadowMap) DrawActorSkin(k *Skinner, s *Scene3D, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes) bool {
+	if gl.Active() {
+		return false // the shadow tile draws this caster one part at a time
+	}
 
 	packed, _ := k.DrawCrowdIndirect(s, &m.actorSkin, groups, instances, palettes, 1)
 	return packed
 }
 
 func (m *ShadowMap) CaptureScene(scene *Scene3D, draw func()) {
+	if gl.Active() {
+		m.Capture(draw)
+		return
+	}
 
 	previous := scene.vulkanFrame
 	native := m.native
@@ -67,7 +87,10 @@ func (m *ShadowMap) Project(s *Scene3D, projector M4, v []Vertex, idx []uint32, 
 }
 
 func (m *ShadowMap) projectVulkan(s *Scene3D, projector M4, vertices []Vertex, indices []uint32, opacity float32, material *Texture, cutoff float32) {
-
+	if gl.Active() {
+		m.projectMasked(s, projector, vertices, indices, opacity, material, cutoff)
+		return
+	}
 	if m.silhouette == nil || len(vertices) == 0 || len(indices) == 0 {
 		return
 	}
@@ -89,7 +112,10 @@ func (m *ShadowMap) projectVulkan(s *Scene3D, projector M4, vertices []Vertex, i
 }
 
 func (m *ShadowMap) Delete() {
-
+	if gl.Active() {
+		m.DeleteGL()
+		return
+	}
 	if m == nil {
 		return
 	}

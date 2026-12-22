@@ -49,9 +49,7 @@ The script builds `build/client/Shaiya GX.exe`, the client utilities in
 
 ## Graphics and runtime requirements
 
-The client requires Vulkan 1.3 with dynamic rendering and synchronization2.
-Build and test it with `-tags vulkan` (`tools/go-env.sh` sets it): without the
-tag the window library links desktop OpenGL on Linux.
+The Vulkan client requires Vulkan 1.3 with dynamic rendering and synchronization2. The OpenGL 3.3 compatibility mode needs an OpenGL 3.3 core profile context.
 
 The client embeds its SPIR-V shaders. Regenerate them after shader changes with
 `go generate ./internal/render/shaders` and `glslc` on PATH.

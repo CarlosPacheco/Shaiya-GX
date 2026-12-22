@@ -7,7 +7,7 @@ import (
 
 // Valid reports whether the texture is still available for new draws.
 func (t *Texture) Valid() bool {
-	return t != nil && t.vulkan.Valid()
+	return t != nil && (t.ID != 0 || t.vulkan.Valid())
 }
 
 // UploadVulkanSprite uploads a sprite texture with its authored mip levels.

@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import "github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 
 // WaterTarget owns a reusable color/depth target for the reflected scene.
@@ -8,9 +9,23 @@ type WaterTarget struct {
 	spare, last   *vulkan.Frame
 	nativeTexture *Texture
 	width, height int32
+
+	// OpenGL 3.3 state.
+
+	toneFailed   bool
+	fbo          uint32
+	color        uint32
+	depth        uint32
+	toneProgram  uint32
+	toneVAO      uint32
+	toneExponent int32
+	bytes        uint64
 }
 
 func (s *Scene3D) NewWaterTarget(width, height int) (*WaterTarget, error) {
+	if gl.Active() {
+		return NewWaterTarget(width, height)
+	}
 
 	frame, err := s.vulkanFrame.Device().NewFrame(uint32(width), uint32(height), false)
 	if err != nil {
@@ -22,6 +37,10 @@ func (s *Scene3D) NewWaterTarget(width, height int) (*WaterTarget, error) {
 // CaptureWaterTarget redirects the scene and skinning draws through the
 // requested camera target while preserving the parent frame.
 func (s *Scene3D) CaptureWaterTarget(target *WaterTarget, clear V3, region ScreenRegion, draw func()) {
+	if gl.Active() {
+		target.CaptureRegion(clear, region, draw)
+		return
+	}
 
 	current := s.vulkanFrame
 	frame := target.native
@@ -66,7 +85,10 @@ func (t *WaterTarget) Ready() bool {
 }
 
 func (t *WaterTarget) Delete() {
-
+	if gl.Active() {
+		t.DeleteGL()
+		return
+	}
 	if t == nil {
 		return
 	}

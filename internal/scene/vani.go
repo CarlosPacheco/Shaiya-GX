@@ -17,6 +17,10 @@ type vaniPart struct {
 	mesh        *render.Mesh
 	frameMeshes []*render.Mesh
 	texture     *render.Texture
+
+	// OpenGL 3.3 state.
+	frames   [][]world.Vertex
+	vertices []render.Vertex
 }
 
 func loadVani(a *Assets, file string) (*vaniAsset, error) {
@@ -155,6 +159,9 @@ func (v *vaniAsset) releaseMeshes(release func(*render.Mesh)) {
 type vaniPlacement struct {
 	asset  *vaniAsset
 	matrix render.M4
+
+	// OpenGL 3.3 state.
+	depth float32
 }
 
 type VANIPlacement struct {

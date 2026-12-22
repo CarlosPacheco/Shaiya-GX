@@ -215,6 +215,8 @@ func (s *fieldStream) pollAssets(deadline time.Time) {
 					t := time.Now()
 					if graphics := s.assets.alternate; graphics != nil {
 						tex = graphics.uploadTexture(result.texture, result.texture, true)
+					} else if render.OpenGL() {
+						tex = render.UploadWorld(result.texture)
 					} else if graphics := s.assets.vulkan; graphics != nil {
 						var err error
 						tex, err = render.UploadVulkanWorld(graphics.device, result.texture, result.texture)

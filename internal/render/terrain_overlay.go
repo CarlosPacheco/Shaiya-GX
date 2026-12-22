@@ -1,6 +1,8 @@
 package render
 
-import ()
+import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
+)
 
 const terrainOverlayLimit = 7
 
@@ -17,7 +19,9 @@ func (s *Scene3D) DrawTerrainSplats(m *Mesh, layers []TerrainSplat, light, layer
 		return
 	}
 	drawn := 0
-
+	if gl.Active() {
+		drawn = s.drawTerrainSplatsGL(m, layers, light, layerBlocks, ranges)
+	}
 	if drawn == 0 {
 		base := layers[0]
 		if ranges == 0 {
@@ -43,7 +47,9 @@ func (s *Scene3D) DrawTerrainSplats(m *Mesh, layers []TerrainSplat, light, layer
 }
 
 func (s *Scene3D) drawTerrainOverlays(m *Mesh, layers []TerrainSplat, light, layerBlocks *Texture, ranges int) bool {
-
+	if gl.Active() {
+		return false // blended one by one
+	}
 	if len(layers) < 2 || len(layers) > terrainOverlayLimit || s.Shadow {
 		return false
 	}

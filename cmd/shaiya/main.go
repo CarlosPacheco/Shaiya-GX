@@ -21,6 +21,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
 func init() { platform.LockMainThread() }
@@ -45,6 +46,7 @@ func clientMain() (code int) {
 	volume := flag.Float64("volume", 0.6, "master audio volume (0..1; screenshots are silent)")
 	verbose := flag.Bool("verbose", false, "include detailed client diagnostics")
 	vkCheck := flag.Bool("vk-check", false, "check Vulkan 1.3 device and sprite drawing without game data and exit")
+	rendererOption := flag.String("renderer", "", "graphics API for this launch (auto, vulkan, opengl)")
 	vkValidation := flag.Bool("vk-validation", false, "enable the Vulkan validation layer")
 	shot := flag.String("screenshot", "", "render offscreen to this PNG and exit")
 	shotScreen := flag.String("screenshot-screen", "login", "offscreen scene: login | servers | chars | create | faction | world-*")
@@ -108,12 +110,24 @@ func clientMain() (code int) {
 		LoginAddr: *login, WorldPort: *worldPort, Version: proto.ClientVersion,
 		Volume: *volume, ParityCapture: *shotParity,
 	}
-	var err error
-	if *shot != "" && *autoplay == "" {
-		err = runVulkanScreenshot(*dataDir, cfg, *width, *height, *shot, *shotScreen, *vkValidation)
-	} else {
-		err = run(*dataDir, cfg, *width, *height, *vkValidation, *shot, *shotScreen, *autoplay, *autoSelect, *autoCast)
+	preference, err := app.StartupRenderer()
+	if err != nil {
+		log.Printf("Renderer setting: %v", err)
 	}
+	if *rendererOption != "" {
+		var ok bool
+		if preference, ok = platform.ParseRenderer(*rendererOption); !ok {
+			diagnostics.fail(fmt.Errorf("invalid -renderer %q (available: auto, vulkan, opengl)", *rendererOption), interactive, nil)
+			return 1
+		}
+	}
+	preference = platform.PlatformRenderer(preference)
+	err = tryClientRenderer(preference, func(api platform.RendererPreference) error {
+		if *shot != "" && *autoplay == "" && api == platform.RendererVulkan {
+			return runVulkanScreenshot(*dataDir, cfg, *width, *height, *shot, *shotScreen, *vkValidation)
+		}
+		return run(*dataDir, cfg, *width, *height, api, *vkValidation, *shot, *shotScreen, *autoplay, *autoSelect, *autoCast)
+	})
 	if err != nil {
 		diagnostics.fail(err, interactive, nil)
 		return 1
@@ -121,7 +135,7 @@ func clientMain() (code int) {
 	return 0
 }
 
-func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotScreen, autoUser string, autoSelect, autoCast int) error {
+func run(dataDir string, cfg app.Config, w, h int, api platform.RendererPreference, validation bool, shot, shotScreen, autoUser string, autoSelect, autoCast int) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	arc, err := archive.OpenDirectory(dataDir)
@@ -144,9 +158,15 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h,
 		Hidden: autoUser != "" || shot != "", RememberSize: true, RestoreSize: restoreSize,
 	}
-	win, graphics, err := openVulkanClient(windowConfig, &cfg, validation)
+	var win *platform.Window
+	var graphics clientGraphics
+	if api == platform.RendererOpenGL {
+		win, graphics, err = openGLClient(windowConfig, &cfg)
+	} else {
+		win, graphics, err = openVulkanClient(windowConfig, &cfg, validation)
+	}
 	if err != nil {
-		return err
+		return graphicsStartupError{err}
 	}
 	defer win.Close()
 	defer graphics.close()
@@ -164,7 +184,7 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 	cfg.OverrideDisplay = !restoreSize
 	a, err := app.New(cfg, arc)
 	if err != nil {
-		return fmt.Errorf("initialize client resources: %w", err)
+		return graphicsStartupError{fmt.Errorf("initialize client resources: %w", err)}
 	}
 	defer a.Close()
 	defer graphics.drain()
@@ -172,7 +192,12 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 	defer cursors.Close()
 	queue := win.InstallInput()
 	queue.SetSwapMouse(a.MouseButtonsSwapped())
-	gpu := cfg.VulkanFrame.Device().Name()
+	var gpu string
+	if api == platform.RendererOpenGL {
+		gpu, _ = render.GPUName()
+	} else {
+		gpu = cfg.VulkanFrame.Device().Name()
+	}
 	var auto *app.Autoplay
 	inWorld := false
 	if autoUser != "" {
@@ -228,13 +253,13 @@ func run(dataDir string, cfg app.Config, w, h int, validation bool, shot, shotSc
 		pixels, err := graphics.draw(a, fw, fh, saveOffline || saveInGame)
 		if err != nil {
 			if !started {
-				return err
+				return graphicsStartupError{err}
 			}
 			return err
 		}
 		if !started {
 			started = true
-			log.Printf("Client ready %s GPU=%q framebuffer=%dx%d", "Vulkan 1.3", gpu, fw, fh)
+			log.Printf("Client ready %s GPU=%q framebuffer=%dx%d", api.Label(), gpu, fw, fh)
 		}
 		if saveOffline {
 			return saveCapturePNG(shot, pixels)

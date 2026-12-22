@@ -1,5 +1,6 @@
 package render
 
+import "github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 import (
 	"unsafe"
 
@@ -27,14 +28,24 @@ type SkinGroup struct {
 // passes. Reset starts a new store before subsequent draw calls use it.
 type CrowdPalettes struct {
 	Matrices []M4
+
+	// OpenGL 3.3 state.
+	atlas    vertexTexels
+	buffer   uint32
+	capacity int
+	uploaded int
 }
 
 func (p *CrowdPalettes) Reset() {
 	p.Matrices = p.Matrices[:0]
+	p.uploaded = 0 // the GL atlas is uploaded again
 }
 
 func (p *CrowdPalettes) Delete() {
-
+	if gl.Active() {
+		p.DeleteGL()
+		return
+	}
 	*p = CrowdPalettes{}
 }
 
@@ -46,7 +57,9 @@ func (s *Scene3D) CrowdSkinInstance(world M4) SkinInstance {
 // DrawCrowd preserves independent skeletal palettes while sharing material and
 // draw state. Callers queue only opaque or alpha-tested world characters.
 func (k *Skinner) DrawCrowd(s *Scene3D, groups []SkinGroup, instances []SkinInstance, palettes *CrowdPalettes, ambient float32) int {
-
+	if gl.Active() {
+		return k.DrawCrowdGL(s, groups, instances, palettes, ambient)
+	}
 	if len(instances) == 0 {
 		return 0
 	}
@@ -61,6 +74,9 @@ func (s *Scene3D) RigidInstanceVisible(mesh *Mesh, world M4) bool {
 }
 
 func (s *Scene3D) CrowdLimits() (paletteMatrices, instances int) {
+	if gl.Active() {
+		return s.CrowdLimitsGL()
+	}
 
 	return 1 << 20, 1 << 14
 }

@@ -433,6 +433,8 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 		if err != nil {
 			return nil, fmt.Errorf("upload %s: %w", file, err)
 		}
+	} else if render.OpenGL() {
+		p.mesh = render.NewSkinMesh(p.vertices, idx)
 	} else if s.vulkan != nil {
 		p.mesh, err = render.NewVulkanSkinMesh(s.vulkan.device, p.vertices, idx)
 		if err != nil {

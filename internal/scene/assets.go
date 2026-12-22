@@ -170,7 +170,9 @@ func (s *Assets) uploadMesh(vertices []render.Vertex, indices []uint32, terrain 
 		}
 		return mesh
 	}
-
+	if render.OpenGL() {
+		return render.NewMesh(vertices, indices)
+	}
 	if s.vulkan == nil {
 		return &render.Mesh{} // no graphics device
 	}
@@ -202,7 +204,12 @@ func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {
 	if d := s.alternate; d != nil {
 		return d.uploadTexture(source, source, world)
 	}
-
+	if render.OpenGL() {
+		if world {
+			return render.UploadWorld(source)
+		}
+		return render.Upload(source)
+	}
 	if s.vulkan == nil {
 		return nil // no graphics device
 	}

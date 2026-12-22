@@ -40,7 +40,11 @@ development seed and the offline mount-definition migration tool.
 
 The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.zip)
 has the same `Client/` and `Server/` layout, with fonts, server maps and the development seed.
-The client renders with Vulkan 1.3.
+The client renders with Vulkan 1.3 and falls back to an OpenGL 3.3 compatibility
+mode, with the GX Effects, when Vulkan cannot start. `RENDERER=AUTO`, `VULKAN` or
+`OPENGL` under `[GX]` in `CONFIG.INI`, the Graphics API option or `-renderer`
+chooses it. On a new installation the compatibility mode starts with Anti Aliasing
+and Water Surface off. The active API appears below the metrics.
 The executable includes its shaders. Linux also needs ALSA and X11/Wayland runtime libraries. The published Linux build targets Ubuntu 24.04 (glibc 2.39); a local build may have different requirements. If extraction loses execute permissions, run `chmod +x 'Shaiya GX'`.
 
 The executable discovers adjacent data independently of the working directory. For development, `-data PATH` or `SHAIYA_DATA` overrides it. Compatible data uses PNG interface images and cursors, Ogg Vorbis audio, and an EP5 `Character/Skill.SData`. Legacy SAH/SAF archives do not load directly.

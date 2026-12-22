@@ -16,21 +16,3 @@ func (s *Scene3D) ResolveVulkanTemporal() {
 	}
 	f.SetTemporal(s.View, projection, reprojection, s.TemporalJitter, infinity, valid)
 }
-
-// StableGPUProjection is the scene projection without temporal jitter.
-func (s *Scene3D) StableGPUProjection() M4 {
-	copy := *s
-	copy.TemporalJitter = [2]float32{}
-	return copy.depthProjection(s.Proj)
-}
-
-func temporalHistoryCompatible(view, projection, previousView, previousProjection M4) bool {
-	if projection != previousProjection {
-		return false
-	}
-	a, b := view.Inverse(), previousView.Inverse()
-	delta := V3{a[12] - b[12], a[13] - b[13], a[14] - b[14]}
-	forward := V3{view[2], view[6], view[10]}
-	old := V3{previousView[2], previousView[6], previousView[10]}
-	return delta.Len() < 10 && forward.Dot(old) > .5
-}

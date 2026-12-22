@@ -7,7 +7,8 @@ GX Server also officially supports FreeBSD amd64 when built from source;
 the graphical client is not supported on FreeBSD.
 
 GX is written in Go for its readable syntax and straightforward development
-workflow. The client renders with Vulkan 1.3 only. The server uses SQLite as its embedded
+workflow. The client renders with Vulkan 1.3, with an OpenGL 3.3
+compatibility mode for graphics cards without it. The server uses SQLite as its embedded
 database.
 
 See the [build guide](docs/wiki/building-and-testing.md) to get started. GX Studio is the

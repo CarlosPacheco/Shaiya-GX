@@ -1,6 +1,7 @@
 package render
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
@@ -20,13 +21,17 @@ type Sprites struct {
 	verts                  []spriteVertex
 	tex                    *Texture
 	cap                    int
+	spritesGL
 	spritesVulkan
 }
 
 type spriteVertex = vulkan.SpriteVertex
 
 func (s *Sprites) Delete() {
-
+	if gl.Active() {
+		s.DeleteGL()
+		return
+	}
 	if s == nil {
 		return
 	}
@@ -36,7 +41,10 @@ func (s *Sprites) Delete() {
 
 // Begin starts a frame of w x h pixels.
 func (s *Sprites) Begin(w, h int) {
-
+	if gl.Active() {
+		s.BeginGL(w, h)
+		return
+	}
 	s.clipped = false
 
 	s.vulkanOptions = vulkan.SpriteOptions{Size: [2]float32{float32(w), float32(h)}, PixelScale: float32(uiPixelScale)}
@@ -84,7 +92,9 @@ func (s *Sprites) draw(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, rgba [4]f
 }
 
 func (s *Sprites) reserve(t *Texture, vertices int) uint32 {
-
+	if gl.Active() {
+		return s.reserveGL(t, vertices)
+	}
 	if s.tex != t || len(s.verts)+vertices > s.cap*6 {
 		s.Flush()
 		s.tex = t
@@ -117,12 +127,18 @@ func (s *Sprites) DrawPortrait(t *Texture, x, y, w, h float32) {
 }
 
 func (s *Sprites) setMask(mode int32, mask *Texture) {
-
+	if gl.Active() {
+		s.setMaskGL(mode, mask)
+		return
+	}
 	s.vulkanOptions.MaskMode, s.vulkanMask = mode, mask
 }
 
 func (s *Sprites) Flush() {
-
+	if gl.Active() {
+		s.FlushGL()
+		return
+	}
 	if len(s.verts) == 0 || s.tex == nil {
 		s.verts = s.verts[:0]
 		return
@@ -140,7 +156,10 @@ func (s *Sprites) End() { s.Flush() }
 
 // AdditiveBlend scopes the native additive UI blend until AlphaBlend.
 func (s *Sprites) AdditiveBlend(sourceAlpha bool) {
-
+	if gl.Active() {
+		s.AdditiveBlendGL(sourceAlpha)
+		return
+	}
 	s.Flush()
 
 	s.vulkanOptions.Blend = vulkan.SpriteAdd
@@ -150,7 +169,10 @@ func (s *Sprites) AdditiveBlend(sourceAlpha bool) {
 }
 
 func (s *Sprites) AlphaBlend() {
-
+	if gl.Active() {
+		s.AlphaBlendGL()
+		return
+	}
 	s.Flush()
 
 	s.vulkanOptions.Blend = vulkan.SpriteAlpha
@@ -166,13 +188,19 @@ func (s *Sprites) DrawGrayscale(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, 
 }
 
 func (s *Sprites) setGrayscale(enabled bool) {
-
+	if gl.Active() {
+		s.setGrayscaleGL(enabled)
+		return
+	}
 	s.vulkanOptions.Grayscale = enabled
 }
 
 // DrawAdditive draws an additive sprite between ordered alpha batches.
 func (s *Sprites) DrawAdditive(texture *Texture, x, y, w, h, u0, v0, u1, v1 float32, tint [4]float32, useAlpha bool) {
-
+	if gl.Active() {
+		s.DrawAdditiveGL(texture, x, y, w, h, u0, v0, u1, v1, tint, useAlpha)
+		return
+	}
 	s.Flush()
 
 	s.vulkanOptions.Blend = vulkan.SpriteAdd

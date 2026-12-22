@@ -1,6 +1,7 @@
 package render
 
 import (
+	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
@@ -11,9 +12,17 @@ type EquipmentCrowd struct {
 	page      *vulkan.MapGeometry
 	draws     []vulkan.MapBatchDraw
 	instances []vulkan.MeshInstance
+
+	// OpenGL 3.3 state.
+	coreWorlds []M4
+	coreRanges []equipmentRange
+	coreBatch  MapBatch
 }
 
 func (b *EquipmentCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, worlds []M4, alphaRef float32) bool {
+	if gl.Active() {
+		return b.QueueGL(s, mesh, texture, worlds, alphaRef)
+	}
 
 	if s.vulkanFrame.Device().MapBatchLimit() < 2 || mesh == nil || mesh.vulkan == nil || (alphaRef != -1 && alphaRef != .5) || len(worlds) == 0 {
 		return false
@@ -45,7 +54,12 @@ func (b *EquipmentCrowd) Queue(s *Scene3D, mesh *Mesh, texture *Texture, worlds 
 }
 
 func (b *EquipmentCrowd) Draw(s *Scene3D) {
-
+	if gl.Active() {
+		if len(b.coreRanges) > 0 {
+			b.drawCore(s)
+		}
+		return
+	}
 	if len(b.draws) == 0 {
 		return
 	}
@@ -60,7 +74,9 @@ func (b *EquipmentCrowd) Draw(s *Scene3D) {
 }
 
 func (b *EquipmentCrowd) Delete() {
-
+	if gl.Active() {
+		b.coreBatch.Delete()
+	}
 	b.geometry.Close()
 	*b = EquipmentCrowd{}
 }
