@@ -73,7 +73,7 @@ func (s *Session) resolveTeleportRune(index int16) (uint16, [3]float32, uint32, 
 	}
 	d := targets[s.faction]
 	z, ok := mapConfig.Zones[d.MapID]
-	if !ok || !s.canEnterMap(d.MapID, s.char.Level) || !s.teleportPortalAllowed(d.MapID) {
+	if !ok || !s.canEnterMap(d.MapID, s.char.Level) || !s.teleportPortalAllowed(d.MapID) || !validPlayerHeight(d.Y) {
 		return 0, [3]float32{}, 0, "This destination is unavailable."
 	}
 	var guildID uint32

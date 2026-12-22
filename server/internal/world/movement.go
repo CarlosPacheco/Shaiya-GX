@@ -61,28 +61,31 @@ func (s *Session) syncPlayer() {
 // resurrection): moves the character, persists it, acks the client,
 // introduces it to viewers at the destination and refreshes visibility.
 func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmDirect ...bool) bool {
-	if s.char == nil || !s.canEnterMap(mapID, s.char.Level) {
-		return false
-	}
-	s.cancelTravelCast()
-	s.endMyShop()
-	s.closeMyShopView()
-	if !s.keepsMountAcrossTeleport(mapID, label) {
-		s.dismount()
-	}
-	s.dash = nil
-	s.pendingSkill = nil
 	// /cmove may inspect the base map without joining a party/guild instance.
 	direct := (s.isAdmin || s.gmForced) && len(gmDirect) > 0 && gmDirect[0]
+	zone, ok := s.teleportZone(mapID, y, direct)
+	return ok && s.teleportTo(zone, mapID, x, y, z, label)
+}
+
+// teleportZone resolves a destination to the zone the character enters, or
+// reports false when it cannot go there. Whatever the travel costs is taken
+// after this.
+func (s *Session) teleportZone(mapID uint16, y float32, direct bool) (uint16, bool) {
 	ch := s.char
-	origin := pendingTeleport{ch.MapID, ch.PosX, ch.PosY, ch.PosZ}
+	if ch == nil || !s.canEnterMap(mapID, ch.Level) {
+		return 0, false
+	}
+	if !validPlayerHeight(y) {
+		s.log.Printf("GX Server teleport refused: height %.1f outside the envelope", y)
+		return 0, false
+	}
 	// CWorld::GetZoneByMapID: a guild ranking map resolves to the guild's
 	// instance while the battle is open; without one the move fails.
 	if !direct && mapID != ch.MapID && mapCreateType(mapID) == grbCreateType {
 		zone, ok := s.enterGuildRanking(mapID)
 		if !ok {
 			s.log.Printf("GX Server World guild ranking map %d refused (closed or no guild)", mapID)
-			return false
+			return 0, false
 		}
 		mapID = zone
 	}
@@ -91,7 +94,7 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		zone, ok := s.enterPartyInstance(mapID)
 		if !ok {
 			s.log.Printf("GX Server World party map %d refused (no party)", mapID)
-			return false
+			return 0, false
 		}
 		mapID = zone
 	}
@@ -100,14 +103,27 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		zone, ok := s.enterGuildHouse(mapID)
 		if !ok {
 			s.log.Printf("GX Server World guild house map %d refused (no guild)", mapID)
-			return false
+			return 0, false
 		}
 		mapID = zone
 	}
-	if !validPlayerHeight(y) {
-		s.log.Printf("GX Server teleport refused: height %.1f outside the envelope", y)
-		return false
+	return mapID, true
+}
+
+// teleportTo moves the character to a zone teleportZone accepted for mapID.
+func (s *Session) teleportTo(zone, mapID uint16, x, y, z float32, label string) bool {
+	s.cancelTravelCast()
+	s.endMyShop()
+	s.closeMyShopView()
+	if !s.keepsMountAcrossTeleport(mapID, label) {
+		s.dismount()
 	}
+	s.dash = nil
+	s.pendingSkill = nil
+	s.cancelPreparedCast("teleport interrupted skill cast")
+	ch := s.char
+	origin := pendingTeleport{ch.MapID, ch.PosX, ch.PosY, ch.PosZ}
+	mapID = zone
 	changedZone := mapID != ch.MapID
 	changedMap := changedZone && realMap(mapID) != realMap(ch.MapID)
 	if changedZone && s.player != nil {

@@ -283,11 +283,22 @@ func (s *Session) handleGatekeeper(p []byte) {
 		fail("no gold")
 		return
 	}
+	size, ok := mapSize(g.MapID)
+	if !ok || !(g.X >= 0 && g.X < size && g.Z >= 0 && g.Z < size) {
+		fail("destination outside the map")
+		return
+	}
+	// Resolve the destination first: a refused trip costs nothing.
+	zone, ok := s.teleportZone(g.MapID, g.Y+.9, false)
+	if !ok {
+		fail("destination unavailable")
+		return
+	}
 	ch.Money -= fee
 	s.persist()
 	s.send(buildGatekeeperResult(true, ch.Money), "0x020C gatekeeper")
 	s.log.Printf("GX Server World gatekeeper to map %d for %d", g.MapID, g.Money)
-	s.applyTeleport(g.MapID, g.X, g.Y+.9, g.Z, "gatekeeper")
+	s.teleportTo(zone, g.MapID, g.X, g.Y+.9, g.Z, "gatekeeper")
 }
 
 // NPC usage (CUser::PacketNpc 0x00467510): 0x0E04 records the NPC a
