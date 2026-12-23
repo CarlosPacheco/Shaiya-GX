@@ -397,7 +397,7 @@ explicit `-w`/`-h` arguments force a window. The choice is saved as
 `SCREEN_MODE` in the `VIDEO` section of CONFIG.INI. VSync and
 FPS Cap (120) are stacked checkboxes in the same panel; the cap is saved as `FPS_LIMIT`
 (0 or 120) under `[GX]`. The Graphics API selector under Screen in the Display panel
-(Vulkan or OpenGL) edits `RENDERER` under `[GX]` in CONFIG.INI; it applies on
+(Vulkan or OpenGL, plus DirectX 11 on Windows) edits `RENDERER` under `[GX]` in CONFIG.INI; it applies on
 OK, and a chat notice says the game must be restarted for it to take effect.
 Without a saved choice the client picks the API automatically.
 

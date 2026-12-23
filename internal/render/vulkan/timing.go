@@ -16,6 +16,9 @@ type frameTiming struct {
 }
 
 func (f *Frame) EnableTiming() {
+	if f.device.dx != nil {
+		return // no GPU timer yet
+	}
 	if f.timing.pool != 0 {
 		return
 	}

@@ -43,7 +43,8 @@ has the same `Client/` and `Server/` layout, with fonts, server maps and the dev
 The client renders with Vulkan 1.3 and falls back to an OpenGL 3.3 compatibility
 mode, with the GX Effects, when Vulkan cannot start. `RENDERER=AUTO`, `VULKAN` or
 `OPENGL` under `[GX]` in `CONFIG.INI`, the Graphics API option or `-renderer`
-chooses it. On a new installation the compatibility mode starts with Anti Aliasing
+chooses it. On Windows there is also a DirectX 11 renderer (`RENDERER=DX11` or
+`-renderer dx11`); `AUTO` only tries it when Vulkan and OpenGL both fail. On a new installation the compatibility mode starts with Anti Aliasing
 and Water Surface off. The active API appears below the metrics.
 The executable includes its shaders. Linux also needs ALSA and X11/Wayland runtime libraries. The published Linux build targets Ubuntu 24.04 (glibc 2.39); a local build may have different requirements. If extraction loses execute permissions, run `chmod +x 'Shaiya GX'`.
 
