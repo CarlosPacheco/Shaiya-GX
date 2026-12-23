@@ -20,7 +20,6 @@ const FramesInFlight = 2
 // Window owns a Vulkan device and presentation resources for a GLFW no-API
 // window. Close it before destroying the GLFW window.
 type Window struct {
-	dx          dxPresenter // non-nil when DirectX 11 presents
 	uncap       bool
 	device      *Device
 	chain       swapchain
@@ -84,9 +83,6 @@ func OpenWindow(window *glfw.Window, validation bool) (*Window, error) {
 
 // WaitForSlot makes the slot's submitted resources available for reuse.
 func (w *Window) WaitForSlot(slot int) error {
-	if w.dx != nil {
-		return nil
-	}
 	if slot < 0 || slot >= len(w.slots) {
 		return errors.New("invalid Vulkan presentation slot")
 	}
@@ -94,9 +90,6 @@ func (w *Window) WaitForSlot(slot int) error {
 }
 
 func (w *Window) Drain() error {
-	if w.dx != nil {
-		return nil
-	}
 	for i := range w.slots {
 		if err := w.WaitForSlot(i); err != nil {
 			return err
@@ -108,12 +101,6 @@ func (w *Window) Drain() error {
 // Close waits for Vulkan work and releases the swapchain and device.
 func (w *Window) Close() {
 	if w.device == nil {
-		return
-	}
-	if w.dx != nil {
-		w.dx.close()
-		w.device.Close()
-		*w = Window{}
 		return
 	}
 	d := w.device
@@ -150,10 +137,6 @@ func (s *swapchain) close(d *Device) {
 
 // SetVSync applies the requested presentation pacing at the next frame.
 func (w *Window) SetVSync(on bool) {
-	if w.dx != nil {
-		w.dx.setVSync(on)
-		return
-	}
 	if w.uncap == !on {
 		return
 	}
@@ -292,18 +275,10 @@ func (w *Window) Device() *Device { return w.device }
 // PresentFrame records the scene, UI and postprocess, then presents its GPU
 // output. The final sampling pass maps GX's bottom-up coordinates to the window.
 func (w *Window) PresentFrame(width, height int, frame *Frame, clear [4]float32) (bool, error) {
-	if w.dx != nil {
-		ok, _, err := w.dx.present(frame, width, height, clear, false)
-		return ok, err
-	}
 	return w.presentFrame(width, height, 0, frame, clear, false, false)
 }
 
 func (w *Window) PresentCapture(width, height int, frame *Frame, clear [4]float32) (*image.NRGBA, error) {
-	if w.dx != nil {
-		_, shot, err := w.dx.present(frame, width, height, clear, true)
-		return shot, err
-	}
 	presented, err := w.presentFrame(width, height, 0, frame, clear, true, false)
 	if err != nil || !presented {
 		return nil, err
@@ -313,10 +288,6 @@ func (w *Window) PresentCapture(width, height int, frame *Frame, clear [4]float3
 
 // PresentAsync enqueues a frame and keeps its resources until its slot fence.
 func (w *Window) PresentAsync(width, height, slot int, frame *Frame, clear [4]float32) (bool, error) {
-	if w.dx != nil {
-		ok, _, err := w.dx.present(frame, width, height, clear, false)
-		return ok, err
-	}
 	return w.presentFrame(width, height, slot, frame, clear, false, true)
 }
 

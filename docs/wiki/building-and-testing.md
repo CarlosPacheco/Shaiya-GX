@@ -63,8 +63,6 @@ The script builds `build/client/Shaiya GX.exe`, the client utilities in
 ## Graphics and runtime requirements
 
 The Vulkan client requires Vulkan 1.3 with dynamic rendering and synchronization2. The OpenGL 3.3 compatibility mode needs an OpenGL 3.3 core profile context.
-The Windows client also has a DirectX 11 renderer; regenerate its shaders with
-`tools/build-hlsl.sh` (needs spirv-cross).
 
 The client embeds its SPIR-V shaders. Regenerate them after shader changes with
 `go generate ./internal/render/shaders` and `glslc` on PATH.

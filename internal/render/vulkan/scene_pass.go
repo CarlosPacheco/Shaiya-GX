@@ -86,8 +86,6 @@ type sceneDraw struct {
 	raster                           MeshRaster
 	terrainOverlay                   bool
 	palette                          int
-	packed                           *packedRun // DirectX 11 map batch
-	composed                         bool       // DirectX 11: indices are in Frame.packedIndices
 }
 
 type scenePipelineKey struct {

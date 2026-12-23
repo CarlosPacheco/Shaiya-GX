@@ -21,27 +21,20 @@ type vulkanClientGraphics struct {
 	slot    int
 }
 
-// openVulkanClient also runs DirectX 11, which draws the same recorded frames.
-func openVulkanClient(window platform.Config, cfg *app.Config, validation, directX bool) (*platform.Window, clientGraphics, error) {
+func openVulkanClient(window platform.Config, cfg *app.Config, validation bool) (*platform.Window, clientGraphics, error) {
 	win, err := platform.OpenVulkanWindow(window)
 	if err != nil {
 		return nil, nil, err
 	}
 	g := &vulkanClientGraphics{surface: win}
-	if window.Hidden && directX {
-		g.device, err = vulkan.OpenDirectX11()
-	} else if window.Hidden {
+	if window.Hidden {
 		g.device, err = vulkan.Open(validation)
 	} else {
-		if directX {
-			g.window, err = vulkan.OpenDirectX11Window(win.NativeHandle())
-		} else {
-			g.window, err = vulkan.OpenWindow(win.Window, validation)
-		}
+		g.window, err = vulkan.OpenWindow(win.Window, validation)
 		if err == nil {
 			g.device = g.window.Device()
 			cfg.SetVSync = g.window.SetVSync
-			if cache, err := os.UserCacheDir(); err == nil && !directX {
+			if cache, err := os.UserCacheDir(); err == nil {
 				g.device.EnablePipelineCache(filepath.Join(cache, "Shaiya GX", "vulkan-pipelines.bin"))
 			}
 		}

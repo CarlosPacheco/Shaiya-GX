@@ -10,8 +10,7 @@ no macOS archives are published.
 
 GX is written in Go for its readable syntax and straightforward development
 workflow. The client renders with Vulkan 1.3, with an OpenGL 3.3
-compatibility mode for graphics cards without it and, on Windows, a DirectX 11
-renderer. The server uses SQLite as its embedded
+compatibility mode for graphics cards without it. The server uses SQLite as its embedded
 database.
 
 See the [build guide](docs/wiki/building-and-testing.md) to get started. GX Studio is the
