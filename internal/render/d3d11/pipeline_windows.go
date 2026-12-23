@@ -340,10 +340,30 @@ func (d *Device) Texture(slot int, i *Image, s Sampler) {
 	}
 }
 
+// ArrayTextures binds images past the single slots Texture tracks.
+func (d *Device) ArrayTextures(first int, images []*Image) {
+	var views [16]*object
+	for i, image := range images {
+		if image != nil {
+			views[i] = image.srv
+		}
+	}
+	d.ctx.call(slotDeviceContextPSSetShaderResources, uintptr(first), uintptr(len(images)), uintptr(unsafe.Pointer(&views[0])))
+}
+
+// Sampler binds a sampling state to the fragment stage on its own.
+func (d *Device) Sampler(slot int, s Sampler) {
+	if d.bound.samplers[slot] != s.o {
+		d.bound.samplers[slot], d.bound.arg = s.o, s.o
+		d.ctx.call(slotDeviceContextPSSetSamplers, uintptr(slot), 1, uintptr(unsafe.Pointer(&d.bound.arg)))
+	}
+}
+
 // Unbind drops fragment textures so their images can become targets.
 func (d *Device) Unbind() {
 	var views [16]*object
 	d.ctx.call(slotDeviceContextPSSetShaderResources, 0, uintptr(len(views)), uintptr(unsafe.Pointer(&views[0])))
+	d.ctx.call(slotDeviceContextPSSetShaderResources, 16, uintptr(len(views)), uintptr(unsafe.Pointer(&views[0])))
 	d.bound.textures = [16]*object{}
 }
 

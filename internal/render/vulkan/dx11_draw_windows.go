@@ -134,6 +134,16 @@ func (x *dxDevice) upload(f *Frame) error {
 			return err
 		}
 	}
+	if len(f.packedIndices) > 0 {
+		if err := x.stream(&x.packedIndices, d3d11.IndexBuffer, bytesOf(f.packedIndices)); err != nil {
+			return err
+		}
+	}
+	if len(f.packedRecords) > 0 {
+		if err := x.stream(&x.packedRecords, d3d11.RawBuffer, f.packedRecordBytes()); err != nil {
+			return err
+		}
+	}
 	if len(f.clothPositions) > 0 {
 		if err := x.stream(&x.cloth, d3d11.RawBuffer, bytesOf(f.clothPositions)); err != nil {
 			return err
@@ -245,6 +255,9 @@ func (x *dxDevice) scenePipeline(key scenePipelineKey, writeAlpha bool) (*d3d11.
 	if key.water {
 		fragment = "water.frag"
 	}
+	if key.terrainOverlay {
+		vertex, fragment = "terrain_overlay.vert", "terrain_overlay.frag"
+	}
 	blend := sceneBlend(state, writeAlpha, key.markActor)
 	depth := d3d11.CompareLessEqual
 	if state.ReverseZ {
@@ -277,7 +290,13 @@ func (x *dxDevice) draw(f *Frame, draws []sceneDraw) error {
 	}
 	for i := range draws {
 		draw := &draws[i]
-		if draw.raster.EffectKeyframes || draw.mapTextureCount != 0 {
+		if draw.packed != nil {
+			if err := x.packedDraw(f, draw, sun); err != nil {
+				return err
+			}
+			continue
+		}
+		if draw.raster.EffectKeyframes || (draw.mapTextureCount != 0 && !draw.terrainOverlay) {
 			return fmt.Errorf("DirectX 11 received a batched draw")
 		}
 		p, err := x.scenePipeline(draw.pipelineKey(), f.writeAlpha)
@@ -317,6 +336,9 @@ func (x *dxDevice) draw(f *Frame, draws []sceneDraw) error {
 			x.d.Texture(register, image, x.samplers[sampler])
 		}
 		x.d.Texture(sunShadowBinding, sun, x.samplers[0])
+		if draw.terrainOverlay {
+			x.overlayTextures(f, draw)
+		}
 		instances, firstInstance := max(1, int(draw.instanceCount)), draw.instanceFirst
 		if draw.raster.ClothInstanced {
 			x.d.VertexData(clothPositionsBinding, x.cloth)
@@ -341,6 +363,9 @@ func (x *dxDevice) draw(f *Frame, draws []sceneDraw) error {
 			if draw.mesh.skinned {
 				stride = skinStride
 			}
+		}
+		if draw.composed {
+			indices, wide = x.packedIndices, true
 		}
 		x.d.VertexBuffer(0, vertices, stride)
 		x.d.IndexBuffer(indices, wide)
@@ -832,4 +857,111 @@ func (x *dxDevice) temporal(f *Frame) error {
 	x.d.Copy(d.depth, next[1], 0, 0, w, h)
 	t.last, t.valid, t.index = frame, true, 1-t.index
 	return nil
+}
+
+// packedStoreBuffer is the GPU copy of a PackedStore.
+type packedStoreBuffer struct {
+	buffer  *d3d11.Buffer
+	version int
+}
+
+func (b *packedStoreBuffer) close() { b.buffer.Close() }
+
+func (x *dxDevice) packedDraw(f *Frame, draw *sceneDraw, sun *d3d11.Image) error {
+	store := draw.packed.store
+	held, _ := store.dx.(*packedStoreBuffer)
+	if held == nil {
+		held = &packedStoreBuffer{}
+		store.dx = held
+	}
+	if held.version != store.version {
+		if err := x.stream(&held.buffer, d3d11.RawBuffer, store.vertices); err != nil {
+			return err
+		}
+		held.version = store.version
+	}
+	state := draw.raster
+	key := draw.pipelineKey()
+	key.samples = 0
+	if f.writeAlpha {
+		key.samples = 1
+	}
+	p := x.packed[key]
+	if p == nil {
+		blend := sceneBlend(state, f.writeAlpha, false)
+		depth := d3d11.CompareLessEqual
+		if state.ReverseZ {
+			depth = d3d11.CompareGreaterEqual
+		}
+		var err error
+		p, err = x.shaders.Pipeline(d3d11.PipelineDesc{
+			Vertex: x.source("packed_map.vert"), Fragment: x.source("packed_map.frag"),
+			Blend: blend.BlendEnable, Src: dxBlend(blend.SrcColorBlendFactor), Dst: dxBlend(blend.DstColorBlendFactor),
+			SrcAlpha: dxBlend(blend.SrcAlphaBlendFactor), DstAlpha: dxBlend(blend.DstAlphaBlendFactor),
+			WriteMask: uint8(blend.ColorWriteMask),
+			DepthTest: state.DepthTest, DepthWrite: state.DepthWrite, DepthFunc: depth,
+			CullBack: state.CullBack, FrontCCW: state.Clockwise, DepthBias: state.DepthBias,
+		})
+		if err != nil {
+			return fmt.Errorf("packed map: %w", err)
+		}
+		if x.packed == nil {
+			x.packed = map[scenePipelineKey]*d3d11.Pipeline{}
+		}
+		x.packed[key] = p
+	}
+	x.d.Use(p)
+	if !x.uniformsSet || x.lastUniforms != draw.uniforms {
+		if err := x.uniforms.Write(bytesOf(unsafe.Slice(&draw.uniforms, 1))); err != nil {
+			return err
+		}
+		x.lastUniforms, x.uniformsSet = draw.uniforms, true
+	}
+	x.d.Constants(8, x.uniforms)
+	for slot := range packedTextures {
+		image, sampler := x.fallback, 0
+		if slot < draw.packed.count {
+			t := draw.packed.textures[slot]
+			if t.Repeat {
+				sampler |= 1
+			}
+			if t.NearestMip {
+				sampler |= 2
+			}
+			if t.Image != nil {
+				image, _ = t.Image.dx.(*d3d11.Image)
+			}
+		}
+		x.d.Texture(slot, image, x.samplers[sampler])
+	}
+	x.d.Texture(sunShadowBinding, sun, x.samplers[0])
+	x.d.VertexData(0, held.buffer)
+	x.d.VertexData(1, x.packedRecords)
+	x.d.IndexBuffer(x.packedIndices, true)
+	x.d.DrawIndexed(int(draw.count), 1, int(draw.first), 0, 0)
+	return nil
+}
+
+// overlayTextures binds the mask and tile of every layer. Masks share one
+// sampler and tiles another, taken from the first layer.
+func (x *dxDevice) overlayTextures(f *Frame, draw *sceneDraw) {
+	layers := f.mapTextures[draw.mapTextureFirst : draw.mapTextureFirst+draw.mapTextureCount]
+	var images [2 * 7]*d3d11.Image
+	for i, t := range layers {
+		images[i] = x.fallback
+		if t.Image != nil {
+			images[i], _ = t.Image.dx.(*d3d11.Image)
+		}
+	}
+	x.d.ArrayTextures(16, images[:])
+	for slot := range 2 {
+		sampler := 0
+		if layers[slot].Repeat {
+			sampler |= 1
+		}
+		if layers[slot].NearestMip {
+			sampler |= 2
+		}
+		x.d.Sampler(12+slot, x.samplers[sampler])
+	}
 }

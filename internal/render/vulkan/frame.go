@@ -81,6 +81,8 @@ type SpriteOptions struct {
 type Frame struct {
 	dx                          any  // DirectX 11 targets
 	hoverWait                   bool // DirectX 11 may block for the hover sample
+	packedIndices               []uint32
+	packedRecords               []packedRecord
 	weather                     Weather
 	rays                        SunRays
 	lights                      NightLights
@@ -273,6 +275,7 @@ func (f *Frame) Reset() {
 		}
 	}
 	clear(f.meshes)
+	f.packedIndices, f.packedRecords = f.packedIndices[:0], f.packedRecords[:0]
 	f.meshes = f.meshes[:0]
 	f.indirect = f.indirect[:0]
 	for _, r := range f.streamedMapRanges {
@@ -601,6 +604,9 @@ func (f *Frame) AddMeshRanges(mesh *Mesh, uniforms SceneUniforms, material MeshM
 	if len(ranges) == 0 || f.err != nil {
 		return 0
 	}
+	if f.device.dx != nil && len(ranges) > 1 && mesh.cpuIndices != nil && f.composeRanges(mesh, uniforms, material, raster, ranges) {
+		return 1
+	}
 	if f.device.maxIndirect < 2 || len(ranges) == 1 {
 		before := len(f.meshes)
 		for _, r := range ranges {
@@ -803,7 +809,7 @@ func (f *Frame) AddTerrainOverlays(mesh *Mesh, uniforms SceneUniforms, material 
 	if f.err != nil {
 		return 0
 	}
-	if mesh == nil || mesh.skinned || len(textures) < 4 || len(textures)%2 != 0 || len(textures) > 14 || f.device.MapBatchLimit() == 0 {
+	if mesh == nil || mesh.skinned || len(textures) < 4 || len(textures)%2 != 0 || len(textures) > 14 || (f.device.MapBatchLimit() == 0 && f.device.dx == nil) {
 		f.RecordError(fmt.Errorf("invalid Vulkan terrain overlay"))
 		return 0
 	}
@@ -817,6 +823,24 @@ func (f *Frame) AddTerrainOverlays(mesh *Mesh, uniforms SceneUniforms, material 
 	draw := &f.meshes[len(f.meshes)-1]
 	draw.terrainOverlay = true
 	draw.mapTextureFirst, draw.mapTextureCount = len(f.mapTextures), len(textures)
+	if f.device.dx != nil {
+		for _, texture := range textures {
+			if !f.retainMapTexture(texture) {
+				return 0
+			}
+		}
+		first := len(f.packedIndices)
+		for _, r := range ranges {
+			if r.First > mesh.indexCount || r.Count > mesh.indexCount-r.First || mesh.cpuIndices == nil {
+				f.RecordError(fmt.Errorf("invalid terrain overlay range"))
+				return 0
+			}
+			f.packedIndices = append(f.packedIndices, mesh.cpuIndices[r.First:r.First+r.Count]...)
+		}
+		draw.composed = true
+		draw.first, draw.count = uint32(first), uint32(len(f.packedIndices)-first)
+		return 1
+	}
 	draw.indirectFirst, draw.indirectCount = len(f.indirect), len(ranges)
 	for _, texture := range textures {
 		if !f.retainMapTexture(texture) {

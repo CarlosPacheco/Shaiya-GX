@@ -27,6 +27,7 @@ type Mesh struct {
 	closed     bool
 	// CPU copies of device-local meshes, for map packing.
 	vertexData, indexData []byte
+	cpuIndices            []uint32 // DirectX 11 only, for composed draws
 	effectKeys            allocation
 	effectKeyBytes        int
 	effectKeyBound        vk.Buffer

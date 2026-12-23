@@ -3,6 +3,7 @@ package vulkan
 import (
 	"fmt"
 	"image"
+	"slices"
 	"unsafe"
 
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
@@ -31,6 +32,8 @@ type dxDevice struct {
 	uniforms, palette, push                    *d3d11.Buffer
 	instances, streamVertices, streamIndices   *d3d11.Buffer
 	cloth, crowdPalettes, crowdInstances, quad *d3d11.Buffer
+	packedIndices, packedRecords               *d3d11.Buffer
+	packed                                     map[scenePipelineKey]*d3d11.Pipeline
 
 	fallback, emptyTerrain *d3d11.Image
 
@@ -146,7 +149,8 @@ func (w *dxWindow) present(frame *Frame, width, height int, clear [4]float32, ca
 
 func (x *dxDevice) close() {
 	for _, p := range []*d3d11.Buffer{x.uniforms, x.palette, x.push, x.instances, x.streamVertices, x.streamIndices,
-		x.cloth, x.crowdPalettes, x.crowdInstances, x.quad} {
+		x.cloth, x.crowdPalettes, x.crowdInstances, x.quad,
+		x.packedIndices, x.packedRecords} {
 		p.Close()
 	}
 	x.fallback.Close()
@@ -267,11 +271,17 @@ func (x *dxDevice) newMesh(vertices []byte, indices []uint32, stride int, skinne
 		return nil, err
 	}
 	m.dx = out
+	if !skinned {
+		m.vertexData, m.cpuIndices = slices.Clone(vertices), slices.Clone(indices)
+	}
 	return m, nil
 }
 
 // Draws execute after recording, so a mesh still referenced gets new storage.
 func (x *dxDevice) rewriteMesh(m *Mesh, vertices []byte) error {
+	if m.vertexData != nil {
+		copy(m.vertexData, vertices)
+	}
 	return m.dx.(*dxMesh).vertices.Write(vertices)
 }
 

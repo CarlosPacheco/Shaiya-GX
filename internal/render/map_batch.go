@@ -23,6 +23,8 @@ type MapBatch struct {
 	vulkanGeometry   vulkan.MapGeometry
 	vulkanStream     *vulkan.StreamedMapGeometry
 	vulkanDraws      []vulkan.MapBatchDraw
+	packedDraws      []vulkan.PackedDraw // DirectX 11
+	packedStore      vulkan.PackedStore
 	vulkanPlacements []vulkan.MeshInstance
 	vulkanPoseReady  []bool
 
@@ -122,7 +124,9 @@ func (b *MapBatch) Draw(s *Scene3D) {
 	mapMaterial := s.vulkanRaster.MapMaterial
 	s.vulkanRaster.MapMaterial = !s.Silhouette()
 	defer func() { s.vulkanRaster.MapMaterial = mapMaterial }()
-	if !s.Silhouette() && len(b.draws) >= 4 && s.vulkanFrame.Device().MapBatchLimit() > 0 {
+	if !s.Silhouette() && s.vulkanFrame.Device().DirectX() {
+		b.drawPackedDX11(s, false)
+	} else if !s.Silhouette() && len(b.draws) >= 4 && s.vulkanFrame.Device().MapBatchLimit() > 0 {
 		b.drawVulkan(s, false)
 	} else {
 		b.drawSerial(s, b.draws)
@@ -150,7 +154,9 @@ func (b *MapBatch) DrawTranslucent(s *Scene3D) {
 	defer func() { s.vulkanRaster.MapMaterial = mapMaterial }()
 	// Grass bends only in the batched shader, so a lone patch takes it too.
 	grass := slices.ContainsFunc(b.draws, func(d mapDraw) bool { return d.alpha == grassAlpha })
-	if (len(b.draws) >= 2 || grass) && s.vulkanFrame.Device().MapBatchLimit() > 0 {
+	if s.vulkanFrame.Device().DirectX() {
+		b.drawPackedDX11(s, true)
+	} else if (len(b.draws) >= 2 || grass) && s.vulkanFrame.Device().MapBatchLimit() > 0 {
 		b.drawVulkan(s, true)
 	} else {
 		for _, d := range b.draws {
@@ -206,6 +212,7 @@ func (b *MapBatch) Delete() {
 		return
 	}
 	b.vulkanGeometry.Close()
+	b.packedStore.Close()
 	if b.vulkanStream != nil {
 		b.vulkanStream.Close()
 	}

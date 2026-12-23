@@ -173,7 +173,7 @@ func (s *Scene3D) queueVulkanTerrain(mesh *Mesh, layer TerrainSplat, light, laye
 
 func (s *Scene3D) drawVulkanTerrainOverlays(mesh *Mesh, layers []TerrainSplat, light, layerBlocks *Texture, ranges int) bool {
 	frame := s.vulkanFrame
-	if frame.Device().MapBatchLimit() == 0 {
+	if frame.Device().MapBatchLimit() == 0 && !frame.Device().DirectX() {
 		return false
 	}
 	style := vulkanSceneStyle{mode: 1, terrainLight: light != nil, alphaRef: 7.5 / 255, blend: vulkan.MeshAlpha}
